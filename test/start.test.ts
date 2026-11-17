@@ -65,10 +65,14 @@ describe('startServer', () => {
 
   it('listens before the first retention sweep finishes, and still refuses a store it cannot reach', async () => {
     const sweeping = Promise.withResolvers<void>();
+    const sweepStarted = Promise.withResolvers<void>();
     const slow = new MemoryStorage();
     const list = slow.list.bind(slow);
     slow.list = async (options) => {
-      if (!options?.prefix) await sweeping.promise;
+      if (!options?.prefix) {
+        sweepStarted.resolve();
+        await sweeping.promise;
+      }
       return list(options);
     };
     const server = await startServer({
@@ -79,6 +83,7 @@ describe('startServer', () => {
     });
     running.push(server);
     expect(await (await fetch(`${server.origin}/healthz`)).text()).toBe('ok');
+    await sweepStarted.promise;
     sweeping.resolve();
 
     const unreachable = new MemoryStorage();
