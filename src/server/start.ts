@@ -20,6 +20,7 @@ import { initTracing, shutdownTracing, tracingEnabled } from './tracing.ts';
 import { ReplayStore } from './store.ts';
 import { summaryFieldsRunner } from './summary-fields.ts';
 
+const REACHABLE_PREFIX = '_reachable/';
 const days = (value: number) => (value > 0 ? `${value} d` : 'never');
 
 const packageRoot = findPackageRoot();
@@ -167,11 +168,8 @@ async function startOwnedServer(options: StartOptions, resources: ServerResource
       staleRunMs: settings.staleRunMinutes * 60_000,
       ...(summaryFields ? { summaryFields } : {}),
     });
-    // why: the first prune also proves the store is reachable (bucket name, IAM): fail fast instead of serving errors.
-    const removed = await store.prune();
-    log(
-      `storage ${storage.kind} (${storage.description}); retention ${days(store.retention.days)}${removed.length ? `; pruned ${removed.length}` : ''}`,
-    );
+    await storage.list({ prefix: REACHABLE_PREFIX });
+    log(`storage ${storage.kind} (${storage.description}); retention ${days(store.retention.days)}`);
     if (store.profiles.size)
       log(
         `profiles: ${store.profiles.list
@@ -193,6 +191,7 @@ async function startOwnedServer(options: StartOptions, resources: ServerResource
           ...options.application,
         }));
 
+  void store.pruneSoon();
   const pruneTimer = (resources.pruneTimer = setInterval(
     () => void store.prune().catch((error: unknown) => console.error('prune failed:', error)),
     6 * 60 * 60_000,
