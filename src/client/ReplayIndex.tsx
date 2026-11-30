@@ -31,6 +31,7 @@ import { Feed, type FeedView, FeedSkeleton } from './index/Feed.tsx';
 import { ViewSwitch } from './index/ViewSwitch.tsx';
 import { feedTransition, staggerIn } from './index/feed-transition.ts';
 import { useHydrated } from './hooks/use-hydrated.ts';
+import { useIndexPersistence } from './hooks/use-index-persistence.ts';
 import { libraryQuery } from './index/library-query.ts';
 import {
   DEFAULT_LIBRARY_RANGE,
@@ -214,6 +215,7 @@ export function ReplayIndex({
   const [range, setRange] = useState<LibraryRange>(() => libraryRange(opened));
   const [showEmpty, setShowEmpty] = useState(() => new URLSearchParams(opened).get('empty') === '1');
   const hydrated = useHydrated();
+  useIndexPersistence(hydrated);
   const linked = Object.fromEntries(
     (hydrated ? (me?.people?.handles ?? []) : [])
       .flatMap((handle) => {

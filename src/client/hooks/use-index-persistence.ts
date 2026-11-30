@@ -3,10 +3,10 @@ import { useEffect } from 'react';
 
 import { persistIndexQueries } from '../data/persist.ts';
 
-export function useIndexPersistence() {
+export function useIndexPersistence(hydrated: boolean) {
   const client = useQueryClient();
   useEffect(() => {
-    // why: the first render must use the server's data, before restoring newer lists from IndexedDB.
-    void persistIndexQueries(client);
-  }, [client]);
+    // why: the library's Activity boundary can hydrate after the document shell.
+    if (hydrated) void persistIndexQueries(client);
+  }, [client, hydrated]);
 }
