@@ -123,5 +123,16 @@ test('For me keeps the rows I am on (by email, then by a linked GitHub handle) a
   await page.reload();
   await expect(row(byHandle)).toBeVisible();
   await expect(row(other)).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((key) => key.endsWith('-linked-handles'))!;
+    localStorage.setItem(key, JSON.stringify({ github: 'Ada-L', obsolete: 'old-value' }));
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await gotoHydrated(page, `${base()}/?date=week`);
+  await expect(row(byHandle).getByTestId('people-stack')).toHaveAccessibleName(/\(you\)/);
+  await expect(row(other)).toBeVisible();
+  expect(errors).toEqual([]);
   await context.close();
 });

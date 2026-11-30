@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatedText } from '@/components/animated-text.tsx';
 
 import { PRODUCT_SLUG } from '../shared/brand.ts';
-import { personMatch, type PersonIdentity } from '../shared/people.ts';
+import { isHandleValue, MAX_LINKED_HANDLES, personMatch, type PersonIdentity } from '../shared/people.ts';
 import {
   DEFAULT_SORT,
   errorCount,
@@ -46,7 +46,7 @@ import { CommandSearch, IndexIdentity, type ProfileCounts, ProfileSegments, Scop
 import { indexProfiles, pageProfiles } from './profiles.ts';
 import { useMediaQuery } from './media.ts';
 import { SortMenu } from './ReplayIndexCompact.tsx';
-import { activeFilterTokens, FilterMenu, FilterSheet, type LinkableHandle } from './index/FilterMenu.tsx';
+import { activeFilterTokens, FilterMenu, FilterSheet, handleAccepted, type LinkableHandle } from './index/FilterMenu.tsx';
 import { IndexEmpty, type IndexEmptyInput } from './index/index-empty.tsx';
 import { MeContext } from './index/People.tsx';
 import { ExpiredReplays } from './index/ExpiredReplays.tsx';
@@ -204,7 +204,7 @@ export function ReplayIndex({
 }) {
   const [filters, setFilters] = useState<ReplayFilters>(() => filtersFromSearch(opened));
   const [forMe, setForMe] = useState(() => forMeFromSearch(opened));
-  const [linked, setLinked] = useState(storedLinkedHandles);
+  const [storedLinked, setLinked] = useState(storedLinkedHandles);
   const [me, setMe] = useState<Me>();
   const [kind, setKind] = useState<IndexKind | undefined>(() => kindFromSearch(opened));
   const profiles = pageProfiles();
@@ -214,6 +214,14 @@ export function ReplayIndex({
   const [range, setRange] = useState<LibraryRange>(() => libraryRange(opened));
   const [showEmpty, setShowEmpty] = useState(() => new URLSearchParams(opened).get('empty') === '1');
   const hydrated = useHydrated();
+  const linked = Object.fromEntries(
+    (hydrated ? (me?.people?.handles ?? []) : [])
+      .flatMap((handle) => {
+        const value = storedLinked[handle.id];
+        return isHandleValue(value) && handleAccepted(handle, value) ? [[handle.id, value]] : [];
+      })
+      .slice(0, MAX_LINKED_HANDLES),
+  );
   const search = librarySearch(indexSearch(filters, kind, sort, profile, forMe), range, showEmpty);
   useIndexPluginEvents(search);
   const library = useInfiniteQuery(libraryQuery(libraryRequest(search, hydrated, linked)));
@@ -395,7 +403,7 @@ export function ReplayIndex({
     );
   const clear = () => {
     setQuery('');
-    setRange(DEFAULT_LIBRARY_RANGE);
+    setRange({ ...DEFAULT_LIBRARY_RANGE });
     setShowEmpty(false);
     setKind(undefined);
     setProfile(undefined);
@@ -407,13 +415,13 @@ export function ReplayIndex({
     feedTransition(() => {
       setKind(undefined);
       setForMe(false);
-      setRange(DEFAULT_LIBRARY_RANGE);
+      setRange({ ...DEFAULT_LIBRARY_RANGE });
       setShowEmpty(false);
       setFilters((current) => (current.q ? { q: current.q } : {}));
     });
   const changeForMe = (next: boolean) => feedTransition(() => setForMe(next));
   const changeLinked = (id: string, value: string) => {
-    const next = { ...linked };
+    const next = { ...storedLinked };
     if (value) next[id] = value;
     else delete next[id];
     writeStorage(LINKED_KEY, JSON.stringify(next));
@@ -646,7 +654,7 @@ function withFilter<K extends keyof ReplayFilters>(filters: ReplayFilters, key: 
   return next;
 }
 
-export { filtersFromSearch, searchFromFilters, INDEX_SUITES_URL, storedView, renderedView, syncViewCookie } from './index/route-state.ts';
+export { filtersFromSearch, searchFromFilters, storedView, renderedView, syncViewCookie } from './index/route-state.ts';
 
 export {
   buildIndexEntries,

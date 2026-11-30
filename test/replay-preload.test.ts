@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { filtersFromSearch, INDEX_SUITES_URL, searchFromFilters } from '../src/client/ReplayIndex.tsx';
-
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const preload =
   [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]!).find((source) => source.includes("'preload'")) ?? '';
@@ -37,18 +35,10 @@ describe('API preloads in index.html', () => {
     expect(boot('/s/review-1', '/')).toEqual(['/api/suites/review-1?expand=runs']);
   });
 
-  it('the index preloads its list with the same filters the index sends, and its suites', () => {
-    for (const search of [
-      '',
-      '?q=%20timer%20&errors=1&kind=suites&sort=-errors',
-      '?source=human&host=example.com',
-      '?tag=smoke&source=agent',
-      '?source=bogus&errors=0',
-      '?x-env=%20production%20&tag=smoke&x-area=checkout&x-env=other&X-bad=1&x-=1',
-    ]) {
-      const expected = `/api/replays${searchFromFilters(filtersFromSearch(search))}`;
-      expect(boot(`/${search}`, '/')).toEqual([expected, `/api/${INDEX_SUITES_URL}`]);
-    }
+  it('leaves library requests to the app on both static and server-rendered pages', () => {
+    expect(boot('/', '/')).toEqual([]);
+    expect(boot('/?date=week&errors=1', '/')).toEqual([]);
+    expect(boot('/?date=week&errors=1', '/', true)).toEqual([]);
   });
 
   it('without a declared base the app is at the root', () => {
@@ -58,18 +48,14 @@ describe('API preloads in index.html', () => {
 
   it('under a path prefix the API lives under it too', () => {
     expect(boot('/replays/r/abc', '/replays')).toEqual(['/replays/api/replays/abc']);
-    expect(boot('/replays/?errors=1', '/replays')).toEqual([
-      `/replays/api/replays${searchFromFilters(filtersFromSearch('?errors=1'))}`,
-      `/replays/api/${INDEX_SUITES_URL}`,
-    ]);
+    expect(boot('/replays/?errors=1', '/replays')).toEqual([]);
   });
 
   it('a malformed id preloads nothing', () => {
     expect(boot('/r/%E0%A4%A', '/')).toEqual([]);
   });
 
-  it('a server-rendered page skips the list preloads but still preloads a viewer replay', () => {
-    expect(boot('/?errors=1', '/', true)).toEqual([]);
+  it('a server-rendered viewer page still preloads its replay', () => {
     expect(boot('/r/abc', '/', true)).toEqual(['/api/replays/abc']);
   });
 });

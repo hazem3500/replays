@@ -115,6 +115,24 @@ describe('replay server', () => {
     expect(await (await fetch(base)).json()).toHaveLength(54);
   });
 
+  it('keeps library counts for all tabs when a profile tab is selected', async () => {
+    const email = 'reader@example.com';
+    const { origin, store } = await start({ ...appDefaults().auth, authenticate: () => ({ id: 'reader', email }) });
+    for (const profile of ['triage', 'walkthrough']) {
+      const row = replay(profile);
+      row.meta.profile = profile;
+      row.meta.people = [{ role: 'uploader', email }];
+      await store.save(row);
+    }
+    for (const filter of ['profile', 'purpose']) {
+      const response = await fetch(`${origin}/api/replays?library=1&${filter}=triage`);
+      expect(response.status).toBe(200);
+      const page = (await response.json()) as LibraryPage;
+      expect(page.entries.map(({ id }) => id)).toEqual(['triage']);
+      expect(page.counts).toEqual({ all: 2, 'for-you': 2, triage: 1, walkthrough: 1 });
+    }
+  });
+
   it('serves the index page with the product name filled in', async () => {
     const { origin, root } = await start();
     await mkdir(join(root, 'client'), { recursive: true });
