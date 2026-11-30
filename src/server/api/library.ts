@@ -18,7 +18,7 @@ import { personMatch } from '../../shared/people.ts';
 import { matchesFilters, type ReplayFilters } from '../../shared/replay.ts';
 import { suitePersonMatch } from '../../shared/review-suite.ts';
 import type { Identity } from '../auth/types.ts';
-import { decorateSummary, decorateSuite, forMeQuery } from '../people.ts';
+import { decorateSummary, decorateSuite, forMeQuery, identityForLibraryCounts } from '../people.ts';
 import { applyIndexFilters } from '../summary-fields.ts';
 import type { ApiServices } from './services.ts';
 
@@ -86,10 +86,8 @@ export async function listLibraryPage(
     (entry) =>
       hasDate(entry.values.capturedAt, undefined, until) && (entry.kind === 'suite' || showEmpty || !isEmptyCapture(entry.summary)),
   );
-  const identityQuery = new URLSearchParams(query);
-  identityQuery.set('for', 'me');
   const forMe = query.get('for') === 'me';
-  const me = forMeQuery(registry, identityQuery, identity, forMe);
+  const me = forMe ? forMeQuery(registry, query, identity) : identityForLibraryCounts(registry, query, identity);
   const roles = registry.people?.value.roles;
   const mine = (entry: IndexEntry) =>
     Boolean(me && (entry.kind === 'session' ? personMatch(entry.summary.people, me, roles) : suitePersonMatch(entry.suite, me, roles)));
