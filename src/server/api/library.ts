@@ -68,7 +68,8 @@ export async function listLibraryPage(
   const cursor = decodeCursor(query.get('cursor'));
   const sort = sortFromSearch(query.toString());
   const kind = kindFromSearch(query.toString());
-  const profile = query.get('profile');
+  const { profile, purpose, ...unscopedFilters } = filters;
+  const selectedProfile = profile ?? purpose;
   const [allSessions, suites] = await Promise.all([store.list(), store.listSuiteIndex()]);
   const knownFilters = Object.fromEntries(
     registry.indexFilters.flatMap(({ value }) => {
@@ -79,15 +80,16 @@ export async function listLibraryPage(
   const sessions = applyIndexFilters(
     registry.indexFilters,
     query,
-    allSessions.filter((summary) => matchesFilters(summary, filters)),
+    allSessions.filter((summary) => matchesFilters(summary, unscopedFilters)),
   );
-  const entries = buildIndexEntries(sessions, suites, { ...filters, params: knownFilters }, kind).filter(
+  const entries = buildIndexEntries(sessions, suites, { ...unscopedFilters, params: knownFilters }, kind).filter(
     (entry) =>
       hasDate(entry.values.capturedAt, undefined, until) && (entry.kind === 'suite' || showEmpty || !isEmptyCapture(entry.summary)),
   );
   const identityQuery = new URLSearchParams(query);
   identityQuery.set('for', 'me');
-  const me = forMeQuery(registry, identityQuery, identity);
+  const forMe = query.get('for') === 'me';
+  const me = forMeQuery(registry, identityQuery, identity, forMe);
   const roles = registry.people?.value.roles;
   const mine = (entry: IndexEntry) =>
     Boolean(me && (entry.kind === 'session' ? personMatch(entry.summary.people, me, roles) : suitePersonMatch(entry.suite, me, roles)));
@@ -101,7 +103,7 @@ export async function listLibraryPage(
     counts[id] = groupLibraryEntries(recent.filter((entry) => entryProfiles(entry).includes(id))).length;
   }
   const visible = entries.filter(
-    (entry) => (!profile || entryProfiles(entry).includes(profile)) && (query.get('for') !== 'me' || mine(entry)),
+    (entry) => (!selectedProfile || entryProfiles(entry).includes(selectedProfile)) && (!forMe || mine(entry)),
   );
   const groups = groupLibraryEntries(visible);
   const isRecent = (entry: LibraryEntry) => hasDate(entry.values.capturedAt, from);

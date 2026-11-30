@@ -1,7 +1,8 @@
 import { queryCollectionOptions } from '@tanstack/query-db-collection';
 import { createCollection, useLiveQuery } from '@tanstack/react-db';
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, type QueryClient, useQueryClient } from '@tanstack/react-query';
 
+import { LIBRARY_KEY, type LibraryPage } from '../../shared/library-page.ts';
 import type { ReplaySummary } from '../../shared/replay.ts';
 import { type ServedRetention, servedRetentionSchema } from '../../shared/schemas/retention.ts';
 import { INDEX_SESSIONS_KEY } from '../index/index-queries.ts';
@@ -64,6 +65,21 @@ function patchIndexLists(client: QueryClient, id: string, next: ServedRetention)
     return { ...rest, ...(next.kept ? { kept: next.kept } : {}), expiresAt: next.expiresAt };
   };
   client.setQueriesData<ReplaySummary[]>({ queryKey: INDEX_SESSIONS_KEY }, (list) => list?.map(apply));
+  client.setQueriesData<InfiniteData<LibraryPage>>(
+    { queryKey: LIBRARY_KEY, predicate: (query) => !query.state.isInvalidated },
+    (library) => {
+      if (!library?.pages.some((page) => page.entries.some((entry) => entry.kind === 'session' && entry.id === id))) return undefined;
+      return {
+        ...library,
+        pages: library.pages.map((page) => ({
+          ...page,
+          entries: page.entries.map((entry) =>
+            entry.kind === 'session' && entry.id === id ? { ...entry, summary: apply(entry.summary) } : entry,
+          ),
+        })),
+      };
+    },
+  );
 }
 
 export interface KeepChange {
@@ -94,6 +110,7 @@ export function setKept(client: QueryClient, change: KeepChange): Promise<Served
       await rows.utils.writeUpsert({ ...landed, id });
       client.setQueryData(retentionKey(kind, id), landed);
       if (kind === 'replay') patchIndexLists(client, id, landed);
+      else void client.invalidateQueries({ queryKey: LIBRARY_KEY });
       return landed;
     },
   );
