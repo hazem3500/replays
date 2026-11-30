@@ -10,6 +10,7 @@ import { createApp } from '../src/server/app.ts';
 import type { AuthAdapter } from '../src/server/auth/types.ts';
 import { coreVersion } from '../src/server/package-info.ts';
 import { ReplayStore } from '../src/server/store.ts';
+import type { LibraryPage } from '../src/shared/library-page.ts';
 import { appDefaults, replay } from './fixtures.ts';
 
 const servers: Array<ReturnType<typeof createServer>> = [];
@@ -67,6 +68,51 @@ describe('replay server', () => {
     for (const path of ['api/replays', 'api/replays/test-replay', 'api/suites', 'api/me', 'api/config']) {
       expect((await fetch(`${origin}/${path}`)).status).toBe(403);
     }
+  });
+
+  it('pages library rows and keeps matching history and older recordings accessible', async () => {
+    const { origin, store } = await start();
+    const capturedAt = '2026-11-30T12:00:00.000Z';
+    for (let index = 0; index < 52; index++) {
+      const row = replay(`recent-${index}`);
+      row.meta.capturedAt = capturedAt;
+      if (index < 2) {
+        row.meta.title = 'New checkout layout';
+        row.context = {
+          version: 1,
+          capturedAt,
+          sources: [
+            { provider: 'github', label: 'example/shop#12', url: `https://github.com/example/shop/pull/12${index ? '/files' : ''}` },
+          ],
+        };
+      }
+      await store.save(row);
+    }
+    const older = replay('older-library');
+    older.meta.capturedAt = '2026-11-12T12:00:00.000Z';
+    await store.save(older);
+    const shell = replay('empty-library');
+    shell.meta.url = 'about:blank';
+    shell.meta.capturedAt = capturedAt;
+    await store.save(shell);
+    const base = `${origin}/api/replays`;
+    const request = async (filters: Record<string, string> = {}) => {
+      const params = new URLSearchParams({ library: '1', after: '2026-11-24T00:00:00.000Z', ...filters });
+      const response = await fetch(`${base}?${params}`);
+      expect(response.status).toBe(200);
+      return (await response.json()) as LibraryPage;
+    };
+    const first = await request();
+    expect(first.entries).toHaveLength(50);
+    expect(first.totals).toMatchObject({ rows: 51, replays: 52 });
+    const tail = await request({ cursor: first.next ?? '' });
+    expect(tail.entries).toHaveLength(1);
+    expect(first.entries.some((entry) => entry.id === tail.entries[0]!.id)).toBe(false);
+    expect((await request({ cursor: tail.older ?? '' })).entries.map(({ id }) => id)).toEqual(['older-library']);
+    const match = await request({ q: 'New checkout layout' });
+    expect(match.entries).toMatchObject([{ id: 'recent-0', history: { recordings: 2, older: [{ id: 'recent-1' }] } }]);
+    expect((await request({ q: 'empty-library', empty: '1' })).entries.map(({ id }) => id)).toEqual(['empty-library']);
+    expect(await (await fetch(base)).json()).toHaveLength(54);
   });
 
   it('serves the index page with the product name filled in', async () => {

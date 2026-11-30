@@ -550,3 +550,73 @@
 
 .feed-suite [data-stack-reserve] { visibility: hidden; opacity: 0; }
 .stack-more { position: absolute; z-index: 9; top: -24px; right: 8px; padding: 1px 5px; border-radius: 4px; background: var(--surface-raised); color: var(--text-tertiary); font-size: 10px; line-height: 14px; pointer-events: none; }
+
+.library-history {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.library-history-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 3px 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.library-history-toggle[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+
+.library-history-latest {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+
+.library-history-panel {
+  margin-block: 4px;
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: 8px;
+}
+
+.library-history-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-history-link {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding-inline: 5px;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .library-history-toggle:hover, .library-history-link:hover {
+    background: var(--surface-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .library-history-toggle {
+    min-height: 44px;
+  }
+
+  .filter-text-row :is(input[type="date"], select) {
+    font-size: 16px;
+  }
+}

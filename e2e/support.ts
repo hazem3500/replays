@@ -24,7 +24,10 @@ export const THEME_KEY = 'replays-theme';
 export function serveApp(env: Record<string, string> | (() => Record<string, string>) = {}) {
   let server: Server | undefined;
   test.beforeAll(async () => {
-    server = await startServer({ env: { POSTERS_DISABLED: '1', RENDER_DISABLED: '1', ...(typeof env === 'function' ? env() : env) } });
+    server = await startServer({
+      recentSamples: true,
+      env: { POSTERS_DISABLED: '1', RENDER_DISABLED: '1', ...(typeof env === 'function' ? env() : env) },
+    });
   });
   test.afterAll(async () => {
     await server?.stop();
@@ -63,7 +66,7 @@ export async function cloneBundle(request: APIRequestContext, base: string, from
   const response = await request.get(`${base}/api/replays/${from}`);
   expect(response.status()).toBe(200);
   const bundle = (await response.json()) as Bundle;
-  return { ...bundle, meta: { ...bundle.meta, id, title } };
+  return { ...bundle, meta: { ...bundle.meta, id, title, capturedAt: new Date().toISOString() } };
 }
 
 export async function postBundle(request: APIRequestContext, base: string, bundle: Bundle) {

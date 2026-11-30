@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { indexSearchSchema } from '../../shared/schemas/search.ts';
-import { indexReplaysQuery, indexSuitesQuery } from '../index/index-queries.ts';
-import { filtersFromSearch, INDEX_SUITES_URL, renderedView, searchFromFilters } from '../index/route-state.ts';
+import { libraryQuery } from '../index/library-query.ts';
+import { libraryRequest } from '../index/library-range.ts';
+import { renderedView } from '../index/route-state.ts';
 import { indexPage } from '../routing/index-page.ts';
 import { stringifySearch } from '../routing/search.ts';
 
@@ -12,7 +13,7 @@ import { stringifySearch } from '../routing/search.ts';
  */
 export const Route = createFileRoute('/')({
   validateSearch: indexSearchSchema,
-  loaderDeps: ({ search }) => ({ list: searchFromFilters(filtersFromSearch(stringifySearch(search))), forMe: search.for === 'me' }),
+  loaderDeps: ({ search }) => ({ search: stringifySearch(search), forMe: search.for === 'me' }),
   loader: async ({ context: { queryClient }, deps }) => {
     const code = indexPage.preload();
     // why: SSR must render the list directly; a streamed empty fallback would require JavaScript to reveal it.
@@ -23,9 +24,7 @@ export const Route = createFileRoute('/')({
     /* why: a server render puts the lists in the page (For me needs this browser's linked handles); the browser's index
        fetches and revalidates its own, so a navigation here never waits. */
     if (typeof document !== 'undefined' || deps.forMe) return loaded;
-    await Promise.all([queryClient.query(indexReplaysQuery(deps.list)), queryClient.query(indexSuitesQuery(INDEX_SUITES_URL))]).catch(
-      () => {},
-    );
+    await queryClient.ensureInfiniteQueryData(libraryQuery(libraryRequest(deps.search, false))).catch(() => {});
     return loaded;
   },
   component: () => null,

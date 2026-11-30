@@ -6,6 +6,7 @@ import { compressed, json, text } from '../http/respond.ts';
 import { defineRoute } from '../http/route.ts';
 import { decorateSummary, forMeQuery } from '../people.ts';
 import { applyIndexFilters } from '../summary-fields.ts';
+import { listLibraryPage } from './library.ts';
 import type { ApiServices } from './services.ts';
 
 export const REPLAY_ID = /[a-z0-9][a-z0-9-]{0,79}/;
@@ -35,13 +36,14 @@ export function replayRoutes(services: ApiServices) {
       method: 'GET',
       path: '/api/replays',
       async handler({ request, url, identity: user }) {
+        const filters = replayFilters(url.searchParams);
+        if (url.searchParams.get('library') === '1') {
+          const page = await listLibraryPage(deployment.store, registry, url.searchParams, user, filters);
+          return compressed(request, 200, JSON.stringify(page));
+        }
         const me = forMeQuery(registry, url.searchParams, user);
         // invariant: core filters (store.ts) run before the plugins' `api.indexFilter`s.
-        const summaries = applyIndexFilters(
-          registry.indexFilters,
-          url.searchParams,
-          await deployment.store.list(replayFilters(url.searchParams)),
-        );
+        const summaries = applyIndexFilters(registry.indexFilters, url.searchParams, await deployment.store.list(filters));
         const body = me
           ? summaries.flatMap((summary) => {
               const reason = personMatch(summary.people, me, roles);
