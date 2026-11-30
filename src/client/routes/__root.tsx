@@ -9,7 +9,6 @@ import { CommandPalette } from '../components/CommandPalette.tsx';
 import { rootSearchSchema } from '../../shared/schemas/search.ts';
 import type { Deployment } from '../deployment.ts';
 import { useHydrated } from '../hooks/use-hydrated.ts';
-import { useIndexPersistence } from '../hooks/use-index-persistence.ts';
 import { useLoadingMotion } from '../hooks/use-loading-motion.ts';
 import { KeptIndex } from '../routing/KeptIndex.tsx';
 import { ThemeContext, useTheme } from '../theme.tsx';
@@ -29,7 +28,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function Document({ children }: { children: ReactNode }) {
   const hydrated = useHydrated();
-  useIndexPersistence();
   return (
     // why: index.html's inline script sets data-theme before hydration; data-hydrated marks when controls respond.
     <html lang="en" data-rendered="" data-hydrated={hydrated ? '' : undefined} suppressHydrationWarning>
