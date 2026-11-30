@@ -125,8 +125,8 @@ test('For me keeps the rows I am on (by email, then by a linked GitHub handle) a
   await expect(row(other)).toHaveCount(0);
 
   await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((key) => key.endsWith('-linked-handles'))!;
-    localStorage.setItem(key, JSON.stringify({ github: 'Ada-L', obsolete: 'old-value' }));
+    const storageKey = Object.keys(localStorage).find((key) => key.endsWith('-linked-handles'))!;
+    localStorage.setItem(storageKey, JSON.stringify({ github: 'Ada-L', obsolete: 'old-value' }));
   });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
