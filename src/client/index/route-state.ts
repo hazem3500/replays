@@ -6,8 +6,6 @@ import { readStorage } from '../storage.ts';
 
 type IndexView = 'list' | 'grid';
 
-/** The index request preloaded by index.html. */
-
 /** Plugin filter params (registerIndexFilter / api.indexFilter): the same rule as the server's. */
 const PLUGIN_PARAM = /^x-[a-z0-9][a-z0-9-]{0,38}$/;
 
