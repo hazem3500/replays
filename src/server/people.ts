@@ -127,14 +127,9 @@ export function decorateSuite<T extends ReviewSuiteSummary & Partial<Pick<Review
 /**
  * `?for=me`: the signed-in email, the handles the server verified (`identity.handles`) and the handles the person linked, sent as `handle.<id>=value`. Each value must
  * match the deployment's pattern (or, without `api.people` handles, the generic shape); an unknown or invalid one is a
- * 400 for an explicit filter. The library's badge counts can skip invalid handles.
+ * 400. Undefined unless `for=me`.
  */
-export function forMeQuery(
-  registry: PluginRegistry,
-  params: URLSearchParams,
-  identity: Identity,
-  strictHandles = true,
-): PersonIdentity | undefined {
+export function forMeQuery(registry: PluginRegistry, params: URLSearchParams, identity: Identity): PersonIdentity | undefined {
   if (params.get('for') !== 'me') return undefined;
   const known = registry.people?.value.handles;
   const handles: Record<string, string> = {};
@@ -143,21 +138,25 @@ export function forMeQuery(
     const id = key.slice('handle.'.length);
     const value = raw.trim();
     if (!value) continue;
-    if (Object.keys(handles).length >= MAX_LINKED_HANDLES) {
-      if (!strictHandles) break;
-      throw httpError(400, `at most ${MAX_LINKED_HANDLES} handle.<id> parameters`);
-    }
+    if (Object.keys(handles).length >= MAX_LINKED_HANDLES) throw httpError(400, `at most ${MAX_LINKED_HANDLES} handle.<id> parameters`);
     const handle = known?.find((entry) => entry.id === id);
-    if (known && !handle) {
-      if (!strictHandles) continue;
-      throw httpError(400, `${key}: unknown handle (known: ${known.map((entry) => entry.id).join(', ') || 'none'})`);
-    }
-    if (!HANDLE_ID.test(id) || !isHandleValue(value) || (handle && !handleTest(handle).test(value))) {
-      if (!strictHandles) continue;
+    if (known && !handle) throw httpError(400, `${key}: unknown handle (known: ${known.map((entry) => entry.id).join(', ') || 'none'})`);
+    if (!HANDLE_ID.test(id) || !isHandleValue(value) || (handle && !handleTest(handle).test(value)))
       throw httpError(400, `${key} is not a valid ${handle?.label ?? 'handle'}`);
-    }
     handles[id] = value;
   }
+  return withLinkedHandles(identity, handles);
+}
+
+/** Badge counts accept browser-linked handles without letting an obsolete setting reject the library. */
+export function identityForLibraryCounts(registry: PluginRegistry, params: URLSearchParams, identity: Identity): PersonIdentity {
+  const handles = Object.fromEntries(
+    [...params].flatMap(([key, value]) => (key.startsWith('handle.') ? [[key.slice('handle.'.length), value.trim()]] : [])),
+  );
+  return withLinkedHandles(identity, verifiedHandles(registry, handles));
+}
+
+function withLinkedHandles(identity: Identity, handles: Record<string, string>): PersonIdentity {
   // invariant: a handle the server vouches for replaces the browser's claim for the same account.
   return { ...(identity.email ? { email: identity.email } : {}), handles: { ...handles, ...identity.handles } };
 }
