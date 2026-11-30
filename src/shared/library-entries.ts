@@ -8,14 +8,15 @@ export interface Sort {
 }
 
 export const DEFAULT_SORT: Sort = { key: 'capturedAt', direction: 'descending' };
-const SORT_KEYS = new Set<string>(['title', 'host', 'capturedAt', 'duration', 'steps', 'errors']);
+const SORT_KEYS: readonly SortKey[] = ['title', 'host', 'capturedAt', 'duration', 'steps', 'errors'];
 
 /** `sort=errors` (ascending) or `sort=-errors` (descending); absent for the default. */
 export function sortFromSearch(search: string): Sort {
   const raw = new URLSearchParams(search).get('sort') ?? '';
-  const key = raw.replace(/^-/, '');
-  if (!SORT_KEYS.has(key)) return DEFAULT_SORT;
-  return { key: key as SortKey, direction: raw.startsWith('-') ? 'descending' : 'ascending' };
+  const field = raw.replace(/^-/, '');
+  const key = SORT_KEYS.find((candidate) => candidate === field);
+  if (!key) return DEFAULT_SORT;
+  return { key, direction: raw.startsWith('-') ? 'descending' : 'ascending' };
 }
 
 export type IndexKind = 'suites' | 'sessions';
@@ -71,10 +72,10 @@ export type IndexEntry =
 
 function runMatches(run: ReviewSuiteIndexRun, filters: ReplayFilters, query: string, matched?: ReadonlySet<string>) {
   const { q: _q, params: _params, ...rest } = filters;
-  // With plugin filters on, a run matches when the server listed its replay (the server alone can run plugin filters).
+  // why: only the server can apply plugin filters.
   if (matched && !(run.replayId && matched.has(run.replayId))) return false;
-  if (run.replay ? !matchesFilters(run.replay, rest) : Boolean(rest.host || rest.tag || rest.errors || rest.source === 'human'))
-    return false;
+  if (run.replay && !matchesFilters(run.replay, rest)) return false;
+  if (!run.replay && [rest.host, rest.tag, rest.errors, rest.source === 'human'].some(Boolean)) return false;
   return !query || run.label.toLowerCase().includes(query) || Boolean(run.replay && matchesFilters(run.replay, { q: query }));
 }
 

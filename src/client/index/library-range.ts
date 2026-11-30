@@ -50,7 +50,8 @@ function customDay(value: string, offset: number, local: boolean) {
 export function libraryRequest(search: string, local: boolean, linked: Readonly<Record<string, string>> = {}, now = new Date()) {
   const params = new URLSearchParams(search);
   const range = libraryRange(search);
-  const days = range.kind === 'today' ? 1 : range.kind === 'month' ? 30 : 7;
+  const daysByRange = { today: 1, week: 7, month: 30, all: 7, custom: 7 };
+  const days = daysByRange[range.kind];
   const from = range.kind === 'custom' ? customDay(range.from, 0, local) : dayAt(now, 1 - days, local);
   const to = range.kind === 'custom' ? customDay(range.to, 1, local) : dayAt(now, 1, local);
   params.delete('date');

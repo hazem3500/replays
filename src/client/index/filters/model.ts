@@ -302,8 +302,7 @@ export interface FilterToken {
   remove: () => void;
 }
 
-/** The active filters in list order, one token each. */
-export function activeFilterTokens(state: FilterState, plugins: readonly PluginFilter[]): FilterToken[] {
+function libraryFilterTokens(state: FilterState): FilterToken[] {
   const tokens: FilterToken[] = [];
   if (state.range && state.setRange && state.range.kind !== 'week') {
     const value = rangeLabel(state.range);
@@ -320,7 +319,12 @@ export function activeFilterTokens(state: FilterState, plugins: readonly PluginF
     const value = 'Show empty captures';
     tokens.push({ id: 'core:empty', value, name: value, rowKey: 'empty', remove: () => state.setShowEmpty?.(false) });
   }
+  return tokens;
+}
 
+/** The active filters in list order, one token each. */
+export function activeFilterTokens(state: FilterState, plugins: readonly PluginFilter[]): FilterToken[] {
+  const tokens = libraryFilterTokens(state);
   for (const { id, row } of filterRows(state, plugins)) {
     if (row.type === 'choice' && row.choice.value !== undefined) {
       const { choice } = row;

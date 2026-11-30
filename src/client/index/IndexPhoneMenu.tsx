@@ -93,7 +93,8 @@ function PhoneMenuRowContent({ item }: { item: IndexPhoneMenuItem }) {
  * only when the account has an action there (Sign out, Connect GitHub); otherwise the More ellipsis the viewer uses —
  * IAP is signed in but has no sign-out, so a person glyph would be a label with no action.
  */
-export function IndexPhoneMenu({ items, account }: { items: IndexPhoneMenuItem[]; account?: Account }) {
+export function IndexPhoneMenu({ items, account, onUpload }: { items?: IndexPhoneMenuItem[]; account?: Account; onUpload?: () => void }) {
+  const rows = items ?? phoneMenuItems({ ...(account ? { account } : {}), ...(onUpload ? { onUpload } : {}) });
   const hasAccountMenu = Boolean(account && hasAccountActions(account));
   return (
     <Drawer>
@@ -103,7 +104,7 @@ export function IndexPhoneMenu({ items, account }: { items: IndexPhoneMenuItem[]
       <DrawerContent className="phone-menu-sheet">
         <DrawerTitle className="phone-menu-title">{productName()}</DrawerTitle>
         <ul className="phone-menu-list" data-slot="phone-menu-list">
-          {items.map((item) => (
+          {rows.map((item) => (
             <li key={item.id} data-slot-item={item.id}>
               {item.href ? (
                 <a className="phone-menu-row" href={item.href} data-testid={item.id}>

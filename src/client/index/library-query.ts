@@ -1,7 +1,20 @@
 import { infiniteQueryOptions, keepPreviousData } from '@tanstack/react-query';
+import * as z from 'zod/mini';
 
-import { LIBRARY_KEY, type LibraryPage } from '../../shared/library-page.ts';
+import { LIBRARY_KEY, type LibraryEntry, type LibraryPage } from '../../shared/library-page.ts';
 import { apiFetch } from '../api/request.ts';
+
+const libraryPageSchema = z.object({
+  entries: z.array(z.custom<LibraryEntry>()),
+  hosts: z.array(z.string()),
+  tags: z.array(z.string()),
+  counts: z.intersection(z.record(z.string(), z.number()), z.object({ all: z.number() })),
+  totals: z.object({ replays: z.number(), suites: z.number(), rows: z.number() }),
+  next: z.exactOptional(z.string()),
+  older: z.exactOptional(z.string()),
+  emptyLibrary: z.boolean(),
+  archived: z.boolean(),
+}) satisfies z.ZodMiniType<LibraryPage>;
 
 export const libraryQuery = (request: string) =>
   infiniteQueryOptions({
@@ -12,9 +25,9 @@ export const libraryQuery = (request: string) =>
       if (pageParam) params.set('cursor', pageParam);
       const response = await apiFetch(`replays?${params}`, { signal });
       if (!response.ok) throw new Error(`Replays failed to load (${response.status})`);
-      const page = (await response.json()) as LibraryPage;
-      if (!Array.isArray(page?.entries) || !page.totals) throw new Error('Replays library data is unavailable');
-      return page;
+      const result = libraryPageSchema.safeParse(await response.json());
+      if (!result.success) throw new Error('Replays library data is unavailable');
+      return result.data;
     },
     getNextPageParam: (last) => last.next ?? last.older,
     placeholderData: keepPreviousData,

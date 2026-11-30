@@ -18,7 +18,7 @@ import {
   type SortKey,
 } from '../shared/library-entries.ts';
 import type { ReplayFilters, ReplaySummary } from '../shared/replay.ts';
-import { type ReviewSuiteIndexEntry, suitePersonMatch } from '../shared/review-suite.ts';
+import { suitePersonMatch } from '../shared/review-suite.ts';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select.tsx';
 import { cn } from '@/lib/utils.ts';
 
@@ -51,7 +51,7 @@ import { IndexEmpty, type IndexEmptyInput } from './index/index-empty.tsx';
 import { MeContext } from './index/People.tsx';
 import { ExpiredReplays } from './index/ExpiredReplays.tsx';
 import { FirstRun } from './index/first-run/FirstRun.tsx';
-import { RefreshLine, ScopeCount } from './index/ScopeCount.tsx';
+import { RefreshLine, ScopeCount, type ScopeCountState } from './index/ScopeCount.tsx';
 import { IndexSections } from './index/PluginSlots.tsx';
 import { apiUrl, appBase } from './api/fetch.ts';
 import { writePageCookie } from './page-meta.ts';
@@ -59,7 +59,7 @@ import { FOR_YOU, landingTab, parseTabChoice, tabChoiceKey, type TabChoice } fro
 import { readStorage, writeStorage } from './storage.ts';
 import { playableReplayId } from './suite/runs.ts';
 import { Topbar } from './Topbar.tsx';
-import { IndexPhoneMenu, phoneMenuItems } from './index/IndexPhoneMenu.tsx';
+import { IndexPhoneMenu } from './index/IndexPhoneMenu.tsx';
 import { useSignedIn } from './account/AccountMenu.tsx';
 import { UploadReplay, type UploadReplayHandle } from './upload/UploadReplay.tsx';
 import { useReplayDrop } from './upload/useReplayDrop.tsx';
@@ -249,6 +249,7 @@ export function ReplayIndex({
   const toolbar = useRef<HTMLDivElement>(null);
   const shell = useRef<HTMLElement>(null);
   const upload = useRef<UploadReplayHandle>(null);
+  const openUpload = () => upload.current?.open();
   const account = useSignedIn();
   // Drop a replay.json or rrweb export anywhere on the index to upload it.
   const dropOverlay = useReplayDrop((file) => upload.current?.open(file));
@@ -339,12 +340,10 @@ export function ReplayIndex({
     Boolean(items?.some((summary) => summary.people?.length)) ||
     Boolean(suites?.some((suite) => suite.people?.length || suite.runDetails.some((run) => run.replay?.people?.length)));
   const forYouTab = Boolean(me) && (Boolean(me?.email) || Object.keys(me?.handles ?? {}).length > 0 || Object.keys(linked).length > 0);
-  const failed = library.isError && !library.isFetchNextPageError;
-  const error = failed
-    ? library.error instanceof TypeError
-      ? `Could not reach ${productName()}. Check your connection.`
-      : (library.error?.message ?? 'Replays failed to load')
-    : '';
+  let error = '';
+  if (library.isError && !library.isFetchNextPageError) {
+    error = library.error instanceof TypeError ? `Could not reach ${productName()}. Check your connection.` : library.error.message;
+  }
   const unreachable = error.startsWith('Could not reach ') || /\((?:502|503|504)\)$/.test(error);
   const stale = Boolean(entries && error) && !authFailure;
   const signingIn = useSignInRedirect(authFailure);
@@ -445,14 +444,11 @@ export function ReplayIndex({
   const searchField = <CommandSearch value={query} onChange={setQuery} entries={entries} total={first?.totals.rows} compact={compact} />;
   // why: a refresh keeps the count it had on screen (ScopeCount); the header's hairline says a refresh is running.
   const refreshing = Boolean(entries) && !error && pending;
-  const count = (
-    <ScopeCount
-      replays={entries ? replays : undefined}
-      suites={suiteRows}
-      shown={filtered}
-      state={error ? 'error' : !entries ? 'loading' : refreshing ? 'updating' : 'ready'}
-    />
-  );
+  let countState: ScopeCountState = 'ready';
+  if (!entries) countState = 'loading';
+  if (refreshing) countState = 'updating';
+  if (error) countState = 'error';
+  const count = <ScopeCount replays={entries ? replays : undefined} suites={suiteRows} shown={filtered} state={countState} />;
   const filterState = {
     filters,
     kind,
@@ -515,6 +511,18 @@ export function ReplayIndex({
   const [leftFirstRun, setLeftFirstRun] = useState(false);
   if (firstRun && !leftFirstRun) setLeftFirstRun(true);
 
+  const renderResults = () => {
+    if ((error || signInTarget) && !stale) return <IndexEmpty input={listFailure} />;
+    if (empty) return <IndexEmpty input={empty} onUpload={openUpload} />;
+    if (!entries) return <FeedSkeleton view={view} />;
+    if (!entries.length) return <FirstRun onUpload={openUpload} profiles={profiles.filter((item) => !item.builtIn)} />;
+    return (
+      <MeContext value={meContext}>
+        <Feed entries={entries} view={view} grouped={sort.key === 'capturedAt'} query={filters.q?.trim() ?? ''} />
+      </MeContext>
+    );
+  };
+
   return (
     <main className="index-shell" ref={shell} data-index-hydrated={hydrated ? '' : undefined}>
       {/* One sticky block: identity + search + actions, then the toolbar (profiles, active filters, filter, sort, layout). */}
@@ -523,12 +531,7 @@ export function ReplayIndex({
           root={<IndexIdentity />}
           {...(compact
             ? {
-                phoneMenu: (
-                  <IndexPhoneMenu
-                    {...(account ? { account } : {})}
-                    items={phoneMenuItems({ onUpload: () => upload.current?.open(), ...(account ? { account } : {}) })}
-                  />
-                ),
+                phoneMenu: <IndexPhoneMenu {...(account ? { account } : {})} onUpload={openUpload} />,
               }
             : {})}
           actions={
@@ -566,19 +569,7 @@ export function ReplayIndex({
         {/* Plugins' blocks above the list (registerIndexSection), given what the list shows. */}
         {items && !error ? <IndexSections summaries={items} /> : null}
         {stale ? <IndexEmpty input={{ kind: 'offline', connection: unreachable, retry: autoRetry }} /> : null}
-        {(error || signInTarget) && !stale ? (
-          <IndexEmpty input={listFailure} />
-        ) : empty ? (
-          <IndexEmpty input={empty} onUpload={() => upload.current?.open()} />
-        ) : entries && entries.length === 0 ? (
-          <FirstRun onUpload={() => upload.current?.open()} profiles={profiles.filter((item) => !item.builtIn)} />
-        ) : entries ? (
-          <MeContext value={meContext}>
-            <Feed entries={entries} view={view} grouped={sort.key === 'capturedAt'} query={filters.q?.trim() ?? ''} />
-          </MeContext>
-        ) : (
-          <FeedSkeleton view={view} />
-        )}
+        {renderResults()}
         {library.hasNextPage && !pending && !stale ? (
           <LibraryMore
             older={Boolean(last?.older && !last.next)}

@@ -1,3 +1,5 @@
+import * as z from 'zod/mini';
+
 import type { PluginRegistry } from '../../plugin/registry.ts';
 import { buildIndexEntries, entryProfiles, type IndexEntry, kindFromSearch, sortFromSearch } from '../../shared/library-entries.ts';
 import {
@@ -17,26 +19,27 @@ import { matchesFilters, type ReplayFilters } from '../../shared/replay.ts';
 import { suitePersonMatch } from '../../shared/review-suite.ts';
 import type { Identity } from '../auth/types.ts';
 import { decorateSummary, decorateSuite, forMeQuery } from '../people.ts';
-import type { ReplayStore } from '../store.ts';
 import { applyIndexFilters } from '../summary-fields.ts';
+import type { ApiServices } from './services.ts';
 
-type Cursor = { older: boolean; position?: LibraryPosition };
+const cursorSchema = z.object({
+  older: z.boolean(),
+  position: z.exactOptional(
+    z.object({
+      kind: z.enum(['session', 'suite']),
+      id: z.string(),
+      at: z.string(),
+      value: z.union([z.string(), z.number()]),
+    }),
+  ),
+});
+type Cursor = z.output<typeof cursorSchema>;
 
 function decodeCursor(value: string | null): Cursor | undefined {
   if (!value || value.length > 1024) return undefined;
   try {
-    const data = JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as Cursor;
-    if (typeof data?.older !== 'boolean') return undefined;
-    const pos = data.position;
-    if (
-      pos &&
-      ((pos.kind !== 'session' && pos.kind !== 'suite') ||
-        typeof pos.id !== 'string' ||
-        typeof pos.at !== 'string' ||
-        (typeof pos.value !== 'string' && typeof pos.value !== 'number'))
-    )
-      return undefined;
-    return data;
+    const result = cursorSchema.safeParse(JSON.parse(Buffer.from(value, 'base64url').toString('utf8')));
+    return result.success ? result.data : undefined;
   } catch {
     return undefined;
   }
@@ -54,8 +57,7 @@ function decorateEntry(registry: PluginRegistry, entry: LibraryEntry): LibraryEn
 }
 
 export async function listLibraryPage(
-  store: ReplayStore,
-  registry: PluginRegistry,
+  { deployment: { store }, registry }: ApiServices,
   query: URLSearchParams,
   identity: Identity,
   filters: ReplayFilters,

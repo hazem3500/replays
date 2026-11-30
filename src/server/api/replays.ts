@@ -38,7 +38,7 @@ export function replayRoutes(services: ApiServices) {
       async handler({ request, url, identity: user }) {
         const filters = replayFilters(url.searchParams);
         if (url.searchParams.get('library') === '1') {
-          const page = await listLibraryPage(deployment.store, registry, url.searchParams, user, filters);
+          const page = await listLibraryPage(services, url.searchParams, user, filters);
           return compressed(request, 200, JSON.stringify(page));
         }
         const me = forMeQuery(registry, url.searchParams, user);

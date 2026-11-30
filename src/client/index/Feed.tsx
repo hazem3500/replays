@@ -88,16 +88,11 @@ export function StatusLabel({ tone, label }: { tone: StatusTone; label: string }
 }
 
 export function runStatus(run: ReviewSuiteIndexRun): { tone: StatusTone; label: string } {
-  return run.status === 'running'
-    ? { tone: 'running', label: 'Running' }
-    : !run.replayId
-      ? { tone: 'waiting', label: 'No recording' }
-      : !run.replay
-        ? { tone: 'waiting', label: 'Expired' }
-        : {
-            tone: run.status,
-            label: run.status === 'passed' ? 'Passed' : run.status === 'failed' ? 'Failed' : 'Partial',
-          };
+  if (run.status === 'running') return { tone: 'running', label: 'Running' };
+  if (!run.replayId) return { tone: 'waiting', label: 'No recording' };
+  if (!run.replay) return { tone: 'waiting', label: 'Expired' };
+  const labels = { passed: 'Passed', failed: 'Failed', partial: 'Partial' };
+  return { tone: run.status, label: labels[run.status] };
 }
 
 /** The run whose poster stands for the suite: the first failed recording, else the first recording. */

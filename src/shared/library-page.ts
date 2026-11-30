@@ -34,16 +34,17 @@ export function isEmptyCapture(summary: ReplaySummary) {
   return !summary.thumbhash && !summary.host && (!summary.url || summary.url === 'about:blank');
 }
 
-export function sourceKey(source: ReplaySourceLink) {
+function sourceKey(source: ReplaySourceLink) {
   try {
     const url = new URL(source.url);
-    if (url.protocol !== 'https:' || !url.pathname.replace(/\//g, '')) return undefined;
-    if (url.username || url.password) return undefined;
+    if (url.protocol !== 'https:' || !url.pathname.replace(/\//g, '')) return;
+    if (url.username || url.password) return;
     if (url.hostname !== 'github.com') return url.href;
     const match = url.pathname.match(/^\/[^/]+\/[^/]+\/(?:pull|issues)\/\d+(?=\/|$)/i);
-    return match ? `${url.origin}${match[0].toLowerCase()}` : undefined;
+    if (!match) return;
+    return `${url.origin}${match[0].toLowerCase()}`;
   } catch {
-    return undefined;
+    // why: older source links may contain invalid addresses.
   }
 }
 
@@ -61,7 +62,8 @@ function historyItem(entry: IndexEntry): LibraryHistoryItem {
     id,
     values: { title, capturedAt: at, errors },
   } = entry;
-  const status = entry.kind === 'suite' ? entry.status : errors ? 'Errors recorded' : 'No errors recorded';
+  const replayStatus = errors ? 'Errors recorded' : 'No errors recorded';
+  const status = entry.kind === 'suite' ? entry.status : replayStatus;
   return { kind, id, title, at, status };
 }
 
@@ -69,8 +71,10 @@ export function groupLibraryEntries(entries: IndexEntry[]): LibraryEntry[] {
   const grouped = new Map<string, IndexEntry[]>();
   const singles: LibraryEntry[] = [];
   for (const entry of entries) {
-    const sources = entry.kind === 'session' ? (entry.summary.sources ?? []) : entry.suite.subject ? [entry.suite.subject] : [];
-    const key = sources.map(sourceKey).find(Boolean);
+    const key =
+      entry.kind === 'session'
+        ? entry.summary.sources?.map(sourceKey).find(Boolean)
+        : entry.suite.subject && sourceKey(entry.suite.subject);
     if (!key) {
       singles.push(entry);
       continue;
