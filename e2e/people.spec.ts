@@ -32,7 +32,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 async function upload(request: APIRequestContext, title: string, people: unknown[]) {
   const id = uniqueId('people');
   const bundle = await (await request.get(`${base()}/api/replays/demo-shop`, { headers: ADA })).json();
-  bundle.meta = { ...bundle.meta, id, title, people };
+  bundle.meta = { ...bundle.meta, id, title, people, capturedAt: new Date().toISOString() };
+  // why: this test compares independent recordings, so they cannot inherit the sample's shared pull request.
+  delete bundle.context;
   const response = await request.post(`${base()}/api/replays`, { data: bundle, headers: ADA });
   expect(response.status(), await response.text()).toBe(201);
   return id;
