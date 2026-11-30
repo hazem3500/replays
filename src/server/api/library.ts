@@ -1,7 +1,14 @@
 import * as z from 'zod/mini';
 
 import type { PluginRegistry } from '../../plugin/registry.ts';
-import { buildIndexEntries, entryProfiles, type IndexEntry, kindFromSearch, sortFromSearch } from '../../shared/library-entries.ts';
+import {
+  buildIndexEntries,
+  entryProfiles,
+  type IndexEntry,
+  kindFromSearch,
+  type Sort,
+  sortFromSearch,
+} from '../../shared/library-entries.ts';
 import {
   compareLibraryPositions,
   groupLibraryEntries,
@@ -56,6 +63,20 @@ function decorateEntry(registry: PluginRegistry, entry: LibraryEntry): LibraryEn
   return { ...entry, suite, runs: entry.runs.map((run) => runs.get(run.id) ?? run) };
 }
 
+function pageOf(groups: LibraryEntry[], cursor: Cursor | undefined, from: string | undefined, sort: Sort) {
+  const archived = cursor?.older ?? false;
+  const isRecent = (entry: LibraryEntry) => hasDate(entry.values.capturedAt, from);
+  const candidates = groups.filter((entry) => isRecent(entry) !== archived);
+  const position = (entry: LibraryEntry) => libraryPosition(entry, sort);
+  const compare = (a: LibraryPosition, b: LibraryPosition) => compareLibraryPositions(a, b, sort);
+  const remaining = candidates.filter((entry) => !cursor?.position || compare(position(entry), cursor.position) > 0);
+  const slice = remaining.toSorted((a, b) => compare(position(a), position(b))).slice(0, LIBRARY_PAGE_SIZE);
+  const last = slice.at(-1);
+  const next = last && remaining.length > slice.length ? encodeCursor({ older: archived, position: position(last) }) : undefined;
+  const older = !archived && !next && from && groups.some((entry) => !isRecent(entry)) ? encodeCursor({ older: true }) : undefined;
+  return { candidates, slice, next, older, archived };
+}
+
 export async function listLibraryPage(
   { deployment: { store }, registry }: ApiServices,
   query: URLSearchParams,
@@ -103,17 +124,7 @@ export async function listLibraryPage(
   const visible = entries.filter(
     (entry) => (!selectedProfile || entryProfiles(entry).includes(selectedProfile)) && (!forMe || mine(entry)),
   );
-  const groups = groupLibraryEntries(visible);
-  const isRecent = (entry: LibraryEntry) => hasDate(entry.values.capturedAt, from);
-  const candidates = groups.filter((entry) => isRecent(entry) !== Boolean(cursor?.older));
-  const position = (entry: LibraryEntry) => libraryPosition(entry, sort);
-  const compare = (a: LibraryPosition, b: LibraryPosition) => compareLibraryPositions(a, b, sort);
-  const remaining = candidates.filter((entry) => !cursor?.position || compare(position(entry), cursor.position) > 0);
-  const slice = remaining.toSorted((a, b) => compare(position(a), position(b))).slice(0, LIBRARY_PAGE_SIZE);
-  const last = slice.at(-1);
-  const next =
-    last && remaining.length > slice.length ? encodeCursor({ older: Boolean(cursor?.older), position: position(last) }) : undefined;
-  const older = !cursor?.older && !next && from && groups.some((entry) => !isRecent(entry)) ? encodeCursor({ older: true }) : undefined;
+  const { candidates, slice, next, older, archived } = pageOf(groupLibraryEntries(visible), cursor, from, sort);
   const options = allSessions.filter((summary) => hasDate(summary.capturedAt, from, until));
   return {
     entries: slice.map((entry) => decorateEntry(registry, entry)),
@@ -126,7 +137,7 @@ export async function listLibraryPage(
       rows: candidates.length,
     },
     emptyLibrary: !allSessions.length && !suites.length,
-    archived: Boolean(cursor?.older),
+    archived,
     ...(next ? { next } : {}),
     ...(older ? { older } : {}),
   };
