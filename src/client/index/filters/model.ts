@@ -2,6 +2,7 @@ import { compileHandlePattern } from '../../../shared/people.ts';
 import type { ReplayFilters, ReplaySource } from '../../../shared/replay.ts';
 import { resolveSlot, type Snapshot } from '../../plugins/registry.ts';
 import type { SlotDescriptor } from '../../plugins/slots.ts';
+import { DEFAULT_LIBRARY_RANGE, type LibraryRange, rangeLabel } from '../library-range.ts';
 import type { IndexKind } from '../../ReplayIndex.tsx';
 
 /* why: the filters are data first. One ordered list of rows (`index.filters`, built-ins as `core:*`, plugin filters
@@ -57,6 +58,10 @@ export interface FilterState {
   setParam: (param: string, value: string | undefined) => void;
   setKind: (kind: IndexKind | undefined) => void;
   clearFilters: () => void;
+  range?: LibraryRange;
+  setRange?: (range: LibraryRange) => void;
+  showEmpty?: boolean;
+  setShowEmpty?: (show: boolean) => void;
   /** "For me" (`for=me`); absent (no switch) when neither the deployment nor the list has people. */
   forMe?: boolean;
   setForMe?: (value: boolean) => void;
@@ -86,10 +91,16 @@ export const KIND_OPTIONS: Array<{ value: IndexKind | undefined; label: string }
   { value: 'sessions', label: filterStrings.sessions },
 ];
 
-export function activeFilters({ filters, kind, forMe }: Pick<FilterState, 'filters' | 'kind' | 'forMe'>) {
+export function activeFilters({
+  filters,
+  kind,
+  forMe,
+  range,
+  showEmpty,
+}: Pick<FilterState, 'filters' | 'kind' | 'forMe' | 'range' | 'showEmpty'>) {
   return (
-    [filters.host, filters.tag, filters.source, kind, filters.errors, forMe].filter(Boolean).length +
-    Object.keys(filters.params ?? {}).length
+    [filters.host, filters.tag, filters.source, kind, filters.errors, forMe, range && range.kind !== 'week', showEmpty].filter(Boolean)
+      .length + Object.keys(filters.params ?? {}).length
   );
 }
 
@@ -291,9 +302,29 @@ export interface FilterToken {
   remove: () => void;
 }
 
+function libraryFilterTokens(state: FilterState): FilterToken[] {
+  const tokens: FilterToken[] = [];
+  if (state.range && state.setRange && state.range.kind !== 'week') {
+    const value = rangeLabel(state.range);
+    tokens.push({
+      id: 'core:date',
+      field: 'Date',
+      value,
+      name: `Date ${value}`,
+      rowKey: 'date',
+      remove: () => state.setRange?.(DEFAULT_LIBRARY_RANGE),
+    });
+  }
+  if (state.showEmpty && state.setShowEmpty) {
+    const value = 'Show empty captures';
+    tokens.push({ id: 'core:empty', value, name: value, rowKey: 'empty', remove: () => state.setShowEmpty?.(false) });
+  }
+  return tokens;
+}
+
 /** The active filters in list order, one token each. */
 export function activeFilterTokens(state: FilterState, plugins: readonly PluginFilter[]): FilterToken[] {
-  const tokens: FilterToken[] = [];
+  const tokens = libraryFilterTokens(state);
   for (const { id, row } of filterRows(state, plugins)) {
     if (row.type === 'choice' && row.choice.value !== undefined) {
       const { choice } = row;

@@ -70,7 +70,7 @@ test.describe('index row menus: opening', () => {
       await expect(page.getByRole('menu')).toHaveCount(0);
       await row.hover();
       await row.getByRole('button', { name: /^Actions for / }).click();
-      expect(await itemNames(page)).toEqual(fromContext);
+      await expect.poll(() => itemNames(page)).toEqual(fromContext);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('menu')).toHaveCount(0);
     }

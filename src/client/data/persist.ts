@@ -24,8 +24,8 @@ const MAX_LISTS = 10;
 const MAX_CHARS = 8_000_000;
 const SAVE_DELAY_MS = 250;
 const READ_TIMEOUT_MS = 50;
-/** The tab-only caches IndexedDB replaced (`<slug>-index-cache` stays: the index's Back cache still uses it). */
-const LEGACY_SESSION_KEYS = [`${PRODUCT_SLUG}-index-queries`, `${PRODUCT_SLUG}-index-lists`];
+/** The tab-only caches IndexedDB replaced. */
+const LEGACY_SESSION_KEYS = [`${PRODUCT_SLUG}-index-queries`, `${PRODUCT_SLUG}-index-lists`, `${PRODUCT_SLUG}-index-cache`];
 
 const meSchema = z.looseObject({ id: z.optional(z.string()) });
 const isIndexQuery = (key: unknown) => Array.isArray(key) && key[0] === 'index';

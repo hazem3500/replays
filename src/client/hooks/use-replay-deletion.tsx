@@ -1,3 +1,4 @@
+import { LIBRARY_KEY } from '../../shared/library-page.ts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -20,6 +21,7 @@ export function useReplayDeletion(id: string, title: string, leaveAfterDelete = 
       if (leaveAfterDelete) navigate(indexHref(), { replace: true });
       await Promise.all([
         client.invalidateQueries({ queryKey: INDEX_SESSIONS_KEY }),
+        client.invalidateQueries({ queryKey: LIBRARY_KEY }),
         client.invalidateQueries({ queryKey: ['data-storage'] }),
         client.invalidateQueries({ queryKey: ['suite'] }),
         client.invalidateQueries({ queryKey: ['replay', recording.id], exact: true, refetchType: 'none' }),

@@ -21,6 +21,8 @@ import {
   valueLabel,
 } from './model.ts';
 
+import { LibraryFilters } from './LibraryFilters.tsx';
+
 const MENU = '[data-filter-menu]';
 const PANE_TARGETS = ['.filter-search', '[role="option"][aria-selected="true"]', '[role="option"]'];
 
@@ -163,6 +165,7 @@ export function FilterMenu(state: FilterState) {
                   </button>
                 ) : null}
               </div>
+              <LibraryFilters {...state} />
               <FilterRows rows={rows} state={state} renderChoice={(choice) => <ChoiceRow choice={choice} onOpen={openPanel} />} />
             </SurfaceMotion>
           )}

@@ -11,6 +11,8 @@ import { focusSoon, rowSelector } from './focus.ts';
 import { FilterRows } from './FilterRows.tsx';
 import { activeFilters, type Choice, choicesOf, type FilterState, filterRows, filterStrings, valueLabel } from './model.ts';
 
+import { LibraryFilters } from './LibraryFilters.tsx';
+
 const SHEET = '.filter-sheet';
 
 function ChoicePanel({ choice, onBack }: { choice: Choice; onBack: (chose: boolean) => void }) {
@@ -100,6 +102,7 @@ export function FilterSheet(state: FilterState) {
                 </button>
               ) : null}
             </div>
+            <LibraryFilters {...state} />
             <FilterRows
               rows={rows}
               state={state}

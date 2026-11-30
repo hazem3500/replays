@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -54,10 +55,12 @@ describe('installed CLI server setup', { timeout: 30_000 }, () => {
       const chunks: Buffer[] = [];
       request.on('data', (chunk: Buffer) => chunks.push(chunk));
       request.on('end', () => {
+        const payload = Buffer.concat(chunks);
+        const body = request.headers['content-encoding'] === 'gzip' ? gunzipSync(payload) : payload;
         received.push({
           path: request.url ?? '',
           ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
-          body: Buffer.concat(chunks).toString('utf8'),
+          body: body.toString('utf8'),
         });
         response.writeHead(200, { 'content-type': 'application/json' });
         response.end(request.url?.endsWith('/api/config') ? '{"auth":"oidc"}' : '{"id":"ok"}');

@@ -113,7 +113,7 @@ export function ChoiceIcon({ name }: { name: string }) {
   return <Icon className="filter-kind-icon" aria-hidden="true" />;
 }
 
-function SwitchRow({ filter }: { filter: SwitchFilter }) {
+export function SwitchRow({ filter }: { filter: SwitchFilter }) {
   const Icon = SWITCH_ICONS[filter.icon];
   return (
     <button

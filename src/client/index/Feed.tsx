@@ -1,3 +1,5 @@
+import type { LibraryEntry } from '../../shared/library-page.ts';
+import { LibraryHistory } from './LibraryHistory.tsx';
 import { LayersIcon } from 'lucide-react';
 import { createContext, type PointerEvent, type ReactNode, useContext, useRef } from 'react';
 
@@ -48,7 +50,7 @@ export type FeedView = 'list' | 'grid';
 
 /** What the feed needs from an index entry (ReplayIndex.tsx builds these). */
 export type FeedEntry =
-  | { kind: 'session'; id: string; summary: ReplaySummary }
+  | { kind: 'session'; id: string; summary: ReplaySummary; history?: LibraryEntry['history'] }
   | {
       kind: 'suite';
       id: string;
@@ -57,6 +59,7 @@ export type FeedEntry =
       runs: ReviewSuiteIndexRun[];
       hiddenRuns: number;
       hosts: string[];
+      history?: LibraryEntry['history'];
     };
 
 type SuiteFeedEntry = Extract<FeedEntry, { kind: 'suite' }>;
@@ -85,16 +88,11 @@ export function StatusLabel({ tone, label }: { tone: StatusTone; label: string }
 }
 
 export function runStatus(run: ReviewSuiteIndexRun): { tone: StatusTone; label: string } {
-  return run.status === 'running'
-    ? { tone: 'running', label: 'Running' }
-    : !run.replayId
-      ? { tone: 'waiting', label: 'No recording' }
-      : !run.replay
-        ? { tone: 'waiting', label: 'Expired' }
-        : {
-            tone: run.status,
-            label: run.status === 'passed' ? 'Passed' : run.status === 'failed' ? 'Failed' : 'Partial',
-          };
+  if (run.status === 'running') return { tone: 'running', label: 'Running' };
+  if (!run.replayId) return { tone: 'waiting', label: 'No recording' };
+  if (!run.replay) return { tone: 'waiting', label: 'Expired' };
+  const labels = { passed: 'Passed', failed: 'Failed', partial: 'Partial' };
+  return { tone: run.status, label: labels[run.status] };
 }
 
 /** The run whose poster stands for the suite: the first failed recording, else the first recording. */
@@ -190,12 +188,14 @@ function sessionName(summary: ReplaySummary, showId: boolean) {
 
 function SessionItem({
   summary,
+  history,
   view,
   query,
   place,
   rowRef,
 }: {
   summary: ReplaySummary;
+  history: LibraryEntry['history'];
   view: FeedView;
   query: string;
   place: FeedRowPlace;
@@ -256,6 +256,7 @@ function SessionItem({
         </div>
         {/* Plugins' fields (registerIndexColumn), drawn from summary.ext. */}
         <IndexColumns summary={summary} />
+        {history ? <LibraryHistory history={history} status={errorTotal(summary) ? 'Errors recorded' : 'No errors recorded'} /> : null}
       </div>
       {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} /> : null}
     </MotionFeedItem>
@@ -489,6 +490,7 @@ function SuiteItem({
             {view === 'list' ? facts : null}
             {view === 'list' ? strip() : null}
           </div>
+          {entry.history ? <LibraryHistory history={entry.history} status={status.label} /> : null}
           {/* Grid: the time on the left, the run pills right-aligned on the same line, so suite cards are no
             taller than their neighbours (the same three lines: title, source, facts). */}
           {view === 'grid' ? (
@@ -629,7 +631,15 @@ export function Feed({ entries, view, grouped, query }: { entries: FeedEntry[]; 
           calendar={calendar}
           renderEntry={(entry, place, rowRef) =>
             entry.kind === 'session' ? (
-              <SessionItem key={`session:${entry.id}`} summary={entry.summary} view={view} query={query} place={place} rowRef={rowRef} />
+              <SessionItem
+                key={`session:${entry.id}`}
+                summary={entry.summary}
+                history={entry.history}
+                view={view}
+                query={query}
+                place={place}
+                rowRef={rowRef}
+              />
             ) : (
               <SuiteItem key={`suite:${entry.id}`} entry={entry} view={view} place={place} rowRef={rowRef} />
             )

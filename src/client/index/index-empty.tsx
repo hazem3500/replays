@@ -30,7 +30,7 @@ export const indexEmptyStrings = {
   clearSearch: 'Clear search',
   searchEverything: 'Search all replays',
   filteredTitle: 'No replays match these filters',
-  filteredBody: 'Remove a filter, or clear them all to see every replay.',
+  filteredBody: 'Remove a filter, or clear them to see recent recordings.',
   clearFilters: 'Clear filters',
   activeFilters: 'Active filters',
   retryIn: (seconds: number) => `Retrying in ${seconds}s`,
@@ -85,7 +85,14 @@ interface SignInInput {
   href: string;
 }
 
-export type IndexEmptyInput = SignInInput | ErrorInput | OfflineInput | ProfileInput | SearchInput | FilteredInput;
+export type IndexEmptyInput =
+  | SignInInput
+  | ErrorInput
+  | OfflineInput
+  | ProfileInput
+  | SearchInput
+  | FilteredInput
+  | { kind: 'recent'; range: string };
 
 function retryStatus(retry: AutoRetry) {
   return { status: retry.secondsLeft === undefined ? S.retrying : S.retryIn(retry.secondsLeft) };
@@ -195,6 +202,13 @@ export function indexEmptyState(input: IndexEmptyInput, onUpload?: () => void): 
       return searchState(input);
     case 'filtered':
       return filteredState(input);
+    case 'recent':
+      return {
+        icon: 'folder',
+        title: 'No recordings in this date range',
+        body: `The library is showing ${input.range.toLowerCase()}. Choose different dates in Filter.`,
+        testId: 'index-empty-date',
+      };
   }
 }
 

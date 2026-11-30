@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { cloneBundle, postBundle, serveApp, uniqueId } from './support.ts';
+import { cloneBundle, gotoHydrated, postBundle, serveApp, uniqueId } from './support.ts';
 
 const server = serveApp();
 
@@ -27,12 +27,21 @@ function headPadding(page: Page) {
   return page.evaluate(() => getComputedStyle(document.querySelector('.index-head') ?? document.body).paddingTop);
 }
 
-test('on a phone the stuck day heading starts exactly at the tab bar’s bottom, also after the top inset changes', async ({ page }) => {
-  for (const index of Array.from({ length: 16 }, (_, slot) => slot)) {
-    const id = uniqueId('sticky');
-    await postBundle(page.request, server().origin, await cloneBundle(page.request, server().origin, 'demo-shop', id, `Sticky ${index}`));
+async function seedRows(page: Page, count: number) {
+  const base = server().origin;
+  const capturedAt = new Date().toISOString();
+  for (let index = 0; index < count; index++) {
+    const bundle = await cloneBundle(page.request, base, 'demo-shop', uniqueId('sticky'), `Sticky ${index}`);
+    // why: the rows cannot share the sample pull request to exercise a scrollable day.
+    delete bundle.context;
+    bundle.meta.capturedAt = capturedAt;
+    await postBundle(page.request, base, bundle);
   }
-  await page.goto(`${server().origin}/`);
+  await gotoHydrated(page, base);
+}
+
+test('on a phone the stuck day heading starts exactly at the tab bar’s bottom, also after the top inset changes', async ({ page }) => {
+  await seedRows(page, 16);
   await expect(page.locator('.feed-day').first()).toBeVisible();
   await expect.poll(() => scrollIntoFirstDay(page)).toBe(300);
   await expect.poll(() => gap(page)).toBe(0);
@@ -50,13 +59,9 @@ test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 600 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1.25 });
 
   test('in the grid the stuck day heading starts exactly at the header’s bottom', async ({ page }) => {
-    for (const index of Array.from({ length: 12 }, (_, slot) => slot)) {
-      const id = uniqueId('sticky-grid');
-      await postBundle(page.request, server().origin, await cloneBundle(page.request, server().origin, 'demo-shop', id, `Grid ${index}`));
-    }
-    await page.goto(`${server().origin}/`);
+    await seedRows(page, 12);
     await page.getByRole('button', { name: 'Grid', exact: true }).click();
-    await expect(page.locator('.feed-list[data-view="grid"]')).toBeVisible();
+    await expect(page.locator('.feed-list[data-view="grid"]').first()).toBeVisible();
     await expect.poll(() => scrollIntoFirstDay(page)).toBe(300);
     await expect.poll(() => gap(page)).toBe(0);
   });

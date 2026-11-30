@@ -1,3 +1,4 @@
+import { LIBRARY_KEY } from '../../shared/library-page.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Trash2Icon } from 'lucide-react';
@@ -137,6 +138,7 @@ function StorageActions({ data, refresh }: { data: DataStorageInfo; refresh: () 
     await Promise.all([
       refresh(),
       client.invalidateQueries({ queryKey: INDEX_SESSIONS_KEY }),
+      client.invalidateQueries({ queryKey: LIBRARY_KEY }),
       client.invalidateQueries({ queryKey: ['replay'] }),
     ]);
   };
