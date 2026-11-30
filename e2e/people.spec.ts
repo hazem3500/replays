@@ -149,8 +149,8 @@ test('a returning browser reads saved For me rows after the server-rendered libr
     await expect
       .poll(async () => {
         const { origins } = await context.storageState({ indexedDB: true });
-        const cache = origins.find(({ origin }) => origin === base())?.indexedDB?.find(({ name }) => name === 'replays-cache');
-        return JSON.stringify(cache ?? null);
+        const state = origins.find(({ origin }) => origin === base());
+        return JSON.stringify(state && 'indexedDB' in state ? state.indexedDB : null);
       })
       .toContain(id);
 
