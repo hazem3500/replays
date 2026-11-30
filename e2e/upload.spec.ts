@@ -49,9 +49,12 @@ for (const width of [1280, 390]) {
     await expect(page).toHaveURL(/\/r\/[a-z0-9-]+$/);
     await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
 
-    // The tags made it to the index filter.
+    // why: the import retains the file's original capture date while remaining findable by its uploaded tags.
     await gotoHydrated(page, `${server().origin}/?tag=width-${width}`);
-    await expect(page.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
+    const recording = page.getByRole('link', { name: new RegExp(`^${label}`) });
+    await expect(recording).toHaveCount(0);
+    await page.getByRole('button', { name: 'Load older', exact: true }).click();
+    await expect(recording).toBeVisible();
   });
 }
 

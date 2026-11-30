@@ -54,7 +54,7 @@ test('a suite opens on its first failed run; J and Back move between runs', asyn
 test('a run without a source of its own shows the suite’s subject', async ({ page }) => {
   const { suite, one } = await threeRuns(page.request);
   await openReplay(page, `${server().origin}/s/${suite}/r/${one}`);
-  await expect(page.getByTestId('source-chip')).toHaveAttribute('href', 'https://github.com/example-org/shop-demo/pull/9');
+  await expect(page.getByTestId('source-chip')).toHaveAttribute('href', `https://github.com/example-org/${suite}/pull/9`);
 });
 
 test('a suite link with #step-n keeps the step on the landing run', async ({ page }) => {

@@ -129,8 +129,8 @@ export async function createSuite(
   }>,
   subject: { provider: string; ref: string; url: string; label: string } | undefined = {
     provider: 'github',
-    ref: 'example-org/shop-demo#9',
-    url: 'https://github.com/example-org/shop-demo/pull/9',
+    ref: `example-org/${suiteId}#9`,
+    url: `https://github.com/example-org/${suiteId}/pull/9`,
     label: 'Example change',
   },
   { profile, baseline }: { profile?: string; baseline?: string } = {},
