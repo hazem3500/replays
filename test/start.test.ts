@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { deferred } from '../src/client/lib/deferred.ts';
 import { definePlugin } from '../src/plugin/index.ts';
 import { type RunningServer, startServer } from '../src/server/start.ts';
 import { MemoryStorage } from '../src/server/storage/index.ts';
@@ -64,8 +65,8 @@ describe('startServer', () => {
   });
 
   it('listens before the first retention sweep finishes, and still refuses a store it cannot reach', async () => {
-    const sweeping = Promise.withResolvers<void>();
-    const sweepStarted = Promise.withResolvers<void>();
+    const sweeping = deferred();
+    const sweepStarted = deferred();
     const slow = new MemoryStorage();
     const list = slow.list.bind(slow);
     slow.list = async (options) => {
