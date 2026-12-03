@@ -62,7 +62,11 @@ export function SplitPanel({
   extras: FocusedExtras;
 }) {
   return (
-    <div className="split-panel" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }} data-testid={`split-${panel}`}>
+    <div
+      className="split-panel"
+      style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
+      data-testid={`split-${panel}`}
+    >
       {columns.map((column) => (
         <section key={column.id} className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
           <header className="split-column-head">
