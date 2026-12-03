@@ -22,6 +22,7 @@ export function buildReplayContext(value: unknown, capturedAtFallback: string, o
   const input = value as Record<string, unknown>;
   const unknown = Object.keys(input).filter((key) => !['capturedAt', 'app', 'test', 'sources', 'fields'].includes(key));
   if (unknown.length) throw new Error(`the context file has unsupported keys: ${unknown.join(', ')}`);
+  if (input.sources !== undefined && !Array.isArray(input.sources)) throw new Error('context.sources must be an array');
   const providers = options.sources ?? new SourceProviders();
   const context: Record<string, unknown> = {
     version: 1,
@@ -30,7 +31,7 @@ export function buildReplayContext(value: unknown, capturedAtFallback: string, o
     ...(input.test !== undefined ? { test: input.test } : {}),
     ...(input.sources !== undefined
       ? {
-          sources: (Array.isArray(input.sources) ? input.sources : []).map((source, index) =>
+          sources: (input.sources as unknown[]).map((source, index) =>
             providers.resolve(source as ReplaySourceInput, `context.sources[${index}]`),
           ),
         }

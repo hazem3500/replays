@@ -48,7 +48,8 @@ export function mergeContextInput(current: ReplayContext | undefined, patch: unk
       const merged = mergeObject(next[key], value);
       if (merged) next[key] = merged;
       else delete next[key];
-    } else if (key === 'sources' && Array.isArray(value)) {
+    } else if (key === 'sources') {
+      if (!Array.isArray(value)) throw new Error('context.sources must be an array');
       const incoming: unknown[] = value;
       const kept: unknown[] = Array.isArray(next.sources) ? next.sources : [];
       const added = new Set(incoming.map(sourceKey));
