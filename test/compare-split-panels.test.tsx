@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { splitsPanels } from '@/compare/layout.ts';
-import { useCarriedFilter } from '@/viewer/carried-filters.ts';
+import { CarriedFilters, createFilterCarry, useCarriedFilter } from '@/viewer/carried-filters.ts';
 import { SharedFilterScope } from '@/viewer/SplitPanels.tsx';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -55,6 +55,26 @@ describe('shared filters across split columns', () => {
       ),
     );
     click('a');
+    expect([read('a'), read('b')]).toEqual(['boom', 'boom']);
+  });
+
+  it('restores the latest unsplit filter when split columns remount', () => {
+    const carry = createFilterCarry();
+    const render = (active: boolean) =>
+      act(() =>
+        root.render(
+      <CarriedFilters value={carry}>
+        <SharedFilterScope active={active}>
+          <Probe key={String(active)} name="a" />
+          {active && <Probe name="b" />}
+        </SharedFilterScope>
+          </CarriedFilters>,
+        ),
+      );
+    render(true);
+    render(false);
+    click('a');
+    render(true);
     expect([read('a'), read('b')]).toEqual(['boom', 'boom']);
   });
 
