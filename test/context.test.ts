@@ -243,8 +243,7 @@ describe('buildReplayContext', () => {
       'context.sources[0].ref is not a valid GitHub reference',
     );
     expect(() => buildReplayContext({ fields: [1] }, CAPTURED_AT)).toThrow('replay.context.fields must be an object');
-    // Non-array `sources` become an empty list rather than being passed through unchecked.
-    expect(buildReplayContext({ sources: 'x' }, CAPTURED_AT).sources).toEqual([]);
+    expect(() => buildReplayContext({ sources: 'x' }, CAPTURED_AT)).toThrow('context.sources must be an array');
   });
 
   it('validates fields against the deployment schema the same way the server does', () => {
