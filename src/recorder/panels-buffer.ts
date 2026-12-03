@@ -123,7 +123,13 @@ export function createPanelsBuffer(now: () => number = Date.now) {
       const kind = text(input.kind, PANEL_CAPS.kindLength);
       const data = dataOf(input.data);
       state.observedFrom ??= now();
-      state.dropped += pushEvent(state.events, { at: now(), label, ...(level ? { level } : {}), ...(kind ? { kind } : {}), ...(data ? { data } : {}) });
+      state.dropped += pushEvent(state.events, {
+        at: now(),
+        label,
+        ...(level ? { level } : {}),
+        ...(kind ? { kind } : {}),
+        ...(data ? { data } : {}),
+      });
       state.dirty = true;
     },
     set(id: unknown, input: PanelSetInput) {
