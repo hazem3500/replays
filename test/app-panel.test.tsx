@@ -47,12 +47,7 @@ const player = {
 
 let host: HTMLDivElement;
 let root: Root;
-const render = (node: React.ReactNode) =>
-  act(() =>
-    root.render(
-      <PlayerContext value={player as never}>{node}</PlayerContext>,
-    ),
-  );
+const render = (node: React.ReactNode) => act(() => root.render(<PlayerContext value={player as never}>{node}</PlayerContext>));
 const setTime = (to: number) => act(() => seek(to));
 const q = (selector: string) => host.querySelector(selector);
 
