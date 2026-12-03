@@ -63,11 +63,11 @@ describe('shared filters across split columns', () => {
     const render = (active: boolean) =>
       act(() =>
         root.render(
-      <CarriedFilters value={carry}>
-        <SharedFilterScope active={active}>
-          <Probe key={String(active)} name="a" />
-          {active && <Probe name="b" />}
-        </SharedFilterScope>
+          <CarriedFilters value={carry}>
+            <SharedFilterScope active={active}>
+              <Probe key={String(active)} name="a" />
+              {active && <Probe name="b" />}
+            </SharedFilterScope>
           </CarriedFilters>,
         ),
       );
