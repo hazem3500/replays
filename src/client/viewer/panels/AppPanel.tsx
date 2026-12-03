@@ -133,13 +133,22 @@ function SummaryTable({ summary }: { summary: NonNullable<ReplayPanel['summary']
   );
 }
 
+function State({ chips, summary }: Pick<ReplayPanel, 'chips' | 'summary'>) {
+  return (
+    <>
+      {chips?.length ? <Chips chips={chips} /> : null}
+      {summary ? <SummaryTable summary={summary} /> : null}
+    </>
+  );
+}
+
 /** One app panel as text: its chips, its summary table and its events, the latest one at the playhead highlighted. */
 export function AppPanel({ panel }: { panel: ReplayPanel }) {
   const { summary, chips, events } = panel;
   const sorted = events?.toSorted((a, b) => a.at - b.at) ?? [];
   const observed = usePlayhead((time) => time >= panel.observedFrom);
-  const hasState = Boolean(chips?.length || summary);
-  const hasEvents = Boolean(sorted.length || panel.dropped);
+  const hasState = Boolean(chips?.length) || summary !== undefined;
+  const hasEvents = sorted.length > 0 || Boolean(panel.dropped);
   return (
     <div className="ap" data-testid={`app-panel-${panel.id}`}>
       {!observed && hasState ? (
@@ -147,8 +156,7 @@ export function AppPanel({ panel }: { panel: ReplayPanel }) {
           {STRINGS.notObservedHere}. {STRINGS.observedAt(panel.observedFrom)}
         </p>
       ) : null}
-      {observed && chips?.length ? <Chips chips={chips} /> : null}
-      {observed && summary ? <SummaryTable summary={summary} /> : null}
+      {observed ? <State chips={chips} summary={summary} /> : null}
       {hasEvents ? <Events events={sorted} dropped={panel.dropped} observedFrom={panel.observedFrom} /> : null}
       {!hasState && !hasEvents ? <p className="ap-note">{STRINGS.empty}</p> : null}
     </div>

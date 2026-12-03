@@ -67,8 +67,9 @@ function chipsOf(value: unknown): ReplayPanel['chips'] {
   if (!Array.isArray(value)) return;
   const chips: NonNullable<ReplayPanel['chips']> = [];
   for (const chip of value.slice(0, PANEL_CAPS.chips)) {
-    const label = isObject(chip) ? text(chip.label, PANEL_CAPS.labelLength) : undefined;
-    if (label) chips.push({ label, state: pick(STATES, chip.state) ?? 'unknown' });
+    const record = isObject(chip) ? chip : undefined;
+    const label = text(record?.label, PANEL_CAPS.labelLength);
+    if (label) chips.push({ label, state: pick(STATES, record?.state) ?? 'unknown' });
   }
   return chips;
 }
@@ -164,27 +165,29 @@ export function createPanelsBuffer(now: () => number = Date.now) {
   };
 }
 
-function mergeInto(panel: PanelsChunk[number], incoming: PanelsChunk[number]) {
-  if (Number.isFinite(incoming.observedFrom))
-    panel.observedFrom = Number.isFinite(panel.observedFrom) ? Math.min(panel.observedFrom, incoming.observedFrom) : incoming.observedFrom;
-  if (incoming.title) panel.title = incoming.title;
-  if (incoming.summary) panel.summary = incoming.summary;
-  if (incoming.chips) panel.chips = incoming.chips;
-  const events = panel.events ?? [];
+function mergeInto(panel: PanelsChunk[number], incoming: PanelsChunk[number]): PanelsChunk[number] {
+  const events = [...(panel.events ?? [])];
   let dropped = (panel.dropped ?? 0) + (Number.isInteger(incoming.dropped) ? (incoming.dropped ?? 0) : 0);
   for (const event of incoming.events ?? []) dropped += pushEvent(events, event);
-  if (events.length) panel.events = events;
-  if (dropped) panel.dropped = dropped;
+  const observed = [panel.observedFrom, incoming.observedFrom].filter(Number.isFinite);
+  return {
+    id: panel.id,
+    observedFrom: observed.length ? Math.min(...observed) : Number.NaN,
+    ...((incoming.title ?? panel.title) ? { title: incoming.title ?? panel.title } : {}),
+    ...((incoming.summary ?? panel.summary) ? { summary: incoming.summary ?? panel.summary } : {}),
+    ...((incoming.chips ?? panel.chips) ? { chips: incoming.chips ?? panel.chips } : {}),
+    ...(events.length ? { events } : {}),
+    ...(dropped ? { dropped } : {}),
+  };
 }
 
 /** Folds page chunks into one panel list, newest summary and chips winning, oldest events dropped past the caps. */
 export function mergePanelsChunk(into: Map<string, PanelsChunk[number]>, chunk: PanelsChunk | undefined) {
   for (const incoming of Array.isArray(chunk) ? chunk : []) {
     if (!isObject(incoming) || typeof incoming.id !== 'string' || !ID.test(incoming.id)) continue;
-    const panel = into.get(incoming.id) ?? { id: incoming.id, observedFrom: Number.NaN };
-    if (!into.has(incoming.id) && into.size >= PANEL_CAPS.panels) continue;
-    into.set(incoming.id, panel);
-    mergeInto(panel, incoming);
+    const panel = into.get(incoming.id);
+    if (!panel && into.size >= PANEL_CAPS.panels) continue;
+    into.set(incoming.id, mergeInto(panel ?? { id: incoming.id, observedFrom: Number.NaN }, incoming));
   }
 }
 

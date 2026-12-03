@@ -47,23 +47,29 @@ const player = {
 
 let host: HTMLDivElement;
 let root: Root;
-const render = (node: React.ReactNode) => act(() => root.render(<PlayerContext value={player as never}>{node}</PlayerContext>));
+const render = (node: React.ReactNode) =>
+  act(() =>
+    root.render(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- why: the panel reads only getTime, seek and subscribeTime.
+      <PlayerContext value={player as never}>{node}</PlayerContext>,
+    ),
+  );
 const setTime = (to: number) => act(() => seek(to));
 const q = (selector: string) => host.querySelector(selector);
 
-beforeEach(() => {
-  time = 0;
-  seek.mockClear();
-  host = document.createElement('div');
-  document.body.append(host);
-  root = createRoot(host);
-});
-afterEach(() => {
-  act(() => root.unmount());
-  host.remove();
-});
-
 describe('AppPanel', () => {
+  beforeEach(() => {
+    time = 0;
+    seek.mockClear();
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
   it('highlights the latest event at the playhead and seeks on click', () => {
     render(<AppPanel panel={panel} />);
     setTime(1100);

@@ -98,7 +98,7 @@ function assertPlain(value: unknown, where: string, depth = 0): void {
 function assertSummary(value: unknown, where: string) {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
   assertKnownKeys(value, new Set(['columns', 'rows', 'status']), where);
-  const columns = value.columns;
+  const columns: unknown = value.columns;
   if (!listOf(text(PANEL_LIMITS.cellLength), PANEL_LIMITS.columns)(columns) || !Array.isArray(columns) || !columns.length)
     throw new Error(`${where}.columns must be 1-${PANEL_LIMITS.columns} non-empty strings`);
   const width = columns.length;
@@ -136,6 +136,24 @@ function assertEvent(value: unknown, where: string) {
     if (!DATA_KEY.test(key) || !scalar(item)) throw new Error(`${where}.data must hold short scalars under simple keys`);
 }
 
+function assertChips(chips: unknown, where: string) {
+  if (!Array.isArray(chips) || chips.length > PANEL_LIMITS.chips)
+    throw new Error(`${where} must be a list of at most ${PANEL_LIMITS.chips} chips`);
+  for (const [index, chip] of chips.entries()) {
+    const at = `${where}[${index}]`;
+    if (!isRecord(chip)) throw new Error(`${at} must be an object`);
+    assertKnownKeys(chip, new Set(['label', 'state']), at);
+    if (!text(PANEL_LIMITS.labelLength)(chip.label)) throw new Error(`${at}.label must be 1-${PANEL_LIMITS.labelLength} characters`);
+    if (!oneOf(PANEL_CHIP_STATES)(chip.state)) throw new Error(`${at}.state is not a known state`);
+  }
+}
+
+function assertEvents(events: unknown, where: string) {
+  if (!Array.isArray(events) || events.length > PANEL_LIMITS.events)
+    throw new Error(`${where} must be a list of at most ${PANEL_LIMITS.events} events`);
+  for (const [index, event] of events.entries()) assertEvent(event, `${where}[${index}]`);
+}
+
 function assertPanel(value: unknown, where: string) {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
   assertKnownKeys(value, new Set(['id', 'title', 'observedFrom', 'dropped', 'summary', 'chips', 'events']), where);
@@ -157,22 +175,8 @@ function assertPanel(value: unknown, where: string) {
   )
     throw new Error(`${where}.observedFrom is required: milliseconds from the first event`);
   if (value.summary !== undefined) assertSummary(value.summary, `${where}.summary`);
-  if (value.chips !== undefined) {
-    if (!Array.isArray(value.chips) || value.chips.length > PANEL_LIMITS.chips)
-      throw new Error(`${where}.chips must be a list of at most ${PANEL_LIMITS.chips} chips`);
-    for (const [index, chip] of value.chips.entries()) {
-      const at = `${where}.chips[${index}]`;
-      if (!isRecord(chip)) throw new Error(`${at} must be an object`);
-      assertKnownKeys(chip, new Set(['label', 'state']), at);
-      if (!text(PANEL_LIMITS.labelLength)(chip.label)) throw new Error(`${at}.label must be 1-${PANEL_LIMITS.labelLength} characters`);
-      if (!oneOf(PANEL_CHIP_STATES)(chip.state)) throw new Error(`${at}.state is not a known state`);
-    }
-  }
-  if (value.events !== undefined) {
-    if (!Array.isArray(value.events) || value.events.length > PANEL_LIMITS.events)
-      throw new Error(`${where}.events must be a list of at most ${PANEL_LIMITS.events} events`);
-    for (const [index, event] of value.events.entries()) assertEvent(event, `${where}.events[${index}]`);
-  }
+  if (value.chips !== undefined) assertChips(value.chips, `${where}.chips`);
+  if (value.events !== undefined) assertEvents(value.events, `${where}.events`);
 }
 
 export function assertReplayPanels(value: unknown): asserts value is ReplayPanels {

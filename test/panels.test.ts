@@ -9,13 +9,14 @@ import {
   SECRET_KEY,
   shiftReplayPanels,
   type ReplayPanel,
+  type ReplayPanelEvent,
   type ReplayPanels,
 } from '../src/shared/panels.ts';
 import { assertReplayBundle } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
 
-const event = { at: 180, label: 'tasks ready', level: 'info', kind: 'load', data: { rows: 412, ms: 180 } };
-const summary = {
+const event: ReplayPanelEvent = { at: 180, label: 'tasks ready', level: 'info', kind: 'load', data: { rows: 412, ms: 180 } };
+const summary: NonNullable<ReplayPanel['summary']> = {
   columns: ['collection', 'rows', 'state'],
   rows: [
     ['tasks', 412, 'ready'],
@@ -23,7 +24,7 @@ const summary = {
   ],
   status: ['ok', 'warn'],
 };
-const item = {
+const item: ReplayPanel = {
   id: 'local-store',
   title: 'Local store',
   observedFrom: 100,
@@ -31,11 +32,21 @@ const item = {
   chips: [{ label: 'sync', state: 'enabled' }],
   events: [event],
 };
-const panels = (): ReplayPanels => structuredClone({ version: 1, items: [item as ReplayPanel] });
+const panels = (): ReplayPanels => structuredClone({ version: 1, items: [item] });
 
 const withItem = (patch: Record<string, unknown>): unknown => ({ version: 1, items: [{ ...item, ...patch }] });
 const withSummary = (patch: Record<string, unknown>) => withItem({ summary: { ...summary, ...patch } });
 const withEvent = (patch: Record<string, unknown>) => withItem({ events: [{ ...event, ...patch }] });
+const firstItem = (value: ReplayPanels): ReplayPanel => {
+  const [first] = value.items;
+  if (!first) throw new Error('no panel');
+  return first;
+};
+const firstEvent = (value: ReplayPanels): ReplayPanelEvent => {
+  const [first] = firstItem(value).events ?? [];
+  if (!first) throw new Error('no event');
+  return first;
+};
 const range = (length: number) => Array.from({ length }, (_unused, i) => i);
 
 describe('assertReplayPanels', () => {
@@ -128,10 +139,10 @@ describe('redactReplayPanels', () => {
         },
       ],
     };
-    const out = redactReplayPanels(input).items[0];
-    expect(out?.summary?.rows).toEqual([['https://api.example.com/v1/tasks'], ['/api/tags']]);
-    expect(out?.events?.[0]?.label).toBe('GET https://api.example.com/v1/tasks done');
-    expect(out?.events?.[0]?.data).toEqual({ path: '/api/tasks', rows: 3 });
+    const out = redactReplayPanels(input);
+    expect(firstItem(out).summary?.rows).toEqual([['https://api.example.com/v1/tasks'], ['/api/tags']]);
+    expect(firstEvent(out).label).toBe('GET https://api.example.com/v1/tasks done');
+    expect(firstEvent(out).data).toEqual({ path: '/api/tasks', rows: 3 });
   });
 
   it('drops an email-only data value, nulls an email-only cell, and keeps null as null', () => {
@@ -147,9 +158,9 @@ describe('redactReplayPanels', () => {
         },
       ],
     };
-    const out = redactReplayPanels(input).items[0];
-    expect(out?.summary?.rows[0]).toEqual([null, null, 0]);
-    expect(out?.events?.[0]?.data).toEqual({ rows: 1 });
+    const out = redactReplayPanels(input);
+    expect(firstItem(out).summary?.rows[0]).toEqual([null, null, 0]);
+    expect(firstEvent(out).data).toEqual({ rows: 1 });
     expect(() => assertReplayPanels(redactReplayPanels(input))).not.toThrow();
   });
 
@@ -174,20 +185,20 @@ describe('recorder redaction parity', () => {
         },
       ],
     };
-    const recorder = redactPanels(input).items[0];
-    const shared = redactReplayPanels(input).items[0];
-    expect(recorder?.summary?.rows).toEqual(shared?.summary?.rows);
-    expect(recorder?.events?.[0]?.label).toBe(shared?.events?.[0]?.label);
-    expect(recorder?.events?.[0]?.data).toEqual(shared?.events?.[0]?.data);
-    expect(recorder?.events?.[0]?.data).toEqual({ rows: 2 });
+    const recorder = redactPanels(input);
+    const shared = redactReplayPanels(input);
+    expect(firstItem(recorder).summary?.rows).toEqual(firstItem(shared).summary?.rows);
+    expect(firstEvent(recorder).label).toBe(firstEvent(shared).label);
+    expect(firstEvent(recorder).data).toEqual(firstEvent(shared).data);
+    expect(firstEvent(recorder).data).toEqual({ rows: 2 });
   });
 });
 
 describe('shiftReplayPanels', () => {
   it('moves every event time and never below zero', () => {
-    expect(shiftReplayPanels(panels(), 500).items[0]?.events?.[0]?.at).toBe(0);
-    expect(shiftReplayPanels(panels(), -20).items[0]?.events?.[0]?.at).toBe(200);
-    expect(shiftReplayPanels(panels(), -20).items[0]?.observedFrom).toBe(120);
+    expect(firstEvent(shiftReplayPanels(panels(), 500)).at).toBe(0);
+    expect(firstEvent(shiftReplayPanels(panels(), -20)).at).toBe(200);
+    expect(firstItem(shiftReplayPanels(panels(), -20)).observedFrom).toBe(120);
   });
 });
 
