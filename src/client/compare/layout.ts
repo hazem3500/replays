@@ -18,6 +18,16 @@ export const GAP = 8;
  */
 export const showsPhoneSwitch = ({ mobile, layout, count }: { mobile: boolean; layout: 'single' | 'grid' | 'spotlight'; count: number }) =>
   mobile && layout !== 'single' && count > 1;
+/**
+ * Wide enough for two videos side by side (the viewer's own stacking breakpoints, media.ts) with a readable column
+ * under each: the diagnostics panels split into one column per recording instead of one merged list.
+ */
+export const SPLIT_PANELS_QUERY = '(min-width: 1081px) and (min-height: 561px)';
+
+/** Whether the panels get a column per recording: wide, more than one recording on show, not the single layout. */
+export const splitsPanels = ({ wide, layout, count }: { wide: boolean; layout: 'single' | 'grid' | 'spotlight'; count: number }) =>
+  wide && layout !== 'single' && count > 1;
+
 const STRIP_SHARE = 0.2;
 const STRIP_MIN = 132;
 const STRIP_MAX = 220;

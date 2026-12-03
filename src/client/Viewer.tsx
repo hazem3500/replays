@@ -54,6 +54,7 @@ import { copyLinkItems, EditButton, ActionsBar } from './viewer/TopbarActions.ts
 // The caption's look is shared with exported videos (render page); the viewer must load it itself.
 import './step-caption.css';
 import { Inspector, type InspectorPeer, type MobilePanel } from './viewer/Inspector.tsx';
+import type { InspectorColumn } from './viewer/SplitPanels.tsx';
 import { clampInspectorHeight } from './viewer/inspector-size.ts';
 import { MOBILE_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
 import { ShortcutSheet } from './viewer/ShortcutSheet.tsx';
@@ -127,6 +128,7 @@ export function Viewer({
   headerActions,
   inspectorScope,
   inspectorPeers,
+  inspectorColumns,
   comparing,
   onCompareWith,
   suiteProfile,
@@ -175,6 +177,8 @@ export function Viewer({
   inspectorScope?: ReactNode;
   /** The other compared recordings: Network and Performance say how each one went beside this one. */
   inspectorPeers?: readonly InspectorPeer[];
+  /** Wide compare: one diagnostics column per recording. */
+  inspectorColumns?: readonly InspectorColumn[] | undefined;
   /** Recordings already on the stage, left out of "Compare with…". */
   comparing?: readonly string[];
   /** "Compare with…" picked a recording; by default this replay's URL gains it and shows both in a grid. */
@@ -766,7 +770,9 @@ export function Viewer({
             collapse={inspectorCollapse}
             runSummary={suite?.runSummary}
             {...(mobilePanel ? { mobile: mobilePanel } : {})}
-            compare={inspectorScope || inspectorPeers ? { scope: inspectorScope, peers: inspectorPeers } : undefined}
+            compare={
+              inspectorScope || inspectorPeers ? { scope: inspectorScope, peers: inspectorPeers, columns: inspectorColumns } : undefined
+            }
           />
         )}
         <StepAnnouncer />
