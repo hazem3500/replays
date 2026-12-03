@@ -88,7 +88,14 @@ describe('docs/formats', () => {
       id: 'local-store',
       title: 'Local store',
       observedFrom: 120,
-      summary: { columns: ['collection', 'rows'], rows: [['tasks', 412], ['tags', null]], status: ['ok', 'muted'] },
+      summary: {
+        columns: ['collection', 'rows'],
+        rows: [
+          ['tasks', 412],
+          ['tags', null],
+        ],
+        status: ['ok', 'muted'],
+      },
       chips: [{ label: 'sync', state: 'enabled' }],
       events: [{ at: 300, label: 'tasks ready', kind: 'collection', data: { rows: 412 } }],
     };

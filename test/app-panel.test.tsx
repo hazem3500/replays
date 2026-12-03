@@ -17,7 +17,13 @@ const panel: ReplayPanel = {
   title: 'Local store',
   observedFrom: 1000,
   chips: [{ label: 'sync', state: 'enabled' }],
-  summary: { columns: ['collection', 'rows', 'state'], rows: [['tasks', 412, 'ready'], ['tags', 0, null]] },
+  summary: {
+    columns: ['collection', 'rows', 'state'],
+    rows: [
+      ['tasks', 412, 'ready'],
+      ['tags', 0, null],
+    ],
+  },
   events: [
     { at: 1000, label: 'tasks loading' },
     { at: 1180, label: 'tasks ready', kind: 'collection', data: { rows: 412, elapsedMs: 180 } },
@@ -96,7 +102,10 @@ describe('AppPanel', () => {
 
 describe('panel model', () => {
   it('finds the latest event at or before the time, in any order', () => {
-    const events = [{ at: 50, label: 'b' }, { at: 10, label: 'a' }];
+    const events = [
+      { at: 50, label: 'b' },
+      { at: 10, label: 'a' },
+    ];
     expect(currentEventIndex(events, 5)).toBe(-1);
     expect(currentEventIndex(events, 20)).toBe(1);
     expect(currentEventIndex(events, 60)).toBe(0);

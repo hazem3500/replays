@@ -78,8 +78,10 @@ const DATA_KEY = /^[A-Za-z_][A-Za-z0-9_.-]{0,39}$/;
 
 export const isPanelId = (value: unknown): value is string => typeof value === 'string' && PANEL_ID.test(value);
 
-const text = (max: number, min = 1) => (value: unknown) =>
-  typeof value === 'string' && value.length >= min && value.length <= max;
+const text =
+  (max: number, min = 1) =>
+  (value: unknown) =>
+    typeof value === 'string' && value.length >= min && value.length <= max;
 const scalar = (value: unknown): value is PanelScalar =>
   value === null ||
   typeof value === 'boolean' ||
@@ -109,8 +111,7 @@ function assertSummary(value: unknown, where: string) {
       throw new Error(`${where}.rows must hold one short string, number, boolean or null per column`);
   if (value.status !== undefined && !listOf(oneOf(PANEL_ROW_STATUSES), PANEL_LIMITS.rows)(value.status))
     throw new Error(`${where}.status must list ok, warn, error or muted`);
-  if (Array.isArray(value.status) && value.status.length > rows.length)
-    throw new Error(`${where}.status must not be longer than rows`);
+  if (Array.isArray(value.status) && value.status.length > rows.length) throw new Error(`${where}.status must not be longer than rows`);
 }
 
 function assertEvent(value: unknown, where: string) {
@@ -149,7 +150,12 @@ function assertPanel(value: unknown, where: string) {
     where,
   );
   if (typeof value.title !== 'string') throw new Error(`${where}.title is required`);
-  if (typeof value.observedFrom !== 'number' || !Number.isFinite(value.observedFrom) || value.observedFrom < 0 || value.observedFrom > 2 ** 40)
+  if (
+    typeof value.observedFrom !== 'number' ||
+    !Number.isFinite(value.observedFrom) ||
+    value.observedFrom < 0 ||
+    value.observedFrom > 2 ** 40
+  )
     throw new Error(`${where}.observedFrom is required: milliseconds from the first event`);
   if (value.summary !== undefined) assertSummary(value.summary, `${where}.summary`);
   if (value.chips !== undefined) {
@@ -263,12 +269,10 @@ export function redactPanelsWith(panels: ReplayPanels, rules: CompiledRedaction)
 export function shiftReplayPanels(panels: ReplayPanels, offset: number): ReplayPanels {
   return {
     version: 1,
-    items: panels.items.map((panel) =>
-      ({
-        ...panel,
-        observedFrom: Math.max(0, Math.round(panel.observedFrom - offset)),
-        ...(panel.events ? { events: panel.events.map((event) => ({ ...event, at: Math.max(0, Math.round(event.at - offset)) })) } : {}),
-      }),
-    ),
+    items: panels.items.map((panel) => ({
+      ...panel,
+      observedFrom: Math.max(0, Math.round(panel.observedFrom - offset)),
+      ...(panel.events ? { events: panel.events.map((event) => ({ ...event, at: Math.max(0, Math.round(event.at - offset)) })) } : {}),
+    })),
   };
 }

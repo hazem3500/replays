@@ -15,8 +15,7 @@ export const isEmailValue = (value: unknown) => typeof value === 'string' && WHO
 /** Masks credentials, e-mail addresses and URL secrets in every string, and drops secret-like event data keys. */
 export function redactPanels(panels: ReplayPanels): ReplayPanels {
   const clean = (value: string, max: number) => redactText(stripUrlQuery(value), max).replace(/…$/, '');
-  const scalar = <T>(value: T): T | null =>
-    typeof value === 'string' ? (isEmailValue(value) ? null : (clean(value, 200) as T)) : value;
+  const scalar = <T>(value: T): T | null => (typeof value === 'string' ? (isEmailValue(value) ? null : (clean(value, 200) as T)) : value);
   return {
     version: 1,
     items: panels.items.map((panel) => ({

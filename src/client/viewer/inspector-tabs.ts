@@ -1,4 +1,13 @@
-import { BadgeInfoIcon, GaugeIcon, GlobeIcon, ListOrderedIcon, type LucideIcon, PuzzleIcon, SquareTerminalIcon, TableIcon } from 'lucide-react';
+import {
+  BadgeInfoIcon,
+  GaugeIcon,
+  GlobeIcon,
+  ListOrderedIcon,
+  type LucideIcon,
+  PuzzleIcon,
+  SquareTerminalIcon,
+  TableIcon,
+} from 'lucide-react';
 
 import type { SlotDescriptor } from '../plugins/slots.ts';
 import type { ShortcutAction } from '../shortcuts.ts';
@@ -166,11 +175,13 @@ export const builtinsOnly: TabResolver = (_name, builtins, context) =>
  */
 export function inspectorTabItems(context: InspectorTabContext, resolve: TabResolver = builtinsOnly): InspectorTabItem[] {
   const plugins = new Map((context.plugins ?? []).map((plugin) => [plugin.key, plugin]));
-  return resolve(INSPECTOR_TABS_SLOT, [...CORE_INSPECTOR_TABS, ...panelDescriptors(context.panels), ...featureDescriptors(context.features)], context).flatMap(
-    (descriptor): InspectorTabItem[] => {
-      if (descriptor.id.startsWith('core:')) return [descriptor.render(context)];
-      const plugin = plugins.get(descriptor.id);
-      return plugin ? [{ id: plugin.key, slotId: plugin.key, label: plugin.label, Icon: PuzzleIcon, group: 'more' }] : [];
-    },
-  );
+  return resolve(
+    INSPECTOR_TABS_SLOT,
+    [...CORE_INSPECTOR_TABS, ...panelDescriptors(context.panels), ...featureDescriptors(context.features)],
+    context,
+  ).flatMap((descriptor): InspectorTabItem[] => {
+    if (descriptor.id.startsWith('core:')) return [descriptor.render(context)];
+    const plugin = plugins.get(descriptor.id);
+    return plugin ? [{ id: plugin.key, slotId: plugin.key, label: plugin.label, Icon: PuzzleIcon, group: 'more' }] : [];
+  });
 }

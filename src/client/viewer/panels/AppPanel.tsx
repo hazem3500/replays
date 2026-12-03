@@ -38,10 +38,20 @@ const dataText = (data: ReplayPanelEvent['data']) =>
 
 /** A panel the other recording has and this one lacks. */
 export function PanelNotCaptured({ title }: { title: string }) {
-  return <StateView kind="not-captured" layout="panel" title={STRINGS.missingTitle} cause={STRINGS.missing(title)} testId="panel-not-captured" />;
+  return (
+    <StateView kind="not-captured" layout="panel" title={STRINGS.missingTitle} cause={STRINGS.missing(title)} testId="panel-not-captured" />
+  );
 }
 
-function Events({ events, dropped, observedFrom }: { events: readonly ReplayPanelEvent[]; dropped: number | undefined; observedFrom: number }) {
+function Events({
+  events,
+  dropped,
+  observedFrom,
+}: {
+  events: readonly ReplayPanelEvent[];
+  dropped: number | undefined;
+  observedFrom: number;
+}) {
   const player = usePlayer();
   const current = usePlayhead((time) => currentEventIndex(events, time));
   return (
@@ -58,7 +68,13 @@ function Events({ events, dropped, observedFrom }: { events: readonly ReplayPane
           ) : null}
           {events.map((event, index) => (
             // oxlint-disable-next-line react/no-array-index-key -- why: events can share a millisecond; position is the identity.
-            <li key={index} className="ap-event" data-level={event.level} data-current={index === current || undefined} data-future={index > current || undefined}>
+            <li
+              key={index}
+              className="ap-event"
+              data-level={event.level}
+              data-current={index === current || undefined}
+              data-future={index > current || undefined}
+            >
               <button type="button" aria-label={STRINGS.seek(event.at)} onClick={() => player.seek(event.at)}>
                 <time className="ap-time">{formatClock(event.at)}</time>
                 <span className="ap-label">{event.label}</span>

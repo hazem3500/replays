@@ -234,7 +234,12 @@ try {
         const chunk = window.__REPLAYS_FLUSH__?.(true);
         if (
           chunk &&
-          (chunk.events.length || chunk.console.length || chunk.performance.length || chunk.frames.length || chunk.steps.length || chunk.panels)
+          (chunk.events.length ||
+            chunk.console.length ||
+            chunk.performance.length ||
+            chunk.frames.length ||
+            chunk.steps.length ||
+            chunk.panels)
         ) {
           window.__replaysNavigationFlush?.(JSON.stringify(chunk));
         }

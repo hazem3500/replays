@@ -53,7 +53,9 @@ function scalar(value: unknown): Scalar {
 
 function summaryOf(value: unknown): ReplayPanel['summary'] {
   if (!isObject(value) || !Array.isArray(value.columns)) return undefined;
-  const columns = value.columns.slice(0, PANEL_CAPS.columns).map((column) => text(column, PANEL_CAPS.cellLength) ?? (String(column ?? '').slice(0, PANEL_CAPS.cellLength) || '-'));
+  const columns = value.columns
+    .slice(0, PANEL_CAPS.columns)
+    .map((column) => text(column, PANEL_CAPS.cellLength) ?? (String(column ?? '').slice(0, PANEL_CAPS.cellLength) || '-'));
   if (!columns.length || !Array.isArray(value.rows)) return undefined;
   const rows = value.rows
     .slice(0, PANEL_CAPS.rows)
@@ -173,7 +175,10 @@ export function mergePanelsChunk(into: Map<string, PanelsChunk[number]>, chunk: 
       panel = { id: incoming.id, observedFrom: Number.isFinite(incoming.observedFrom) ? incoming.observedFrom : Number.NaN };
       into.set(incoming.id, panel);
     }
-    if (Number.isFinite(incoming.observedFrom)) panel.observedFrom = Number.isFinite(panel.observedFrom) ? Math.min(panel.observedFrom, incoming.observedFrom) : incoming.observedFrom;
+    if (Number.isFinite(incoming.observedFrom))
+      panel.observedFrom = Number.isFinite(panel.observedFrom)
+        ? Math.min(panel.observedFrom, incoming.observedFrom)
+        : incoming.observedFrom;
     if (incoming.title) panel.title = incoming.title;
     if (incoming.summary) panel.summary = incoming.summary;
     if (incoming.chips) panel.chips = incoming.chips;

@@ -193,7 +193,11 @@
             "properties": {
               "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
               "title": { "type": "string", "maxLength": 60 },
-              "observedFrom": { "description": "Milliseconds from the first event when the app first reported this panel. Earlier time is not observed.", "type": "number", "minimum": 0 },
+              "observedFrom": {
+                "description": "Milliseconds from the first event when the app first reported this panel. Earlier time is not observed.",
+                "type": "number",
+                "minimum": 0
+              },
               "dropped": { "description": "Oldest events dropped to stay inside the caps.", "type": "integer", "minimum": 0 },
               "summary": {
                 "type": "object",
@@ -231,11 +235,19 @@
                   "additionalProperties": false,
                   "required": ["at", "label"],
                   "properties": {
-                    "at": { "description": "Milliseconds from the first event, the same clock as console entries.", "type": "number", "minimum": 0 },
+                    "at": {
+                      "description": "Milliseconds from the first event, the same clock as console entries.",
+                      "type": "number",
+                      "minimum": 0
+                    },
                     "label": { "type": "string", "maxLength": 160 },
                     "level": { "enum": ["info", "warn", "error"] },
                     "kind": { "type": "string", "maxLength": 40 },
-                    "data": { "type": "object", "maxProperties": 12, "additionalProperties": { "type": ["string", "number", "boolean", "null"], "maxLength": 200 } }
+                    "data": {
+                      "type": "object",
+                      "maxProperties": 12,
+                      "additionalProperties": { "type": ["string", "number", "boolean", "null"], "maxLength": 200 }
+                    }
                   }
                 }
               }
