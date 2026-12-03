@@ -285,9 +285,13 @@ describe('panel kind and size caps', () => {
   });
 
   it('sheds chips when only chips can still break the cap, measuring after redaction', () => {
-    const chips = range(PANEL_LIMITS.chips).map((i) => ({ label: `chip-${i}`.padEnd(PANEL_LIMITS.labelLength, 'x'), state: 'ok' as const }));
+    const chips = range(PANEL_LIMITS.chips).map((i) => ({ label: 'a@b.co '.repeat(18), state: 'ok' as const }));
     const chunk = range(PANEL_LIMITS.panels).map((i) => ({ id: `p${i}`, title: `P${i}`, observedFrom: 0, chips })) as PanelsChunk;
+    const raw = { version: 1 as const, items: chunk.map((panel) => ({ ...panel, title: panel.title! })) };
+    expect(new TextEncoder().encode(JSON.stringify(raw)).length).toBeLessThan(PANEL_CAPS.bytes);
+    expect(new TextEncoder().encode(JSON.stringify(redactPanels(raw))).length).toBeGreaterThan(PANEL_CAPS.bytes);
     const result = finishPanels(chunk, 0, redactPanels);
+    expect(JSON.stringify(result)).not.toContain('a@b.co');
     expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThanOrEqual(PANEL_CAPS.bytes);
     expect(() => assertReplayPanels(result)).not.toThrow();
   });

@@ -6,7 +6,7 @@ import { Identity } from '../compare/Identity.tsx';
 import { usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
-import { CarriedFilters, SharedFilters } from './carried-filters.ts';
+import { CarriedFilters, createFilterCarry, SharedFilters } from './carried-filters.ts';
 import { ContextPanel } from './ContextPanel.tsx';
 import { useContextSchema } from './context-schema.ts';
 import { useViewer } from './context.ts';
@@ -41,15 +41,31 @@ export interface FocusedExtras {
 
 /** The inspector's filters, shared by every column: one change filters them all. */
 export function SharedFilterScope({ active, children }: { active: boolean; children: ReactNode }) {
-  const store = use(CarriedFilters);
+  const carried = use(CarriedFilters);
+  const [local] = useState(createFilterCarry);
+  const store = carried ?? local;
   const [values, setValues] = useState<NonNullable<ContextType<typeof SharedFilters>>['values']>(() => ({
-    network: store?.read('network'),
-    consoleLevel: store?.read('consoleLevel'),
-    consoleText: store?.read('consoleText'),
+    network: store.read('network'),
+    consoleLevel: store.read('consoleLevel'),
+    consoleText: store.read('consoleText'),
   }));
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (active)
+      setValues({
+        network: store.read('network'),
+        consoleLevel: store.read('consoleLevel'),
+        consoleText: store.read('consoleText'),
+      });
+  }
   const write: SharedFiltersWrite = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   // invariant: the provider stays mounted when `active` flips, so resizing across the breakpoint never remounts the dock.
-  return <SharedFilters value={active ? { values, write } : undefined}>{children}</SharedFilters>;
+  return (
+    <CarriedFilters value={store}>
+      <SharedFilters value={active ? { values, write } : undefined}>{children}</SharedFilters>
+    </CarriedFilters>
+  );
 }
 type SharedFiltersWrite = NonNullable<ContextType<typeof SharedFilters>>['write'];
 

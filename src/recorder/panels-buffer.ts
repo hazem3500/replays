@@ -205,7 +205,7 @@ export function finishPanels(
   origin: number,
   redact: (panels: ReplayPanels) => ReplayPanels = (panels) => panels,
 ): ReplayPanels | undefined {
-  const list: ReplayPanel[] = [...items].slice(0, PANEL_CAPS.panels).map((panel) => ({
+  const raw: ReplayPanel[] = [...items].slice(0, PANEL_CAPS.panels).map((panel) => ({
     ...panel,
     title: panel.title ?? panel.id,
     observedFrom: Math.max(0, Math.round((Number.isFinite(panel.observedFrom) ? panel.observedFrom : origin) - origin)),
@@ -213,10 +213,11 @@ export function finishPanels(
       ? { events: panel.events.map((event) => ({ ...event, at: Math.max(0, Math.round(event.at - origin)) })).sort((a, b) => a.at - b.at) }
       : {}),
   }));
-  if (!list.length) return undefined;
+  if (!raw.length) return undefined;
   // why: the cap is measured on the redacted block (a short email becoming "[redacted]" grows it), so it can never pass here and fail later.
-  const finished = (): ReplayPanels => redact({ version: 1, items: list });
-  const size = () => new TextEncoder().encode(JSON.stringify(finished())).length;
+  const result = redact({ version: 1, items: raw });
+  const list = result.items;
+  const size = () => new TextEncoder().encode(JSON.stringify(result)).length;
   const most = (count: (panel: ReplayPanel) => number) => list.reduce((best, panel) => (count(panel) > count(best) ? panel : best));
   while (size() > PANEL_CAPS.bytes) {
     const events = most((panel) => panel.events?.length ?? 0);
@@ -241,7 +242,7 @@ export function finishPanels(
     list.pop();
     if (!list.length) return undefined;
   }
-  return finished();
+  return result;
 }
 
 declare global {
