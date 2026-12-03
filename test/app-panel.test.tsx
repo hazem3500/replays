@@ -50,7 +50,6 @@ let root: Root;
 const render = (node: React.ReactNode) =>
   act(() =>
     root.render(
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- why: the panel reads only getTime, seek and subscribeTime.
       <PlayerContext value={player as never}>{node}</PlayerContext>,
     ),
   );

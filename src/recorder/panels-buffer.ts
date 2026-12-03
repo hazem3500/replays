@@ -165,17 +165,21 @@ export function createPanelsBuffer(now: () => number = Date.now) {
   };
 }
 
+const earliest = (a: number, b: number) => {
+  const known = [a, b].filter(Number.isFinite);
+  return known.length ? Math.min(...known) : Number.NaN;
+};
+
 function mergeInto(panel: PanelsChunk[number], incoming: PanelsChunk[number]): PanelsChunk[number] {
   const events = [...(panel.events ?? [])];
   let dropped = (panel.dropped ?? 0) + (Number.isInteger(incoming.dropped) ? (incoming.dropped ?? 0) : 0);
   for (const event of incoming.events ?? []) dropped += pushEvent(events, event);
-  const observed = [panel.observedFrom, incoming.observedFrom].filter(Number.isFinite);
   return {
-    id: panel.id,
-    observedFrom: observed.length ? Math.min(...observed) : Number.NaN,
-    ...((incoming.title ?? panel.title) ? { title: incoming.title ?? panel.title } : {}),
-    ...((incoming.summary ?? panel.summary) ? { summary: incoming.summary ?? panel.summary } : {}),
-    ...((incoming.chips ?? panel.chips) ? { chips: incoming.chips ?? panel.chips } : {}),
+    ...panel,
+    observedFrom: earliest(panel.observedFrom, incoming.observedFrom),
+    ...(incoming.title ? { title: incoming.title } : {}),
+    ...(incoming.summary ? { summary: incoming.summary } : {}),
+    ...(incoming.chips ? { chips: incoming.chips } : {}),
     ...(events.length ? { events } : {}),
     ...(dropped ? { dropped } : {}),
   };

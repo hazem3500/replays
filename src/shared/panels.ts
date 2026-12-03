@@ -90,7 +90,7 @@ function assertPlain(value: unknown, where: string, depth = 0): void {
     return;
   }
   if (value === null || typeof value !== 'object') return;
-  const proto = Object.getPrototypeOf(value);
+  const proto: unknown = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) throw new Error(`${where} must be plain JSON`);
   for (const item of Object.values(value)) assertPlain(item, where, depth + 1);
 }

@@ -133,7 +133,7 @@ function SummaryTable({ summary }: { summary: NonNullable<ReplayPanel['summary']
   );
 }
 
-function State({ chips, summary }: Pick<ReplayPanel, 'chips' | 'summary'>) {
+function State({ chips, summary }: { chips: ReplayPanel['chips'] | undefined; summary: ReplayPanel['summary'] | undefined }) {
   return (
     <>
       {chips?.length ? <Chips chips={chips} /> : null}
