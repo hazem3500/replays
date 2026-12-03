@@ -53,3 +53,10 @@
 @media (forced-colors: active) {
   :is(.np-row, .cp-row, .pp-row)[data-focus] { border-left: 3px solid Highlight; }
 }
+
+/* Wide compare (SplitPanels.tsx): the open panel as one column per recording, each under its own name. */
+.split-panel { display: grid; height: 100%; min-height: 0; }
+.split-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.split-column + .split-column { border-left: 1px solid var(--line); }
+.split-column-head { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.split-column-body { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
