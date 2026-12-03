@@ -12,10 +12,12 @@ const RELATIVE_URL = /(^|\s)(\/[^\s"'`()<>\\?#]*)[?#][^\s"'`()<>\\]*/g;
 export const stripUrlQuery = (value: string) => value.replace(ABSOLUTE_URL, '$1').replace(RELATIVE_URL, '$1$2');
 export const isEmailValue = (value: unknown) => typeof value === 'string' && WHOLE_EMAIL.test(value);
 
+const clean = (value: string, max: number) => redactText(stripUrlQuery(value), max).replace(/…$/, '');
+const scalar = <T>(value: T): T | null =>
+  typeof value === 'string' ? (isEmailValue(value) ? null : (clean(value, 200) as T)) : value;
+
 /** Masks credentials, e-mail addresses and URL secrets in every string, and drops secret-like event data keys. */
 export function redactPanels(panels: ReplayPanels): ReplayPanels {
-  const clean = (value: string, max: number) => redactText(stripUrlQuery(value), max).replace(/…$/, '');
-  const scalar = <T>(value: T): T | null => (typeof value === 'string' ? (isEmailValue(value) ? null : (clean(value, 200) as T)) : value);
   return {
     version: 1,
     items: panels.items.map((panel) => ({

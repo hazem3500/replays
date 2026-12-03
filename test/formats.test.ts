@@ -36,6 +36,8 @@ async function validator(name: string) {
   return (value: unknown) => ({ ok: validate(value) as boolean, errors: instance.errorsText(validate.errors) });
 }
 
+const bundle = (item: object) => ({ ...replay(), panels: { version: 1, items: [item] } });
+
 describe('docs/formats', () => {
   it('validates sandbox tracks and context sections with the manifest schema', async () => {
     const check = await validator('plugin-manifest');
@@ -99,7 +101,6 @@ describe('docs/formats', () => {
       chips: [{ label: 'sync', state: 'enabled' }],
       events: [{ at: 300, label: 'tasks ready', kind: 'collection', data: { rows: 412 } }],
     };
-    const bundle = (item: object) => ({ ...replay(), panels: { version: 1, items: [item] } });
     expect(check(bundle(panel)).errors).toBe('No errors');
     const { observedFrom: _omitted, ...missing } = panel;
     expect(check(bundle(missing)).ok).toBe(false);

@@ -32,7 +32,7 @@ const panel: ReplayPanel = {
 
 let time = 0;
 const listeners = new Set<() => void>();
-const seek = vi.fn((to: number) => {
+const seek = vi.fn<(to: number) => void>((to) => {
   time = to;
   listeners.forEach((listener) => listener());
 });
