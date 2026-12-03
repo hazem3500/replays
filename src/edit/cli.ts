@@ -5,6 +5,7 @@ import type { ReplayBundle } from '../shared/replay.ts';
 import { type ParsedArgs, parseArgs } from './args.ts';
 import { resolveTarget, type TargetOptions } from './auth.ts';
 import { EditClient } from './client.ts';
+import { context } from './context-command.ts';
 import { EditError, usageError } from './errors.ts';
 import { cursor, cut, rename, region, speed, trim, zoom } from './edit-commands.ts';
 import { exportVideo } from './export-command.ts';
@@ -73,6 +74,7 @@ const HANDLERS: Record<string, Handler> = {
   trim,
   cursor,
   export: exportVideo,
+  context,
 };
 
 const undoError = () =>

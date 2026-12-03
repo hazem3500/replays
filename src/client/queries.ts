@@ -1,6 +1,7 @@
 import { fetchPage } from './sign-in.tsx';
 import { QueryClient, type QueryCache, queryOptions } from '@tanstack/react-query';
 
+import { assertReplayContext, type ReplayContext } from '../shared/context.ts';
 import { assertReplayId } from '../shared/replay.ts';
 import { normalizeSteps } from '../shared/step-names.ts';
 import { bulkTrashResultSchema, dataStorageSchema } from '../shared/data-storage.ts';
@@ -42,6 +43,7 @@ type Priority = 'high' | 'low' | 'auto';
  * `<link rel=preload>` and an earlier hover prefetch from the browser's cache.
  */
 export async function fetchReplay(id: string, signal?: AbortSignal, priority: Priority = 'auto'): Promise<ReplayBundle> {
+  const edited = fetchEditedContext(id, signal);
   const response = await fetchPage(apiUrl(`replays/${encodeURIComponent(id)}`), {
     ...(signal ? { signal } : {}),
     ...(priority === 'auto' ? {} : { priority }),
@@ -62,7 +64,38 @@ export async function fetchReplay(id: string, signal?: AbortSignal, priority: Pr
     if (Array.isArray(bundle.steps)) bundle.steps = normalizeSteps(bundle.steps);
   }
   rememberServedProfile(id, response.headers.get('x-replay-profile') ?? response.headers.get('x-replay-purpose'));
-  return bundle;
+  return withEditedContext(bundle, await edited);
+}
+
+type EditedContext = { context: ReplayContext | undefined } | undefined;
+
+/**
+ * `GET /api/replays/<id>/context`: the context set after upload, which the immutable bundle cannot carry. Undefined
+ * when it was never edited, or the server is older or refuses: the captured context then stands.
+ */
+async function fetchEditedContext(id: string, signal?: AbortSignal): Promise<EditedContext> {
+  try {
+    const response = await fetch(apiUrl(`replays/${encodeURIComponent(id)}/context`), signal ? { signal } : {});
+    if (!response.ok) return undefined;
+    const body = (await response.json()) as { context?: unknown; edited?: unknown };
+    if (!body.edited) return undefined;
+    const context = body.context;
+    if (context === null) return { context: undefined };
+    assertReplayContext(context);
+    return { context };
+  } catch {
+    return undefined;
+  }
+}
+
+function withEditedContext(bundle: ReplayBundle, edited: EditedContext): ReplayBundle {
+  if (!edited || !bundle || typeof bundle !== 'object') return bundle;
+  const next: ReplayBundle = { ...bundle };
+  if (edited.context) next.context = edited.context;
+  else delete next.context;
+  const bytes = decodedBytes.get(bundle);
+  if (bytes !== undefined) decodedBytes.set(next, bytes);
+  return next;
 }
 
 export async function fetchSuite(id: string, signal?: AbortSignal): Promise<SuiteWithRuns> {

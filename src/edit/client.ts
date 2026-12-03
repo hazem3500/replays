@@ -21,6 +21,11 @@ export interface EditsApi {
   putEdits(edits: ReplayEdits, etag: string): Promise<SaveResult>;
 }
 
+export interface ContextRead {
+  context: Record<string, unknown> | null;
+  edited: { by: string; at: string } | null;
+}
+
 export interface RenderParams {
   speed: number;
   captions: boolean;
@@ -60,6 +65,15 @@ async function jsonBody(response: Response): Promise<unknown> {
   } catch {
     return null;
   }
+}
+
+function contextRead(body: unknown): ContextRead | undefined {
+  if (!isRecord(body) || !('context' in body)) return;
+  const { context, edited } = body;
+  return {
+    context: isRecord(context) ? context : null,
+    edited: isRecord(edited) && typeof edited.by === 'string' && typeof edited.at === 'string' ? { by: edited.by, at: edited.at } : null,
+  };
 }
 
 const isBundle = (value: unknown): value is ReplayBundle =>
@@ -138,6 +152,33 @@ export class EditClient implements EditsApi {
     if (status === 413) throw new EditError('the edit list is too large for the server (256 KB limit)');
     if (status >= 500) throw new EditError(`the server had a problem (${status}); try again in a moment`);
     throw new EditError(`the server answered ${status}${detail ? `: ${detail}` : ''}`);
+  }
+
+  /** The context the viewer shows and who last changed it; with `change`, sets (PUT), merges (PATCH) or clears (DELETE) it. */
+  async context(change?: { method: 'PUT' | 'PATCH' | 'DELETE'; body?: unknown }): Promise<ContextRead> {
+    const response = await this.#send(this.#url('/context'), {
+      method: change?.method ?? 'GET',
+      ...(change?.body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(change.body) }),
+    });
+    if (!response.ok) return this.#contextRefused(response, Boolean(change));
+    const read = contextRead(await jsonBody(response));
+    if (!read) throw new EditError(`${this.server} did not return the context for ${this.id}`);
+    return read;
+  }
+
+  async #contextRefused(response: Response, changing: boolean): Promise<never> {
+    if (response.status === 400) {
+      const body = await jsonBody(response);
+      const reason = isRecord(body) ? (body.message ?? body.error) : undefined;
+      throw new EditError(`the server refused the context: ${typeof reason === 'string' ? reason : response.status}`, 2);
+    }
+    if (response.status === 413) throw new EditError('the context is too large for the server (16 KB limit)', 2);
+    if (response.status === 404 && !changing) {
+      const detail = await errorText(response);
+      if (/replay not found/i.test(detail)) throw new EditError(`no replay ${this.id} on ${this.server}`);
+      throw new EditError(`${this.server} cannot show replay context yet; the server owner updates Replays to get it`);
+    }
+    return this.#fail(response, changing ? 'saved' : 'read');
   }
 
   async bundle(): Promise<ReplayBundle> {

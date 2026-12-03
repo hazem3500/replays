@@ -39,6 +39,8 @@ export const keepKey = (id: string): string => replayFile(id, 'keep.json');
 export const editsKey = (id: string): string => replayFile(id, 'edits.json');
 /** Title, tags and profile changed after upload (the bundle never changes). */
 export const overridesKey = (id: string): string => replayFile(id, 'overrides.json');
+/** The context block set after upload, replacing the captured one (`context: null` clears it). */
+export const contextKey = (id: string): string => replayFile(id, 'context.json');
 /** A soft delete: present while the replay is in the trash. */
 export const trashKey = (id: string): string => replayFile(id, 'trash.json');
 /** The rendered session video. */
