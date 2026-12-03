@@ -17,7 +17,7 @@ const current: ReplayContext = {
 describe('context merge', () => {
   it('drops the version so the result reads like a context file', () => {
     expect(contextInput(current)).not.toHaveProperty('version');
-    expect(contextInput(undefined)).toEqual({});
+    expect(contextInput()).toEqual({});
   });
 
   it('merges objects key by key and removes keys set to null', () => {

@@ -77,16 +77,16 @@ describe('replay context API', () => {
       sources: [{ provider: 'github', ref: 'acme/web#13' }],
     });
     expect(response.status).toBe(200);
-    const { context } = (await read(response)) as { context: Record<string, unknown> };
-    expect(context.app).toEqual({ name: 'Focus', version: '2.1.0' });
-    expect(context.test).toEqual({ case: 'checkout' });
-    expect(context.sources).toEqual([
+    const merged = await read(response);
+    expect(merged).toHaveProperty('context.app', { name: 'Focus', version: '2.1.0' });
+    expect(merged).toHaveProperty('context.test', { case: 'checkout' });
+    expect(merged).toHaveProperty('context.sources', [
       captured.sources[0],
       { provider: 'github', ref: 'acme/web#13', url: 'https://github.com/acme/web/issues/13', label: 'acme/web#13' },
     ]);
-    const cleared = (await read(await send('PATCH', { sources: null, test: null }))) as { context: Record<string, unknown> };
-    expect(cleared.context).not.toHaveProperty('sources');
-    expect(cleared.context).not.toHaveProperty('test');
+    const cleared = await read(await send('PATCH', { sources: null, test: null }));
+    expect(cleared).not.toHaveProperty('context.sources');
+    expect(cleared).not.toHaveProperty('context.test');
   });
 
   it('clears the context', async () => {
@@ -99,7 +99,9 @@ describe('replay context API', () => {
     const { send } = await start();
     const unknown = await send('PUT', { app: { name: 'x' }, secret: 1 });
     expect(unknown.status).toBe(400);
-    expect(await read(unknown)).toMatchObject({ error: 'invalid replay context', message: expect.stringContaining('secret') });
+    const refused = await read(unknown);
+    expect(refused).toMatchObject({ error: 'invalid replay context' });
+    expect(JSON.stringify(refused)).toContain('secret');
     expect((await send('PUT', { sources: [{ provider: 'nope', ref: 'x' }] })).status).toBe(400);
     expect((await send('PATCH', [])).status).toBe(400);
     expect((await send('PUT', { fields: { blob: 'x'.repeat(17 * 1024) } })).status).toBe(413);

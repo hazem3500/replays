@@ -67,6 +67,15 @@ async function jsonBody(response: Response): Promise<unknown> {
   }
 }
 
+function contextRead(body: unknown): ContextRead | undefined {
+  if (!isRecord(body) || !('context' in body)) return;
+  const { context, edited } = body;
+  return {
+    context: isRecord(context) ? context : null,
+    edited: isRecord(edited) && typeof edited.by === 'string' && typeof edited.at === 'string' ? { by: edited.by, at: edited.at } : null,
+  };
+}
+
 const isBundle = (value: unknown): value is ReplayBundle =>
   isRecord(value) && isRecord(value.meta) && Array.isArray(value.steps) && Array.isArray(value.events);
 
@@ -151,25 +160,25 @@ export class EditClient implements EditsApi {
       method: change?.method ?? 'GET',
       ...(change?.body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(change.body) }),
     });
+    if (!response.ok) return this.#contextRefused(response, Boolean(change));
+    const read = contextRead(await jsonBody(response));
+    if (!read) throw new EditError(`${this.server} did not return the context for ${this.id}`);
+    return read;
+  }
+
+  async #contextRefused(response: Response, changing: boolean): Promise<never> {
     if (response.status === 400) {
       const body = await jsonBody(response);
       const reason = isRecord(body) ? (body.message ?? body.error) : undefined;
       throw new EditError(`the server refused the context: ${typeof reason === 'string' ? reason : response.status}`, 2);
     }
     if (response.status === 413) throw new EditError('the context is too large for the server (16 KB limit)', 2);
-    if (response.status === 404 && !change) {
+    if (response.status === 404 && !changing) {
       const detail = await errorText(response);
       if (/replay not found/i.test(detail)) throw new EditError(`no replay ${this.id} on ${this.server}`);
       throw new EditError(`${this.server} cannot show replay context yet; the server owner updates Replays to get it`);
     }
-    if (!response.ok) return this.#fail(response, change ? 'saved' : 'read');
-    const body = await jsonBody(response);
-    if (!isRecord(body) || !('context' in body)) throw new EditError(`${this.server} did not return the context for ${this.id}`);
-    const { context, edited } = body;
-    return {
-      context: isRecord(context) ? context : null,
-      edited: isRecord(edited) && typeof edited.by === 'string' && typeof edited.at === 'string' ? { by: edited.by, at: edited.at } : null,
-    };
+    return this.#fail(response, changing ? 'saved' : 'read');
   }
 
   async bundle(): Promise<ReplayBundle> {

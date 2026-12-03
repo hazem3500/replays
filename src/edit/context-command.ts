@@ -39,7 +39,7 @@ export async function context(session: Session, args: ParsedArgs): Promise<EditO
   const [action, file] = positionals(args, { min: 1, max: 2 }, USAGE);
   const { client } = session;
   if (file !== undefined && action !== 'set' && action !== 'merge') throw usageError(`usage: replays edit <id> ${USAGE}`);
-  switch (action) {
+  switch (action ?? '') {
     case 'show':
       return output(session, 'show', '', await client.context());
     case 'set':

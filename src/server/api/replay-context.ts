@@ -6,7 +6,7 @@ import { parseJsonBody, readBytes } from '../http/body.ts';
 import { HttpError } from '../http/errors.ts';
 import { json, REVALIDATE } from '../http/respond.ts';
 import { defineRoute } from '../http/route.ts';
-import type { ContextEdit } from '../store/context-edit.ts';
+import { type ContextEdit, readContextEdit } from '../store/context-edit.ts';
 import { REPLAY_ID } from './replays.ts';
 import type { ApiServices } from './services.ts';
 
@@ -34,9 +34,9 @@ export function replayContextRoutes(services: ApiServices) {
   const { store } = deployment;
 
   async function current(id: string) {
-    const found = await store.contextOf(id);
-    if (!found) throw new HttpError(404, 'replay not found');
-    return found;
+    const bundle = await store.load(id);
+    if (!bundle) throw new HttpError(404, 'replay not found');
+    return { bundle, edit: await readContextEdit(store.storage, id) };
   }
 
   function assertEditable() {

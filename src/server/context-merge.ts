@@ -8,7 +8,7 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** A context file's shape (`--context-file`): the stored block without `version`. */
-export function contextInput(context: ReplayContext | undefined): Json {
+export function contextInput(context?: ReplayContext): Json {
   if (!context) return {};
   const input: Json = { ...context };
   delete input.version;
@@ -49,9 +49,10 @@ export function mergeContextInput(current: ReplayContext | undefined, patch: unk
       if (merged) next[key] = merged;
       else delete next[key];
     } else if (key === 'sources' && Array.isArray(value)) {
-      const kept = Array.isArray(next.sources) ? next.sources : [];
-      const added = new Set(value.map(sourceKey));
-      next.sources = [...kept.filter((source) => !added.has(sourceKey(source))), ...value];
+      const incoming: unknown[] = value;
+      const kept: unknown[] = Array.isArray(next.sources) ? next.sources : [];
+      const added = new Set(incoming.map(sourceKey));
+      next.sources = [...kept.filter((source) => !added.has(sourceKey(source))), ...incoming];
     } else next[key] = value;
   }
   return next;

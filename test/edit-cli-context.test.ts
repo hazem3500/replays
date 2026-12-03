@@ -22,7 +22,8 @@ describe('replays edit context', () => {
     const file = join(dir, 'context.json');
     await writeFile(file, JSON.stringify({ app: { name: 'Focus', environment: 'staging' }, fields: { suite: 'smoke' } }));
     const set = await run(['context', 'set', file, '--json']);
-    expect(set).toMatchObject({ action: 'set', context: { version: 1, app: { name: 'Focus' } }, edited: { by: expect.any(String) } });
+    expect(set).toMatchObject({ action: 'set', context: { version: 1, app: { name: 'Focus' } } });
+    expect(set).toHaveProperty('edited.by');
 
     const patch = join(dir, 'patch.json');
     await writeFile(patch, JSON.stringify({ app: { environment: null }, sources: [{ provider: 'github', ref: 'acme/web#12' }] }));
@@ -35,7 +36,9 @@ describe('replays edit context', () => {
     expect(merged.context).not.toHaveProperty('app.environment');
 
     expect(await run(['context', 'clear', '--json'])).toMatchObject({ action: 'clear', context: null });
-    expect(await run(['context', 'show', '--json'])).toMatchObject({ context: null, edited: { by: expect.any(String) } });
+    const shown = await run(['context', 'show', '--json']);
+    expect(shown).toMatchObject({ context: null });
+    expect(shown).toHaveProperty('edited.by');
   });
 
   it('explains bad input and turned-off editing in the usual style', async () => {

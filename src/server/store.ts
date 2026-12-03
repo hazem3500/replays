@@ -27,7 +27,7 @@ import { nextOverrides, parseTrash, trashExpiryMs } from './replay-meta.ts';
 import { FsStorage, ObjectExistsError, type ObjectStorage, readJson } from './storage/index.ts';
 import { mapLimited, orAbsent } from './store/async.ts';
 import { Bundles, type LocatedReplay } from './store/bundles.ts';
-import { type ContextEdit, readContextEdit, withContextEdit, writeContextEdit } from './store/context-edit.ts';
+import type { ContextEdit } from './store/context-edit.ts';
 import { readEdits, saveEdits } from './store/edits.ts';
 import * as keys from './store/keys.ts';
 import { Listing, READ_CONCURRENCY } from './store/listing.ts';
@@ -127,7 +127,7 @@ export class ReplayStore {
     this.profiles = profilesOf(options) ?? new ProfileCatalog();
     this.listTtlMs = options.listTtlMs ?? Math.max(0, Number(this.storage.listCacheMs) || 0);
     this.bundles = new Bundles(this.storage, this.samples);
-    this.sidecars = new Sidecars({ storage: this.storage, load: (id) => this.loadShown(id), summaryFields: options.summaryFields });
+    this.sidecars = new Sidecars({ storage: this.storage, load: (id) => this.load(id), summaryFields: options.summaryFields });
     this.suites = new SuiteFiles(this.storage, {
       ...(options.staleRunMs === undefined ? {} : { staleRunMs: options.staleRunMs }),
       ...(options.now ? { now: options.now } : {}),
@@ -277,32 +277,10 @@ export class ReplayStore {
     return this.bundles.load(id);
   }
 
-  /** The bundle with its context as set after upload; `load` stays the stored bytes (idempotent re-uploads compare them). */
-  async loadShown(id: string): Promise<ReplayBundle | undefined> {
-    const bundle = await this.load(id);
-    return bundle && withContextEdit(bundle, await readContextEdit(this.storage, id));
-  }
-
-  /** The stored bundle and its context edit, if any; undefined for a missing or trashed replay. */
-  async contextOf(id: string): Promise<{ bundle: ReplayBundle; edit: ContextEdit | undefined } | undefined> {
-    const bundle = await this.load(id);
-    return bundle && { bundle, edit: await readContextEdit(this.storage, id) };
-  }
-
-  /** Replaces the context an upload shows (`null` shows none) and rebuilds its list summary; samples are read-only. */
-  async setContext(id: string, context: ContextEdit['context'], by: string, now = new Date()): Promise<ContextEdit> {
+  /** Replaces the context an upload shows (`null` shows none); samples are read-only. */
+  async setContext(id: string, context: ContextEdit['context'], by: string): Promise<ContextEdit> {
     await this.assertWritable(id);
-    const replay = await this.storage.stat(keys.replayKey(id));
-    const stored = replay && (await orAbsent(this.sidecars.uploaded(id, replay, await this.storage.stat(keys.metaKey(id)))));
-    const thumbhash = stored?.thumbhash;
-    const edit: ContextEdit = { context, by, at: now.toISOString() };
-    await writeContextEdit(this.storage, id, edit);
-    const bundle = await this.loadShown(id);
-    if (bundle) {
-      const summary = await this.sidecars.summarize(bundle);
-      await this.sidecars.writeSummary(id, thumbhash ? { ...summary, thumbhash } : summary);
-    }
-    this.sidecars.forgetSummary(id);
+    const edit = await this.sidecars.setContext(id, context, by);
     this.changed();
     return edit;
   }

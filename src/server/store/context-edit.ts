@@ -1,5 +1,6 @@
 import { assertReplayContext, type ReplayContext } from '../../shared/context.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
+import { isRecord } from '../../shared/plugin-validation.ts';
 import { type ObjectStorage, readJson } from '../storage/index.ts';
 import { contextKey } from './keys.ts';
 
@@ -18,8 +19,8 @@ export interface ContextEdit extends ContextEditRecord {
 
 /** invariant: an unreadable or invalid sidecar is ignored, so the captured context applies. */
 export function parseContextEdit(value: unknown): ContextEdit | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
-  const { context, by, at } = value as Record<string, unknown>;
+  if (!isRecord(value)) return;
+  const { context, by, at } = value;
   if (typeof by !== 'string' || typeof at !== 'string') return;
   if (context === null) return { context: null, by, at };
   try {
@@ -31,7 +32,7 @@ export function parseContextEdit(value: unknown): ContextEdit | undefined {
 }
 
 export async function readContextEdit(storage: ObjectStorage, id: string): Promise<ContextEdit | undefined> {
-  return parseContextEdit(await readJson(storage, contextKey(id)).catch(() => undefined));
+  return parseContextEdit(await readJson(storage, contextKey(id)).catch(() => null));
 }
 
 export async function writeContextEdit(storage: ObjectStorage, id: string, edit: ContextEdit): Promise<void> {

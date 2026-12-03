@@ -6,6 +6,7 @@ import { parseOverrides } from '../replay-meta.ts';
 import { type ObjectInfo, type ObjectStorage, readJson } from '../storage/index.ts';
 import type { SummaryFieldsRunner } from '../summary-fields.ts';
 import { orAbsent } from './async.ts';
+import { type ContextEdit, readContextEdit, withContextEdit, writeContextEdit } from './context-edit.ts';
 import { keepKey, metaKey, overridesKey, posterKey } from './keys.ts';
 
 const JSON_TYPE = 'application/json; charset=utf-8';
@@ -78,13 +79,27 @@ export class Sidecars {
         return parsed;
       }
     }
-    const bundle = await this.sources.load(id);
+    const bundle = await this.shown(id);
     if (!bundle) return;
     // why: the poster's ThumbHash is not derived from the bundle; a rebuilt summary keeps it until the poster changes.
     const thumbhash = isReplaySummary(parsed) && isThumbHash(parsed.thumbhash) ? { thumbhash: parsed.thumbhash } : {};
     const summary = { ...(await this.summarize(bundle)), ...thumbhash };
     await this.writeSummary(id, summary).catch((error: unknown) => console.error('meta.json backfill failed:', error));
     return summary;
+  }
+
+  /** Replaces the context an upload shows (`null` shows none) and rebuilds its summary, keeping the poster's ThumbHash. */
+  async setContext(id: string, context: ContextEdit['context'], by: string, now = new Date()): Promise<ContextEdit> {
+    const parsed: unknown = await orAbsent(readJson(this.sources.storage, metaKey(id)));
+    const edit: ContextEdit = { context, by, at: now.toISOString() };
+    await writeContextEdit(this.sources.storage, id, edit);
+    const bundle = await this.shown(id);
+    if (bundle) {
+      const thumbhash = isReplaySummary(parsed) && isThumbHash(parsed.thumbhash) ? { thumbhash: parsed.thumbhash } : {};
+      await this.writeSummary(id, { ...(await this.summarize(bundle)), ...thumbhash });
+    }
+    this.forgetSummary(id);
+    return edit;
   }
 
   async sample(id: string, sample: ObjectInfo): Promise<ReplaySummary | undefined> {
@@ -128,6 +143,12 @@ export class Sidecars {
     this.forgetSummary(id);
     this.forgetKeep(keepKey(id));
     this.forgetOverrides(id);
+  }
+
+  /** The stored bundle with its context as set after upload; `load` stays the stored bytes. */
+  private async shown(id: string): Promise<ReplayBundle | undefined> {
+    const bundle = await this.sources.load(id);
+    return bundle && withContextEdit(bundle, await readContextEdit(this.sources.storage, id));
   }
 
   private isCurrent(parsed: unknown, id: string): parsed is ReplaySummary {
