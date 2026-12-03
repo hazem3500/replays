@@ -88,6 +88,12 @@ test('inspecting a tile scopes the title, inspector and URL to it', async ({ pag
 
 test('changing compare focus closes the same positional request in the newly focused recording', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  const source = await (await page.request.get(`${origin()}/api/replays/demo-shop`)).json();
+  await page.route('**/api/replays/human-demo', async (route) => {
+    const response = await route.fetch();
+    const bundle = await response.json();
+    await route.fulfill({ response, json: { ...bundle, network: source.network } });
+  });
   await openReplay(page, compareUrl());
   await page.getByRole('tab', { name: /Network/ }).click();
   const columns = page.getByTestId('split-network').getByTestId('split-column');
