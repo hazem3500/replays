@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
-import { PlayerContext } from '@/player.ts';
+import { PlayerContext, ReplayController } from '@/player.ts';
 import { AppPanel, PanelForRecording } from '@/viewer/panels/AppPanel.tsx';
 import { currentEventIndex, panelTabs } from '@/viewer/panels/model.ts';
 import { inspectorTabItems } from '@/viewer/inspector-tabs.ts';
@@ -30,31 +30,20 @@ const panel: ReplayPanel = {
   ],
 };
 
-let time = 0;
-const listeners = new Set<() => void>();
-const seek = vi.fn<(to: number) => void>((to) => {
-  time = to;
-  for (const listener of listeners) listener();
-});
-const player = {
-  getTime: () => time,
-  seek,
-  subscribeTime: (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  },
-};
+let player: ReplayController;
+let seek: MockInstance<ReplayController['seek']>;
 
 let host: HTMLDivElement;
 let root: Root;
-const render = (node: React.ReactNode) => act(() => root.render(<PlayerContext value={player as never}>{node}</PlayerContext>));
-const setTime = (to: number) => act(() => seek(to));
+const render = (node: React.ReactNode) =>
+  act(() => root.render(<PlayerContext value={player}>{node}</PlayerContext>));
+const setTime = (to: number) => act(() => player.seek(to));
 const q = (selector: string) => host.querySelector(selector);
 
 describe('AppPanel', () => {
   beforeEach(() => {
-    time = 0;
-    seek.mockClear();
+    player = new ReplayController({ ...replay(), events: [{ type: 4, timestamp: 0 }, { type: 2, timestamp: 3000 }] });
+    seek = vi.spyOn(player, 'seek');
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
