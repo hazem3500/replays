@@ -1,4 +1,4 @@
-import { type CSSProperties, type ContextType, type ReactNode, use, useState } from 'react';
+import { type ContextType, type ReactNode, use, useState } from 'react';
 
 import type { EditTimeline } from '../../shared/edits.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
@@ -62,7 +62,7 @@ export function SplitPanel({
   extras: FocusedExtras;
 }) {
   return (
-    <div className="split-panel" style={{ '--split-columns': columns.length } as CSSProperties} data-testid={`split-${panel}`}>
+    <div className="split-panel" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }} data-testid={`split-${panel}`}>
       {columns.map((column) => (
         <section key={column.id} className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
           <header className="split-column-head">

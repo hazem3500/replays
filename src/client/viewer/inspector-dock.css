@@ -55,7 +55,7 @@
 }
 
 /* Wide compare (SplitPanels.tsx): the open panel as one column per recording, each under its own name. */
-.split-panel { display: grid; grid-template-columns: repeat(var(--split-columns), minmax(0, 1fr)); height: 100%; min-height: 0; }
+.split-panel { display: grid; height: 100%; min-height: 0; }
 .split-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .split-column + .split-column { border-left: 1px solid var(--line); }
 .split-column-head { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
