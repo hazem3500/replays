@@ -176,6 +176,86 @@
         }
       }
     },
+    "panels": {
+      "description": "App panels the host app reported through window.__REPLAYS_PANELS__ (up to 8, 256 KiB). Optional; the format is in panels.md. Source of truth: src/shared/panels.ts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "items"],
+      "properties": {
+        "version": { "const": 1 },
+        "items": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "observedFrom"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+              "title": { "type": "string", "maxLength": 60 },
+              "observedFrom": {
+                "description": "Milliseconds from the first event when the app first reported this panel. Earlier time is not observed.",
+                "type": "number",
+                "minimum": 0
+              },
+              "dropped": { "description": "Oldest events dropped to stay inside the caps.", "type": "integer", "minimum": 0 },
+              "summary": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["columns", "rows"],
+                "properties": {
+                  "columns": { "type": "array", "maxItems": 6, "items": { "type": "string", "maxLength": 200 } },
+                  "rows": {
+                    "description": "At most 200 rows, one cell per column. A null cell is shown as not captured and is not zero.",
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": { "type": "array", "items": { "type": ["string", "number", "boolean", "null"], "maxLength": 200 } }
+                  },
+                  "status": { "description": "One entry per row.", "type": "array", "items": { "enum": ["ok", "warn", "error", "muted"] } }
+                }
+              },
+              "chips": {
+                "type": "array",
+                "maxItems": 200,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["label", "state"],
+                  "properties": {
+                    "label": { "type": "string", "maxLength": 160 },
+                    "state": { "enum": ["enabled", "disabled", "unknown", "ok", "warn", "error"] }
+                  }
+                }
+              },
+              "events": {
+                "type": "array",
+                "maxItems": 2000,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["at", "label"],
+                  "properties": {
+                    "at": {
+                      "description": "Milliseconds from the first event, the same clock as console entries.",
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "label": { "type": "string", "maxLength": 160 },
+                    "level": { "enum": ["info", "warn", "error"] },
+                    "kind": { "type": "string", "maxLength": 40 },
+                    "data": {
+                      "type": "object",
+                      "maxProperties": 12,
+                      "additionalProperties": { "type": ["string", "number", "boolean", "null"], "maxLength": 200 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "performance": {
       "type": "object",
       "required": ["supported", "entries"],

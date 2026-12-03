@@ -29,6 +29,7 @@ function referenceController(deferred: ReturnType<typeof createDeferredUi>, dism
   const recorder: Recorder = {
     getState: () => state,
     annotateStep: () => false,
+    panels: { event: () => undefined, set: () => undefined },
     subscribe(fn) {
       listeners.add(fn);
       return () => {

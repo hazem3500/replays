@@ -47,6 +47,18 @@ export function compressPacingWaits(bundle: ReplayBundle, spans: readonly Pacing
     console: bundle.console.map((entry) => ({ ...entry, at: clock(entry.at) })),
     network: bundle.network.map((entry) => ({ ...entry, at: clock(entry.at) })),
     steps: bundle.steps.map((step) => ({ ...step, at: clock(step.at) })),
+    ...(bundle.panels
+      ? {
+          panels: {
+            ...bundle.panels,
+            items: bundle.panels.items.map((panel) => ({
+              ...panel,
+              observedFrom: clock(panel.observedFrom),
+              ...(panel.events ? { events: panel.events.map((event) => ({ ...event, at: clock(event.at) })) } : {}),
+            })),
+          },
+        }
+      : {}),
     ...(bundle.performance
       ? { performance: { ...bundle.performance, entries: bundle.performance.entries.map((entry) => ({ ...entry, at: clock(entry.at) })) } }
       : {}),

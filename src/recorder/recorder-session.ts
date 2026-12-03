@@ -3,6 +3,7 @@ import { capturePerformance } from './diagnostics.ts';
 import { captureLongFrames } from './long-frames.ts';
 import { captureInteractions, linkInteractions } from './slow-interactions.ts';
 import type { ReplayPerformanceTrack } from '../shared/replay.ts';
+import { createPanelsBuffer } from './panels-buffer.ts';
 import type { ReplayContext } from '../shared/context.ts';
 import { captureInteractionSteps } from './interaction-steps.ts';
 import type * as BodyCapture from './body-capture.ts';
@@ -28,6 +29,8 @@ export type Session = {
   captured: ReplayCaptured;
   performance?: ReplayPerformanceTrack;
   context?: ReplayContext;
+  /** App panels: the page (`window.__REPLAYS_PANELS__`) and the host (`recorder.panels`) write here. */
+  panels: ReturnType<typeof createPanelsBuffer>;
   cleanups: Array<() => void>;
 };
 
@@ -44,6 +47,7 @@ export function newSession(trigger: RecorderTrigger, captured: ReplayCaptured, s
     bytes: 0,
     startedAt,
     captured,
+    panels: createPanelsBuffer(),
     cleanups: [],
   };
 }

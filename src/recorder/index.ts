@@ -37,3 +37,4 @@ export {
   type HandoffWindow,
   type HandoffUploadOptions,
 } from './handoff-upload.ts';
+export type { PanelEventInput, PanelSetInput } from './panels-buffer.ts';

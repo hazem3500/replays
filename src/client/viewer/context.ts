@@ -12,13 +12,15 @@ export type BuiltinInspectorTab = 'console' | 'network' | 'waterfall' | 'perform
 export type PluginInspectorTab = `plugin:${string}`;
 /** A tab a built-in viewer feature registered (src/client/plugins/features.tsx): comments. */
 export type FeatureInspectorTab = 'comments';
-export type InspectorTab = BuiltinInspectorTab | PluginInspectorTab | FeatureInspectorTab;
+/** A panel the app reported through `window.__REPLAYS_PANELS__`: `panel:<id>`. */
+export type AppPanelInspectorTab = `panel:${string}`;
+export type InspectorTab = BuiltinInspectorTab | PluginInspectorTab | FeatureInspectorTab | AppPanelInspectorTab;
 
 const NAMED_TABS: readonly string[] = ['console', 'network', 'waterfall', 'performance', 'context', 'comments'];
 
 /** A stored or preset tab id the inspector can show; anything else falls back to another tab. */
 export function isInspectorTab(value: string | undefined): value is InspectorTab {
-  return value !== undefined && (NAMED_TABS.includes(value) || /^plugin:\S+$/.test(value));
+  return value !== undefined && (NAMED_TABS.includes(value) || /^plugin:\S+$/.test(value) || /^panel:[a-z0-9-]+$/.test(value));
 }
 
 /**

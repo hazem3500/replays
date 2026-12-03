@@ -36,6 +36,8 @@ async function validator(name: string) {
   return (value: unknown) => ({ ok: validate(value) as boolean, errors: instance.errorsText(validate.errors) });
 }
 
+const panelBundle = (item: object) => ({ ...replay(), panels: { version: 1, items: [item] } });
+
 describe('docs/formats', () => {
   it('validates sandbox tracks and context sections with the manifest schema', async () => {
     const check = await validator('plugin-manifest');
@@ -80,6 +82,30 @@ describe('docs/formats', () => {
     expect(check({ id: 'p', title: 'P', runs: [{ ...run, steps: [{ kind: 'eval' }] }] }).ok).toBe(false);
     expect(check({ id: 'P', title: 'P', runs: [run] }).ok).toBe(false);
     expect(check({ id: 'p', title: 'P', runs: [] }).ok).toBe(false);
+  });
+
+  it('validates the panels block the way the app does', async () => {
+    const check = await validator('replay');
+    const panel = {
+      id: 'local-store',
+      title: 'Local store',
+      observedFrom: 120,
+      summary: {
+        columns: ['collection', 'rows'],
+        rows: [
+          ['tasks', 412],
+          ['tags', null],
+        ],
+        status: ['ok', 'muted'],
+      },
+      chips: [{ label: 'sync', state: 'enabled' }],
+      events: [{ at: 300, label: 'tasks ready', kind: 'collection', data: { rows: 412 } }],
+    };
+    expect(check(panelBundle(panel)).errors).toBe('No errors');
+    const { observedFrom: _omitted, ...missing } = panel;
+    expect(check(panelBundle(missing)).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, extra: 1 })).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, id: 'Bad Id' })).ok).toBe(false);
   });
 
   it('the sample replays validate as replay bundles', async () => {

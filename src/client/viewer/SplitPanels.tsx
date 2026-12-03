@@ -16,6 +16,8 @@ import { NetworkPanel } from './network/NetworkPanel.tsx';
 import { buildPerformance } from './performance.ts';
 import { vitalsOf } from './performance/model.ts';
 import { PerformancePanel } from './performance/PerformancePanel.tsx';
+import { PanelForRecording } from './panels/AppPanel.tsx';
+import { panelIdOfTab, panelOf, panelTabs } from './panels/model.ts';
 
 /** One compared recording as the split panels show it. `focused` is the one the viewer's steps and edits belong to. */
 export interface InspectorColumn {
@@ -27,7 +29,7 @@ export interface InspectorColumn {
   focused: boolean;
 }
 
-export type SplitPanelName = 'console' | 'network' | 'performance' | 'context';
+export type SplitPanelName = 'console' | 'network' | 'performance' | 'context' | `panel:${string}`;
 
 /** What only the focused recording has: its unedited source, its edits, the suite run's summary, the open request. */
 export interface FocusedExtras {
@@ -100,6 +102,11 @@ function ColumnBody({
   const source = focused ? extras.sourceBundle : bundle;
   const timeline = focused ? extras.timeline : undefined;
   const human = bundle.meta.source === 'human';
+  const appPanelId = panelIdOfTab(panel);
+  if (appPanelId !== undefined) {
+    const title = panelTabs([bundle, ...others.map((other) => other.bundle)]).find((item) => item.id === appPanelId)?.title ?? appPanelId;
+    return <PanelForRecording panel={panelOf(bundle, appPanelId)} title={title} />;
+  }
   const requests = focused ? markFocus(buildNetworkRows(source, timeline), focus) : buildNetworkRows(source);
   if (panel === 'console') return <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} />;
   if (panel === 'context')
