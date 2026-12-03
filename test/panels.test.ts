@@ -283,4 +283,12 @@ describe('panel kind and size caps', () => {
     expect(bytes).toBeLessThanOrEqual(PANEL_CAPS.bytes);
     expect(() => assertReplayPanels(result)).not.toThrow();
   });
+
+  it('sheds chips when only chips can still break the cap, measuring after redaction', () => {
+    const chips = range(PANEL_LIMITS.chips).map((i) => ({ label: `chip-${i}`.padEnd(PANEL_LIMITS.labelLength, 'x'), state: 'ok' as const }));
+    const chunk = range(PANEL_LIMITS.panels).map((i) => ({ id: `p${i}`, title: `P${i}`, observedFrom: 0, chips })) as PanelsChunk;
+    const result = finishPanels(chunk, 0, redactPanels);
+    expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThanOrEqual(PANEL_CAPS.bytes);
+    expect(() => assertReplayPanels(result)).not.toThrow();
+  });
 });

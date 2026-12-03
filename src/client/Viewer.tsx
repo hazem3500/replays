@@ -311,6 +311,13 @@ export function Viewer({
     [stacked, stepsSelected],
   );
   const [expandedRequest, setExpandedRequest] = useState<string>();
+  // invariant: request ids are positional per recording, so an open request never carries over when compare focus
+  // moves this viewer to another recording (state adjusted during render, no stale frame).
+  const [expandedFor, setExpandedFor] = useState(bundle.meta.id);
+  if (expandedFor !== bundle.meta.id) {
+    setExpandedFor(bundle.meta.id);
+    setExpandedRequest(undefined);
+  }
   // An expanded request needs room: a short desktop panel grows to 45% of the window while it is open (not
   // persisted) and goes back to the person's height when it closes or the tab changes, unless they resized it
   // meanwhile. Never shrinks a taller panel. Phones skip it (their panel already takes the rest of the screen).
