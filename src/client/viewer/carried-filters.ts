@@ -29,7 +29,9 @@ export function createFilterCarry(): FilterCarry {
 const same = <T>(value: T): T => value;
 
 /** Split compare columns: their panels read and write one set of filters instead of one each. */
-export const SharedFilters = createContext<{ values: { [K in keyof CarriedFilterValues]?: CarriedFilterValues[K] | undefined }; write: FilterCarry['write'] } | undefined>(undefined);
+export const SharedFilters = createContext<
+  { values: { [K in keyof CarriedFilterValues]?: CarriedFilterValues[K] | undefined }; write: FilterCarry['write'] } | undefined
+>(undefined);
 
 /** Absent outside a suite: a lone replay's filters live and end with its panels. */
 export const CarriedFilters = createContext<FilterCarry | undefined>(undefined);
