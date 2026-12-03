@@ -106,6 +106,7 @@ export function buildAgentBundle(input: AgentBundleInput): ReplayBundle {
     steps: stepsOnClock(input),
     ...(input.performance === false ? {} : { performance: tracks.performance }),
     ...(input.context ? { context: input.context } : {}),
+    ...(tracks.panels ? { panels: tracks.panels } : {}),
     ...(input.suiteRun ? { suiteRun: input.suiteRun } : {}),
   };
   bundle = compressPacingWaits(bundle, spans);

@@ -21,6 +21,8 @@ import { buildMoments, performanceBadge, vitalsOf } from './performance/model.ts
 import { type PerformancePeer, PerformancePanel } from './performance/PerformancePanel.tsx';
 import { resolveSlot } from '../plugins/registry.ts';
 import { DockPanel, InspectorDock } from './InspectorDock.tsx';
+import { PanelForRecording } from './panels/AppPanel.tsx';
+import { panelOf, panelTabId, panelTabs } from './panels/model.ts';
 import { inspectorTabItems } from './inspector-tabs.ts';
 import { consoleBadge, withFocus } from './tab-badges.ts';
 import { MIN_INSPECTOR_HEIGHT, maxInspectorHeight } from './inspector-size.ts';
@@ -213,6 +215,7 @@ export const Inspector = memo(function Inspector({
     colour: peer.colour,
     vitals: vitalsOf(peer.bundle),
   }));
+  const appPanels = panelTabs([bundle, ...peers.map((peer) => peer.bundle), ...(compare?.columns?.map((column) => column.bundle) ?? [])]);
   const pluginTabs = usePluginSnapshot().tabs;
   // Each plugin gets its own context (its settings); the viewer's when there is one, else made here.
   const ownContexts = usePluginContexts(bundle, player);
@@ -237,6 +240,7 @@ export const Inspector = memo(function Inspector({
         ...(featureTab.shortcut ? { shortcut: featureTab.shortcut } : {}),
         ...(featureBadges[id] ? { badge: { value: featureBadges[id], label: String(featureBadges[id]) } } : {}),
       })),
+      panels: appPanels,
       plugins: pluginTabs.map((pluginTab) => ({ key: pluginTab.key, label: pluginTab.definition.label })),
     },
     resolveSlot,
@@ -305,6 +309,13 @@ export const Inspector = memo(function Inspector({
         <DockPanel value="context">
           {split('context') ?? <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={runSummary} />}
         </DockPanel>
+        {appPanels.map((appPanel) => (
+          <DockPanel key={panelTabId(appPanel.id)} value={panelTabId(appPanel.id)}>
+            {split(panelTabId(appPanel.id) as SplitPanelName) ?? (
+              <PanelForRecording panel={panelOf(bundle, appPanel.id)} title={appPanel.title} />
+            )}
+          </DockPanel>
+        ))}
         {features.map(({ id, featureTab }) => (
           <DockPanel key={id} value={id}>
             <featureTab.Panel />

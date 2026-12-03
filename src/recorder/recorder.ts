@@ -1,6 +1,7 @@
 import { buildReplayBundle } from './bundle.ts';
 import type { ReplayBundle } from './bundle-types.ts';
 import { capturedRecord } from './capture-options.ts';
+import type { PanelEventInput, PanelSetInput } from './panels-buffer.ts';
 import { activationCheck, createWarner } from './recorder-checks.ts';
 import { BLOCK_ATTRIBUTE, UI_ATTRIBUTE } from './privacy.ts';
 import { recorderLimits } from './recorder-limits.ts';
@@ -110,6 +111,15 @@ export function createRecorder(options: RecorderOptions): Recorder {
       return annotateSession(session, step?.label, maxBytes);
     },
 
+    panels: {
+      event(panelId, input) {
+        if (!destroyed && state.status === 'recording' && !active.privacy.sanitize) session?.panels.event(panelId, input);
+      },
+      set(panelId, input) {
+        if (!destroyed && state.status === 'recording' && !active.privacy.sanitize) session?.panels.set(panelId, input);
+      },
+    },
+
     subscribe(listener) {
       listeners.add(listener);
       return () => {
@@ -173,6 +183,17 @@ export function createRecorder(options: RecorderOptions): Recorder {
         if (context) current.context = context;
       }
       session = current;
+      if (!privacy.sanitize) {
+        // why: an app calls this only when it exists; a masked recording leaves it absent so no app state is offered.
+        const api = {
+          event: (id: string, input: PanelEventInput) => current.panels.event(id, input),
+          set: (id: string, input: PanelSetInput) => current.panels.set(id, input),
+        };
+        window.__REPLAYS_PANELS__ = api;
+        current.cleanups.push(() => {
+          if (window.__REPLAYS_PANELS__ === api) delete window.__REPLAYS_PANELS__;
+        });
+      }
       try {
         wireSession(current, {
           rrweb,

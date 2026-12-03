@@ -7,6 +7,7 @@ import { modePrivacy } from '../recorder/recorder-choices.ts';
 import { recorderPrivacy } from '../recorder/recorder-privacy.ts';
 import type { ReplayPerformanceTrack } from '../shared/replay.ts';
 import type { RecorderPrivacyMode } from '../recorder/types.ts';
+import { createPanelsBuffer, type PanelsChunk } from '../recorder/panels-buffer.ts';
 import { MASK_INPUT_OPTIONS } from './mask-inputs.ts';
 
 declare global {
@@ -31,6 +32,7 @@ interface RecorderChunk {
   performanceSupported: string[];
   frames: Array<{ at: number; elapsed: number; frames: number; dropped: number }>;
   steps: Array<{ at: number; kind: string; label: string; auto: true }>;
+  panels?: PanelsChunk;
 }
 
 /** invariant: the capture has no host cap of its own, so a mode shows exactly what it names. */
@@ -43,6 +45,11 @@ try {
     let consoleEntries: RecorderChunk['console'] = [];
     let performanceEntries: RecorderChunk['performance'] = [];
     let steps: RecorderChunk['steps'] = [];
+    const panelsBuffer = createPanelsBuffer();
+    window.__REPLAYS_PANELS__ = {
+      event: (id, input) => panelsBuffer.event(id, input),
+      set: (id, input) => panelsBuffer.set(id, input),
+    };
     const supportedTypes = new Set<string>();
     const performanceObservers: PerformanceObserver[] = [];
     const maxPerformanceEntries = 300;
@@ -204,13 +211,15 @@ try {
 
     window.__REPLAYS_FLUSH__ = (final = false) => {
       if (final) finalPaintMetrics();
-      const chunk = {
+      const panels = panelsBuffer.take();
+      const chunk: RecorderChunk = {
         events,
         console: consoleEntries,
         performance: performanceEntries,
         performanceSupported: [...supportedTypes],
         frames: frameTrack.frames?.splice(0) ?? [],
         steps,
+        ...(panels ? { panels } : {}),
       };
       events = [];
       consoleEntries = [];
@@ -225,7 +234,12 @@ try {
         const chunk = window.__REPLAYS_FLUSH__?.(true);
         if (
           chunk &&
-          (chunk.events.length || chunk.console.length || chunk.performance.length || chunk.frames.length || chunk.steps.length)
+          (chunk.events.length ||
+            chunk.console.length ||
+            chunk.performance.length ||
+            chunk.frames.length ||
+            chunk.steps.length ||
+            chunk.panels)
         ) {
           window.__replaysNavigationFlush?.(JSON.stringify(chunk));
         }
