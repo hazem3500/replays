@@ -213,7 +213,15 @@ export function finishPanels(items: Iterable<PanelsChunk[number]>, origin: numbe
   const size = () => new TextEncoder().encode(JSON.stringify(result)).length;
   while (size() > PANEL_CAPS.bytes) {
     const biggest = list.reduce((best, panel) => ((panel.events?.length ?? 0) > (best.events?.length ?? 0) ? panel : best));
-    if (!biggest.events?.length) break;
+    if (!biggest.events?.length) {
+      // why: with no events left, an oversized summary is the only thing that can still break the cap.
+      const wide = list.reduce((best, panel) => ((panel.summary?.rows.length ?? 0) > (best.summary?.rows.length ?? 0) ? panel : best));
+      if (!wide.summary?.rows.length) break;
+      const keep = Math.floor(wide.summary.rows.length / 2);
+      wide.summary.rows.length = keep;
+      if (wide.summary.status) wide.summary.status.length = Math.min(wide.summary.status.length, keep);
+      continue;
+    }
     const cut = Math.max(1, Math.ceil(biggest.events.length / 10));
     biggest.events.splice(0, cut);
     biggest.dropped = (biggest.dropped ?? 0) + cut;
