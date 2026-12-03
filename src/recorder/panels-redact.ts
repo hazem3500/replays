@@ -13,8 +13,7 @@ export const stripUrlQuery = (value: string) => value.replace(ABSOLUTE_URL, '$1'
 export const isEmailValue = (value: unknown) => typeof value === 'string' && WHOLE_EMAIL.test(value);
 
 const clean = (value: string, max: number) => redactText(stripUrlQuery(value), max).replace(/…$/, '');
-const scalar = <T>(value: T): T | null =>
-  typeof value === 'string' ? (isEmailValue(value) ? null : (clean(value, 200) as T)) : value;
+const scalar = <T>(value: T): T | null => (typeof value === 'string' ? (isEmailValue(value) ? null : (clean(value, 200) as T)) : value);
 
 /** Masks credentials, e-mail addresses and URL secrets in every string, and drops secret-like event data keys. */
 export function redactPanels(panels: ReplayPanels): ReplayPanels {

@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { createPanelsBuffer, finishPanels, mergePanelsChunk, PANEL_CAPS, type PanelsChunk } from '../src/recorder/panels-buffer.ts';
 import { redactPanels, SECRET_KEY as RECORDER_SECRET_KEY } from '../src/recorder/panels-redact.ts';
-import { assertReplayPanels, PANEL_LIMITS, redactReplayPanels, SECRET_KEY, shiftReplayPanels, type ReplayPanels } from '../src/shared/panels.ts';
+import {
+  assertReplayPanels,
+  PANEL_LIMITS,
+  redactReplayPanels,
+  SECRET_KEY,
+  shiftReplayPanels,
+  type ReplayPanels,
+} from '../src/shared/panels.ts';
 import { assertReplayBundle } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
 
@@ -13,7 +20,14 @@ const panels = (): ReplayPanels => ({
       id: 'local-store',
       title: 'Local store',
       observedFrom: 100,
-      summary: { columns: ['collection', 'rows', 'state'], rows: [['tasks', 412, 'ready'], ['tags', 12, 'stale']], status: ['ok', 'warn'] },
+      summary: {
+        columns: ['collection', 'rows', 'state'],
+        rows: [
+          ['tasks', 412, 'ready'],
+          ['tags', 12, 'stale'],
+        ],
+        status: ['ok', 'warn'],
+      },
       chips: [{ label: 'sync', state: 'enabled' }],
       events: [{ at: 180, label: 'tasks ready', level: 'info', kind: 'load', data: { rows: 412, ms: 180 } }],
     },
@@ -55,7 +69,10 @@ describe('assertReplayPanels', () => {
     ['a negative event time', mutate((v) => (v.items[0].events[0].at = -1))],
     ['a bad level', mutate((v) => (v.items[0].events[0].level = 'fatal'))],
     ['a long label', mutate((v) => (v.items[0].events[0].label = 'x'.repeat(PANEL_LIMITS.labelLength + 1)))],
-    ['13 data keys', mutate((v) => (v.items[0].events[0].data = Object.fromEntries(Array.from({ length: 13 }, (_unused, i) => [`k${i}`, i]))))],
+    [
+      '13 data keys',
+      mutate((v) => (v.items[0].events[0].data = Object.fromEntries(Array.from({ length: 13 }, (_unused, i) => [`k${i}`, i])))),
+    ],
     ['nested data', mutate((v) => (v.items[0].events[0].data = { a: { b: 1 } }))],
     ['2001 events', mutate((v) => (v.items[0].events = Array.from({ length: 2001 }, (_unused, i) => ({ at: i, label: 'e' }))))],
   ])('rejects %s', (_name, value) => {
@@ -74,7 +91,11 @@ describe('assertReplayPanels', () => {
         id: `p${p}`,
         title: 'p',
         observedFrom: 0,
-        events: Array.from({ length: 700 }, (_unused, i) => ({ at: i, label: 'x'.repeat(PANEL_LIMITS.labelLength), data: { a: 'y'.repeat(PANEL_LIMITS.dataValueLength) } })),
+        events: Array.from({ length: 700 }, (_unused, i) => ({
+          at: i,
+          label: 'x'.repeat(PANEL_LIMITS.labelLength),
+          data: { a: 'y'.repeat(PANEL_LIMITS.dataValueLength) },
+        })),
       }));
     });
     expect(() => assertReplayPanels(big)).toThrow(/256|large|size/i);
@@ -189,7 +210,12 @@ describe('panels buffer', () => {
     now = 1250;
     buffer.event('local-store', { label: 'tasks ready', level: 'info', data: { rows: 412 } });
     const first = buffer.take();
-    expect(first?.[0]).toMatchObject({ id: 'local-store', observedFrom: 1000, title: 'Local store', events: [{ at: 1250, label: 'tasks ready' }] });
+    expect(first?.[0]).toMatchObject({
+      id: 'local-store',
+      observedFrom: 1000,
+      title: 'Local store',
+      events: [{ at: 1250, label: 'tasks ready' }],
+    });
     expect(buffer.take()).toBeUndefined();
   });
 
@@ -212,7 +238,18 @@ describe('panels buffer', () => {
   });
 
   it('keeps the recorder caps equal to the format limits', () => {
-    for (const key of ['panels', 'titleLength', 'columns', 'rows', 'chips', 'events', 'labelLength', 'kindLength', 'dataKeys', 'bytes'] as const) {
+    for (const key of [
+      'panels',
+      'titleLength',
+      'columns',
+      'rows',
+      'chips',
+      'events',
+      'labelLength',
+      'kindLength',
+      'dataKeys',
+      'bytes',
+    ] as const) {
       expect(PANEL_CAPS[key]).toBe(PANEL_LIMITS[key]);
     }
   });
@@ -220,10 +257,15 @@ describe('panels buffer', () => {
   it('merges chunks, finishes on the replay clock and passes the validator', () => {
     const into = new Map<string, PanelsChunk[number]>();
     mergePanelsChunk(into, [{ id: 'a', title: 'A', observedFrom: 4800, events: [{ at: 5000, label: 'two' }] }]);
-    mergePanelsChunk(into, [{ id: 'a', observedFrom: 3900, chips: [{ label: 'c', state: 'ok' }], events: [{ at: 4000, label: 'one' }], dropped: 2 }]);
+    mergePanelsChunk(into, [
+      { id: 'a', observedFrom: 3900, chips: [{ label: 'c', state: 'ok' }], events: [{ at: 4000, label: 'one' }], dropped: 2 },
+    ]);
     const out = finishPanels(into.values(), 3000);
     expect(out?.items[0]).toMatchObject({ id: 'a', title: 'A', observedFrom: 900, dropped: 2, chips: [{ label: 'c' }] });
-    expect(out?.items[0]?.events?.map((e) => [e.at, e.label])).toEqual([[1000, 'one'], [2000, 'two']]);
+    expect(out?.items[0]?.events?.map((e) => [e.at, e.label])).toEqual([
+      [1000, 'one'],
+      [2000, 'two'],
+    ]);
     expect(() => assertReplayPanels(out)).not.toThrow();
     expect(finishPanels([], 0)).toBeUndefined();
   });
