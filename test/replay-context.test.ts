@@ -136,7 +136,7 @@ describe('replay context API', () => {
     expect(stored).not.toContain('token=abc');
   });
 
-  it('does not parse the bundle for the viewer\'s unedited read, only when the context is needed', async () => {
+  it("does not parse the bundle for the viewer's unedited read, only when the context is needed", async () => {
     const { store, url, get } = await start();
     const load = vi.spyOn(store, 'load');
     const headers = { 'x-dev-user': 'ada@example.com' };
@@ -146,7 +146,10 @@ describe('replay context API', () => {
     expect(load).toHaveBeenCalledTimes(1);
     await store.setContext('demo', null, 'ada@example.com');
     load.mockClear();
-    expect(await read(await fetch(`${url()}?only=edited`, { headers }))).toMatchObject({ context: null, edited: { by: 'ada@example.com' } });
+    expect(await read(await fetch(`${url()}?only=edited`, { headers }))).toMatchObject({
+      context: null,
+      edited: { by: 'ada@example.com' },
+    });
     expect(await get().then((r) => r.status)).toBe(200);
     expect(load).not.toHaveBeenCalled();
   });
