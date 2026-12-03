@@ -5,6 +5,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
+- CLI: `replays edit <id> context show|set <file>|merge <file>|clear` changes what the Context tab shows after upload, such as a missing pull request link or a wrong environment. `set` takes the `--context-file` shape and gets the upload checks (16 KB, source providers, the context schema, the URL privacy pass); `merge` changes app, test and fields key by key and adds sources. Each takes `--json`. The server side is `GET|PUT|PATCH|DELETE /api/replays/<id>/context`, behind the same switches as edits; the uploaded bundle stays as it was and the viewer shows the new block in its place.
 - Viewer: pausing or seeking a recording whose page had a player component that fires its own play and pause events (for example a video player custom element) no longer fails. Before, every paused seek threw, so in a comparison the other recordings never moved to the clicked time until Play.
 - CLI: `replays edit <id> inspect [--at 1s,5.2s]` shows how the player sees a replay without downloading it: length, events by kind, documents and first paint, media interactions the player cannot replay, and for each `--at` time the offset a paused seek renders, the document on screen, what rrweb applies to get there (where those changes land, which elements change most, and any that name a missing node). `--json` gives the same for agents.
 - CLI: commands that never open a browser start several seconds faster on a busy machine, because the browser library now loads only for capture.

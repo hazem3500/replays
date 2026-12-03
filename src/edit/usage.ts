@@ -42,6 +42,13 @@ Export
                                 render the edited video on the server and download it, with progress.
                                 --speed is one of 0.25 0.5 1 1.5 2 4 8; --full plays idle gaps instead of skipping them
 
+Context (the viewer's Context tab: app, test, sources and fields)
+  context show                  the context the viewer shows, and who last changed it
+  context set <context.json>    replace it; the file has the --context-file shape (at most 16 KB, checked like an upload)
+  context merge <patch.json>    merge into it: app, test and fields key by key (null removes a key), sources added or
+                                replaced by provider and ref, a top-level null removes that part
+  context clear                 show no context
+
 Values
   times     12.3s  1:02.5  1500ms  1m30s  start  end        (a bare number is refused: it could be seconds or ms)
   --rect    x,y,w,h as fractions of the recorded frame; each value is 0.25, 25% or 320px (recorded viewport pixels)

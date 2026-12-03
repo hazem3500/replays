@@ -27,6 +27,7 @@ import { nextOverrides, parseTrash, trashExpiryMs } from './replay-meta.ts';
 import { FsStorage, ObjectExistsError, type ObjectStorage, readJson } from './storage/index.ts';
 import { mapLimited, orAbsent } from './store/async.ts';
 import { Bundles, type LocatedReplay } from './store/bundles.ts';
+import type { ContextEdit } from './store/context-edit.ts';
 import { readEdits, saveEdits } from './store/edits.ts';
 import * as keys from './store/keys.ts';
 import { Listing, READ_CONCURRENCY } from './store/listing.ts';
@@ -71,6 +72,7 @@ function policyFrom(retention: number | Partial<RetentionPolicy> | undefined): R
  *   <id>/keep.json                 `{ by, at }` while someone keeps it (no expiry)
  *   <id>/edits.json                its edit list (src/shared/edits.ts): trims and cuts applied on playback and export
  *   <id>/overrides.json            title, tags and profile changed after upload
+ *   <id>/context.json              `{ context, by, at }`: the context block set after upload (null clears it)
  *   <id>/trash.json                present while it is soft-deleted
  *   <id>/poster.v2[-<moment>].jpg, open.v2.jpg, preview.v2.mp4(.json), session.mp4, rendered-*.mp4, render-*.json
  *   _suites/<id>.json              a review suite
@@ -273,6 +275,14 @@ export class ReplayStore {
 
   async load(id: string): Promise<ReplayBundle | undefined> {
     return this.bundles.load(id);
+  }
+
+  /** Replaces the context an upload shows (`null` shows none); samples are read-only. */
+  async setContext(id: string, context: ContextEdit['context'], by: string): Promise<ContextEdit> {
+    await this.assertWritable(id);
+    const edit = await this.sidecars.setContext(id, context, by);
+    this.changed();
+    return edit;
   }
 
   /**

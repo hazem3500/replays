@@ -632,6 +632,18 @@ sign-in email to match a person on the replay, or the admin role; every other ed
 The server keeps no edit history, so there is no `undo`; `pull` a backup before a big change. `replays edit --help` has the
 full reference.
 
+The Context tab can change after upload too, for a missing pull request link or a wrong environment:
+
+```bash
+replays edit <id> context show              # what the Context tab shows, and who changed it last
+replays edit <id> context set context.json  # replace it; the --context-file shape, checked like an upload (16 KB)
+replays edit <id> context merge patch.json  # app, test and fields key by key (null removes one); sources are added
+replays edit <id> context clear             # show no context
+```
+
+These use `GET|PUT|PATCH|DELETE /api/replays/<id>/context`, with the same switches as edits (`REPLAYS_BETA_EDITOR`,
+`EDITING_ENABLED`). The uploaded bundle never changes: the new block is stored beside it and the viewer shows it instead.
+
 ## Malleable viewer (beta, off by default)
 
 The viewer can be reshaped while it runs: write a small **plugin** (an inspector tab, a side panel, a More-menu action) in an in-app
