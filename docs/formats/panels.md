@@ -23,7 +23,7 @@ panels?.event('local-store', { label: 'tasks ready', level: 'info', kind: 'colle
 - A panel id is a slug (`a-z`, `0-9`, `-`, at most 40 characters). Calls with a bad id, an empty label or a ninth panel are ignored.
 - A panel's `observedFrom` is set when it first receives any call. Time before it is shown as "Not observed yet".
 - Buffers are capped. The oldest events go first and the panel's `dropped` count says how many.
-- Panels are not captured when the recorder runs with `privacy.sanitize: false`.
+- The in-page recorder captures panels only when it runs with `privacy.sanitize: false`; with the default privacy they are ignored. The CLI capture (`replays capture`) is run by the developer on their own page, so it always collects them.
 
 ## Shape
 
@@ -55,7 +55,7 @@ For anything that loads data, use the same event shape so panels read alike:
 
 Strings are cleaned when the panel is captured and again on upload: secret-like keys are dropped from `data`, tokens and email addresses
 are masked, query strings and fragments are cut from any URL in a label, cell or data value, and a value that is only an email address is
-dropped (from `data`) or becomes `null` (in a summary cell). Host `redaction` text rules apply too.
+dropped (from `data`) or becomes `null` (in a summary cell). Event `kind` labels are cleaned the same way. Host `redaction` text rules apply too.
 
 ## In the viewer
 

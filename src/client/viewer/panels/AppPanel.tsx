@@ -76,7 +76,7 @@ function Events({
               data-current={index === current || undefined}
               data-future={index > current || undefined}
             >
-              <button type="button" aria-label={STRINGS.seek(event.at)} onClick={() => player.seek(event.at)}>
+              <button type="button" title={STRINGS.seek(event.at)} onClick={() => player.seek(event.at)}>
                 <time className="ap-time">{formatClock(event.at)}</time>
                 <span className="ap-label">{event.label}</span>
                 {event.kind ? <span className="ap-kind">{event.kind}</span> : null}
@@ -111,8 +111,9 @@ function SummaryTable({ summary }: { summary: NonNullable<ReplayPanel['summary']
     <table className="ap-table">
       <thead>
         <tr>
-          {summary.columns.map((column) => (
-            <th key={column} scope="col">
+          {summary.columns.map((column, columnIndex) => (
+            // oxlint-disable-next-line react/no-array-index-key -- why: two columns can share a name; position is the identity.
+            <th key={columnIndex} scope="col">
               {column}
             </th>
           ))}

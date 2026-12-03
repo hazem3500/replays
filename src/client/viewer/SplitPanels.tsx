@@ -108,6 +108,9 @@ function ColumnBody({
   const contextSchema = useContextSchema();
   const contextSections = usePluginContextSections();
   const { bundle, focused } = column;
+  // invariant: request ids are positional per recording, so only the focused column shares the viewer's open request;
+  // every other column keeps its own, and one column's request never opens another's.
+  const [ownRequest, setOwnRequest] = useState<string | undefined>();
   const source = focused ? extras.sourceBundle : bundle;
   const timeline = focused ? extras.timeline : undefined;
   const human = bundle.meta.source === 'human';
@@ -133,8 +136,8 @@ function ColumnBody({
         steps={bundle.steps}
         duration={duration}
         human={human}
-        selected={extras.expandedRequest}
-        onSelect={setExpandedRequest}
+        selected={focused ? extras.expandedRequest : ownRequest}
+        onSelect={focused ? setExpandedRequest : setOwnRequest}
         peers={others.map((other) => ({ ...other, rows: buildNetworkRows(other.bundle) }))}
         captured={source.meta.captured}
         controls={lead}
@@ -151,7 +154,8 @@ function ColumnBody({
       peers={others.map((other) => ({ ...other, vitals: vitalsOf(other.bundle) }))}
       meta={bundle.meta}
       onOpenRequest={(id) => {
-        setExpandedRequest(id);
+        if (focused) setExpandedRequest(id);
+        else setOwnRequest(id);
         setTab('network');
       }}
     />
