@@ -268,6 +268,25 @@ describe('applyEdits', () => {
     expect(edited.performance!.entries.map((entry) => entry.at)).toEqual([4000]);
   });
 
+  it('moves app panels onto the edited timeline and drops their removed events', () => {
+    const panel = (at: number) => ({ at, label: `at ${at}` });
+    const original: ReplayBundle = {
+      ...bundle(),
+      panels: {
+        version: 1,
+        items: [{ id: 'store', title: 'Store', observedFrom: 500, events: [500, 2000, 4000, 6000, 9500].map(panel) }],
+      },
+    };
+    const { bundle: edited } = applyEdits(original, list);
+    expect(() => assertReplayBundle(edited)).not.toThrow();
+    const [item] = edited.panels!.items;
+    expect(item!.observedFrom).toBe(0);
+    expect(item!.events!.map((event) => [event.label, event.at])).toEqual([
+      ['at 2000', 1000],
+      ['at 6000', 3000],
+    ]);
+  });
+
   it('keeps the step order stable for steps logged at the same moment', () => {
     const timeline = editTimeline(edits(), 1000);
     const steps = [
