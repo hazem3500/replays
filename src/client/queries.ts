@@ -75,7 +75,7 @@ type EditedContext = { context: ReplayContext | undefined } | undefined;
  */
 async function fetchEditedContext(id: string, signal?: AbortSignal): Promise<EditedContext> {
   try {
-    const response = await fetch(apiUrl(`replays/${encodeURIComponent(id)}/context`), signal ? { signal } : {});
+    const response = await fetch(apiUrl(`replays/${encodeURIComponent(id)}/context?only=edited`), signal ? { signal } : {});
     if (!response.ok) return undefined;
     const body = (await response.json()) as { context?: unknown; edited?: unknown };
     if (!body.edited) return undefined;

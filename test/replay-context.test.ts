@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createApp } from '../src/server/app.ts';
 import { MemoryStorage } from '../src/server/storage/index.ts';
@@ -115,5 +115,39 @@ describe('replay context API', () => {
     expect((await disabled.send('DELETE')).status).toBe(403);
     const { send } = await start();
     expect((await send('PUT', {}, 'missing')).status).toBe(404);
+  });
+
+  it('refuses sources that are not an array instead of dropping them', async () => {
+    const { send, get } = await start();
+    for (const method of ['PUT', 'PATCH']) {
+      const response = await send(method, { sources: 'github' });
+      expect(response.status).toBe(400);
+      expect(JSON.stringify(await read(response))).toContain('sources must be an array');
+    }
+    expect(await read(await get())).toEqual({ context: captured, edited: null });
+  });
+
+  it('validates the context that is written, after the URL privacy pass', async () => {
+    const { send, get } = await start();
+    const response = await send('PUT', { sources: [{ provider: 'url', url: 'https://example.com/app?token=abc&keep=1' }] });
+    expect(response.status).toBe(200);
+    const stored = JSON.stringify(await read(await get()));
+    expect(stored).toContain('example.com/app');
+    expect(stored).not.toContain('token=abc');
+  });
+
+  it('does not parse the bundle for the viewer\'s unedited read, only when the context is needed', async () => {
+    const { store, url, get } = await start();
+    const load = vi.spyOn(store, 'load');
+    const headers = { 'x-dev-user': 'ada@example.com' };
+    expect(await read(await fetch(`${url()}?only=edited`, { headers }))).toEqual({ context: null, edited: null });
+    expect(load).not.toHaveBeenCalled();
+    expect(await read(await get())).toEqual({ context: captured, edited: null });
+    expect(load).toHaveBeenCalledTimes(1);
+    await store.setContext('demo', null, 'ada@example.com');
+    load.mockClear();
+    expect(await read(await fetch(`${url()}?only=edited`, { headers }))).toMatchObject({ context: null, edited: { by: 'ada@example.com' } });
+    expect(await get().then((r) => r.status)).toBe(200);
+    expect(load).not.toHaveBeenCalled();
   });
 });
