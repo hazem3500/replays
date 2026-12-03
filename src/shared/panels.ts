@@ -1,8 +1,3 @@
-/*
- * App panels: a generic, opt-in track an app fills with its own state (a local store's collections, a feature flag
- * list, a sync log) so the viewer can show it beside the recording. Nothing here knows about a particular app.
- * Event times (`at`) are milliseconds from the first rrweb event, like every other track.
- */
 import { compileRedaction, type CompiledRedaction, type RedactionRules, redactText } from './redaction.ts';
 import { assertFields, assertKnownKeys, isRecord, listOf, oneOf, wholeNumber } from './validate.ts';
 
@@ -90,7 +85,10 @@ const scalar = (value: unknown): value is PanelScalar =>
 
 function assertPlain(value: unknown, where: string, depth = 0): void {
   if (depth > 8) throw new Error(`${where} is nested too deeply`);
-  if (Array.isArray(value)) return value.forEach((item) => assertPlain(item, where, depth + 1));
+  if (Array.isArray(value)) {
+    for (const item of value) assertPlain(item, where, depth + 1);
+    return;
+  }
   if (value === null || typeof value !== 'object') return;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) throw new Error(`${where} must be plain JSON`);
@@ -100,9 +98,10 @@ function assertPlain(value: unknown, where: string, depth = 0): void {
 function assertSummary(value: unknown, where: string) {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
   assertKnownKeys(value, new Set(['columns', 'rows', 'status']), where);
-  if (!listOf(text(PANEL_LIMITS.cellLength), PANEL_LIMITS.columns)(value.columns) || !(value.columns as unknown[]).length)
+  const columns = value.columns;
+  if (!listOf(text(PANEL_LIMITS.cellLength), PANEL_LIMITS.columns)(columns) || !Array.isArray(columns) || !columns.length)
     throw new Error(`${where}.columns must be 1-${PANEL_LIMITS.columns} non-empty strings`);
-  const width = (value.columns as unknown[]).length;
+  const width = columns.length;
   const rows = value.rows;
   if (!Array.isArray(rows) || rows.length > PANEL_LIMITS.rows)
     throw new Error(`${where}.rows must be a list of at most ${PANEL_LIMITS.rows} rows`);
@@ -161,18 +160,18 @@ function assertPanel(value: unknown, where: string) {
   if (value.chips !== undefined) {
     if (!Array.isArray(value.chips) || value.chips.length > PANEL_LIMITS.chips)
       throw new Error(`${where}.chips must be a list of at most ${PANEL_LIMITS.chips} chips`);
-    value.chips.forEach((chip, index) => {
+    for (const [index, chip] of value.chips.entries()) {
       const at = `${where}.chips[${index}]`;
       if (!isRecord(chip)) throw new Error(`${at} must be an object`);
       assertKnownKeys(chip, new Set(['label', 'state']), at);
       if (!text(PANEL_LIMITS.labelLength)(chip.label)) throw new Error(`${at}.label must be 1-${PANEL_LIMITS.labelLength} characters`);
       if (!oneOf(PANEL_CHIP_STATES)(chip.state)) throw new Error(`${at}.state is not a known state`);
-    });
+    }
   }
   if (value.events !== undefined) {
     if (!Array.isArray(value.events) || value.events.length > PANEL_LIMITS.events)
       throw new Error(`${where}.events must be a list of at most ${PANEL_LIMITS.events} events`);
-    value.events.forEach((event, index) => assertEvent(event, `${where}.events[${index}]`));
+    for (const [index, event] of value.events.entries()) assertEvent(event, `${where}.events[${index}]`);
   }
 }
 
@@ -183,9 +182,12 @@ export function assertReplayPanels(value: unknown): asserts value is ReplayPanel
   if (value.version !== 1) throw new Error('replay.panels.version must be 1');
   if (!Array.isArray(value.items) || value.items.length > PANEL_LIMITS.panels)
     throw new Error(`replay.panels.items must be a list of at most ${PANEL_LIMITS.panels} panels`);
-  value.items.forEach((item, index) => assertPanel(item, `replay.panels.items[${index}]`));
-  const ids = value.items.map((item) => (item as ReplayPanel).id);
-  if (new Set(ids).size !== ids.length) throw new Error('replay.panels.items must have unique ids');
+  const ids = new Set<unknown>();
+  for (const [index, item] of value.items.entries()) {
+    assertPanel(item, `replay.panels.items[${index}]`);
+    ids.add(isRecord(item) ? item.id : undefined);
+  }
+  if (ids.size !== value.items.length) throw new Error('replay.panels.items must have unique ids');
   if (new TextEncoder().encode(JSON.stringify(value)).length > PANEL_LIMITS.bytes)
     throw new Error(`replay.panels is larger than ${PANEL_LIMITS.bytes / 1024} KiB`);
 }

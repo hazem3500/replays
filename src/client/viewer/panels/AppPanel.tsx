@@ -5,6 +5,7 @@ import type { ReplayPanel, ReplayPanelEvent } from '../../../shared/replay.ts';
 import { formatClock } from '../../../shared/replay.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
 import { currentEventIndex } from './model.ts';
+// oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
 import './app-panel.css';
 
 const STRINGS = {
@@ -67,8 +68,8 @@ function Events({
             </li>
           ) : null}
           {events.map((event, index) => (
-            // oxlint-disable-next-line react/no-array-index-key -- why: events can share a millisecond; position is the identity.
             <li
+              // oxlint-disable-next-line react/no-array-index-key -- why: events can share a millisecond; position is the identity.
               key={index}
               className="ap-event"
               data-level={event.level}
@@ -91,55 +92,65 @@ function Events({
   );
 }
 
+function Chips({ chips }: { chips: NonNullable<ReplayPanel['chips']> }) {
+  return (
+    <ul className="ap-chips">
+      {chips.map((chip, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- why: two chips can share a label; position is the identity.
+        <li key={index} className="ap-chip" data-state={chip.state}>
+          <span className="ap-chip-label">{chip.label}</span>
+          <span className="ap-chip-state">{chip.state}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SummaryTable({ summary }: { summary: NonNullable<ReplayPanel['summary']> }) {
+  return (
+    <table className="ap-table">
+      <thead>
+        <tr>
+          {summary.columns.map((column) => (
+            <th key={column} scope="col">
+              {column}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {summary.rows.map((row, rowIndex) => (
+          // oxlint-disable-next-line react/no-array-index-key -- why: rows have no id; position is the identity.
+          <tr key={rowIndex} data-status={summary.status?.[rowIndex]}>
+            {row.map((value, columnIndex) => (
+              // oxlint-disable-next-line react/no-array-index-key -- why: a cell is its column's position.
+              <td key={columnIndex}>{cell(value)}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /** One app panel as text: its chips, its summary table and its events, the latest one at the playhead highlighted. */
 export function AppPanel({ panel }: { panel: ReplayPanel }) {
   const { summary, chips, events } = panel;
-  const sorted = events ? events.toSorted((a, b) => a.at - b.at) : undefined;
+  const sorted = events?.toSorted((a, b) => a.at - b.at) ?? [];
   const observed = usePlayhead((time) => time >= panel.observedFrom);
+  const hasState = Boolean(chips?.length || summary);
+  const hasEvents = Boolean(sorted.length || panel.dropped);
   return (
     <div className="ap" data-testid={`app-panel-${panel.id}`}>
-      {!observed && (chips?.length || summary) ? (
+      {!observed && hasState ? (
         <p className="ap-note" data-testid="panel-not-observed-here">
           {STRINGS.notObservedHere}. {STRINGS.observedAt(panel.observedFrom)}
         </p>
       ) : null}
-      {observed && chips?.length ? (
-        <ul className="ap-chips">
-          {chips.map((chip, index) => (
-            // oxlint-disable-next-line react/no-array-index-key -- why: two chips can share a label; position is the identity.
-            <li key={index} className="ap-chip" data-state={chip.state}>
-              <span className="ap-chip-label">{chip.label}</span>
-              <span className="ap-chip-state">{chip.state}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {observed && summary ? (
-        <table className="ap-table">
-          <thead>
-            <tr>
-              {summary.columns.map((column) => (
-                <th key={column} scope="col">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {summary.rows.map((row, rowIndex) => (
-              // oxlint-disable-next-line react/no-array-index-key -- why: rows have no id; position is the identity.
-              <tr key={rowIndex} data-status={summary.status?.[rowIndex]}>
-                {row.map((value, columnIndex) => (
-                  // oxlint-disable-next-line react/no-array-index-key -- why: a cell is its column's position.
-                  <td key={columnIndex}>{cell(value)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
-      {sorted?.length || panel.dropped ? <Events events={sorted ?? []} dropped={panel.dropped} observedFrom={panel.observedFrom} /> : null}
-      {!chips?.length && !summary && !sorted?.length && !panel.dropped ? <p className="ap-note">{STRINGS.empty}</p> : null}
+      {observed && chips?.length ? <Chips chips={chips} /> : null}
+      {observed && summary ? <SummaryTable summary={summary} /> : null}
+      {hasEvents ? <Events events={sorted} dropped={panel.dropped} observedFrom={panel.observedFrom} /> : null}
+      {!hasState && !hasEvents ? <p className="ap-note">{STRINGS.empty}</p> : null}
     </div>
   );
 }

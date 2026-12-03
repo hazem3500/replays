@@ -36,7 +36,7 @@ async function validator(name: string) {
   return (value: unknown) => ({ ok: validate(value) as boolean, errors: instance.errorsText(validate.errors) });
 }
 
-const bundle = (item: object) => ({ ...replay(), panels: { version: 1, items: [item] } });
+const panelBundle = (item: object) => ({ ...replay(), panels: { version: 1, items: [item] } });
 
 describe('docs/formats', () => {
   it('validates sandbox tracks and context sections with the manifest schema', async () => {
@@ -101,11 +101,11 @@ describe('docs/formats', () => {
       chips: [{ label: 'sync', state: 'enabled' }],
       events: [{ at: 300, label: 'tasks ready', kind: 'collection', data: { rows: 412 } }],
     };
-    expect(check(bundle(panel)).errors).toBe('No errors');
+    expect(check(panelBundle(panel)).errors).toBe('No errors');
     const { observedFrom: _omitted, ...missing } = panel;
-    expect(check(bundle(missing)).ok).toBe(false);
-    expect(check(bundle({ ...panel, extra: 1 })).ok).toBe(false);
-    expect(check(bundle({ ...panel, id: 'Bad Id' })).ok).toBe(false);
+    expect(check(panelBundle(missing)).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, extra: 1 })).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, id: 'Bad Id' })).ok).toBe(false);
   });
 
   it('the sample replays validate as replay bundles', async () => {

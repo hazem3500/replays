@@ -20,8 +20,12 @@ export function panelTabs(bundles: readonly ReplayBundle[]): { id: string; title
 /** The index of the latest event at or before `time`, or -1 before the first one. The events may arrive in any order. */
 export function currentEventIndex(events: readonly ReplayPanelEvent[], time: number) {
   let best = -1;
-  events.forEach((event, index) => {
-    if (event.at <= time && (best < 0 || event.at >= events[best]!.at)) best = index;
-  });
+  let bestAt = Number.NEGATIVE_INFINITY;
+  for (const [index, event] of events.entries()) {
+    if (event.at <= time && event.at >= bestAt) {
+      best = index;
+      bestAt = event.at;
+    }
+  }
   return best;
 }

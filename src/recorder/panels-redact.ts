@@ -1,4 +1,4 @@
-import type { ReplayPanels } from '../shared/panels.ts';
+import type { PanelScalar, ReplayPanels } from '../shared/panels.ts';
 import { redactText } from './redact.ts';
 
 // why: mirrors SECRET_KEY in src/shared/panels.ts (the recorder bundle may not import shared source; a test keeps them equal).
@@ -13,7 +13,10 @@ export const stripUrlQuery = (value: string) => value.replace(ABSOLUTE_URL, '$1'
 export const isEmailValue = (value: unknown) => typeof value === 'string' && WHOLE_EMAIL.test(value);
 
 const clean = (value: string, max: number) => redactText(stripUrlQuery(value), max).replace(/…$/, '');
-const scalar = <T>(value: T): T | null => (typeof value === 'string' ? (isEmailValue(value) ? null : (clean(value, 200) as T)) : value);
+function scalar(value: PanelScalar): PanelScalar {
+  if (typeof value !== 'string') return value;
+  return isEmailValue(value) ? null : clean(value, 200);
+}
 
 /** Masks credentials, e-mail addresses and URL secrets in every string, and drops secret-like event data keys. */
 export function redactPanels(panels: ReplayPanels): ReplayPanels {

@@ -8,37 +8,35 @@ import {
   redactReplayPanels,
   SECRET_KEY,
   shiftReplayPanels,
+  type ReplayPanel,
   type ReplayPanels,
 } from '../src/shared/panels.ts';
 import { assertReplayBundle } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
 
-const panels = (): ReplayPanels => ({
-  version: 1,
-  items: [
-    {
-      id: 'local-store',
-      title: 'Local store',
-      observedFrom: 100,
-      summary: {
-        columns: ['collection', 'rows', 'state'],
-        rows: [
-          ['tasks', 412, 'ready'],
-          ['tags', 12, 'stale'],
-        ],
-        status: ['ok', 'warn'],
-      },
-      chips: [{ label: 'sync', state: 'enabled' }],
-      events: [{ at: 180, label: 'tasks ready', level: 'info', kind: 'load', data: { rows: 412, ms: 180 } }],
-    },
+const event = { at: 180, label: 'tasks ready', level: 'info', kind: 'load', data: { rows: 412, ms: 180 } };
+const summary = {
+  columns: ['collection', 'rows', 'state'],
+  rows: [
+    ['tasks', 412, 'ready'],
+    ['tags', 12, 'stale'],
   ],
-});
-
-const mutate = (change: (value: any) => void) => {
-  const value = structuredClone(panels());
-  change(value);
-  return value;
+  status: ['ok', 'warn'],
 };
+const item = {
+  id: 'local-store',
+  title: 'Local store',
+  observedFrom: 100,
+  summary,
+  chips: [{ label: 'sync', state: 'enabled' }],
+  events: [event],
+};
+const panels = (): ReplayPanels => structuredClone({ version: 1, items: [item as ReplayPanel] });
+
+const withItem = (patch: Record<string, unknown>): unknown => ({ version: 1, items: [{ ...item, ...patch }] });
+const withSummary = (patch: Record<string, unknown>) => withItem({ summary: { ...summary, ...patch } });
+const withEvent = (patch: Record<string, unknown>) => withItem({ events: [{ ...event, ...patch }] });
+const range = (length: number) => Array.from({ length }, (_unused, i) => i);
 
 describe('assertReplayPanels', () => {
   it('accepts a full panel and a bundle that carries it', () => {
@@ -50,31 +48,28 @@ describe('assertReplayPanels', () => {
     expect(() => assertReplayBundle(replay())).not.toThrow();
   });
 
-  it.each<[string, ReplayPanels]>([
-    ['an unknown key', mutate((v) => (v.extra = 1))],
-    ['an unknown panel key', mutate((v) => (v.items[0].extra = 1))],
-    ['version 2', mutate((v) => (v.version = 2))],
-    ['a bad id', mutate((v) => (v.items[0].id = 'Local Store'))],
-    ['a long title', mutate((v) => (v.items[0].title = 'x'.repeat(PANEL_LIMITS.titleLength + 1)))],
-    ['duplicate ids', mutate((v) => v.items.push({ ...v.items[0] }))],
-    ['nine panels', mutate((v) => (v.items = Array.from({ length: 9 }, (_unused, i) => ({ id: `p${i}`, title: 'p', observedFrom: 0 }))))],
-    ['seven columns', mutate((v) => (v.items[0].summary = { columns: Array.from({ length: 7 }, (_unused, i) => `c${i}`), rows: [] }))],
-    ['a ragged row', mutate((v) => v.items[0].summary.rows.push(['only one']))],
-    ['an object cell', mutate((v) => (v.items[0].summary.rows[0][0] = { a: 1 }))],
-    ['201 rows', mutate((v) => (v.items[0].summary.rows = Array.from({ length: 201 }, () => ['a', 1, 'b'])))],
-    ['a bad row status', mutate((v) => (v.items[0].summary.status = ['nope']))],
-    ['a bad chip state', mutate((v) => (v.items[0].chips[0].state = 'maybe'))],
-    ['a missing observedFrom', mutate((v) => delete v.items[0].observedFrom)],
-    ['a negative observedFrom', mutate((v) => (v.items[0].observedFrom = -1))],
-    ['a negative event time', mutate((v) => (v.items[0].events[0].at = -1))],
-    ['a bad level', mutate((v) => (v.items[0].events[0].level = 'fatal'))],
-    ['a long label', mutate((v) => (v.items[0].events[0].label = 'x'.repeat(PANEL_LIMITS.labelLength + 1)))],
-    [
-      '13 data keys',
-      mutate((v) => (v.items[0].events[0].data = Object.fromEntries(Array.from({ length: 13 }, (_unused, i) => [`k${i}`, i])))),
-    ],
-    ['nested data', mutate((v) => (v.items[0].events[0].data = { a: { b: 1 } }))],
-    ['2001 events', mutate((v) => (v.items[0].events = Array.from({ length: 2001 }, (_unused, i) => ({ at: i, label: 'e' }))))],
+  it.each<[string, unknown]>([
+    ['an unknown key', { ...panels(), extra: 1 }],
+    ['an unknown panel key', withItem({ extra: 1 })],
+    ['version 2', { ...panels(), version: 2 }],
+    ['a bad id', withItem({ id: 'Local Store' })],
+    ['a long title', withItem({ title: 'x'.repeat(PANEL_LIMITS.titleLength + 1) })],
+    ['duplicate ids', { version: 1, items: [item, item] }],
+    ['nine panels', { version: 1, items: range(9).map((i) => ({ id: `p${i}`, title: 'p', observedFrom: 0 })) }],
+    ['seven columns', withSummary({ columns: range(7).map((i) => `c${i}`), rows: [], status: undefined })],
+    ['a ragged row', withSummary({ rows: [...summary.rows, ['only one']] })],
+    ['an object cell', withSummary({ rows: [[{ a: 1 }, 1, 'b']] })],
+    ['201 rows', withSummary({ rows: range(201).map(() => ['a', 1, 'b']), status: undefined })],
+    ['a bad row status', withSummary({ status: ['nope'] })],
+    ['a bad chip state', withItem({ chips: [{ label: 'sync', state: 'maybe' }] })],
+    ['a missing observedFrom', withItem({ observedFrom: undefined })],
+    ['a negative observedFrom', withItem({ observedFrom: -1 })],
+    ['a negative event time', withEvent({ at: -1 })],
+    ['a bad level', withEvent({ level: 'fatal' })],
+    ['a long label', withEvent({ label: 'x'.repeat(PANEL_LIMITS.labelLength + 1) })],
+    ['13 data keys', withEvent({ data: Object.fromEntries(range(13).map((i) => [`k${i}`, i])) })],
+    ['nested data', withEvent({ data: { a: { b: 1 } } })],
+    ['2001 events', withItem({ events: range(2001).map((i) => ({ at: i, label: 'e' })) })],
   ])('rejects %s', (_name, value) => {
     expect(() => assertReplayPanels(value)).toThrow(/\S/);
   });
@@ -86,18 +81,12 @@ describe('assertReplayPanels', () => {
   });
 
   it('rejects a track over 256 KiB', () => {
-    const big = mutate((v) => {
-      v.items = Array.from({ length: 4 }, (_, p) => ({
-        id: `p${p}`,
-        title: 'p',
-        observedFrom: 0,
-        events: Array.from({ length: 700 }, (_unused, i) => ({
-          at: i,
-          label: 'x'.repeat(PANEL_LIMITS.labelLength),
-          data: { a: 'y'.repeat(PANEL_LIMITS.dataValueLength) },
-        })),
-      }));
-    });
+    const events = range(700).map((i) => ({
+      at: i,
+      label: 'x'.repeat(PANEL_LIMITS.labelLength),
+      data: { a: 'y'.repeat(PANEL_LIMITS.dataValueLength) },
+    }));
+    const big = { version: 1, items: range(4).map((p) => ({ id: `p${p}`, title: 'p', observedFrom: 0, events })) };
     expect(() => assertReplayPanels(big)).toThrow(/256|large|size/i);
   });
 });
@@ -165,7 +154,7 @@ describe('redactReplayPanels', () => {
   });
 
   it('applies host rules and the sanitizer pass', () => {
-    const out = redactReplayPanels(panels(), { text: [{ pattern: 'tasks', replace: 'items' }] } as never);
+    const out = redactReplayPanels(panels(), { text: [{ pattern: 'tasks', replace: 'items' }] });
     expect(JSON.stringify(out)).not.toContain('tasks');
   });
 });
@@ -234,7 +223,7 @@ describe('panels buffer', () => {
     const panel = buffer.take()?.[0];
     expect(panel?.events).toHaveLength(PANEL_CAPS.events);
     expect(panel?.dropped).toBe(5);
-    expect(panel?.events?.[0].label).toBe('e5');
+    expect(panel?.events?.[0]?.label).toBe('e5');
   });
 
   it('keeps the recorder caps equal to the format limits', () => {

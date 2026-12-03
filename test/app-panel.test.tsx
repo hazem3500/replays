@@ -34,7 +34,7 @@ let time = 0;
 const listeners = new Set<() => void>();
 const seek = vi.fn<(to: number) => void>((to) => {
   time = to;
-  listeners.forEach((listener) => listener());
+  for (const listener of listeners) listener();
 });
 const player = {
   getTime: () => time,
@@ -69,9 +69,9 @@ describe('AppPanel', () => {
     setTime(1100);
     const events = [...host.querySelectorAll('.ap-event')];
     expect(events.map((item) => item.hasAttribute('data-current'))).toEqual([true, false]);
-    act(() => events[1]!.querySelector<HTMLElement>('button')!.click());
+    act(() => events[1]?.querySelector<HTMLElement>('button')?.click());
     expect(seek).toHaveBeenLastCalledWith(1180);
-    expect(host.querySelectorAll('.ap-event')[1]!.hasAttribute('data-current')).toBe(true);
+    expect(host.querySelectorAll('.ap-event')[1]?.hasAttribute('data-current')).toBe(true);
   });
 
   it('says not observed before the first report, in the summary and the event list', () => {
@@ -89,7 +89,7 @@ describe('AppPanel', () => {
   it('shows a null cell as not captured, apart from zero', () => {
     render(<AppPanel panel={panel} />);
     setTime(2000);
-    const cells = [...host.querySelectorAll('tbody tr')[1]!.querySelectorAll('td')].map((cell) => cell.textContent);
+    const cells = [...(host.querySelectorAll('tbody tr')[1]?.querySelectorAll('td') ?? [])].map((cell) => cell.textContent);
     expect(cells).toEqual(['tags', '0', 'not captured']);
     expect(host.querySelectorAll('[data-testid="panel-cell-not-captured"]')).toHaveLength(1);
   });
