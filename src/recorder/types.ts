@@ -1,6 +1,7 @@
 import type { RecorderHostContext } from './host-context.ts';
 import type { RecorderBodyLimits } from './body-limits.ts';
 import type { ReplayConsoleLevel } from './bundle-types.ts';
+import type { PanelEventInput, PanelSetInput } from './panels-buffer.ts';
 import type { HttpUploadOptions } from './http-upload.ts';
 import type { IssueReport, IssueReportReceipt, IssueReportUpload, RecorderApp } from './upload.ts';
 
@@ -350,6 +351,14 @@ export type Recorder = {
   getState(): RecorderState;
   /** Adds a confirmed host action only while recording; masked recordings refuse the label. Never starts or loads capture. */
   annotateStep(step: { label: string }): boolean;
+  /**
+   * App panels, the same calls as `window.__REPLAYS_PANELS__`, for a host that holds the recorder. Only while recording an
+   * unmasked session; anything else is ignored. See docs/recorder.md.
+   */
+  panels: {
+    event(panelId: string, input: PanelEventInput): void;
+    set(panelId: string, input: PanelSetInput): void;
+  };
   subscribe(listener: (state: RecorderState) => void): () => void;
   /**
    * The guided flow: consent prompt → recording with indicator → review →

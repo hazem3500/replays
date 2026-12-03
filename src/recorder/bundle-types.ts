@@ -9,6 +9,7 @@
  */
 
 import type { ReplayContext } from '../shared/context.ts';
+import type { ReplayPanels } from '../shared/panels.ts';
 import type { ReplayPerformanceTrack } from '../shared/replay.ts';
 
 export type ReplayConsoleLevel = 'debug' | 'info' | 'log' | 'warn' | 'error';
@@ -121,6 +122,7 @@ export type ReplayBundle = {
   steps: ReplayStep[];
   context?: ReplayContext;
   performance?: ReplayPerformanceTrack;
+  panels?: ReplayPanels;
 };
 
 /** The rrweb event types the recorder relies on (`@rrweb/types` EventType). */

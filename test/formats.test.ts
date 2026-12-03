@@ -82,6 +82,24 @@ describe('docs/formats', () => {
     expect(check({ id: 'p', title: 'P', runs: [] }).ok).toBe(false);
   });
 
+  it('validates the panels block the way the app does', async () => {
+    const check = await validator('replay');
+    const panel = {
+      id: 'local-store',
+      title: 'Local store',
+      observedFrom: 120,
+      summary: { columns: ['collection', 'rows'], rows: [['tasks', 412], ['tags', null]], status: ['ok', 'muted'] },
+      chips: [{ label: 'sync', state: 'enabled' }],
+      events: [{ at: 300, label: 'tasks ready', kind: 'collection', data: { rows: 412 } }],
+    };
+    const bundle = (item: object) => ({ ...replay(), panels: { version: 1, items: [item] } });
+    expect(check(bundle(panel)).errors).toBe('No errors');
+    const { observedFrom: _omitted, ...missing } = panel;
+    expect(check(bundle(missing)).ok).toBe(false);
+    expect(check(bundle({ ...panel, extra: 1 })).ok).toBe(false);
+    expect(check(bundle({ ...panel, id: 'Bad Id' })).ok).toBe(false);
+  });
+
   it('the sample replays validate as replay bundles', async () => {
     const check = await validator('replay');
     for (const file of ['demo-shop.json', 'human-demo.json']) {

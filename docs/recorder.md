@@ -21,6 +21,10 @@ The host app owns prompts such as “Record the problem?”. `@hazem3500/replays
 
 `capture.performance` and `capture.debugging` are independent opt-in booleans. `choices.diagnostics: true` offers combinable Performance and Debugging toggles capped by those capture options. Performance retains supported observer timings, bounded foreground frame-pacing estimates, Long Animation Frames (Chromium) with their heaviest scripts, and interactions with an input delay, processing and presentation breakdown; these are not CPU profiles. Script sources are origin and path only, and an interaction's target keeps its name only where the privacy mode shows text (see [replay format](formats/README.md)). Debugging permits bounded redacted Error stacks only in visible recordings. Privacy settings remain authoritative.
 
+### App panels
+
+While recording, the page has `window.__REPLAYS_PANELS__` with `event(panelId, { label, level?, kind?, data? })` and `set(panelId, { title?, summary?, chips? })`. An app can report its own state (a local store, flags, a sync) and the viewer shows one tab per panel, so call it only when it exists. The format, limits, redaction and the recommended event shape are in [app panels](formats/panels.md).
+
 ### Record from page load
 
 With Performance on, the options step offers "Start from a fresh page load". Choosing it saves the choice in `sessionStorage` for 30 seconds, reloads, and the recorder resumes on the new page without asking again, so the recording includes the load: paint, largest contentful paint, layout shifts, long tasks, long animation frames and slow interactions are all read from the browser's buffer, and `meta.captured.fromLoad` is `true`. The flag is read once and removed first, so a stale or repeated flag never reloads or records twice. Only a recorder that offers the choice reads it: a customer recorder, a host with `fromLoad: false` or one without `choices` leaves the flag alone and still asks for consent. The choice defaults on for staff and off for customers; a host opts out with `choices: { fromLoad: false }`, and the recorder reloads with `location.reload()` unless `reload` is given.

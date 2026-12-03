@@ -1,4 +1,4 @@
-import { BadgeInfoIcon, GaugeIcon, GlobeIcon, ListOrderedIcon, type LucideIcon, PuzzleIcon, SquareTerminalIcon } from 'lucide-react';
+import { BadgeInfoIcon, GaugeIcon, GlobeIcon, ListOrderedIcon, type LucideIcon, PuzzleIcon, SquareTerminalIcon, TableIcon } from 'lucide-react';
 
 import type { SlotDescriptor } from '../plugins/slots.ts';
 import type { ShortcutAction } from '../shortcuts.ts';
@@ -49,6 +49,8 @@ export interface InspectorTabContext {
   badges: Partial<Record<'console' | 'network' | 'performance', TabBadge | undefined>>;
   features?: readonly InspectorFeatureTab[];
   plugins?: readonly { key: string; label: string }[];
+  /** App panels the recordings carry (`panel:<id>` tabs, titled by the app). */
+  panels?: readonly { id: string; title: string }[];
 }
 
 type TabDescriptor = SlotDescriptor<InspectorTabContext, InspectorTabItem>;
@@ -146,6 +148,14 @@ function featureDescriptors(features: readonly InspectorFeatureTab[] = []): TabD
   }));
 }
 
+function panelDescriptors(panels: readonly { id: string; title: string }[] = []): TabDescriptor[] {
+  return panels.map((panel, index) => ({
+    id: `core:panel:${panel.id}`,
+    order: 550 + index,
+    render: () => ({ id: `panel:${panel.id}`, slotId: `core:panel:${panel.id}`, label: panel.title, Icon: TableIcon, group: 'more' }),
+  }));
+}
+
 /** Without a registry (a loading shell, before plugins load): the built-ins that apply, in their own order. */
 export const builtinsOnly: TabResolver = (_name, builtins, context) =>
   builtins.filter((item) => !item.when || item.when(context)).toSorted((a, b) => a.order - b.order);
@@ -156,7 +166,7 @@ export const builtinsOnly: TabResolver = (_name, builtins, context) =>
  */
 export function inspectorTabItems(context: InspectorTabContext, resolve: TabResolver = builtinsOnly): InspectorTabItem[] {
   const plugins = new Map((context.plugins ?? []).map((plugin) => [plugin.key, plugin]));
-  return resolve(INSPECTOR_TABS_SLOT, [...CORE_INSPECTOR_TABS, ...featureDescriptors(context.features)], context).flatMap(
+  return resolve(INSPECTOR_TABS_SLOT, [...CORE_INSPECTOR_TABS, ...panelDescriptors(context.panels), ...featureDescriptors(context.features)], context).flatMap(
     (descriptor): InspectorTabItem[] => {
       if (descriptor.id.startsWith('core:')) return [descriptor.render(context)];
       const plugin = plugins.get(descriptor.id);

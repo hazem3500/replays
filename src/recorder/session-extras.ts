@@ -1,5 +1,7 @@
 import type { ReplayBundle } from './bundle-types.ts';
 import type { Session } from './recorder-session.ts';
+import { finishPanels, mergePanelsChunk, type PanelsChunk } from './panels-buffer.ts';
+import { redactPanels } from './panels-redact.ts';
 import { recorderContext } from './host-context.ts';
 import { redactText } from './redact.ts';
 import { capAtWord } from './step-label.ts';
@@ -31,8 +33,12 @@ export function finishSessionExtras(bundle: ReplayBundle, session: Session): Rep
   const track = session.performance;
   const origin = bundle.events[0]?.timestamp ?? session.startedAt;
   const relative = <T extends { at: number }>(entry: T): T => ({ ...entry, at: Math.max(0, entry.at - origin) });
+  const items = new Map<string, PanelsChunk[number]>();
+  mergePanelsChunk(items, session.panels.take());
+  const found = finishPanels(items.values(), origin);
   return {
     ...bundle,
+    ...(found ? { panels: redactPanels(found) } : {}),
     ...(track
       ? {
           performance: {

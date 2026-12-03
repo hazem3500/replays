@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
+import type { ReplayPanels } from '../shared/panels.ts';
+import { redactReplayPanels } from '../shared/panels.ts';
+import { finishPanels, mergePanelsChunk, type PanelsChunk } from '../recorder/panels-buffer.ts';
 import type { ReplayConsoleEntry, ReplayPerformanceEntry, ReplayPerformanceTrack, ReplayStep } from '../shared/replay.ts';
 import { MAX_PERFORMANCE_ENTRIES } from '../shared/replay.ts';
 import { compileRedaction, type RedactionRules } from '../shared/redaction.ts';
@@ -25,6 +28,7 @@ export interface RecorderChunk {
   performanceSupported?: string[];
   frames?: Array<{ at: number; elapsed: number; frames: number; dropped: number }>;
   steps?: ReplayStep[];
+  panels?: PanelsChunk;
 }
 
 const BINDING = '__replaysNavigationFlush';
@@ -182,6 +186,8 @@ export interface RecordedTracks {
   duration: number;
   /** Steps the page showed (manual recordings only), `at` an epoch like the console and performance inputs. */
   steps: ReplayStep[];
+  /** App panels the page filled through `window.__REPLAYS_PANELS__`, on the replay's clock, redacted. */
+  panels?: ReplayPanels;
 }
 
 /**
@@ -200,6 +206,7 @@ export class RecorderSession {
   private readonly frameSamples: NonNullable<RecorderChunk['frames']> = [];
   private readonly performanceSupported = new Set<string>();
   private readonly pageSteps: ReplayStep[] = [];
+  private readonly panelItems = new Map<string, PanelsChunk[number]>();
   private readonly loads: PageLoad[] = [];
   private readonly callerSteps: ReplayStep[] = [];
   private readonly stepsWanted: boolean;
@@ -299,6 +306,7 @@ export class RecorderSession {
     const remaining = Math.max(0, MAX_PERFORMANCE_ENTRIES - this.performanceEntries.length);
     this.performanceEntries.push(...(chunk.performance ?? []).slice(0, remaining));
     this.frameSamples.push(...(chunk.frames ?? []).slice(0, Math.max(0, MAX_FRAME_SAMPLES - this.frameSamples.length)));
+    mergePanelsChunk(this.panelItems, chunk.panels);
     if (this.stepsWanted) this.pageSteps.push(...(chunk.steps ?? []));
     for (const type of chunk.performanceSupported ?? []) if (performanceTypes.has(type)) this.performanceSupported.add(type);
   }
@@ -349,6 +357,8 @@ export class RecorderSession {
     if (endAt !== undefined && endAt > this.events.at(-1)!.timestamp)
       this.events.push({ type: CUSTOM_EVENT, timestamp: endAt, data: { tag: CAPTURE_END_TAG, payload: {} } });
     const frames = normalizeFrames(this.frameSamples, origin);
+    const finished = finishPanels(this.panelItems.values(), origin);
+    const panels = finished ? redactReplayPanels(finished, this.redaction) : undefined;
     return {
       events: this.events,
       console: normalizeConsole(this.consoleEntries, origin, this.redaction).sort((a, b) => a.at - b.at),
@@ -358,6 +368,7 @@ export class RecorderSession {
         ...(frames.length ? { frames } : {}),
       },
       steps: [...(this.stepsWanted ? deriveManualSteps(this.pageSteps, this.loads) : []), ...this.callerSteps],
+      ...(panels ? { panels } : {}),
       origin,
       duration: Math.max(1, this.events.at(-1)!.timestamp - origin),
     };

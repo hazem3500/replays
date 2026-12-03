@@ -1,4 +1,5 @@
 import { type CompiledRedaction, compileRedaction, type RedactionRules, redactJsonKeys, redactText } from '../shared/redaction.ts';
+import { redactPanelsWith } from '../shared/panels.ts';
 import type { NetworkBodyLimits } from '../shared/capture-profile.ts';
 import { sanitizeBody } from '../shared/network-bodies.ts';
 import type { ReplayBundle, ReplayNetworkEntry } from '../shared/replay.ts';
@@ -405,6 +406,7 @@ export function sanitizeReplayBundle(bundle: ReplayBundle, redaction?: Redaction
 
 function defaultPass(bundle: ReplayBundle, rules: CompiledRedaction, kept: Kept): ReplayBundle {
   const sanitized = urlFieldsWith(bundle, rules);
+  if (sanitized.panels) sanitized.panels = redactPanelsWith(sanitized.panels, rules);
   sanitized.events = maskCapturedInputs(sanitized.events, { keepVisible: kept.inputs });
   if (!kept.inputs) sanitized.meta = inputsMasked(sanitized.meta);
   sanitized.meta = choiceKept(sanitized.meta, kept);

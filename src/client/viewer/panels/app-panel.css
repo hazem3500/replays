@@ -1,0 +1,34 @@
+/* App panels (AppPanel.tsx): text only, in the console's row rhythm. */
+.ap { display: grid; align-content: start; gap: 14px; padding: 12px 14px; font-size: var(--text-xs); color: var(--text-secondary); }
+.ap-section h3 { margin: 0 0 6px; color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; }
+.ap-note { margin: 0 0 6px; color: var(--text-tertiary); }
+.ap-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ap-chip { display: inline-flex; gap: 6px; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; background: var(--surface-pressed); }
+.ap-chip-label { color: var(--text); }
+.ap-chip-state { color: var(--text-tertiary); }
+.ap-chip[data-state="ok"] .ap-chip-state, .ap-chip[data-state="enabled"] .ap-chip-state { color: var(--text-secondary); }
+.ap-chip[data-state="warn"] .ap-chip-state { color: var(--warning); }
+.ap-chip[data-state="error"] .ap-chip-state { color: var(--danger); }
+.ap-chip[data-state="disabled"] { opacity: 0.7; }
+.ap-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ap-table th, .ap-table td { padding: 4px 10px 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); text-align: left; overflow-wrap: anywhere; }
+.ap-table th { color: var(--text-tertiary); font-weight: 500; }
+.ap-table td { color: var(--text); }
+.ap-table tr[data-status="warn"] td { color: var(--warning); }
+.ap-table tr[data-status="error"] td { color: var(--danger); }
+.ap-table tr[data-status="muted"] td { color: var(--text-tertiary); }
+.ap-events { display: grid; margin: 0; padding: 0; list-style: none; }
+.ap-event button { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion) var(--ease-out); }
+.ap-event button:hover { background: var(--surface-hover); }
+.ap-event button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ap-event[data-current] button { background: var(--accent-soft); }
+.ap-event[data-future] button { color: var(--text-tertiary); }
+.ap-event[data-level="error"] .ap-label { color: var(--danger); }
+.ap-event[data-level="warn"] .ap-label { color: var(--warning); }
+.ap-time { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.ap-kind { color: var(--text-tertiary); }
+.ap-data { flex-basis: 100%; padding-left: 0; color: var(--text-tertiary); font-family: var(--mono); overflow-wrap: anywhere; }
+
+.ap-null { color: var(--text-tertiary); font-style: italic; opacity: 0.7; }
+.ap-divider { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; font-size: 11px; color: var(--text-tertiary); border-block: 1px dashed currentColor; list-style: none; }
+.ap-divider[data-current] { font-weight: 600; }
