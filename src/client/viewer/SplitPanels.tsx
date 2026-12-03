@@ -1,0 +1,133 @@
+import { type CSSProperties, type ContextType, type ReactNode, use, useState } from 'react';
+
+import type { EditTimeline } from '../../shared/edits.ts';
+import type { ReplayBundle } from '../../shared/replay.ts';
+import { Identity } from '../compare/Identity.tsx';
+import { usePlayer } from '../player.ts';
+import { sortByAt } from '../timeline.ts';
+import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
+import { CarriedFilters, SharedFilters } from './carried-filters.ts';
+import { ContextPanel } from './ContextPanel.tsx';
+import { useContextSchema } from './context-schema.ts';
+import { useViewer } from './context.ts';
+import { ConsoleCapture } from './console/ConsoleCapture.tsx';
+import { buildNetworkRows, markFocus } from './network/model.ts';
+import { NetworkPanel } from './network/NetworkPanel.tsx';
+import { buildPerformance } from './performance.ts';
+import { vitalsOf } from './performance/model.ts';
+import { PerformancePanel } from './performance/PerformancePanel.tsx';
+
+/** One compared recording as the split panels show it. `focused` is the one the viewer's steps and edits belong to. */
+export interface InspectorColumn {
+  id: string;
+  name: string;
+  colour: number;
+  label: string;
+  bundle: ReplayBundle;
+  focused: boolean;
+}
+
+export type SplitPanelName = 'console' | 'network' | 'performance' | 'context';
+
+/** What only the focused recording has: its unedited source, its edits, the suite run's summary, the open request. */
+export interface FocusedExtras {
+  sourceBundle: ReplayBundle;
+  timeline: EditTimeline | undefined;
+  runSummary: string | undefined;
+  expandedRequest: string | undefined;
+}
+
+/** The inspector's filters, shared by every column: one change filters them all. */
+export function SharedFilterScope({ active, children }: { active: boolean; children: ReactNode }) {
+  const store = use(CarriedFilters);
+  const [values, setValues] = useState<NonNullable<ContextType<typeof SharedFilters>>['values']>(() => ({
+    network: store?.read('network'),
+    consoleLevel: store?.read('consoleLevel'),
+    consoleText: store?.read('consoleText'),
+  }));
+  const write: SharedFiltersWrite = (key, value) => setValues((current) => ({ ...current, [key]: value }));
+  // invariant: the provider stays mounted when `active` flips, so resizing across the breakpoint never remounts the dock.
+  return <SharedFilters value={active ? { values, write } : undefined}>{children}</SharedFilters>;
+}
+type SharedFiltersWrite = NonNullable<ContextType<typeof SharedFilters>>['write'];
+
+/** A panel as one column per recording, each under its own name; filters, playhead and seeking are shared. */
+export function SplitPanel({
+  panel,
+  columns,
+  extras,
+}: {
+  panel: SplitPanelName;
+  columns: readonly InspectorColumn[];
+  extras: FocusedExtras;
+}) {
+  return (
+    <div className="split-panel" style={{ '--split-columns': columns.length } as CSSProperties} data-testid={`split-${panel}`}>
+      {columns.map((column) => (
+        <section key={column.id} className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
+          <header className="split-column-head">
+            <Identity tile={column} />
+          </header>
+          <div className="split-column-body">
+            <ColumnBody panel={panel} column={column} others={columns.filter((other) => other.id !== column.id)} extras={extras} />
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function ColumnBody({
+  panel,
+  column,
+  others,
+  extras,
+}: {
+  panel: SplitPanelName;
+  column: InspectorColumn;
+  others: readonly InspectorColumn[];
+  extras: FocusedExtras;
+}) {
+  const { setExpandedRequest, setTab, focus } = useViewer();
+  const { duration } = usePlayer();
+  const contextSchema = useContextSchema();
+  const contextSections = usePluginContextSections();
+  const { bundle, focused } = column;
+  const source = focused ? extras.sourceBundle : bundle;
+  const timeline = focused ? extras.timeline : undefined;
+  const human = bundle.meta.source === 'human';
+  const requests = focused ? markFocus(buildNetworkRows(source, timeline), focus) : buildNetworkRows(source);
+  if (panel === 'console') return <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} />;
+  if (panel === 'context')
+    return (
+      <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={focused ? extras.runSummary : undefined} />
+    );
+  if (panel === 'network')
+    return (
+      <NetworkPanel
+        rows={requests}
+        steps={bundle.steps}
+        duration={duration}
+        human={human}
+        selected={extras.expandedRequest}
+        onSelect={setExpandedRequest}
+        peers={others.map((other) => ({ ...other, rows: buildNetworkRows(other.bundle) }))}
+        captured={source.meta.captured}
+      />
+    );
+  const model = buildPerformance(source, timeline);
+  return (
+    <PerformancePanel
+      model={model}
+      requests={requests}
+      steps={bundle.steps}
+      duration={duration}
+      peers={others.map((other) => ({ ...other, vitals: vitalsOf(other.bundle) }))}
+      meta={bundle.meta}
+      onOpenRequest={(id) => {
+        setExpandedRequest(id);
+        setTab('network');
+      }}
+    />
+  );
+}

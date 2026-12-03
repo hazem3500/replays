@@ -18,7 +18,7 @@ import type { TileCommands } from './CompareTile.tsx';
 import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
 import { ScopeSwitch } from './ScopeSwitch.tsx';
 import { CompareSummary } from './CompareSummary.tsx';
-import { showsPhoneSwitch } from './layout.ts';
+import { SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
 import type { CompareLayout } from './compare-search.ts';
 import { type CompareTile, compareTiles, isLoaded, type LoadedTile } from './tiles.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the comparison's styles load with its lazy chunk, not with every page.
@@ -119,6 +119,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
   const session = useCompareSession(tiles, focused.id, initialTime, layout === 'single');
   const mobile = useMediaQuery(MOBILE_QUERY);
   const ready = tiles.filter(isLoaded);
+  const split = splitsPanels({ wide: useMediaQuery(SPLIT_PANELS_QUERY), layout, count: ready.length });
   const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: tiles.length });
 
   useWindowKeydown((event) => {
@@ -169,8 +170,13 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
             compare.page?.menu
           )
         }
-        inspectorScope={mobile ? undefined : <ScopeSwitch tiles={tiles} focus={focused.id} onFocus={onFocus} />}
+        inspectorScope={mobile || split ? undefined : <ScopeSwitch tiles={tiles} focus={focused.id} onFocus={onFocus} />}
         inspectorPeers={peers}
+        inspectorColumns={
+          split
+            ? ready.map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle, focused: id === focused.id }))
+            : undefined
+        }
         comparing={tiles.map((tile) => tile.id)}
         onCompareWith={compare.onAdd}
         compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} /> : undefined}

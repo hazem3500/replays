@@ -28,6 +28,7 @@ import { availableTab, orderTabs } from '../views/resolve.ts';
 import { STANDARD_VIEW, viewSettingKey } from '../views/settings.ts';
 export { edgeVelocity } from './TrackList.tsx';
 import { buildPerformance } from './performance.ts';
+import { type InspectorColumn, SharedFilterScope, SplitPanel, type SplitPanelName } from './SplitPanels.tsx';
 
 /** What a bottom-panel splitter resizes: the diagnostics panel by default, or another panel (the editor's dock). */
 export interface PanelSize {
@@ -173,9 +174,17 @@ export const Inspector = memo(function Inspector({
   /**
    * Comparing recordings (compare/CompareViewer.tsx): `scope` ends the tab row with which recording the panels
    * describe; `peers` are the other recordings as they play, so Network says how the same call went there and
-   * Performance gives each vital's difference; `performance` sits under the vitals.
+   * Performance gives each vital's difference; `performance` sits under the vitals. `columns` (wide screens) splits
+   * Console, Network, Performance and Context into one column per recording.
    */
-  compare?: { scope?: ReactNode; performance?: ReactNode; peers?: readonly InspectorPeer[] | undefined } | undefined;
+  compare?:
+    | {
+        scope?: ReactNode;
+        performance?: ReactNode;
+        peers?: readonly InspectorPeer[] | undefined;
+        columns?: readonly InspectorColumn[] | undefined;
+      }
+    | undefined;
 }) {
   const player = usePlayer();
   const { setTab, setExpandedRequest, tabOrder: order = NO_ORDER, focus } = useViewer();
@@ -233,75 +242,85 @@ export const Inspector = memo(function Inspector({
     resolveSlot,
   );
   const items = orderTabs(resolved, order);
+  const split = (panel: SplitPanelName) =>
+    compare?.columns ? (
+      <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, runSummary, expandedRequest }} />
+    ) : null;
   const stepsTab = items.some((item) => item.id === 'steps');
   const current = stepsTab && mobile?.stepsSelected ? 'steps' : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
 
   return (
-    <InspectorDock
-      items={items}
-      tab={current}
-      onTabChange={(next) => {
-        if (next === 'steps') mobile?.onSelectSteps();
-        else setTab(next as InspectorTab);
-      }}
-      fold={collapse}
-      compact={Boolean(mobile)}
-      ready={filled}
-      trailing={compare?.scope}
-    >
-      {stepsTab ? (
-        <DockPanel value="steps">
-          <StepList />
+    <SharedFilterScope active={Boolean(compare?.columns)}>
+      <InspectorDock
+        items={items}
+        tab={current}
+        onTabChange={(next) => {
+          if (next === 'steps') mobile?.onSelectSteps();
+          else setTab(next as InspectorTab);
+        }}
+        fold={collapse}
+        compact={Boolean(mobile)}
+        ready={filled}
+        trailing={compare?.scope}
+      >
+        {stepsTab ? (
+          <DockPanel value="steps">
+            <StepList />
+          </DockPanel>
+        ) : null}
+        <DockPanel value="console">
+          {split('console') ?? <ConsoleCapture entries={consoleTrack.entries} human={human} meta={sourceBundle.meta} />}
         </DockPanel>
-      ) : null}
-      <DockPanel value="console">
-        <ConsoleCapture entries={consoleTrack.entries} human={human} meta={sourceBundle.meta} />
-      </DockPanel>
-      <DockPanel value="network">
-        <NetworkPanel
-          rows={networkRows}
-          steps={bundle.steps}
-          duration={player.duration}
-          human={human}
-          selected={expandedRequest}
-          onSelect={setExpandedRequest}
-          peers={networkPeers}
-          captured={sourceBundle.meta.captured}
-        />
-      </DockPanel>
-      <DockPanel value="performance">
-        <PerformancePanel
-          model={performanceModel}
-          requests={networkRows}
-          steps={bundle.steps}
-          duration={player.duration}
-          peers={performancePeers}
-          meta={bundle.meta}
-          extra={compare?.performance}
-          onOpenRequest={(id) => {
-            setExpandedRequest(id);
-            setTab('network');
-          }}
-        />
-      </DockPanel>
-      <DockPanel value="context">
-        <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={runSummary} />
-      </DockPanel>
-      {features.map(({ id, featureTab }) => (
-        <DockPanel key={id} value={id}>
-          <featureTab.Panel />
+        <DockPanel value="network">
+          {split('network') ?? (
+            <NetworkPanel
+              rows={networkRows}
+              steps={bundle.steps}
+              duration={player.duration}
+              human={human}
+              selected={expandedRequest}
+              onSelect={setExpandedRequest}
+              peers={networkPeers}
+              captured={sourceBundle.meta.captured}
+            />
+          )}
         </DockPanel>
-      ))}
-      {pluginTabs.map((pluginTab) => (
-        <DockPanel key={pluginTab.key} value={pluginTab.key} pending="plugin">
-          <PluginMount
-            render={pluginTab.definition.render}
-            context={pluginContextFor(pluginTab.plugin)}
-            label={pluginTab.definition.label}
-            testId={`${pluginTab.key}-panel`}
-          />
+        <DockPanel value="performance">
+          {split('performance') ?? (
+            <PerformancePanel
+              model={performanceModel}
+              requests={networkRows}
+              steps={bundle.steps}
+              duration={player.duration}
+              peers={performancePeers}
+              meta={bundle.meta}
+              extra={compare?.performance}
+              onOpenRequest={(id) => {
+                setExpandedRequest(id);
+                setTab('network');
+              }}
+            />
+          )}
         </DockPanel>
-      ))}
-    </InspectorDock>
+        <DockPanel value="context">
+          {split('context') ?? <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={runSummary} />}
+        </DockPanel>
+        {features.map(({ id, featureTab }) => (
+          <DockPanel key={id} value={id}>
+            <featureTab.Panel />
+          </DockPanel>
+        ))}
+        {pluginTabs.map((pluginTab) => (
+          <DockPanel key={pluginTab.key} value={pluginTab.key} pending="plugin">
+            <PluginMount
+              render={pluginTab.definition.render}
+              context={pluginContextFor(pluginTab.plugin)}
+              label={pluginTab.definition.label}
+              testId={`${pluginTab.key}-panel`}
+            />
+          </DockPanel>
+        ))}
+      </InspectorDock>
+    </SharedFilterScope>
   );
 });
