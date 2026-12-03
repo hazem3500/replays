@@ -1,6 +1,6 @@
 import { buildReplayContext } from '../../capture/context.ts';
 import { sanitizeUrlFields } from '../../capture/sanitize.ts';
-import { MAX_CONTEXT_BYTES, type ReplayContext } from '../../shared/context.ts';
+import { assertReplayContext, MAX_CONTEXT_BYTES, type ReplayContext } from '../../shared/context.ts';
 import { mergeContextInput } from '../context-merge.ts';
 import { parseJsonBody, readBytes } from '../http/body.ts';
 import { HttpError } from '../http/errors.ts';
@@ -33,10 +33,16 @@ export function replayContextRoutes(services: ApiServices) {
   const { deployment, editing, redaction } = services;
   const { store } = deployment;
 
+  /** The replay exists (without parsing it) and its sidecar, if any; the bundle is loaded only by `captured()`. */
   async function current(id: string) {
+    if (!(await store.locate(id))) throw new HttpError(404, 'replay not found');
+    return { edit: await readContextEdit(store.storage, id) };
+  }
+
+  async function captured(id: string): Promise<ReplayContext | undefined> {
     const bundle = await store.load(id);
     if (!bundle) throw new HttpError(404, 'replay not found');
-    return { bundle, edit: await readContextEdit(store.storage, id) };
+    return bundle.context;
   }
 
   function assertEditable() {
@@ -47,7 +53,9 @@ export function replayContextRoutes(services: ApiServices) {
   async function save(request: Request, id: string, by: string, merge: boolean) {
     assertEditable();
     const input = parseJsonBody((await readBytes(request, MAX_CONTEXT_BYTES)).toString('utf8'));
-    const { bundle, edit } = await current(id);
+    const { edit } = await current(id);
+    const bundle = await store.load(id);
+    if (!bundle) throw new HttpError(404, 'replay not found');
     const now = edit ? edit.context : bundle.context;
     let context: ReplayContext;
     try {
@@ -56,10 +64,15 @@ export function replayContextRoutes(services: ApiServices) {
         sources: deployment.sources,
         ...(deployment.contextSchema ? { schema: deployment.contextSchema } : {}),
       });
+      // The privacy pass can change what is stored, so what is written is what gets validated.
+      context = sanitizeUrlFields(context, redaction);
+      assertReplayContext(context);
+      const problem = context.fields !== undefined && deployment.contextSchema?.validate(context.fields);
+      if (problem) throw new Error(problem);
     } catch (error) {
       return json(400, { error: 'invalid replay context', message: error instanceof Error ? error.message : String(error) });
     }
-    const saved = await store.setContext(id, sanitizeUrlFields(context, redaction), by);
+    const saved = await store.setContext(id, context, by);
     return json(200, shown(bundle.context, saved), { cacheControl: REVALIDATE });
   }
 
@@ -68,9 +81,11 @@ export function replayContextRoutes(services: ApiServices) {
       method: 'GET',
       path: '/api/replays/:id/context',
       params: { id: REPLAY_ID },
-      async handler({ params }) {
-        const { bundle, edit } = await current(params.id);
-        return json(200, shown(bundle.context, edit), { cacheControl: REVALIDATE });
+      async handler({ params, url }) {
+        const { edit } = await current(params.id);
+        // `?only=edited`: the viewer only wants the override, so an unedited replay never parses its bundle.
+        if (!edit && url.searchParams.get('only') === 'edited') return json(200, shown(undefined, undefined), { cacheControl: REVALIDATE });
+        return json(200, shown(edit ? undefined : await captured(params.id), edit), { cacheControl: REVALIDATE });
       },
     }),
     defineRoute({
@@ -91,9 +106,9 @@ export function replayContextRoutes(services: ApiServices) {
       params: { id: REPLAY_ID },
       async handler({ params, identity }) {
         assertEditable();
-        const { bundle } = await current(params.id);
+        await current(params.id);
         const saved = await store.setContext(params.id, null, identity.id);
-        return json(200, shown(bundle.context, saved), { cacheControl: REVALIDATE });
+        return json(200, shown(undefined, saved), { cacheControl: REVALIDATE });
       },
     }),
   ];
