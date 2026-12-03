@@ -35,14 +35,19 @@ let seek: MockInstance<ReplayController['seek']>;
 
 let host: HTMLDivElement;
 let root: Root;
-const render = (node: React.ReactNode) =>
-  act(() => root.render(<PlayerContext value={player}>{node}</PlayerContext>));
+const render = (node: React.ReactNode) => act(() => root.render(<PlayerContext value={player}>{node}</PlayerContext>));
 const setTime = (to: number) => act(() => player.seek(to));
 const q = (selector: string) => host.querySelector(selector);
 
 describe('AppPanel', () => {
   beforeEach(() => {
-    player = new ReplayController({ ...replay(), events: [{ type: 4, timestamp: 0 }, { type: 2, timestamp: 3000 }] });
+    player = new ReplayController({
+      ...replay(),
+      events: [
+        { type: 4, timestamp: 0 },
+        { type: 2, timestamp: 3000 },
+      ],
+    });
     seek = vi.spyOn(player, 'seek');
     host = document.createElement('div');
     document.body.append(host);
