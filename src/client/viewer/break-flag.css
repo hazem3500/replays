@@ -64,16 +64,20 @@
 
   /* Phone: no room for words over the player; the flag is a red dot on its stem. */
   @media (max-width: 720px), (max-height: 520px) {
+    /* why: axe measures the button box, not a pseudo hit area, so the button is 24 px and draws the 8 px dot inside. */
     .break-flag-label {
-      width: 8px;
-      height: 8px;
+      width: 24px;
+      height: 24px;
+      margin-bottom: -8px;
       padding: 0;
       font-size: 0;
-      background: var(--danger);
-      box-shadow: 0 0 0 2px var(--surface);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--danger) 4px, var(--surface) 4.5px 6px, transparent 6.5px);
+      box-shadow: none;
     }
+    .break-flag-label::after { inset: 8px; }
     .break-flag-label > * { display: none; }
-    .break-flag-label::before { content: ""; position: absolute; inset: -14px; }
+    .break-flag-label::before { content: ""; position: absolute; inset: -10px; }
     .break-flag[data-align] .break-flag-label { align-self: center; translate: none; }
     .break-flag-stem { height: 12px; }
   }

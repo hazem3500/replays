@@ -1,5 +1,4 @@
 import './editor/skeleton.css';
-import './viewer/story-card.css';
 import { DockSkeleton } from './editor/DockSkeleton.tsx';
 import { TopbarActionsSkeleton } from './editor/EditorSkeletonParts.tsx';
 import { useBetaFlag } from './settings/labs.ts';
@@ -19,6 +18,7 @@ import { STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
 import { currentSearchParam } from './routing/navigate.ts';
 import { LoadingPanel, LoadingRail, LoadingTabs, LoadingTopbar, LoadingTransport, ProgressHint } from './ViewerLoadingParts.tsx';
 import { replayHref } from './routing/links.ts';
+import { StorySkeleton } from './viewer/StorySkeleton.tsx';
 import { SuiteSidebarSkeleton, TilesSkeleton } from './SuiteLoadingParts.tsx';
 import { KeyboardIcon } from 'lucide-react';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
@@ -343,7 +343,7 @@ function DesktopSkeleton({
         <section className="player-region" data-story={story || undefined}>
           <StageSkeleton tiles={tiles} poster={hint?.poster} />
           <LoadingTransport steps={hint?.steps} />
-          {story ? <div className="story-card" /> : null}
+          {story ? <StorySkeleton /> : null}
         </section>
         {hint?.steps === 0 ? null : (
           <>

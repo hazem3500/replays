@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 
 /**
- * Scrolls the story's beat list so the failing beat sits in view when the story opens, without moving the page
+ * Scrolls the story's beat list so the failing beat sits fully in view when the story opens, without moving the page
  * (scrollIntoView would scroll every ancestor).
  */
 export function useRevealFailingBeat(scroller: RefObject<HTMLElement | null>, failingAt: number | undefined) {
@@ -12,7 +12,10 @@ export function useRevealFailingBeat(scroller: RefObject<HTMLElement | null>, fa
     const boxRect = box.getBoundingClientRect();
     const beatRect = beat.getBoundingClientRect();
     const offset = beatRect.top - boxRect.top + box.scrollTop;
-    const centred = offset - Math.max(0, (box.clientHeight - beatRect.height) / 2);
-    box.scrollTo({ top: Math.max(0, Math.min(offset, centred)), behavior: 'instant' });
+    // why: a centred beat leaves half of the row above it cut off under the headline; when it doesn't fit with room
+    // to spare, start the list at the failing beat so no row is sliced.
+    const centred = offset - (box.clientHeight - beatRect.height) / 2;
+    const top = box.clientHeight - beatRect.height > 96 ? centred : offset - 8;
+    box.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
   }, [scroller, failingAt]);
 }

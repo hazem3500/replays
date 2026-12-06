@@ -33,6 +33,11 @@
   }
   .story-card[data-layout="compact"] { padding: 12px 0 14px; border-top: 1px solid var(--line); flex: none; }
   .story-card[data-layout="panel"] { height: 100%; padding: 14px 0 12px; }
+  .sk-story { padding-inline: 20px; }
+  .sk-story-eyebrow { width: 84px; }
+  .sk-story-line { width: 86%; height: 18px; }
+  .sk-story-line[data-short] { width: 58%; }
+  .sk-story-beat { height: 132px; margin-top: 10px; border-radius: var(--radius); background: color-mix(in oklab, var(--danger) 6%, var(--surface)); }
 
   .story-head { padding: 0 20px; display: flex; flex-direction: column; gap: 4px; }
   .story-card:not([data-layout="column"]) :is(.story-head, .story-scroll, .story-provenance) { padding-inline: 16px; }
@@ -43,8 +48,8 @@
   .story-covered { margin: 2px 0 0; color: var(--text-secondary); line-height: 19px; text-wrap: pretty; }
 
   /* invariant: only the beats scroll, so the headline and the provenance stay put. */
-  .story-scroll { flex: 1 1 auto; min-height: 0; padding: 4px 20px 4px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .story-card[data-layout="compact"] .story-scroll { flex: none; overflow: visible; }
+  .story-scroll { flex: 1 1 auto; min-height: 0; padding: 4px 20px 4px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 12px), transparent); }
+  .story-card[data-layout="compact"] .story-scroll { flex: none; overflow: visible; mask-image: none; }
 
   /* Pages: earlier ones fold to one line, the failing one lists its beats. */
   .story-parts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
