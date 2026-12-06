@@ -10,6 +10,8 @@ import './scrubber-chapters.css';
 
 /** A chapter label needs this much room (px) before the next one; closer chapters keep their tick and drop the word. */
 const CHAPTER_LABEL_PX = 72;
+/** Half the "Broke here" label plus a gap; matches BreakFlag's centred label. */
+const FLAG_LABEL_HALF = 68;
 
 function devicePixel(value: number) {
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
@@ -153,14 +155,27 @@ export function ErrorNotches({ marks }: { marks: ScrubberMark[] }) {
  * The run's pages under the bars: a tick and a quiet name at each page change ("Checkout"), so the seek bar reads as
  * chapters. Only a run that visits two or more pages draws them; a name without room keeps only its tick.
  */
-export function ChapterLabels({ chapters, width, duration }: { chapters: readonly StoryChapter[]; width: number; duration: number }) {
+export function ChapterLabels({
+  chapters,
+  width,
+  duration,
+  flagX,
+}: {
+  chapters: readonly StoryChapter[];
+  width: number;
+  duration: number;
+  /** Where the "Broke here" flag stands: a name never runs under its label. */
+  flagX?: number | undefined;
+}) {
   if (width <= 0 || duration <= 0 || chapters.length < 2) return null;
   const xs = chapters.map((chapter) => Math.min(width, Math.max(0, (chapter.start / duration) * width)));
   return (
     <div className="scrubber-chapters" aria-hidden="true" data-testid="scrubber-chapters">
       {chapters.map((chapter, index) => {
         const x = xs[index] ?? 0;
-        const room = (xs[index + 1] ?? width) - x;
+        const next = xs[index + 1] ?? width;
+        const flagged = flagX !== undefined && flagX > x && flagX < next ? flagX - FLAG_LABEL_HALF : next;
+        const room = Math.min(next, flagged) - x;
         return (
           <span
             key={`${chapter.start}-${chapter.name}`}

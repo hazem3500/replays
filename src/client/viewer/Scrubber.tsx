@@ -115,7 +115,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
             <FocusNotches marks={focusMarks} />
           </div>
         </div>
-        <ChapterLabels chapters={chapters} width={width} duration={player.duration} />
+        <ChapterLabels chapters={chapters} width={width} duration={player.duration} flagX={errorMarks[0]?.x} />
         <div className="scrubber-evidence-rail">
           <ScrubberEvidence
             errorTimes={tracks.has('core:heat') && errors.length ? errors.map((error) => error.at) : undefined}
