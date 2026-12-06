@@ -57,7 +57,11 @@ export const FILL_MAX_CROP = 0.3;
  * A compare tile's recording: as wide as the tile, top-aligned, so the page fills its frame; a page taller than the
  * tile loses its bottom, up to `maxCrop` of its height, before it shrinks to fit instead.
  */
-export function fillViewport(box: { width: number; height: number }, viewport: { width: number; height: number }, maxCrop = FILL_MAX_CROP): Fit {
+export function fillViewport(
+  box: { width: number; height: number },
+  viewport: { width: number; height: number },
+  maxCrop = FILL_MAX_CROP,
+): Fit {
   if (viewport.width <= 0 || viewport.height <= 0 || box.width <= 0 || box.height <= 0) return { scale: 0, x: 0, y: 0 };
   const scale = Math.min(box.width / viewport.width, box.height / (viewport.height * (1 - maxCrop)));
   const height = viewport.height * scale;
