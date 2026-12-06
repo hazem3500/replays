@@ -12,6 +12,8 @@ import { useLoadProgress } from './load-progress.ts';
 import { editingEnabled } from './config.ts';
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
 import { MAX_SEGMENTS, SEGMENT_GAP } from './viewer/scrubber-marks.ts';
+import { ScrubberKeyHints } from './viewer/scrubber/Evidence.tsx';
+import './viewer/scrubber/story.css';
 
 /**
  * The labels the viewer's own parts show while its code and the replay load. They repeat the viewer chunk's (Viewer.tsx,
@@ -152,10 +154,13 @@ export function LoadingTransport({ steps }: { steps: number | undefined }) {
       <span className="transport-time">
         <strong>{STRINGS.time}</strong>
       </span>
-      <span className="scrubber sk-scrub" style={cssVars({ '--sk-gap': `${SEGMENT_GAP}px` })}>
-        {SLOTS.slice(0, segments).map((slot, index) => (
-          <span key={slot} className="sk-segment" style={cssVars({ '--sk-index': index })} />
-        ))}
+      <span className="scrubber-story">
+        <span className="scrubber sk-scrub" style={cssVars({ '--sk-gap': `${SEGMENT_GAP}px` })}>
+          {SLOTS.slice(0, segments).map((slot, index) => (
+            <span key={slot} className="sk-segment" style={cssVars({ '--sk-index': index })} />
+          ))}
+        </span>
+        <ScrubberKeyHints />
       </span>
     </div>
   );

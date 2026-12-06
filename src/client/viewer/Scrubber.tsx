@@ -105,7 +105,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   });
 
   return (
-    <div className="scrubber-story" data-chapters={chapters.length > 1 ? '' : undefined}>
+    <div className="scrubber-story">
       <div ref={root} className="scrubber" data-slot={TRACKS_SLOT}>
         <div className="scrubber-rail" aria-hidden="true">
           <div className="scrubber-key-ring" />

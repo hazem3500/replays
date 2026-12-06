@@ -10,9 +10,10 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
+    /* invariant: the chapters row is always reserved, so the transport is the same height loading, with one page or many. */
+    padding-top: 14px;
   }
-  .scrubber-story[data-chapters] { padding-top: 14px; }
-  .scrubber-story[data-chapters] .scrubber-chapters {
+  .scrubber-story .scrubber-chapters {
     top: -13px;
     right: var(--inset);
     left: var(--inset);

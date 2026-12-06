@@ -151,9 +151,11 @@ export function ErrorNotches({ marks }: { marks: ScrubberMark[] }) {
   ));
 }
 
+const UNNAMED_CHAPTER = 'The run';
+
 /**
  * The run's pages under the bars: a tick and a quiet name at each page change ("Checkout"), so the seek bar reads as
- * chapters. Only a run that visits two or more pages draws them; a name without room keeps only its tick.
+ * chapters. A run that names at least one page draws them; a name without room keeps only its tick.
  */
 export function ChapterLabels({
   chapters,
@@ -167,7 +169,8 @@ export function ChapterLabels({
   /** Where the "Broke here" flag stands: a name never runs under its label. */
   flagX?: number | undefined;
 }) {
-  if (width <= 0 || duration <= 0 || chapters.length < 2) return null;
+  // why: one page still names itself so the reserved row reads, but a run with no pages has nothing to name.
+  if (width <= 0 || duration <= 0 || !chapters.some((chapter) => chapter.name !== UNNAMED_CHAPTER)) return null;
   const xs = chapters.map((chapter) => Math.min(width, Math.max(0, (chapter.start / duration) * width)));
   return (
     <div className="scrubber-chapters" aria-hidden="true" data-testid="scrubber-chapters">
