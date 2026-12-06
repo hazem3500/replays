@@ -14,6 +14,7 @@ describe('demo comparison seed', () => {
       ['demo-compare-performance', 2],
       ['demo-compare-design', 2],
       ['demo-compare-browsers', 4],
+      ['demo-compare-coupon', 2],
       ['demo-compare-nightly', 6],
     ]);
   });
@@ -34,5 +35,16 @@ describe('demo comparison seed', () => {
   it('makes the performance suite’s Before slower than its After', () => {
     const [before, after] = suites[0]?.runs ?? [];
     expect(lcp(before?.replayId)).toBeGreaterThan(lcp(after?.replayId));
+  });
+
+  it('pairs a failing and a passing run of the same coupon test', () => {
+    const coupon = suites.find((suite) => suite.id === 'demo-compare-coupon');
+    expect(coupon?.runs.map((run) => run.status)).toEqual(['failed', 'passed']);
+    const [failed, passed] = (coupon?.runs ?? []).map((run) => byId.get(run.replayId ?? ''));
+    const status = (replay: typeof failed) => replay?.network.find((entry) => entry.id === 'checkout-coupon')?.status;
+    expect(status(failed)).toBe(422);
+    expect(status(passed)).toBe(200);
+    expect(JSON.stringify(passed?.events)).toContain('SPRING10 applied');
+    expect(JSON.stringify(passed?.events)).not.toContain('has expired');
   });
 });

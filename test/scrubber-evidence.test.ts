@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { binCount, errorHeat, evidenceText, networkLoad, sparklinePath } from '../src/client/viewer/scrubber/evidence.ts';
+import { binCount, errorTicks, evidenceText, histogramBars, networkLoad } from '../src/client/viewer/scrubber/evidence.ts';
 
 describe('binCount', () => {
   it('scales with width inside its bounds', () => {
@@ -10,21 +10,16 @@ describe('binCount', () => {
   });
 });
 
-describe('errorHeat', () => {
-  it('is all zeros without errors', () => {
-    expect(errorHeat([], 10_000, 10)).toEqual(Array.from({ length: 10 }, () => 0));
+describe('errorTicks', () => {
+  it('puts each error at its own time and merges a close burst', () => {
+    expect(errorTicks([5_000, 1_000, 5_020], 10_000, 1000)).toEqual([
+      { x: 100, count: 1 },
+      { x: 500, count: 2 },
+    ]);
   });
 
-  it('peaks at the busiest bin and warms its neighbours', () => {
-    const heat = errorHeat([5_100, 5_200, 1_000], 10_000, 10);
-    expect(heat[5]).toBe(1);
-    expect(heat[1]).toBeCloseTo(0.5);
-    expect(heat[4]).toBeGreaterThan(0);
-    expect(heat[8]).toBe(0);
-  });
-
-  it('clamps errors past the end into the last bin', () => {
-    expect(errorHeat([12_000], 10_000, 4)[3]).toBe(1);
+  it('clamps errors past the end to the track', () => {
+    expect(errorTicks([12_000], 10_000, 200)).toEqual([{ x: 200, count: 1 }]);
   });
 });
 
@@ -45,14 +40,17 @@ describe('networkLoad', () => {
   });
 });
 
-describe('sparklinePath', () => {
+describe('histogramBars', () => {
   it('draws nothing for empty or silent input', () => {
-    expect(sparklinePath([], 100, 10)).toBe('');
-    expect(sparklinePath([0, 0], 100, 10)).toBe('');
+    expect(histogramBars([], [], 100, 8)).toEqual([]);
+    expect(histogramBars([0, 0], [0, 0], 100, 8)).toEqual([]);
   });
 
-  it('closes a filled step path scaled to the peak', () => {
-    expect(sparklinePath([1, 2], 100, 10)).toBe('M0 10 L0 5 L50 5 L50 0 L100 0 L100 10 Z');
+  it('scales by the square root of the peak and paints failures on top', () => {
+    expect(histogramBars([1, 4, 0], [0, 1, 0], 30, 8)).toEqual([
+      { x: 0, width: 9, height: 4, failedHeight: 0 },
+      { x: 10, width: 9, height: 8, failedHeight: 2 },
+    ]);
   });
 });
 

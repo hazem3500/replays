@@ -79,6 +79,8 @@ import { ResetViewItem, type ViewChoice, ViewMenuItems } from './views/ViewSwitc
 // oxlint-disable-next-line import/no-unassigned-import -- why: the viewer's layout tokens and seams load with the lazy viewer chunk.
 import './viewer/viewer-layout.css';
 import { activeStepIndex, FullscreenButton, PlayerStage, Transport } from './viewer/Transport.tsx';
+import { LandingNotice } from './viewer/LandingNotice.tsx';
+import { announce } from './lib/announce.ts';
 
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
 import {
@@ -320,11 +322,14 @@ export function Viewer({
             selected: journeyTab,
             onSelect: setJourneyTab,
             story: showStory,
+            phone: mobile,
           }
         : undefined,
-    [stacked, journeyTab, showStory],
+    [stacked, journeyTab, showStory, mobile],
   );
-  const [expandedRequest, setExpandedRequest] = useState<string>();
+  // invariant: `auto` marks the failed request Network selects on its own; only a person's pick grows the panel.
+  const [request, setRequest] = useState<{ id: string; auto: boolean }>();
+  const expandedRequest = request?.id;
   // An expanded request needs room: a short desktop panel grows to 45% of the window while it is open (not
   // persisted) and goes back to the person's height when it closes or the tab changes, unless they resized it
   // meanwhile. Never shrinks a taller panel. Phones skip it (their panel already takes the rest of the screen).
@@ -333,7 +338,7 @@ export function Viewer({
   useEffect(() => {
     inspectorHeightRef.current = inspectorHeight;
   }, [inspectorHeight]);
-  const roomForRequest = Boolean(expandedRequest) && tab === 'network' && !stacked && !collapsed;
+  const roomForRequest = Boolean(request && !request.auto) && tab === 'network' && !stacked && !collapsed;
   useEffect(() => {
     const element = shell.current;
     const animate = () => {
@@ -395,6 +400,7 @@ export function Viewer({
   const renamed = useStepRenaming();
   const steps = labelledSteps(bundle.steps, renamed);
   const actions = useMemo<ViewerActions>(() => {
+    const setExpandedRequest = (id: string | undefined, auto = false) => setRequest(id ? { id, auto } : undefined);
     // Shortcuts and jumps that land in the panel unfold it first, transiently. Playback, seeks and steps never do.
     const showPanel = () => {
       if (collapsedRef.current) setCollapsed(false, false);
@@ -442,7 +448,7 @@ export function Viewer({
       goToChapter: (direction: 1 | -1) => {
         const starts = story ? outline(story).map((chapter) => chapter.start) : [];
         const at = chapterTarget(starts, player.getTime(), direction);
-        if (at === undefined) return notify(direction > 0 ? 'This is the last chapter' : 'This is the first chapter');
+        if (at === undefined) return announce(direction > 0 ? 'This is the last chapter' : 'This is the first chapter');
         player.seek(at);
       },
       goToNextError: () => {
@@ -535,6 +541,17 @@ export function Viewer({
             },
           ]),
       ...pluginMenu.items,
+      // why: the phone tab row keeps the four tabs that fit; Performance opens from here instead of scrolling the row.
+      ...(mobile
+        ? [
+            {
+              label: 'Performance',
+              icon: <AnimatedIcon name="gauge" />,
+              onSelect: () => openFeaturePanel('performance'),
+              testId: 'open-performance',
+            },
+          ]
+        : []),
       ...(betaMalleable()
         ? [{ label: 'Plugin workshop', icon: <AnimatedIcon name="puzzle" />, onSelect: openWorkshop, testId: 'malleable-open' }]
         : []),
@@ -560,7 +577,7 @@ export function Viewer({
         section: 'after-settings',
       },
     ],
-    [actions.openShortcuts, deletion.requestDelete, hasKeyboard, inSuite, pluginMenu.items, sharedPlayer],
+    [actions.openShortcuts, deletion.requestDelete, hasKeyboard, inSuite, mobile, openFeaturePanel, pluginMenu.items, sharedPlayer],
   );
   // The run's own first source wins; a run opened in a suite without one shows the suite's subject, so every run
   // of a review carries the same chip.
@@ -673,6 +690,7 @@ export function Viewer({
       setSpeedHud({ speed, id: performance.now() });
     },
     startComment,
+    inRunSet: Boolean(suite || sharedPlayer),
   });
 
   const viewer = (
@@ -752,6 +770,7 @@ export function Viewer({
               {effects?.captions.length && !editedCaptionsHidden ? <EditCaption captions={effects.captions} /> : null}
               {!effects?.captions.length && captions && bundle.steps.length > 0 && !stage ? <StepCaption /> : null}
               <SkipIndicator />
+              {stage ? null : <LandingNotice />}
               {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
               <FullscreenButton region={playerRegion} />
             </div>

@@ -30,6 +30,7 @@ import { ViewerSkeleton } from '../ViewerSkeleton.tsx';
 import { LoadingPlayContext } from '../ViewerLoadingParts.tsx';
 import { useLoadingPlayKeys, useWantedRun } from '../hooks/use-play-intent.ts';
 import { useRunPrefetch } from '../hooks/use-run-prefetch.ts';
+import { useRunSwipe } from '../hooks/use-run-swipe.ts';
 import { PlayIntent } from './play-intent.ts';
 import { useKeepSuite } from '../viewer/keep.ts';
 import type { SuiteDetails } from '../viewer/ReplayInfo.tsx';
@@ -297,6 +298,11 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [comparing, detailed, runs, select, target]);
+
+  useRunSwipe(narrow && !comparing, (step) => {
+    const next = neighbourReplayId(runs, target, step, detailed);
+    if (next) select(next, false);
+  });
 
   useRunPrefetch(
     runs.flatMap((item) => playableReplayId(item, detailed) ?? []),

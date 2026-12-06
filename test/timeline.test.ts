@@ -135,6 +135,11 @@ describe('seekText', () => {
     expect(seekText(steps, 400, 12_000)).toBe('0:00.4 of 0:12.0');
     expect(seekText([], 400, 12_000)).toBe('0:00.4 of 0:12.0');
   });
+
+  it('says error on the step where the run broke', () => {
+    expect(seekText(steps, 6100, 12_000, 7000)).toBe('Step 2 of 3, Type the email, 0:06.1 of 0:12.0, error');
+    expect(seekText(steps, 1200, 12_000, 7000)).toBe('Step 1 of 3, Open the cart, 0:01.2 of 0:12.0');
+  });
 });
 
 describe('chapterTarget', () => {

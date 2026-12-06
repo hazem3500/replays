@@ -76,7 +76,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const root = useRef<HTMLDivElement>(null);
   useScrubberPresenceMotion(root);
   useLinkedTarget(player, allSteps);
-  const input = useSeekValue(player, allSteps);
+  const input = useSeekValue(player, allSteps, allErrors[0]?.at);
   const width = useTrackWidth(root, INSET);
   const [selectedHighlight, setSelectedHighlight] = useState<string>();
 

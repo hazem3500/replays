@@ -19,18 +19,19 @@
     left: var(--inset);
   }
 
-  /* Evidence: traffic as a quiet sparkline, failures and the error heat in red, under the bars. */
+  /* Evidence: requests as a quiet histogram on a hairline, failed shares and error ticks in red, under the bars. */
   .scrubber-evidence-rail {
     position: absolute;
-    top: calc(var(--center) + var(--bar-h) / 2 + 2px);
+    top: calc(var(--center) + var(--bar-h) / 2 + 1px);
     left: var(--inset);
     pointer-events: none;
   }
   .scrubber-evidence { display: block; overflow: visible; }
   .scrubber-evidence > * { stroke: none; }
-  .scrubber-evidence-traffic { fill: color-mix(in oklab, var(--text-tertiary) 34%, transparent); }
-  .scrubber-evidence-failed { fill: color-mix(in oklab, var(--danger) 70%, transparent); }
-  .scrubber-evidence-heat { fill: var(--danger); }
+  .scrubber-evidence-baseline { fill: var(--line); }
+  .scrubber-evidence-bar { fill: color-mix(in oklab, var(--text-tertiary) 45%, transparent); }
+  .scrubber-evidence-failed { fill: color-mix(in oklab, var(--danger) 75%, transparent); }
+  .scrubber-evidence-tick { fill: var(--danger); }
 
   /* A request, console line or beat hovered elsewhere: a hairline stem and dot at its moment. */
   .scrubber-linked {
@@ -102,7 +103,7 @@
   }
 
   @media (forced-colors: active) {
-    .scrubber-evidence-traffic { fill: GrayText; }
-    .scrubber-evidence-failed, .scrubber-evidence-heat, .scrubber-linked { forced-color-adjust: none; fill: CanvasText; background: CanvasText; }
+    .scrubber-evidence-bar, .scrubber-evidence-baseline { fill: GrayText; }
+    .scrubber-evidence-failed, .scrubber-evidence-tick, .scrubber-linked { forced-color-adjust: none; fill: CanvasText; background: CanvasText; }
   }
 }

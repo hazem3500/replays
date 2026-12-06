@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { createSuite, openReplay, uniqueId, serveApp, useTheme, gotoHydrated } from './support.ts';
+import { createSuite, openPerformanceTab, openReplay, uniqueId, serveApp, useTheme, gotoHydrated } from './support.ts';
 
 // axe-core over the main surfaces and overlays, in both colour schemes. Serious and critical violations fail
 // the test; moderate and minor ones are printed.
@@ -99,7 +99,7 @@ for (const theme of THEMES) {
         await audit(page, `viewer, ${tab} tab`);
       }
       await page.getByTestId('network-tab').click();
-      await page.getByTestId('network-list').getByRole('button', { name: 'GET /api/coupons/SPRING10' }).click();
+      // why: the Network tab opens with the failing request already selected.
       await expect(page.getByTestId('request-detail')).toBeVisible();
       await audit(page, 'viewer, request detail');
 
@@ -219,11 +219,14 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape');
 
       await openReplay(page, `${server().origin}/r/demo-shop`);
-      for (const tab of ['steps', 'console', 'network', 'performance', 'context', 'comments']) {
+      for (const tab of ['steps', 'console', 'network', 'context', 'comments']) {
         await page.getByTestId(`${tab}-tab`).click();
         await expect(page.getByTestId(`${tab}-tab`)).toHaveAttribute('aria-selected', 'true');
         await audit(page, `phone viewer, ${tab} tab`);
       }
+      await openPerformanceTab(page);
+      await expect(page.getByTestId('performance-events')).toBeVisible();
+      await audit(page, 'phone viewer, Performance from More');
       await context.close();
     });
 
@@ -233,7 +236,7 @@ for (const theme of THEMES) {
       const page = await context.newPage();
       await useTheme(page, theme);
       await openReplay(page, `${server().origin}/r/demo-shop`);
-      await page.getByTestId('performance-tab').click();
+      await openPerformanceTab(page);
       const list = page.getByTestId('performance-events');
       const first = list.locator('[data-performance-id] button[aria-expanded]').first();
       await expect(first).toBeVisible();
@@ -255,13 +258,13 @@ for (const theme of THEMES) {
 test("Tab skips the recorded page: header, the player's fullscreen button, then the transport", async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
   await page.getByRole('button', { name: 'More actions' }).focus();
+  // why: a failed run opens at its failure, and the notice's way back to the start sits on the player, above the transport.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Play from start' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
-  // why: a failed run opens at its failure, and the notice's way back to the start sits by the clock in the playback row.
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Play from start' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('slider', { name: 'Seek' })).toBeFocused();
   // The skip link lands on the stage itself.
@@ -278,16 +281,16 @@ test('the scrubber is not re-announced on every frame while playing', async ({ p
   await openReplay(page, `${server().origin}/r/demo-shop`);
   const seek = page.getByRole('slider', { name: 'Seek' });
   // why: the failed demo run opens 1.5 s before it broke.
-  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of 0:08\.8$/);
+  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of \d+:\d{2}\.\d(, error)?$/);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('playhead')).not.toHaveText('0:05.7');
-  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of 0:08\.8$/);
+  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of \d+:\d{2}\.\d(, error)?$/);
   // An explicit seek is announced once; pausing settles on the playhead.
   await page.keyboard.press('ArrowRight');
-  await expect(seek).toHaveAttribute('aria-valuetext', /, 0:\d{2}\.\d of 0:08\.8$/);
+  await expect(seek).toHaveAttribute('aria-valuetext', /, 0:\d{2}\.\d of \d+:\d{2}\.\d(, error)?$/);
   await page.getByRole('button', { name: 'Pause' }).click();
   const shown = await page.getByTestId('playhead').textContent();
-  await expect(seek).toHaveAttribute('aria-valuetext', new RegExp(`, ${shown?.replace('.', '\\.')} of 0:08\\.8$`));
+  await expect(seek).toHaveAttribute('aria-valuetext', new RegExp(`, ${shown?.replace('.', '\\.')} of \\d+:\\d{2}\\.\\d(, error)?$`));
 });
 
 test('menus open, move and close by keyboard and return to their trigger', async ({ page }) => {

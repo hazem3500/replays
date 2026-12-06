@@ -5,6 +5,7 @@ import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { cssVars } from '../../lib/css-vars.ts';
 
 import type { ReplayCaptured, ReplayStep } from '../../../shared/replay.ts';
+import { useFailedRequestOnOpen } from '../../hooks/use-failed-request-on-open.ts';
 import { useNarrowerThan } from '../../hooks/use-narrower-than.ts';
 import { Button } from '@/components/ui/button.tsx';
 import { Empty } from '../Empty.tsx';
@@ -74,7 +75,7 @@ export function NetworkPanel({
   duration: number;
   human: boolean;
   selected: string | undefined;
-  onSelect: (id?: string) => void;
+  onSelect: (id?: string, auto?: boolean) => void;
   peers?: readonly NetworkPeer[] | undefined;
   /** What the recording kept (`meta.captured`), for the detail's body sections. */
   captured?: ReplayCaptured | undefined;
@@ -83,6 +84,7 @@ export function NetworkPanel({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
+  useFailedRequestOnOpen(panel, rows, selected, onSelect, SIDE_DETAIL_MIN_WIDTH);
   const panelWidth = useElementWidth(panel, SIDE_DETAIL_MIN_WIDTH);
   const [detailWidth, setDetailWidth] = useState(400);
   const [chosen, setFilter] = useCarriedFilter('network', NO_FILTER, withoutRange);

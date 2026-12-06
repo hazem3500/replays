@@ -40,6 +40,13 @@ export const MENU_ICONS = {
       { el: 'path', attrs: { d: 'M8 11h6' } },
     ],
   },
+  gauge: {
+    ms: 300,
+    parts: [
+      { el: 'path', attrs: { d: 'm12 14 4-4' }, motion: { kind: 'shift', rotate: -40, origin: 'left bottom' } },
+      { el: 'path', attrs: { d: 'M3.34 19a10 10 0 1 1 17.32 0' } },
+    ],
+  },
   'fast-forward': {
     ms: 280,
     parts: [

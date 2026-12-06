@@ -1,4 +1,5 @@
 import type { ReplaySummary } from '../../shared/replay.ts';
+import { errorHeadline } from './first-error.ts';
 import { MINI_WIDTH, miniTimeline } from './mini-timeline.ts';
 
 const HEIGHT = 12;
@@ -12,21 +13,20 @@ export function MiniTimeline({ summary, className }: { summary: Pick<ReplaySumma
   const shape = summary.timeline ? miniTimeline(summary.timeline, summary.duration) : undefined;
   if (!shape) return null;
   const top = (HEIGHT - BAR) / 2;
+  const first = shape.errors[0];
   return (
-    <svg
-      className={className ?? 'mini-timeline'}
-      width={MINI_WIDTH}
-      height={HEIGHT}
-      viewBox={`0 0 ${MINI_WIDTH} ${HEIGHT}`}
-      aria-hidden="true"
-    >
-      {shape.bars.map((bar) => (
-        <rect key={bar.left} className="mini-bar" x={bar.left} y={top} width={bar.width} height={BAR} rx={BAR / 2} />
-      ))}
-      {shape.errors.map((error) => (
-        <rect key={error.at} className="mini-error" x={error.x - 1} y={0} width={2} height={HEIGHT} rx={1} />
-      ))}
-    </svg>
+    <span className={className ?? 'mini-timeline'} aria-hidden="true">
+      <svg width={MINI_WIDTH} height={HEIGHT} viewBox={`0 0 ${MINI_WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
+        {shape.bars.map((bar) => (
+          <rect key={bar.left} className="mini-bar" x={bar.left} y={top} width={bar.width} height={BAR} rx={BAR / 2} />
+        ))}
+        {shape.errors.slice(1).map((error) => (
+          <rect key={error.at} className="mini-error" x={error.x - 1} y={0} width={2} height={HEIGHT} rx={1} />
+        ))}
+      </svg>
+      {/* why: the first mark is a box, not an SVG shape, so opening the row can morph it into the viewer's Broke here flag. */}
+      {first ? <span className="mini-break" style={{ left: `${(first.x / MINI_WIDTH) * 100}%` }} /> : null}
+    </span>
   );
 }
 
@@ -36,14 +36,18 @@ export function firstErrorStep(summary: Pick<ReplaySummary, 'timeline' | 'durati
   return shape?.firstErrorStep ? `step ${shape.firstErrorStep} of ${shape.steps}` : '';
 }
 
-/** The replay's first error on one mono line, in the words the console or the network used. */
+/**
+ * The replay's first error on one mono line, status first for a request. Narrow rows, which drop the timeline column,
+ * draw the mini timeline here instead of the step words.
+ */
 export function FirstErrorLine({ summary }: { summary: Pick<ReplaySummary, 'firstError' | 'timeline' | 'duration'> }) {
   if (!summary.firstError) return null;
   const step = firstErrorStep(summary);
   return (
     <p className="feed-error" title={summary.firstError.message}>
-      <code className="feed-error-text">{summary.firstError.message}</code>
+      <code className="feed-error-text">{errorHeadline(summary.firstError)}</code>
       {step ? <span className="feed-error-step">{step}</span> : null}
+      <MiniTimeline summary={summary} className="mini-timeline feed-error-mini" />
     </p>
   );
 }

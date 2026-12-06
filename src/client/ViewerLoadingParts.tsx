@@ -11,9 +11,11 @@ import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts
 import { useLoadProgress } from './load-progress.ts';
 import { editingEnabled } from './config.ts';
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
-import { MAX_SEGMENTS, SEGMENT_GAP } from './viewer/scrubber-marks.ts';
+import { formatClock, type ReplayTimelineSummary } from '../shared/replay.ts';
+import { barBox, MAX_SEGMENTS, notchX, SEGMENT_GAP, scrubberSegments } from './viewer/scrubber-marks.ts';
 import { ScrubberKeyHints } from './viewer/scrubber/Evidence.tsx';
 import './viewer/scrubber/story.css';
+import './viewer/break-flag.css';
 
 /**
  * The labels the viewer's own parts show while its code and the replay load. They repeat the viewer chunk's (Viewer.tsx,
@@ -27,6 +29,7 @@ const STRINGS = {
   time: '0:00.0',
   tabs: ['Console', 'Network', 'Performance', 'Context'],
   comments: 'Comments',
+  broke: 'Broke here',
 };
 
 /** Desktop's bar icons, in the viewer's order (Edit only where editing is on); phones keep Edit and More. Details and
@@ -129,9 +132,33 @@ export function LoadingTopbar({
 }
 
 /** The transport's row: play, the clock at zero and the seek bar's track, cut into the replay's steps when known. */
-export function LoadingTransport({ steps }: { steps: number | undefined }) {
+export type LoadingTimeline = ReplayTimelineSummary & { duration: number };
+
+/** why: the track's width is unknown before layout; bars are laid out at a typical width and drawn in percent. */
+const NOMINAL_TRACK = 960;
+
+/** The loaded scrubber's bars and first error mark for a listed timeline, in percent of the track. */
+export function loadingTrack(timeline: LoadingTimeline) {
+  const { duration } = timeline;
+  if (!(duration > 0)) return undefined;
+  const steps = timeline.steps.map((at) => ({ at, label: '' }));
+  const segments = scrubberSegments(steps, duration, NOMINAL_TRACK);
+  const boxes = segments.map((segment, index) => barBox(segment, index, segments.length, duration, NOMINAL_TRACK));
+  const pct = (px: number) => (px / NOMINAL_TRACK) * 100;
+  const first = timeline.errors[0];
+  return {
+    bars: boxes.map((box) => ({ left: pct(box.left), width: pct(box.width) })),
+    errors: timeline.errors.map((error) => pct(notchX((Math.min(duration, Math.max(0, error.at)) / duration) * NOMINAL_TRACK, boxes))),
+    broke: first
+      ? { at: first.at, x: pct(notchX((Math.min(duration, Math.max(0, first.at)) / duration) * NOMINAL_TRACK, boxes)) }
+      : undefined,
+  };
+}
+
+export function LoadingTransport({ steps, timeline }: { steps: number | undefined; timeline?: LoadingTimeline | undefined }) {
   const segments = Math.max(1, Math.min(steps ?? 1, MAX_SEGMENTS));
   const play = use(LoadingPlayContext);
+  const track = timeline ? loadingTrack(timeline) : undefined;
   return (
     <div className="transport sk-transport" aria-hidden="true">
       {play ? (
@@ -155,11 +182,35 @@ export function LoadingTransport({ steps }: { steps: number | undefined }) {
         <strong>{STRINGS.time}</strong>
       </span>
       <span className="scrubber-story">
-        <span className="scrubber sk-scrub" style={cssVars({ '--sk-gap': `${SEGMENT_GAP}px` })}>
-          {SLOTS.slice(0, segments).map((slot, index) => (
-            <span key={slot} className="sk-segment" style={cssVars({ '--sk-index': index })} />
-          ))}
-        </span>
+        {track ? (
+          <span className="scrubber sk-scrub sk-scrub-real">
+            {track.bars.map((bar, index) => (
+              <span
+                key={bar.left}
+                className="sk-bar"
+                style={cssVars({ '--sk-left': bar.left, '--sk-width': bar.width, '--sk-index': index })}
+              />
+            ))}
+            {track.errors.map((x, index) => (
+              <span key={`${x}-${index}`} className="sk-error" style={cssVars({ '--sk-left': x })} />
+            ))}
+            {track.broke ? (
+              <span className="sk-break" style={cssVars({ '--sk-left': track.broke.x })}>
+                <span className="break-flag-label">
+                  <span>{STRINGS.broke}</span>
+                  <span className="break-flag-time">{formatClock(track.broke.at)}</span>
+                </span>
+                <span className="break-flag-stem" />
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <span className="scrubber sk-scrub" style={cssVars({ '--sk-gap': `${SEGMENT_GAP}px` })}>
+            {SLOTS.slice(0, segments).map((slot, index) => (
+              <span key={slot} className="sk-segment" style={cssVars({ '--sk-index': index })} />
+            ))}
+          </span>
+        )}
         <ScrubberKeyHints />
       </span>
     </div>

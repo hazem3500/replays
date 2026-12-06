@@ -102,6 +102,18 @@ export async function openStepsRail(page: Page) {
   await expect(page.getByRole('complementary', { name: 'Steps' })).toBeVisible();
 }
 
+/**
+ * Opens the Performance tab. why: a portrait phone's tab row keeps four tabs, so Performance opens from the More menu
+ * there.
+ */
+export async function openPerformanceTab(page: Page) {
+  const size = page.viewportSize();
+  if (size && size.width <= 720 && size.height > size.width) {
+    await page.locator('header').getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Performance' }).click();
+  } else await page.getByTestId('performance-tab').click();
+}
+
 /** A fixed colour scheme from the first paint (the app stores the choice under THEME_KEY). */
 export async function useTheme(page: Page, theme: 'dark' | 'light') {
   await page.addInitScript(([key, value]) => localStorage.setItem(key as string, value as string), [THEME_KEY, theme] as const);

@@ -8,8 +8,10 @@ import { barBox, type ScrubberMark, type ScrubberSegment } from './scrubber-mark
 import type { StoryChapter } from './story/outline.ts';
 import './scrubber-chapters.css';
 
-/** A chapter label needs this much room (px) before the next one; closer chapters keep their tick and drop the word. */
-const CHAPTER_LABEL_PX = 72;
+/** The least room (px) a chapter name takes, ellipsis included; a chapter with less keeps its tick only. */
+const CHAPTER_MIN_PX = 40;
+/** The widest a chapter name grows before it ends in an ellipsis. */
+const CHAPTER_MAX_PX = 140;
 /** Half the "Broke here" label plus a gap; matches BreakFlag's centred label. */
 const FLAG_LABEL_HALF = 68;
 
@@ -177,8 +179,7 @@ export function ChapterLabels({
       {chapters.map((chapter, index) => {
         const x = xs[index] ?? 0;
         const next = xs[index + 1] ?? width;
-        const flagged = flagX !== undefined && flagX > x && flagX < next ? flagX - FLAG_LABEL_HALF : next;
-        const room = Math.min(next, flagged) - x;
+        const place = chapterNamePlace(x, next, flagX);
         return (
           <span
             key={`${chapter.start}-${chapter.name}`}
@@ -186,10 +187,27 @@ export function ChapterLabels({
             data-failing={chapter.failing || undefined}
             style={{ left: `${devicePixel(x)}px` }}
           >
-            {room >= CHAPTER_LABEL_PX ? <span className="scrubber-chapter-name">{chapter.name}</span> : null}
+            {place ? (
+              <span className="scrubber-chapter-name" style={{ translate: `${place.offset}px 0`, maxWidth: `${place.room}px` }}>
+                {chapter.name}
+              </span>
+            ) : null}
           </span>
         );
       })}
     </div>
   );
+}
+
+/**
+ * Where a chapter's name goes, relative to its tick: right after the tick, or, when the "Broke here" label stands on
+ * that spot, just past the label. Undefined when neither has room, so every chapter that can be named is.
+ */
+export function chapterNamePlace(x: number, next: number, flagX: number | undefined) {
+  const fit = (offset: number, end: number) => {
+    const room = Math.min(CHAPTER_MAX_PX, end - x - offset - 6);
+    return room >= CHAPTER_MIN_PX ? { offset, room } : undefined;
+  };
+  if (flagX === undefined || flagX + FLAG_LABEL_HALF <= x || flagX >= next) return fit(0, next);
+  return fit(0, flagX - FLAG_LABEL_HALF) ?? fit(flagX + FLAG_LABEL_HALF - x, next);
 }

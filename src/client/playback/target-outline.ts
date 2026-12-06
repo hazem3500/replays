@@ -19,7 +19,14 @@ export class TargetOutline {
     } catch {
       matches = [];
     }
-    const first = matches.find((element) => element.getBoundingClientRect().width > 0 || element.getBoundingClientRect().height > 0);
+    const view = document.documentElement.getBoundingClientRect();
+    const page = Math.max(1, view.width * view.height);
+    // why: a selector that resolves to the page or a full-width wrapper would ring the whole stage, which points at
+    // nothing; only an element smaller than half the page is worth outlining.
+    const first = matches.find((element) => {
+      const rect = element.getBoundingClientRect();
+      return (rect.width > 0 || rect.height > 0) && rect.width * rect.height < page / 2;
+    });
     if (!first) {
       this.clear();
       return 0;

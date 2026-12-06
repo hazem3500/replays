@@ -103,7 +103,7 @@ test.describe('viewer', () => {
     const seek = page.getByRole('slider', { name: 'Seek' });
     await seek.press('End');
     await expect(playhead(page)).toHaveText('0:08.8');
-    await expect(seek).toHaveAttribute('aria-valuetext', /(^|, )0:08\.8 of 0:08\.8$/);
+    await expect(seek).toHaveAttribute('aria-valuetext', /, 0:08\.8 of 0:08\.8(, error)?$/);
     await seek.press('Home');
     await expect(playhead(page)).toHaveText('0:00.0');
   });
@@ -130,7 +130,7 @@ test.describe('viewer', () => {
 
     await page.getByTestId('network-tab').click();
     await expect(page.locator('[data-request-id]')).toHaveCount(8);
-    await page.getByTestId('network-list').getByRole('button', { name: 'GET /api/coupons/SPRING10' }).click();
+    // why: the Network tab opens with the failing request already selected.
     await expect(page.getByTestId('request-detail')).toContainText('/api/coupons/SPRING10');
     await expect(page.getByTestId('request-detail')).toContainText('404');
 

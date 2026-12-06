@@ -35,7 +35,8 @@ export interface ViewerActions {
   steps: ReplayStep[];
   errors: ReplayError[];
   setTab: (tab: InspectorTab) => void;
-  setExpandedRequest: (id: string | undefined) => void;
+  /** `auto` is the selection Network makes on its own when it opens on a failure. */
+  setExpandedRequest: (id: string | undefined, auto?: boolean) => void;
   goToStep: (index: number) => void;
   goToNextStep: () => void;
   goToPreviousStep: () => void;

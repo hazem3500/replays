@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Where a piece of evidence came from; the scrubber and the panels each skip echoing their own hover back. */
-export type LinkedSource = 'network' | 'console' | 'beat' | 'step' | 'scrubber';
+export type LinkedSource = 'network' | 'console' | 'beat' | 'step' | 'scrubber' | 'flag';
 
 /**
  * Transient focus shared by the evidence views: hovering a request, a console line or a story beat names a moment

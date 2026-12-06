@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/compo
 
 import { useNarrowerThan } from '../hooks/use-narrower-than.ts';
 import { usePanelReveal } from '../hooks/use-panel-reveal.ts';
+import { useStorySheet } from '../hooks/use-story-sheet.ts';
 import { shortcutLabel } from '../shortcuts.ts';
 import type { InspectorTabItem } from './inspector-tabs.ts';
 import { badgeText } from './tab-badges.ts';
@@ -21,6 +22,7 @@ const STRINGS = {
   tabs: 'Replay diagnostics',
   expand: 'Expand panel',
   collapse: 'Collapse panel',
+  fullHeight: 'Full height',
   nextError: (label: string) => `${label} · next error ${shortcutLabel('next-error')}`,
 };
 
@@ -182,6 +184,7 @@ export function InspectorDock({
   const narrow = useNarrowerThan(row, ICON_TABS_BELOW);
   const iconOnly = narrow && !compact;
   usePanelReveal(dock, { ready, panel: tab, skip: 'steps' });
+  const sheet = useStorySheet(dock, row, fold, compact);
 
   const select = (next: string) => {
     const section = dock.current;
@@ -201,10 +204,22 @@ export function InspectorDock({
       onValueChange={(next) => select(String(next))}
       className="inspector gap-0"
       data-collapsed={fold?.collapsed ? '' : undefined}
+      data-sheet={sheet.active ? (sheet.full ? 'full' : '') : undefined}
       render={<section ref={dock} aria-label={STRINGS.region} />}
     >
       <div ref={row} className="inspector-tabs" data-slot="viewer.inspector.tabs" data-icon-tabs={iconOnly || undefined}>
         <HoverGlide container={row} itemSelector=".inspector-tab" />
+        {sheet.active ? (
+          // why: the grabber is the sheet's visible handle; a tap steps through the heights for anyone who cannot drag.
+          <button
+            type="button"
+            className="sheet-grabber"
+            aria-label={STRINGS.fullHeight}
+            aria-pressed={sheet.full}
+            data-testid="sheet-grabber"
+            onClick={sheet.step}
+          />
+        ) : null}
         <TabsList
           // why: Base UI keeps its keyboard order from first registration, so the list remounts when tabs come or go.
           key={items.map((item) => item.id).join(' ')}

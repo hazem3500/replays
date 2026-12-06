@@ -274,7 +274,7 @@ api.retention({ days: (summary) => (summary.tags?.includes('scratch') ? 3 : unde
 | `viewer.openAt` | `'start'` (default) or `'first-error'`: open `viewer.leadMs` (default 1000) before the first console error or failed request, on the tab that holds it. A permalink (`?t=`, `#step-…`) wins |
 | `viewer.inspector` | `'open'` or `'collapsed'`: the bottom panel when the person has no stored choice |
 | `viewer.captions` | Step captions on the player when the person has no stored choice |
-| `poster` | The list thumbnail's moment: `'middle-step'` (the default), `'first-error'` or `'last-step'`. A plugin's [`posterAt`](#render-pipeline-hooks) wins over it |
+| `poster` | The list thumbnail's moment: `'middle-step'`, `'first-error'` or `'last-step'`. Without one, a failed run shows its first error with the failing step's target outlined and any other run its first frame. A plugin's [`posterAt`](#render-pipeline-hooks) wins over it |
 | `view` | The [view](#views) its replays and suites open in; default `standard`. Must name a defined view, or the server refuses to start |
 | `capture` | Capture defaults for `replays capture --profile <id>` and the recorder kit (see [Capture profiles](#capture-profiles)); explicit flags and options win |
 | `infer(input)` | Plugins only. `input` is the replay's summary (counts, `sources`, `tags`, `suiteRun`, `title`, `url`, …) plus `errors`; return `true` to claim the replay. The first profile (in `order`) that says yes wins; a throwing `infer` counts as no and is logged once |
@@ -445,12 +445,12 @@ api.render({
 
 - **`posterAt(bundle, { profile })`** picks where the poster is taken. Hooks run in plugin order and the first one that returns a
   finite number (≥ 0) wins; `undefined` passes on. After the hooks comes the profile's `poster` setting
-  ([profiles](#profiles-and-retention)), which is the same mechanism's built-in last step, then the default (`middle-step`). The time
+  ([profiles](#profiles-and-retention)), which is the same mechanism's built-in last step, then the default (a failed run's first error, else the first frame). The time
   is clamped to the replay and never lands before its first document. A hook that throws or returns something else is skipped and
   logged. The answer is remembered per replay for the life of the process (a bundle never changes), so keep it a pure function of the
   bundle and the profile; the bundle is only read when a `posterAt` hook exists.
-- **Poster caching.** A poster's file name says which moment it shows: `poster.v2.jpg` for the default, `poster.v2-first-error.jpg`
-  for a profile setting, `poster.v2-t<ms>.jpg` for a hook's time. When a deploy changes the choice for a replay, its next poster
+- **Poster caching.** A poster's file name says which moment it shows: `poster.v3.jpg` for the default, `poster.v3-first-error.jpg`
+  for a profile setting, `poster.v3-t<ms>.jpg` for a hook's time. When a deploy changes the choice for a replay, its next poster
   request looks for a new name, so the old file is never served again and a new one is made (the old one is pruned with the
   replay). Posters stored where nothing chooses keep their name, so adding hooks never invalidates the default ones. Browsers
   that cached a poster (a week) keep showing it until that expires.

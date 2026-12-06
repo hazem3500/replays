@@ -1,6 +1,8 @@
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { captureBody } from '../src/shared/network-bodies.ts';
+import { compileRedaction } from '../src/shared/redaction.ts';
 import { assertReplayBundle } from '../src/shared/replay.ts';
 import { assertReviewSuite } from '../src/shared/review-suite.ts';
 import { createDemoSeed, writeStable } from './demo-seed.mjs';
@@ -37,6 +39,15 @@ const SUITES = [
     ],
   },
   {
+    // why: the same test failing then passing after the fix, so compare shows a real split between a red and a green run.
+    name: 'coupon',
+    title: 'Checkout coupon · before and after the fix',
+    runs: [
+      { side: 'failed', label: 'Before the fix', scale: 1, status: 'failed' },
+      { side: 'passed', label: 'After the fix', scale: 0.92, status: 'passed', fixed: true },
+    ],
+  },
+  {
     name: 'nightly',
     title: 'Checkout nightly',
     runs: [
@@ -63,6 +74,42 @@ function syntheticPerformance(slow, leadIn) {
   };
 }
 
+const EXPIRED = 'That demo code has expired. Your cart is still saved.';
+const APPLIED = 'SPRING10 applied. You save $3.80.';
+const COUPON_OK = JSON.stringify({
+  code: 'SPRING10',
+  discount: 380,
+  cart: { id: 'cart_demo_42', subtotal: 3420 },
+  requestId: 'req_demo_coupon',
+});
+
+/** The fixed run: the coupon request succeeds, the warning is gone and the page says the code applied. */
+function applyFix(replay) {
+  replay.console = replay.console.filter((entry) => !entry.message.includes('coupon_expired'));
+  for (const entry of replay.network) {
+    if (entry.id !== 'checkout-coupon') continue;
+    entry.status = 200;
+    entry.statusText = 'OK';
+    const size = new TextEncoder().encode(COUPON_OK).length;
+    entry.responseBody = captureBody({ text: COUPON_OK, mimeType: 'application/json', size }, {}, { rules: compileRedaction({}) });
+    for (const header of entry.responseHeaders) if (header.name === 'content-length') header.value = String(size);
+  }
+  const replace = (node) => {
+    if (!node || typeof node !== 'object') return;
+    for (const [key, value] of Object.entries(node)) {
+      if (typeof value === 'string' && value === EXPIRED) node[key] = APPLIED;
+      else replace(value);
+    }
+  };
+  for (const event of replay.events) if (event.type === 3) replace(event.data);
+  const pending = replay.events.filter((event) => event.type === 2).map((event) => event.data.node);
+  while (pending.length) {
+    const node = pending.pop();
+    if (node.attributes?.id === 'coupon-result') node.attributes.class = 'ok';
+    pending.push(...(node.childNodes ?? []));
+  }
+}
+
 /** Puts the run's label on the recorded shop's name, so each tile shows which run it is. */
 function relabel(root, label) {
   const pending = [root];
@@ -76,7 +123,7 @@ function relabel(root, label) {
   }
 }
 
-function variant(source, suite, { side, label, scale, leadIn = 0 }) {
+function variant(source, suite, { side, label, scale, leadIn = 0, fixed = false }) {
   const replay = structuredClone(source);
   const at = (value) => leadIn + Math.round(value * scale);
   replay.meta.id = `demo-compare-${suite.name}-${side}`;
@@ -96,7 +143,9 @@ function variant(source, suite, { side, label, scale, leadIn = 0 }) {
     for (const header of [...entry.requestHeaders, ...entry.responseHeaders])
       if (header.name === 'x-request-id') header.value = `${header.value}_${suite.name}_${side}`;
   }
-  replay.performance = suite.name === 'design' ? { supported: [], entries: [] } : syntheticPerformance(scale > 1.2, leadIn);
+  if (fixed) applyFix(replay);
+  replay.performance =
+    suite.name === 'design' || suite.name === 'coupon' ? { supported: [], entries: [] } : syntheticPerformance(scale > 1.2, leadIn);
   replay.context.fields = {
     ...replay.context.fields,
     demo: true,
@@ -110,7 +159,7 @@ function variant(source, suite, { side, label, scale, leadIn = 0 }) {
   return replay;
 }
 
-/** Four suites (2, 2, 4 and 6 runs) of the demo checkout, for comparing recordings in the viewer. */
+/** Five suites (2, 2, 4, 2 and 6 runs) of the demo checkout, for comparing recordings in the viewer. */
 export function createComparisonSeed() {
   const source = createDemoSeed().replays.find((replay) => replay.meta.id === 'demo-seed-checkout-error');
   if (!source) throw new Error('The demo seed has no checkout recording');
@@ -123,7 +172,7 @@ export function createComparisonSeed() {
         id: `${run.side}-run`,
         sequence: index + 1,
         label: run.label,
-        status: 'passed',
+        status: run.status ?? 'passed',
         startedAt: CREATED_AT,
         finishedAt: '2026-10-26T12:01:00.000Z',
         replayId: replay.meta.id,

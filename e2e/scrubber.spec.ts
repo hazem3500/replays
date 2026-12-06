@@ -107,7 +107,7 @@ test('a touch drag scrubs without scrolling the page and shows the time above th
 });
 
 test('the error notch stays visible on every tab, and the bubble names it', async ({ page }) => {
-  const { y } = await open(page);
+  await open(page);
   const notch = page.getByTestId('error-marker');
   await expect(notch).toHaveCount(1);
   for (const tab of ['performance-tab', 'network-tab', 'console-tab']) {
@@ -116,8 +116,9 @@ test('the error notch stays visible on every tab, and the bubble names it', asyn
     await expect(notch).toHaveCSS('opacity', '1');
   }
   // Resting on the notch names the error.
+  // why: an opened request grows the panel, so the bar sits where the last tab left it, not where it opened.
   const mark = (await notch.boundingBox())!;
-  await page.mouse.move(mark.x + mark.width / 2, y, { steps: 4 });
+  await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2, { steps: 4 });
   await expect(bubble(page)).toHaveAttribute('data-kind', 'error');
   await expect(label(page)).toContainText(/2 errors .*\/api\/coupons\/SPRING10 failed \(404/);
 });

@@ -10,13 +10,13 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import type { ReplayEdits } from '../shared/edits.ts';
 import type { ReplayStep } from '../shared/replay.ts';
 import { BUILT_IN_VIEWS } from '../shared/views.ts';
-import { apiUrl } from './api/fetch.ts';
 import { useLandedContent } from './hooks/use-landed-content.ts';
-import { MOBILE_QUERY, railOpensByDefault, railStepsFor, useMediaQuery } from './media.ts';
+import { MOBILE_QUERY, railOpensByDefault, railStepsFor, SHEET_QUERY, useMediaQuery } from './media.ts';
 import { readStorage } from './storage.ts';
 import { STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
 import { currentSearchParam } from './routing/navigate.ts';
 import { LoadingPanel, LoadingRail, LoadingTabs, LoadingTopbar, LoadingTransport, ProgressHint } from './ViewerLoadingParts.tsx';
+import { type OpenHint, openStillUrl, readHint } from './open-hint-data.ts';
 import { replayHref } from './routing/links.ts';
 import { StorySkeleton } from './viewer/StorySkeleton.tsx';
 import { SuiteSidebarSkeleton, TilesSkeleton } from './SuiteLoadingParts.tsx';
@@ -34,48 +34,6 @@ import { EDITOR_DOCK } from './editor/dock-size.ts';
  */
 const STEPS_WIDTH_KEY = 'replays-steps-width';
 const MIN_INSPECTOR_HEIGHT = 120;
-
-/**
- * What the page opening the replay already knows (the index writes it before navigating; see OPEN_HINT_KEY):
- * the title, the recording's viewport and step count.
- */
-export const OPEN_HINT_KEY = 'replays-open-hint';
-export interface OpenHint {
-  id: string;
-  title?: string;
-  viewport?: { width: number; height: number };
-  steps?: number;
-  /** The recording has an error, so the story column saves room for its failing beat. */
-  failed?: boolean;
-  /** A source chip (a linked pull request or ticket) shows beside the title. */
-  source?: boolean;
-  /** The card's poster, or its opening still when loaded: the frame shows it while loading (transitions/open-hint.ts). */
-  poster?: string;
-  /** `poster` is the opening still (the replay's first paint), not the list poster. */
-  still?: boolean;
-  /** A suite card's run count, and how many of those runs have a recording (the tiles its Grid compares). */
-  runs?: number;
-  recordings?: number;
-}
-
-/** The opening still's format version (src/server/posters.ts); bumping it refetches every cached still. */
-export const OPEN_STILL_VERSION = 2;
-
-/** A replay's opening still by id: what the player paints first, for loads that no card's poster describes. */
-function openStillUrl(id: string) {
-  return apiUrl(`replays/${encodeURIComponent(id)}/open?v=${OPEN_STILL_VERSION}`);
-}
-
-function readHint(): OpenHint | undefined {
-  try {
-    const raw = sessionStorage.getItem(OPEN_HINT_KEY);
-    if (!raw) return undefined;
-    const hint = JSON.parse(raw) as OpenHint;
-    return location.pathname.includes(`/${encodeURIComponent(hint.id)}`) ? hint : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /** why: skeletons only render in the browser today, but a server render must not throw on `window`. */
 function viewportHeight() {
@@ -143,6 +101,7 @@ export function ViewerSkeleton({
   comparing?: number | undefined;
 }) {
   const mobile = useMediaQuery(MOBILE_QUERY);
+  const sheet = useMediaQuery(SHEET_QUERY);
   const [hint] = useState(readHint);
   const [shape] = useState(() => layout(hint));
   const [instant] = useState(() => performance.now() - lastVisibleAt < 120);
@@ -166,7 +125,7 @@ export function ViewerSkeleton({
         {label}…
       </span>
       {mobile ? (
-        <PhoneSkeleton hint={hint} tab={shape.tab} />
+        <PhoneSkeleton hint={hint} tab={shape.tab} sheet={sheet} collapsed={shape.collapsed} />
       ) : (
         <DesktopSkeleton
           hint={hint}
@@ -344,7 +303,7 @@ function DesktopSkeleton({
       >
         <section className="player-region" data-story={story || undefined}>
           <StageSkeleton tiles={tiles} poster={hint?.poster} />
-          <LoadingTransport steps={hint?.steps} />
+          <LoadingTransport steps={hint?.steps} timeline={hint?.timeline} />
           {story ? <StorySkeleton failed={hint?.failed} /> : null}
         </section>
         {hint?.steps === 0 ? null : (
@@ -375,17 +334,22 @@ function StageSkeleton({ tiles, poster }: { tiles: number; poster: string | unde
   );
 }
 
-function PhoneSkeleton({ hint, tab }: { hint: OpenHint | undefined; tab: string }) {
+function PhoneSkeleton({ hint, tab, sheet, collapsed }: { hint: OpenHint | undefined; tab: string; sheet: boolean; collapsed: boolean }) {
   return (
     <>
       <LoadingTopbar title={hint?.title} mobile progress={<ProgressHint />} />
       <div className="workspace" aria-hidden="true">
         <section className="player-region">
           <PlayerSkeleton poster={hint?.poster} />
-          <LoadingTransport steps={hint?.steps} />
+          <LoadingTransport steps={hint?.steps} timeline={hint?.timeline} />
         </section>
       </div>
-      <div className="inspector" aria-hidden="true">
+      <div
+        className="inspector"
+        aria-hidden="true"
+        data-sheet={sheet ? '' : undefined}
+        data-collapsed={sheet && collapsed ? '' : undefined}
+      >
         <LoadingTabs mobile steps={hint?.steps} tab={tab} />
         <LoadingPanel />
       </div>

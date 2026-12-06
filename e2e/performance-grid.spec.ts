@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { boxOf, cloneBundle, openReplay, postBundle, serveApp, uniqueId } from './support.ts';
+import { boxOf, cloneBundle, openPerformanceTab, openReplay, postBundle, serveApp, uniqueId } from './support.ts';
 
 const server = serveApp();
 
@@ -24,7 +24,7 @@ async function openPerformance(page: Page, id: string, options: { details?: bool
   };
   await postBundle(page.request, server().origin, bundle);
   await openReplay(page, `${server().origin}/r/${id}`);
-  await page.getByTestId('performance-tab').click();
+  await openPerformanceTab(page);
   await expect(page.getByTestId('performance-timeline')).toBeVisible();
   // why: the replay opens on the Network tab when a request broke it; its panel fades out with its own timeline in it.
   await expect(page.locator('.inspector-panel[data-ending-style]')).toHaveCount(0);

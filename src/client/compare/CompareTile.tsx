@@ -272,7 +272,7 @@ function TilePicture({
   const [poster] = useState(() => {
     const hinted = caption ? freshPoster() : undefined;
     const path = `replays/${encodeURIComponent(bundle.meta.id)}/`;
-    return hinted?.includes(`/${path}`) ? hinted : apiUrl(`${path}poster?v=2`);
+    return hinted?.includes(`/${path}`) ? hinted : apiUrl(`${path}poster?v=3`);
   });
   const { captions, steps, editCaptions } = useViewer();
   const shown = caption ? steps : bundle.steps;

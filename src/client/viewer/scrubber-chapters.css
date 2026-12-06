@@ -23,7 +23,6 @@
     position: absolute;
     top: 0;
     left: 4px;
-    max-width: 64px;
     overflow: hidden;
     color: var(--text-tertiary);
     font: 500 10px/11px var(--sans);

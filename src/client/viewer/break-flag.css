@@ -53,6 +53,10 @@
     pointer-events: none;
   }
   .break-flag-label:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .break-flag-label { transition: background-color 120ms ease-out, color 120ms ease-out; }
+  /* why: a request or console line from the break is hovered elsewhere; the flag answers in the same red. */
+  .break-flag[data-linked] .break-flag-label, .break-flag-label:hover { background: var(--danger); color: var(--surface); }
+  .break-flag[data-linked] .break-flag-stem { width: 3px; }
 
   @keyframes break-flag-in {
     from { opacity: 0; scale: 0.9; }

@@ -151,6 +151,8 @@ export interface MobilePanel {
   onSelect: (tab: JourneyTab) => void;
   /** The run has a story card, shown as the phone's first tab. */
   story: boolean;
+  /** A phone: the tab row keeps Story, Steps, Console and Network so they fit; Performance opens from More. */
+  phone?: boolean;
 }
 
 const NO_ORDER: readonly string[] = [];
@@ -255,7 +257,9 @@ export const Inspector = memo(function Inspector({
     },
     resolveSlot,
   );
-  const items = orderTabs(resolved, order);
+  const all = orderTabs(resolved, order);
+  // why: a phone's tab row drops Performance so the rest fit, yet its panel still opens from the More menu.
+  const items = mobile?.phone ? all.filter((item) => item.id !== 'performance') : all;
   const split = (panel: SplitPanelName) =>
     compare?.columns ? (
       <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, runSummary, expandedRequest }} />
@@ -264,7 +268,7 @@ export const Inspector = memo(function Inspector({
   const storyTab = items.some((item) => item.id === 'story');
   const journey = mobile?.selected;
   const current =
-    journey && items.some((item) => item.id === journey) ? journey : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
+    journey && items.some((item) => item.id === journey) ? journey : availableTab(all, tab === 'waterfall' ? 'network' : tab, order);
 
   return (
     <SharedFilterScope active={Boolean(compare?.columns)}>

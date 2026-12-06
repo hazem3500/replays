@@ -74,7 +74,7 @@ function policyFrom(retention: number | Partial<RetentionPolicy> | undefined): R
  *   <id>/overrides.json            title, tags and profile changed after upload
  *   <id>/context.json              `{ context, by, at }`: the context block set after upload (null clears it)
  *   <id>/trash.json                present while it is soft-deleted
- *   <id>/poster.v2[-<moment>].jpg, open.v2.jpg, preview.v2.mp4(.json), session.mp4, rendered-*.mp4, render-*.json
+ *   <id>/poster.v3[-<moment>].jpg, open.v2.jpg, preview.v2.mp4(.json), session.mp4, rendered-*.mp4, render-*.json
  *   _suites/<id>.json              a review suite
  *   _suites/<id>.keep.json         kept suite
  *   _expired/<id>.json             what is left of a replay retention removed, for RETENTION_EXPIRED_DAYS (expired.ts)

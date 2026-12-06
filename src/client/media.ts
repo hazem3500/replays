@@ -22,6 +22,9 @@ export function useMediaQuery(query: string) {
  */
 export const MOBILE_QUERY = '(max-width: 720px), (max-height: 520px)';
 
+/** Portrait phones: the inspector is a bottom sheet over the player (styles.css uses the same query). */
+export const SHEET_QUERY = '(max-width: 720px) and (orientation: portrait)';
+
 /** Below this the story card sits under the player, compact, instead of in a column beside it (story-card.css). */
 export const NARROW_STORY_QUERY = '(max-width: 1023px)';
 

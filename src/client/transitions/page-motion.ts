@@ -3,7 +3,7 @@ import { type Page, pageOf, pageOfPublicPath } from '../routing/page-key.ts';
 import { preparePage } from '../routing/pages.ts';
 import { settleFocus, stopFocusHandOff } from './focus.ts';
 import { forgetHint, onCardIntent, writeHint } from './open-hint.ts';
-import { cardFor, cardPicture, holdStill, namePicture, unnameAll, viewerPicture } from './shared-elements.ts';
+import { cardFor, cardPicture, holdStill, namePicture, nameStoryMarks, unnameAll, viewerPicture, viewerScope } from './shared-elements.ts';
 import { motionView } from './motion-view.ts';
 import { currentTransition, follow, isTurn, nextTurn, supportsTransitions } from './state.ts';
 import { stopPictureWait, waitForPicture } from './wait-for-picture.ts';
@@ -90,6 +90,9 @@ function dressedFlight(plan: Plan, commit: () => Promise<void>) {
   const before = plan.before();
   const recordings = createRecordingTransition(plan.card, plan.direction === 'to-index');
   if (!recordings.active) namePicture(before, 'vt-page-hero');
+  // why: the row's mini timeline and error mark become the scrubber and its Broke here flag (and back on Back).
+  const marksFrom = plan.direction === 'to-viewer' ? plan.card : plan.direction === 'to-index' ? viewerScope() : undefined;
+  const marks = !recordings.active && before !== undefined && nameStoryMarks(marksFrom);
   const hero = createCompositorHero(recordings.active ? undefined : before);
   const transition = motionView(
     async () => {
@@ -104,6 +107,7 @@ function dressedFlight(plan: Plan, commit: () => Promise<void>) {
         if (recordings.capture()) root.dataset.pageHero = plan.direction;
       } else if (!recordings.active && before && after) {
         namePicture(after, 'vt-page-hero');
+        if (marks) nameStoryMarks(plan.direction === 'to-viewer' ? viewerScope() : plan.card);
         root.dataset.pageHero = plan.direction;
         hero.capture(after);
       }
@@ -115,6 +119,7 @@ function dressedFlight(plan: Plan, commit: () => Promise<void>) {
         return;
       }
       if (!before) return;
+      if (marks) morphStoryMarks(view);
       const returning = plan.direction === 'to-index';
       const fade = heroLayers(returning);
       view
@@ -261,4 +266,19 @@ export function installPageMotion(router: AppRouter) {
   });
 
   listenForInput();
+}
+
+const MARK_EASE = [0.23, 1, 0.32, 1] as const;
+
+/** The row's story marks travel into the scrubber and flag inside 180 ms, cross-fading on the way. */
+function morphStoryMarks(view: Parameters<Parameters<typeof motionView>[1]>[0]) {
+  for (const mark of ['vt-page-track', 'vt-page-flag']) {
+    view
+      .add(`[style*="view-transition-name: ${mark}"]`)
+      .layout({ duration: 0.18, ease: MARK_EASE })
+      .old({ opacity: [1, 0] }, { duration: 0.12 })
+      .new({ opacity: [0, 1] }, { duration: 0.18 })
+      .exit({ opacity: [1, 0] }, { duration: 0.12 })
+      .enter({ opacity: [0, 1] }, { duration: 0.18 });
+  }
 }

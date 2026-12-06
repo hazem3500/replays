@@ -149,17 +149,15 @@ export function activeStepIndex(steps: ReadonlyArray<{ at: number; folded?: true
 }
 
 /**
- * What the seek slider announces: "Step 3 of 9, Type the email, 0:05.6 of 0:12.0". Before the first step, or with no
- * steps, only the time.
+ * What the seek slider announces: "Step 13 of 18, Type a coupon code, 0:06.1 of 0:12.0", with ", error" on the step where
+ * the run first broke. Before the first step, or with no steps, only the time.
  */
-export function seekText(steps: ReadonlyArray<{ at: number; label: string }>, ms: number, duration: number) {
-  const time = positionText(ms, duration);
-  const index = countAtOrBefore(
-    steps.map((step) => step.at),
-    ms,
-  );
+export function seekText(steps: ReadonlyArray<{ at: number; label: string }>, ms: number, duration: number, errorAt?: number) {
+  const ats = steps.map((step) => step.at);
+  const index = countAtOrBefore(ats, ms);
   const step = steps[index - 1];
-  if (!step) return time;
+  if (!step) return positionText(ms, duration);
   const label = step.label.trim();
-  return `Step ${index} of ${steps.length}, ${label ? `${label}, ` : ''}${time}`;
+  const broke = errorAt !== undefined && countAtOrBefore(ats, errorAt) === index ? ', error' : '';
+  return `Step ${index} of ${steps.length}, ${label ? `${label}, ` : ''}${positionText(ms, duration)}${broke}`;
 }

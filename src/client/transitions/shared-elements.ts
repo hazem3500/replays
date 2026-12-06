@@ -149,3 +149,33 @@ export function viewerPicture(real = false) {
   );
   return element && element.getBoundingClientRect().height > 0 && onScreen(element) ? element : undefined;
 }
+
+const shown = (scope: ParentNode, selector: string) =>
+  [...scope.querySelectorAll(selector)].find((element) => element.getBoundingClientRect().height > 0 && onScreen(element));
+
+/**
+ * The story a page change carries along with its picture: a row's mini timeline and first error mark, or the viewer's
+ * scrubber and Broke here flag (the loading frame's stand-ins while it loads).
+ */
+export function storyMarks(scope: ParentNode | undefined): { track?: Element | undefined; flag?: Element | undefined } {
+  if (!scope) return {};
+  if (scope instanceof HTMLElement && scope.closest('.feed-item')) {
+    const track = shown(scope, '.mini-timeline');
+    return { track, flag: track ? shown(track, '.mini-break') : undefined };
+  }
+  return { track: shown(scope, '.scrubber-story .scrubber'), flag: shown(scope, '.break-flag-label') };
+}
+
+/** The viewer page on screen: the loaded one once it is in, else its loading frame. */
+export function viewerScope() {
+  return document.querySelector('.app-shell:not(.skeleton-shell)') ?? document.querySelector('.app-shell') ?? undefined;
+}
+
+/** Names a scope's story marks for the page change; true when its track was named. */
+export function nameStoryMarks(scope: ParentNode | undefined) {
+  const { track, flag } = storyMarks(scope);
+  if (!track) return false;
+  name(track, 'vt-page-track');
+  if (flag) name(flag, 'vt-page-flag');
+  return true;
+}

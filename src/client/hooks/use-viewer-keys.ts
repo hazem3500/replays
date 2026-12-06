@@ -21,6 +21,8 @@ export interface ViewerKeyOptions {
   setCollapsed: (next: boolean, persist?: boolean) => void;
   onSpeedKey: (speed: Speed) => void;
   startComment: RefObject<(() => void) | undefined>;
+  /** Part of a suite or comparison, whose own keys move between runs; elsewhere Shift J and K say there is nowhere to go. */
+  inRunSet: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface ViewerKeyOptions {
  */
 export function useViewerKeys(options: ViewerKeyOptions) {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    const { player, actions, paused, collapsed, hidden, setCollapsed, onSpeedKey, startComment } = options;
+    const { player, actions, paused, collapsed, hidden, setCollapsed, onSpeedKey, startComment, inRunSet } = options;
     if (event.defaultPrevented || paused.current || insideOverlay(event.target)) return;
     const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
     if (!action) return;
@@ -63,6 +65,9 @@ export function useViewerKeys(options: ViewerKeyOptions) {
       'switch-inspector': () => setCollapsed(hidden ? false : !collapsed.current, !hidden),
       'switch-captions': actions.switchCaptions,
       'add-comment': () => startComment.current?.(),
+      ...(inRunSet
+        ? {}
+        : { 'next-run': () => actions.notify('Not part of a suite'), 'previous-run': () => actions.notify('Not part of a suite') }),
     };
     const handler = run[action];
     if (!handler) return;

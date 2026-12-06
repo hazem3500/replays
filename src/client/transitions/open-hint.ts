@@ -1,5 +1,6 @@
+import type { ReplayTimelineSummary } from '../../shared/replay.ts';
 import { writeSessionStorage } from '../storage.ts';
-import { OPEN_HINT_KEY, OPEN_STILL_VERSION, type OpenHint } from '../ViewerSkeleton.tsx';
+import { OPEN_HINT_KEY, OPEN_STILL_VERSION, type OpenHint } from '../open-hint-data.ts';
 import type { CardMatch } from './shared-elements.ts';
 
 /* why: what the clicked card knows about the page it opens: its poster (and so the recording's aspect), title and step
@@ -26,6 +27,8 @@ interface ListedReplay {
   sources?: readonly unknown[] | undefined;
   consoleErrors?: number | undefined;
   failedRequests?: number | undefined;
+  timeline?: ReplayTimelineSummary | undefined;
+  duration?: number | undefined;
 }
 const listed = new Map<string, ListedReplay>();
 
@@ -106,6 +109,8 @@ export function writeHint(pageId: string, replayId: string, match: CardMatch | u
           steps: summary.steps,
           source: Boolean(summary.sources?.length),
           failed: (summary.consoleErrors ?? 0) + (summary.failedRequests ?? 0) > 0,
+          // why: the loading scrubber draws the run's real bars and error mark, so the row's timeline lands on its shape.
+          ...(summary.timeline && summary.duration ? { timeline: { ...summary.timeline, duration: summary.duration } } : {}),
         }
       : {}),
     ...(strip?.runs ? { runs: Number(strip.runs), recordings: Number(strip.recordings) } : {}),
