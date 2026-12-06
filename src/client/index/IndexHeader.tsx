@@ -18,8 +18,8 @@ import { useCommandSearchMotion } from '../hooks/use-command-search-motion.ts';
 import { productLogo, productName } from '../config.ts';
 import { navigate } from '../routing/navigate.ts';
 import { formatRelative } from '../format.ts';
-import { useHydrated } from '../hooks/use-hydrated.ts';
-import { INDEX_SEARCH_ALT_KEY, indexSearchShortcut } from '../shortcuts.ts';
+import { INDEX_SEARCH_ALT_KEY } from '../shortcuts.ts';
+import { PALETTE_MEDIA } from '../hooks/use-command-palette.ts';
 import { replayHref, suiteHref } from '../routing/links.ts';
 import { CommandCancel } from './CommandCancel.tsx';
 import { entryTime, type FeedEntry, suitePosterRun } from './Feed.tsx';
@@ -149,8 +149,6 @@ export function CommandSearch({
   compact: boolean;
 }) {
   const hasKeyboard = useHasKeyboard();
-  // why: the platform is the browser's; a server render (and its hydration) shows the Ctrl key cap first.
-  const searchKey = useHydrated() ? indexSearchShortcut() : 'Ctrl K';
   const input = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLDivElement>(null);
   // invariant: on phones the field is positioned against the top bar in both states, resting over this slot.
@@ -160,12 +158,14 @@ export function CommandSearch({
   const [active, setActive] = useState(0);
   const listId = useId();
 
-  // ⌘K / Ctrl+K and "/" jump to the search from anywhere on the index (not while typing elsewhere).
+  // "/" jumps to the search from anywhere on the index (not while typing elsewhere). ⌘K / Ctrl+K opens the command
+  // palette on wide screens; without one (phones with a keyboard) it falls back to the search.
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const inField = target?.closest('input, textarea, select, [contenteditable="true"]');
-      if ((event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey) && !event.altKey) {
+      const palette = window.matchMedia(PALETTE_MEDIA).matches;
+      if (!palette && (event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey) && !event.altKey) {
         event.preventDefault();
         input.current?.focus();
         input.current?.select();
@@ -316,9 +316,9 @@ export function CommandSearch({
         ) : null}
         {compact || !hasKeyboard ? null : (
           // The tooltip lives on the key cap, so entering the field never pops it over the results.
-          <Hint label="Search replays" shortcut={`${searchKey} · ${INDEX_SEARCH_ALT_KEY}`} side="bottom" disabled={typing}>
+          <Hint label="Search replays" shortcut={INDEX_SEARCH_ALT_KEY} side="bottom" disabled={typing}>
             <span className="command-kbd" aria-hidden="true">
-              <Kbd>{searchKey}</Kbd>
+              <Kbd>{INDEX_SEARCH_ALT_KEY}</Kbd>
             </span>
           </Hint>
         )}

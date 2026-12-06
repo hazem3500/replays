@@ -184,18 +184,18 @@ test.describe('viewer', () => {
     await openReplay(page, viewer());
     const body = page.locator('body');
     await page.getByRole('slider', { name: 'Seek' }).press('Home');
-    await body.press(']');
+    await body.press('j');
     await expect(playhead(page)).toHaveText('0:00.8');
-    await body.press(']');
+    await body.press('j');
     await expect(playhead(page)).toHaveText('0:02.3');
-    await body.press('[');
+    await body.press('k');
     await expect(playhead(page)).toHaveText('0:00.8');
 
-    await body.press('n');
+    await body.press('2');
     await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
-    await body.press('p');
+    await body.press('3');
     await expect(page.getByTestId('performance-tab')).toHaveAttribute('aria-selected', 'true');
-    await body.press('c');
+    await body.press('1');
     await expect(page.getByTestId('console-tab')).toHaveAttribute('aria-selected', 'true');
 
     await body.press('>');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  chapterTarget,
   clampTime,
   clusterMarkers,
   countAtOrBefore,
@@ -133,5 +134,19 @@ describe('seekText', () => {
   it('gives only the time before the first step or with no steps', () => {
     expect(seekText(steps, 400, 12_000)).toBe('0:00.4 of 0:12.0');
     expect(seekText([], 400, 12_000)).toBe('0:00.4 of 0:12.0');
+  });
+});
+
+describe('chapterTarget', () => {
+  const starts = [0, 4000, 9000];
+  it('moves forward to the next chapter start, and stops after the last', () => {
+    expect(chapterTarget(starts, 0, 1)).toBe(4000);
+    expect(chapterTarget(starts, 4000, 1)).toBe(9000);
+    expect(chapterTarget(starts, 9500, 1)).toBeUndefined();
+  });
+  it('restarts a chapter you are well into before going to the one before', () => {
+    expect(chapterTarget(starts, 6000, -1)).toBe(4000);
+    expect(chapterTarget(starts, 4200, -1)).toBe(0);
+    expect(chapterTarget(starts, 100, -1)).toBeUndefined();
   });
 });

@@ -42,6 +42,10 @@ export interface ViewerActions {
   jumpToError: (error: ReplayError) => void;
   goToNextError: () => void;
   goToPreviousError: () => void;
+  /** Seeks to the step that broke the run (story/cause.ts), or its first failure; absent where there is no story. */
+  goToCause?: () => void;
+  /** Seeks to the start of the next or previous story chapter; absent where there is no story. */
+  goToChapter?: (direction: 1 | -1) => void;
   /** Copies a link to `at` (default: the playhead). */
   copyLink: (at?: number) => void;
   /** Copies the story as a Markdown bug report; absent with no story. */

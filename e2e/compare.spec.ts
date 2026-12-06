@@ -140,9 +140,9 @@ test('reduced motion switches comparison layouts immediately without replacing p
 test('the shared transport plays every recording from one clock', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, compareUrl());
-  await page.keyboard.press('k');
+  await page.keyboard.press('Space');
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  await page.keyboard.press('k');
+  await page.keyboard.press('Space');
   const paused = await page.getByTestId('playhead').textContent();
   await page.waitForTimeout(300);
   await expect(page.getByTestId('playhead')).toHaveText(paused ?? '');

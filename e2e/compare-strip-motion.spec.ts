@@ -88,7 +88,7 @@ const switchTo = (page: Page, name: string) => page.locator('.compare-chip', { h
 test('a run change from the keyboard glides the selection along its row without remounting or overshooting', async ({ page }) => {
   await openStrip(page);
   await page.mouse.move(640, 790);
-  const frames = await trace(page, 30, () => page.keyboard.press('Shift+J'));
+  const frames = await trace(page, 30, () => page.keyboard.press('Shift+K'));
   expect(new Set(frames.map((frame) => frame.strip)).size).toBe(1);
   // invariant: in each frame the surface sits on the segments' shared row, between Edge and Safari, and only advances.
   let progress = 0;

@@ -44,10 +44,11 @@ import { openWorkshop } from './malleable/ui-state.ts';
 import { PluginContexts, usePluginContexts, usePluginMenu } from './plugins/PluginUi.tsx';
 import { collectErrors, nextError, previousError, type ReplayError } from './issues.ts';
 import { parsePermalink, stepPermalink, timePermalink } from './permalink.ts';
-import { APP_PLAYBACK_SPEEDS, appPlaybackSpeed } from './viewer/playback-speeds.ts';
+import { appPlaybackSpeed } from './viewer/playback-speeds.ts';
 import { type Playback, PlayerContext, ReplayController, usePlayer } from './player.ts';
 import { shortcutFor, shortcutLabel } from './shortcuts.ts';
-import { nextStepIndex, previousStepIndex } from './timeline.ts';
+import { chapterTarget, nextStepIndex, previousStepIndex } from './timeline.ts';
+import { outline } from './viewer/story/outline.ts';
 import { type InspectorTab, useViewer, type ViewerActions, ViewerContext } from './viewer/context.ts';
 import { useDownloadMenu } from './viewer/DownloadVideo.tsx';
 import { copyLinkItems, EditButton, ActionsBar } from './viewer/TopbarActions.tsx';
@@ -63,6 +64,9 @@ import { InspectorSplit, RailSplit, StepsButton } from './viewer/ViewerSplits.ts
 import { usePageView } from './hooks/use-page-view.ts';
 import { useQuietPlaying } from './hooks/use-quiet-chrome.ts';
 import { useWindowKeydown } from './hooks/use-window-keydown.ts';
+import { useViewerKeys } from './hooks/use-viewer-keys.ts';
+import { usePaletteSections } from './hooks/use-command-palette.ts';
+import { viewerPaletteSections } from './viewer/palette-items.ts';
 import { useViewState } from './hooks/use-view-state.ts';
 import { useDockGrow } from './hooks/use-dock-grow.ts';
 import { pageViews } from './views/catalog.ts';
@@ -427,6 +431,18 @@ export function Viewer({
         if (index >= 0) goToStep(index);
       },
       jumpToError,
+      goToCause: () => {
+        const cause = story?.cause;
+        if (!cause) return notify(errors.length ? 'No failure to trace in this replay' : 'No errors in this replay');
+        if (cause.step) goToStep(cause.step.index);
+        else jumpToError(cause.failure);
+      },
+      goToChapter: (direction: 1 | -1) => {
+        const starts = story ? outline(story).map((chapter) => chapter.start) : [];
+        const at = chapterTarget(starts, player.getTime(), direction);
+        if (at === undefined) return notify(direction > 0 ? 'This is the last chapter' : 'This is the first chapter');
+        player.seek(at);
+      },
       goToNextError: () => {
         const error = nextError(errors, player.getTime());
         if (error) jumpToError(error);
@@ -607,65 +623,41 @@ export function Viewer({
   const quietPlaying = useQuietPlaying(player, defaults.chrome === 'quiet');
   const showRail = bundle.steps.length > 0 && defaults.steps !== 'hidden';
 
-  useEffect(() => {
-    const seekBy = (delta: number) => player.seek(player.getTime() + delta);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || shortcutsOpenRef.current) return;
-      const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
-      if (!action) return;
-      event.preventDefault();
-      switch (action) {
-        case 'play-pause':
-          return player.playPause();
-        case 'seek-back':
-          return seekBy(-1000);
-        case 'seek-forward':
-          return seekBy(1000);
-        case 'seek-back-long':
-          return seekBy(-5000);
-        case 'seek-forward-long':
-          return seekBy(5000);
-        case 'previous-step':
-          return actions.goToPreviousStep();
-        case 'next-step':
-          return actions.goToNextStep();
-        case 'next-error':
-          return actions.goToNextError();
-        case 'previous-error':
-          return actions.goToPreviousError();
-        // Step through APP_PLAYBACK_SPEEDS (clamped, no wrap); keyboard changes flash a HUD on the player.
-        case 'speed-up':
-        case 'speed-down':
-        case 'speed-reset': {
-          const current = APP_PLAYBACK_SPEEDS.indexOf(appPlaybackSpeed(player.getState().speed));
-          const next =
-            action === 'speed-reset'
-              ? 1
-              : APP_PLAYBACK_SPEEDS[Math.min(APP_PLAYBACK_SPEEDS.length - 1, Math.max(0, current + (action === 'speed-up' ? 1 : -1)))]!;
-          player.setSpeed(next);
-          return setSpeedHud({ speed: next, id: performance.now() });
-        }
-        // Tab keys land in the panel: unfold it first, for this action only.
-        case 'console-tab':
-        case 'network-tab':
-        case 'performance-tab':
-          if (collapsedRef.current) setCollapsed(false, false);
-          return actions.setTab(action === 'console-tab' ? 'console' : action === 'network-tab' ? 'network' : 'performance');
-        case 'fullscreen':
-          return actions.switchFullscreen();
-        case 'shortcuts':
-          return actions.openShortcuts();
-        case 'switch-inspector':
-          return setCollapsed(hidden ? false : !collapsedRef.current, !hidden);
-        case 'switch-captions':
-          return actions.switchCaptions();
-        case 'add-comment':
-          return startComment.current?.();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [actions, hidden, player, setCollapsed]);
+  usePaletteSections('viewer', () =>
+    viewerPaletteSections({
+      bundle,
+      errors,
+      actions,
+      openRequest: (id, at) => {
+        player.seek(at);
+        if (collapsedRef.current) setCollapsed(false, false);
+        actions.setTab('network');
+        actions.setExpandedRequest(id);
+      },
+      openConsole: (at) => {
+        player.seek(at);
+        if (collapsedRef.current) setCollapsed(false, false);
+        actions.setTab('console');
+      },
+      download: document.querySelector<HTMLElement>('[data-testid="download-video"]')
+        ? () => document.querySelector<HTMLElement>('[data-testid="download-video"]')?.click()
+        : undefined,
+    }),
+  );
+  useViewerKeys({
+    player,
+    actions,
+    paused: shortcutsOpenRef,
+    collapsed: collapsedRef,
+    hidden,
+    setCollapsed,
+    onSpeedKey: (speed) => {
+      // why: keyboard speed changes flash a HUD on the player; the menu shows its own choice.
+      player.setSpeed(speed);
+      setSpeedHud({ speed, id: performance.now() });
+    },
+    startComment,
+  });
 
   const viewer = (
     <ViewerContext.Provider value={actions}>

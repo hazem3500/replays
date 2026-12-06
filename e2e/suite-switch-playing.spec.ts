@@ -19,7 +19,7 @@ test('switching runs while a replay plays never leaves the player stuck', async 
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 8000 });
     await page.waitForTimeout(150 + ((round * 97) % 400));
     await page.keyboard.press(round % 4 === 3 ? 'Shift+J' : 'j');
-    if (round % 3 === 0) await page.keyboard.press('j');
+    if (round % 3 === 0) await page.keyboard.press('Shift+J');
     await page.waitForTimeout(round % 2 === 0 ? 0 : 700);
   }
   await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 8000 });

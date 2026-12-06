@@ -4,13 +4,13 @@ import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react';
 import { haltMotion } from '../lib/halt-motion.ts';
 import { swappingInPlace } from '../transitions/state.ts';
 
-export type SurfaceMotionKind = 'popover' | 'tooltip' | 'modal' | 'backdrop' | 'sheet' | 'drawer' | 'drawer-backdrop' | 'pane';
+export type SurfaceMotionKind = 'popover' | 'tooltip' | 'modal' | 'backdrop' | 'sheet' | 'drawer' | 'drawer-backdrop' | 'pane' | 'palette';
 
 function awayTransform(kind: SurfaceMotionKind, side: string | undefined) {
   if (kind === 'sheet') return 'translateY(100%)';
   if (kind === 'drawer') return 'translateY(calc(100% - var(--bleed, 48px) + 2px))';
   if (kind === 'modal') return 'scale(0.96)';
-  if (kind === 'tooltip') return 'scale(0.98)';
+  if (kind === 'tooltip' || kind === 'palette') return 'scale(0.98)';
   if (kind === 'pane' && side === 'left') return 'translateX(-8px)';
   if (kind === 'pane' && side === 'right') return 'translateX(8px)';
   if (kind !== 'popover') return 'none';
@@ -22,6 +22,7 @@ function awayTransform(kind: SurfaceMotionKind, side: string | undefined) {
 
 function surfaceDuration(open: boolean, kind: SurfaceMotionKind) {
   if (!open && kind === 'tooltip') return 0;
+  if (kind === 'palette') return open ? 0.16 : 0.1;
   if (!open || kind === 'pane') return 0.12;
   if (kind === 'tooltip' || kind === 'popover') return 0.15;
   return kind === 'modal' || kind === 'backdrop' ? 0.18 : 0.2;

@@ -73,8 +73,8 @@ test('keyboard seeks without a hover bubble, but names a step it lands on', asyn
   await expect(page.getByTestId('playhead')).toHaveText('0:01.0');
   await expect(slider).toHaveAttribute('aria-valuetext', /^0:01\.0 of /);
   await expect(bubble(page)).toHaveAttribute('data-visible', 'false');
-  // `]` lands exactly on the next step: the bubble names it and the polite region announces it.
-  await page.keyboard.press(']');
+  // `J` lands exactly on the next step: the bubble names it and the polite region announces it.
+  await page.keyboard.press('j');
   await expect(bubble(page)).toHaveAttribute('data-visible', 'true');
   await expect(bubble(page)).toHaveAttribute('data-kind', 'step');
   await expect(label(page)).not.toBeEmpty();

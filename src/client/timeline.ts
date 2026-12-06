@@ -95,6 +95,23 @@ export function previousStepIndex(steps: ReadonlyArray<{ at: number; folded?: tr
   return steps.findLastIndex((step) => step.at < time - STEP_EPSILON && !step.folded);
 }
 
+/** invariant: like a music player, "previous" first restarts the chapter you are well into. */
+const CHAPTER_RESTART_MS = 1000;
+
+/**
+ * Where a chapter key lands: the first chapter start after `time`, or going back, the start of the chapter before the
+ * current one (a playhead more than a second into a chapter goes back to that chapter's own start first). Undefined at
+ * either end.
+ */
+export function chapterTarget(starts: readonly number[], time: number, direction: 1 | -1) {
+  if (direction > 0) return starts.find((start) => start > time + STEP_EPSILON);
+  const current = starts.findLastIndex((start) => start <= time + STEP_EPSILON);
+  if (current < 0) return undefined;
+  const start = starts[current] ?? 0;
+  if (time - start > CHAPTER_RESTART_MS) return start;
+  return current > 0 ? starts[current - 1] : undefined;
+}
+
 export interface MarkerCluster {
   /** Seek target and drawn position: the earliest member. */
   at: number;
