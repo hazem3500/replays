@@ -154,11 +154,11 @@ function Relative({ at, narrow }: { at: string; narrow?: boolean }) {
 }
 
 /** The right-hand column on wide list rows: the time over a muted host, fixed width, so it aligns across rows. */
-function RowColumns({ at, host, replay }: { at: string; host: string; replay: ReplaySummary | undefined }) {
+function RowColumns({ at, host, replay, failed }: { at: string; host: string; replay: ReplaySummary | undefined; failed: boolean }) {
   // Repeats the row's accessible name, so it's hidden from AT.
   return (
     <div className="feed-cols" aria-hidden="true">
-      {replay ? <MiniTimeline summary={replay} /> : <span />}
+      {replay ? <MiniTimeline summary={replay} failed={failed} /> : <span />}
       <span className="feed-when">
         <Relative at={at} />
         {host ? <span className="feed-when-host">{host}</span> : null}
@@ -264,7 +264,7 @@ function SessionItem({
         <IndexColumns summary={summary} />
         {history ? <LibraryHistory history={history} status={errorTotal(summary) ? 'Errors recorded' : 'No errors recorded'} /> : null}
       </div>
-      {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} replay={summary} /> : null}
+      {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} replay={summary} failed /> : null}
     </MotionFeedItem>
   );
 }
@@ -512,7 +512,7 @@ function SuiteItem({
           ) : null}
         </div>
         {/* The same trailing column as replays: the time over a muted host. */}
-        {view === 'list' ? <RowColumns at={suite.createdAt} host={host} replay={broke ?? poster?.replay} /> : null}
+        {view === 'list' ? <RowColumns at={suite.createdAt} host={host} replay={broke ?? poster?.replay} failed={Boolean(broke)} /> : null}
       </div>
     </MotionFeedItem>
   );

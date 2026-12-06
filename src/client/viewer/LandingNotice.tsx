@@ -23,14 +23,21 @@ export function LandingNotice() {
     player,
     landing && step?.selector ? { selector: step.selector, at: step.at, from: landing.at, failureAt: landing.failure.at } : undefined,
   );
-  const open = useLandingNotice(player, Boolean(landing && landing.at > 0));
-  if (!landing || !open) return null;
+  const notice = useLandingNotice(player, Boolean(landing && landing.at > 0));
+  if (!landing || !notice.open) return null;
   const playFromStart = () => {
     player.seek(0);
     document.querySelector<HTMLElement>('.transport .play-button')?.focus();
   };
   return (
-    <div className="landing-notice" role="status" data-testid="landing-notice">
+    <div
+      className="landing-notice"
+      role="status"
+      data-testid="landing-notice"
+      onAnimationEnd={(event) => {
+        if (event.animationName.includes('-out')) notice.close();
+      }}
+    >
       <span className="landing-notice-text">Opened {seconds(landing.failure.at - landing.at)} before it broke</span>
       <button type="button" className="landing-notice-action" onClick={playFromStart}>
         <AnimatedIcon name="rotate-ccw" />

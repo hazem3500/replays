@@ -7,20 +7,30 @@ const BAR = 4;
 
 /**
  * A row's timeline at a glance: the scrubber's segmented bars and red error notches, drawn from the summary.
- * Decorative: the first-error line says the same in words.
+ * Decorative: the first-error line says the same in words. A run that didn't fail (a suite's passing run that logged
+ * an error along the way) draws no error marks: red on the home list means the run failed.
  */
-export function MiniTimeline({ summary, className }: { summary: Pick<ReplaySummary, 'timeline' | 'duration'>; className?: string }) {
+export function MiniTimeline({
+  summary,
+  className,
+  failed = true,
+}: {
+  summary: Pick<ReplaySummary, 'timeline' | 'duration'>;
+  className?: string;
+  failed?: boolean;
+}) {
   const shape = summary.timeline ? miniTimeline(summary.timeline, summary.duration) : undefined;
   if (!shape) return null;
   const top = (HEIGHT - BAR) / 2;
-  const first = shape.errors[0];
+  const errors = failed ? shape.errors : [];
+  const first = errors[0];
   return (
     <span className={className ?? 'mini-timeline'} aria-hidden="true">
       <svg width={MINI_WIDTH} height={HEIGHT} viewBox={`0 0 ${MINI_WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
         {shape.bars.map((bar) => (
           <rect key={bar.left} className="mini-bar" x={bar.left} y={top} width={bar.width} height={BAR} rx={BAR / 2} />
         ))}
-        {shape.errors.slice(1).map((error) => (
+        {errors.slice(1).map((error) => (
           <rect key={error.at} className="mini-error" x={error.x - 1} y={0} width={2} height={HEIGHT} rx={1} />
         ))}
       </svg>

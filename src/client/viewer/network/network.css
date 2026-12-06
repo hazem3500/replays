@@ -61,11 +61,12 @@
 .np-time time { color: var(--text-tertiary); font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .np-request button { width: 100%; min-height: calc(var(--np-row) - 1px); display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .np-name { display: flex; align-items: baseline; min-width: 0; overflow: hidden; font-family: var(--mono); line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
-.np-path { flex: 1 1 0; min-width: 0; }
+.np-path { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* why: the method shares the path's font, size and line box, so "GET /api/cart" sits on one baseline as one line of code. */
 .np-request .method { min-width: 3.6ch; font-family: var(--mono); font-size: inherit; font-weight: 500; letter-spacing: 0; line-height: 16px; }
 .np-query, .np-host { color: var(--text-tertiary); }
-.np-host { flex: none; margin-left: 8px; }
+/* why: the path names the request, so in a narrow column the host gives way first: it shrinks far faster and never takes more than 40%. */
+.np-host { flex: 0 1000 auto; min-width: 0; max-width: 40%; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; }
 .np-code { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .np-code[data-tone="bad"] { color: var(--danger); font-weight: 600; }
 .np-code[data-tone="none"] { color: var(--text-tertiary); font-family: var(--sans); }
@@ -91,6 +92,11 @@
 @container network (max-width: 879px) {
   .np-table { --np-cols: 72px minmax(0, 1fr) 44px 132px; }
   .np-step { display: none; }
+}
+/* why: an open detail pane takes 400 px beside the list, so the list drops the step column before it squeezes the request's path. */
+@container network (min-width: 560px) and (max-width: 1099px) {
+  .np[data-open]:not([data-stacked]) .np-table:not([data-resized]) { --np-cols: 72px minmax(0, 1fr) 44px 132px; }
+  .np[data-open]:not([data-stacked]) .np-step { display: none; }
 }
 @container network (min-width: 880px) {
   .np-table[data-resized] { --np-cols: var(--np-user-cols); }

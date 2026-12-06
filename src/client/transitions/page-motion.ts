@@ -10,7 +10,7 @@ import { stopPictureWait, waitForPicture } from './wait-for-picture.ts';
 import { createCompositorHero, rememberInFlight } from './compositor-hero.ts';
 import { createRecordingTransition } from './recording-transition.ts';
 import { hideTileFrames, showTileFrames } from './frames.ts';
-import { heroLayers, heroSpring } from './hero-spring.ts';
+import { heroGlide, heroLayers } from './hero-spring.ts';
 
 /* why: page changes between the index and the viewer pages (a replay, its edit mode, a suite) stay in this document, so
  * the Query cache, the loaded viewer code and the index itself (kept mounted but hidden, routing/KeptIndex.tsx)
@@ -113,7 +113,8 @@ function dressedFlight(plan: Plan, commit: () => Promise<void>) {
       }
     },
     (view) => {
-      view.old({ opacity: [1, 1] }).new({ opacity: [0, 1] });
+      // invariant: the arriving page is opaque from its first frame, so the page left behind never shows through it.
+      view.old({ opacity: [1, 1] }).new({ opacity: [1, 1] });
       if (recordings.active) {
         recordings.configure(view);
         return;
@@ -126,7 +127,7 @@ function dressedFlight(plan: Plan, commit: () => Promise<void>) {
         .add('[style*="view-transition-name: vt-page-hero"]')
         .group(false)
         .crop(true)
-        .layout(heroSpring(returning))
+        .layout(heroGlide())
         .old(fade.source.keyframes, fade.source.options)
         .new(fade.destination.keyframes, fade.destination.options)
         .exit({ opacity: [1, 0] }, { duration: 0.12 })

@@ -6,6 +6,7 @@ import {
   divergenceText,
   earliestDivergence,
   firstDivergence,
+  isOnlyDifference,
   nextDifference,
   normalise,
 } from '../src/client/compare/diverge.ts';
@@ -98,6 +99,13 @@ describe('divergenceText', () => {
       detail: 'They part from the first step, so there is no split to show.',
     });
   });
+
+  it('names the split after the step at that number, skipping folded steps', () => {
+    const folded: ReplayStep = { ...step(150, 'Navigated to /cart', 'navigate'), folded: true };
+    const steps = [step(100, 'Opened the cart'), folded, step(200, 'Applied the coupon')];
+    const found = { at: 200, index: 1, focus: { at: 210, text: 'POST /v1/coupons answered 200' }, other: undefined };
+    expect(divergenceText(found, { focus: 'Before', other: 'After' }, steps).lead).toBe('Runs split at step 2, Applied the coupon');
+  });
 });
 
 describe('earliestDivergence', () => {
@@ -121,6 +129,13 @@ describe('differences', () => {
     expect(nextDifference(times, 250)).toBe(200);
     expect(differences(focus, focus)).toEqual([]);
     expect(nextDifference([], 0)).toBeUndefined();
+  });
+
+  it('knows when the difference in view is the only one', () => {
+    expect(isOnlyDifference([200], 205)).toBe(true);
+    expect(isOnlyDifference([200], 400)).toBe(false);
+    expect(isOnlyDifference([200, 250], 200)).toBe(false);
+    expect(isOnlyDifference([], 0)).toBe(false);
   });
 
   it('aligns both runs step by step around the split', () => {

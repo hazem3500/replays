@@ -110,8 +110,9 @@ export function divergenceText(
 ): { lead: string; detail: string } {
   if (!divergence.index)
     return { lead: 'These are different tests', detail: 'They part from the first step, so there is no split to show.' };
-  const label = divergence.focus?.text ?? divergence.other?.text ?? '';
   const step = stepNumberAt(steps, divergence.at);
+  // why: the banner names the step a person can see on the stage; the request or log line that differs goes in the detail.
+  const label = steps.filter((each) => !each.folded)[step - 1]?.label ?? divergence.focus?.text ?? divergence.other?.text ?? '';
   return {
     lead: label ? `Runs split at step ${step}, ${label}` : `Runs split at step ${step}`,
     detail: `${did(names.focus, divergence.focus)}. ${did(names.other, divergence.other)}.`,
@@ -138,9 +139,18 @@ export function differences(focus: RecordingLike, other: RecordingLike): number[
   return [...new Set(times)].toSorted((a, b) => a - b);
 }
 
+/** Said when N is pressed on the one moment the runs differ. */
+export const ONLY_DIFFERENCE = 'This is the only difference';
+
 /** The first difference after `time`, wrapping to the first; undefined when there are none. */
 export function nextDifference(times: readonly number[], time: number, epsilon = 10) {
   return times.find((at) => at > time + epsilon) ?? times[0];
+}
+
+/** Whether the runs differ at one moment only and the playhead already stands on it. */
+export function isOnlyDifference(times: readonly number[], time: number, epsilon = 10) {
+  const [only] = times;
+  return times.length === 1 && only !== undefined && Math.abs(only - time) <= epsilon;
 }
 
 /** Each run's unfolded steps side by side, row by row, with the row where they first part. */

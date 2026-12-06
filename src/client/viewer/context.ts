@@ -8,6 +8,7 @@ import type { FocusTests } from '../../shared/run-focus.ts';
 import type { FocusSpot } from './focus-marks.ts';
 import type { Landing } from './story/first-failure.ts';
 import type { Story } from './story/narrate.ts';
+import type { StoryChapter } from './story/outline.ts';
 import type { ThumbSource } from './scrubber/thumb.ts';
 
 export type BuiltinInspectorTab = 'console' | 'network' | 'waterfall' | 'performance' | 'context';
@@ -83,6 +84,8 @@ export interface ViewerActions {
   focusSpots?: readonly FocusSpot[];
   /** The run told as plain beats (story/narrate.ts); absent where the viewer shows no story (a comparison). */
   story?: Story;
+  /** The run's chapters for the seek bar, comparisons included, so every timeline reads as the same story track. */
+  chapters?: readonly StoryChapter[];
   /** Where the run opened for its first failure; absent when it opened anywhere else (start, permalink, editor). */
   landing?: Landing;
   /** The recording on the player's own clock, for the seek bar's hover preview and evidence band; absent when edits or a comparison retime it. */

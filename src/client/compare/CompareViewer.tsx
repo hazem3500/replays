@@ -8,6 +8,7 @@ import { MOBILE_QUERY, useMediaQuery } from '../media.ts';
 import { formatSeconds, parsePermalink } from '../permalink.ts';
 import { replayQuery } from '../queries.ts';
 import { shortcutFor } from '../shortcuts.ts';
+import { notify } from '../toast.ts';
 import { Viewer } from '../Viewer.tsx';
 import { FailureShell } from '../routing/states.tsx';
 import { ViewerSkeleton } from '../ViewerSkeleton.tsx';
@@ -18,7 +19,16 @@ import type { TileCommands } from './CompareTile.tsx';
 import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
 import { ScopeSwitch } from './ScopeSwitch.tsx';
 import { CompareSummary } from './CompareSummary.tsx';
-import { alignedSteps, differences, divergenceText, earliestDivergence, nextDifference, SAME_RUNS } from './diverge.ts';
+import {
+  alignedSteps,
+  differences,
+  divergenceText,
+  earliestDivergence,
+  isOnlyDifference,
+  nextDifference,
+  ONLY_DIFFERENCE,
+  SAME_RUNS,
+} from './diverge.ts';
 import { SplitSteps } from './SplitSteps.tsx';
 import { SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
 import type { CompareLayout } from './compare-search.ts';
@@ -148,7 +158,8 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
       const at = nextDifference(differenceTimes, session.clock.getTime());
       if (at === undefined) return;
       event.preventDefault();
-      session.player.seek(at);
+      if (isOnlyDifference(differenceTimes, session.clock.getTime())) notify(ONLY_DIFFERENCE);
+      else session.player.seek(at);
       return;
     }
     if (action !== 'next-run' && action !== 'previous-run') return;
@@ -223,7 +234,13 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
               onFocus={onFocus}
               headline={headline}
               split={
-                splitRow && parting ? <SplitSteps rows={splitRow} names={{ focus: focused.name, other: parting.other.name }} /> : undefined
+                splitRow && parting ? (
+                  <SplitSteps
+                    rows={splitRow}
+                    names={{ focus: focused.name, other: parting.other.name }}
+                    moments={{ focus: parting.divergence.focus?.text, other: parting.divergence.other?.text }}
+                  />
+                ) : undefined
               }
             />
           ) : undefined

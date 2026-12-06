@@ -686,17 +686,25 @@
 .compare-summary-track { position: relative; flex: 1 1 100%; min-width: 0; padding: 2px; border-radius: calc(var(--radius) + 2px); }
 .headline-compare { flex-wrap: wrap; }
 /* why: the one line that says where the runs part sits over the strip, so the first difference reads before the figures. */
-.compare-divergence { flex: 1 1 100%; min-width: 0; margin: 0 2px 6px; color: var(--text-secondary); font-size: var(--text-sm); line-height: 20px; overflow-wrap: anywhere; }
-.compare-divergence-lead { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-/* Both runs aligned around the split (SplitSteps.tsx): quiet matching rows, the split row on a red edge. */
-.split-steps { flex: 1 1 100%; width: 100%; margin: 0 0 8px; border-collapse: collapse; table-layout: fixed; font-size: var(--text-xs); line-height: 18px; }
+.compare-divergence { flex: 1 1 100%; min-width: 0; margin: 0 2px 6px; color: var(--text-secondary); font-size: var(--text-sm); line-height: 20px; }
+.compare-divergence-line { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 24px; list-style: none; cursor: pointer; }
+.compare-divergence-line::-webkit-details-marker { display: none; }
+.compare-divergence-lead { min-width: 0; overflow: hidden; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.compare-divergence-more { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: auto; color: var(--text-tertiary); font-size: var(--text-xs); }
+.compare-divergence-more svg { transition: rotate var(--motion-fast) var(--ease-out); }
+.compare-divergence[open] .compare-divergence-more svg { rotate: 180deg; }
+.compare-divergence-line:hover .compare-divergence-more { color: var(--text-secondary); }
+.compare-divergence-detail { margin: 2px 0 4px; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .compare-divergence-more svg { transition: none; } }
+/* Both runs aligned around the split (SplitSteps.tsx): quiet matching rows; on the split row only the cells that differ stand out. */
+.split-steps { flex: 1 1 100%; width: 100%; margin: 0 0 4px; border-collapse: collapse; table-layout: fixed; font-size: var(--text-xs); line-height: 18px; }
 .split-steps th, .split-steps td { overflow: hidden; padding: 3px 8px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 .split-steps thead th { color: var(--text-tertiary); font-weight: 600; }
 .split-steps .split-steps-num { width: 32px; color: var(--text-tertiary); font-family: var(--mono); font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
-.split-steps tbody tr[data-state="same"] td { color: var(--text-tertiary); }
-.split-steps tbody tr[data-state="split"] { background: color-mix(in srgb, var(--danger) 10%, transparent); box-shadow: inset 2px 0 0 var(--danger); }
-.split-steps tbody tr[data-state="split"] td { color: var(--text); font-weight: 600; }
-.split-steps tbody tr[data-state="after"] td { color: var(--text-secondary); }
+.split-steps tbody td { color: var(--text-tertiary); }
+.split-steps tbody tr[data-state="split"] { box-shadow: inset 2px 0 0 var(--danger); }
+.split-steps tbody tr[data-state="split"] td { color: var(--text-secondary); }
+.split-steps tbody tr[data-state="split"] td[data-changed] { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--text); font-weight: 600; }
 .split-steps-ended { color: var(--text-tertiary); font-style: italic; font-weight: 400; }
 /* why: a folded steps rail leaves its tab on the right edge (top 12 px, about 24 px wide); the strip ends before it. */
 @media (min-width: 841px) and (min-height: 561px) { .workspace[data-rail-collapsed] .headline-compare { padding-right: 28px; } }

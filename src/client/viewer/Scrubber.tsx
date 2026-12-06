@@ -19,7 +19,7 @@ import { useViewer } from './context.ts';
 import { barBox, ERROR_NOTCH_GAP, notchX, scrubberMarks, scrubberSegments } from './scrubber-marks.ts';
 import { ScrubberEvidence, ScrubberKeyHints } from './scrubber/Evidence.tsx';
 import { ChapterLabels, ErrorNotches, FocusNotches, HighlightMarks, Segments } from './ScrubberParts.tsx';
-import { outline } from './story/outline.ts';
+import type { StoryChapter } from './story/outline.ts';
 import './scrubber.css';
 import './scrubber/story.css';
 
@@ -44,6 +44,7 @@ const NO_STEPS: ReplayStep[] = [];
 const NO_ERRORS: ReplayError[] = [];
 const NO_HIGHLIGHTS: ProjectedHighlight[] = [];
 const NO_SPOTS: readonly FocusSpot[] = [];
+const NO_CHAPTERS: readonly StoryChapter[] = [];
 
 /**
  * The seek bar's built-in tracks as `viewer.scrubber.tracks` items, so a host's hide applies to them as to plugin tracks
@@ -60,7 +61,7 @@ const BUILTIN_TRACKS: readonly SlotDescriptor<undefined, null>[] = [
 ];
 
 export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: ReplayStep[]; errors: ReplayError[] }) {
-  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS, story, source } = useViewer();
+  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS, chapters: storyChapters = NO_CHAPTERS, source } = useViewer();
   // why: a host's slot configuration changes the registry snapshot; reading it re-renders the bar with it.
   usePluginSnapshot();
   const tracks = new Set(
@@ -71,7 +72,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const steps = tracks.has('core:steps') ? allSteps : NO_STEPS;
   const errors = tracks.has('core:errors') ? allErrors : NO_ERRORS;
   const highlights = tracks.has('core:highlights') ? allHighlights : NO_HIGHLIGHTS;
-  const chapters = story && tracks.has('core:chapters') ? outline(story) : [];
+  const chapters = tracks.has('core:chapters') ? storyChapters : NO_CHAPTERS;
   const player = usePlayer();
   const root = useRef<HTMLDivElement>(null);
   useScrubberPresenceMotion(root);

@@ -4,6 +4,7 @@ import { formatClock } from '../../shared/replay.ts';
 import { cssVars } from '../lib/css-vars.ts';
 import { HoverGlide, useSlidingPill } from '@/components/sliding-highlight.tsx';
 import { plural } from '../plural.ts';
+import { SplitBanner } from './SplitSteps.tsx';
 import type { LoadedTile } from './tiles.ts';
 
 const STRINGS = {
@@ -46,11 +47,10 @@ export function CompareSummary({
   return (
     <>
       {headline ? (
-        <p className="compare-divergence" data-testid="compare-divergence">
-          <strong className="compare-divergence-lead">{headline.lead}.</strong> {headline.detail}
-        </p>
+        <SplitBanner lead={headline.lead} detail={headline.detail}>
+          {split}
+        </SplitBanner>
       ) : null}
-      {split}
       <div ref={track} className="compare-summary-track">
         <HoverGlide container={track} itemSelector=".compare-chip" />
         <span ref={pill} className="compare-pill" aria-hidden="true" />

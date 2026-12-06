@@ -209,7 +209,7 @@ const pageBeat = (chapter: string, at: number) => ({ at, text: `Opened ${chapter
 describe('narrative', () => {
   it('tells a failed run page by page up to where it broke, then what ran after', () => {
     expect(narrative(narrate(shop, collectErrors(shop)))).toBe(
-      'On Home the run scrolled the product grid, added the tea to the cart and 2 more steps. On Checkout it entered an email address and typed a coupon code before it broke. 1 more step ran after that.',
+      'On Home the run scrolled the product grid, added the tea to the cart, then 2 more steps. On Checkout it entered an email address and typed a coupon code before it broke. 1 more step ran after that.',
     );
   });
 

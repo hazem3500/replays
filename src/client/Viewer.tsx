@@ -423,7 +423,9 @@ export function Viewer({
       setPageUrl(stepPermalink(location.href, index));
     };
     const currentStep = () => (stepCursor.current?.time === player.getTime() ? stepCursor.current.index : undefined);
-    const story = sharedPlayer ? undefined : narrate(bundle, errors);
+    const narrated = narrate(bundle, errors);
+    const chapters = outline(narrated);
+    const story = sharedPlayer ? undefined : narrated;
     return {
       steps,
       errors,
@@ -446,7 +448,7 @@ export function Viewer({
         else jumpToError(cause.failure);
       },
       goToChapter: (direction: 1 | -1) => {
-        const starts = story ? outline(story).map((chapter) => chapter.start) : [];
+        const starts = chapters.map((chapter) => chapter.start);
         const at = chapterTarget(starts, player.getTime(), direction);
         if (at === undefined) return announce(direction > 0 ? 'This is the last chapter' : 'This is the first chapter');
         player.seek(at);
@@ -466,6 +468,7 @@ export function Viewer({
         setPageUrl(url);
         void copyText(url).then((copied) => notify(copied ? `Link to ${formatClock(at)} copied` : 'Could not copy the link'));
       },
+      chapters,
       ...(story ? { story, copyBugReport: () => copyStoryReport(bundle, story, steps, notify) } : {}),
       switchFullscreen: () => {
         if (document.fullscreenElement) void document.exitFullscreen();
@@ -583,17 +586,17 @@ export function Viewer({
   // of a review carries the same chip.
   const source = useMemo(() => topbarSource(bundle.context?.sources, suite?.subject), [bundle.context?.sources, suite?.subject]);
   const inspectorCollapse = useMemo(() => ({ collapsed, onCollapsedChange: setCollapsed }), [collapsed, setCollapsed]);
-  const headerStatus = useMemo(
-    () =>
-      status || source || edited ? (
-        <>
-          {status}
-          {edited ? <EditedChip id={bundle.meta.id} edited={edited} fresh={opened.resume} /> : null}
-          {source ? <SourceChip source={source} /> : null}
-        </>
-      ) : undefined,
-    [bundle.meta.id, edited, opened.resume, source, status],
-  );
+  const headerStatus = useMemo(() => {
+    const chip = outcome(bundle, status);
+    if (!chip && !source && !edited) return undefined;
+    return (
+      <>
+        {chip}
+        {edited ? <EditedChip id={bundle.meta.id} edited={edited} fresh={opened.resume} /> : null}
+        {source ? <SourceChip source={source} /> : null}
+      </>
+    );
+  }, [bundle, edited, opened.resume, source, status]);
 
   // Phones: toasts rise from just above the transport (over the player's bottom edge), so they never cover the
   // playback controls or the panel's tabs, whether the panel is open, folded or folding.
@@ -904,19 +907,22 @@ type HeaderTitleInput = {
   titleFrom: string | undefined;
 };
 
-function headerTitle({ bundle, title, prefix, status, backHref, titleMenu, titleFrom }: HeaderTitleInput) {
-  /*
-   * why: the chip is for explicit outcomes only (the suite's run status, or Failed for a standalone run that logged an
-   * error or a failed request, the same rule the home feed uses). Raw error counts live in the Console and Network rows.
-   */
+/**
+ * why: the chip is for explicit outcomes only (the suite's run status, or Failed for a standalone run that logged an
+ * error or a failed request, the same rule the home feed uses). Raw error counts live in the Console and Network rows.
+ */
+function outcome(bundle: ReplayBundle, status: ReactNode): ReactNode {
+  if (status) return status;
   const failed = bundle.console.some((entry) => entry.level === 'error') || bundle.network.some(isFailedRequest);
-  const chip =
-    status ??
-    (failed ? (
-      <StatusLabel tone="danger" strong data-testid="run-status">
-        Failed
-      </StatusLabel>
-    ) : undefined);
+  return failed ? (
+    <StatusLabel tone="danger" strong data-testid="run-status">
+      Failed
+    </StatusLabel>
+  ) : undefined;
+}
+
+function headerTitle({ bundle, title, prefix, status, backHref, titleMenu, titleFrom }: HeaderTitleInput) {
+  const chip = outcome(bundle, status);
   return {
     title: title ?? bundle.meta.title,
     ...(prefix ? { prefix } : {}),

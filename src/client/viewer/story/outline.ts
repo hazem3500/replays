@@ -48,13 +48,13 @@ export function outline(story: Pick<Story, 'beats'>): StoryChapter[] {
 const more = (count: number) => `${count} more ${count === 1 ? 'step' : 'steps'}`;
 const capitalFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** "scrolled the product grid, added the tea to the cart and 2 more steps": what a page saw, lower case. */
+/** "scrolled the product grid, added the tea to the cart, then 2 more steps": what a page saw, lower case. */
 function didList(beats: readonly Beat[], page: string): string | undefined {
   // why: the page name already says where it went, so "On Home the run opened Home" drops the opening.
   const texts = beats.filter((beat) => beat.text !== `Opened ${page}`).map((beat) => lower(beat.text));
   if (!texts.length) return undefined;
   if (texts.length <= 3) return listOf(texts);
-  return `${texts.slice(0, 2).join(', ')} and ${more(texts.length - 2)}`;
+  return `${texts.slice(0, 2).join(', ')}, then ${more(texts.length - 2)}`;
 }
 
 /** Pages past this many before the failure fold into one "went through" sentence, so the paragraph stays short. */

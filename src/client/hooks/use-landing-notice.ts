@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react';
 
 import type { Playback } from '../player.ts';
 
-/** The notice leaves on its own after this long. */
+/**
+ * why: the notice fades out on its own after about 4 s (story-card.css) and closes when that fade ends; this is the
+ * backstop for a page whose animations never run.
+ */
 const NOTICE_MS = 9000;
 
-/** True until the person plays, seeks or waits: the "opened at the failure" notice is for the first look only. */
+/**
+ * Open until the person plays, seeks or waits: the "opened at the failure" notice is for the first look only. `close`
+ * ends it early, as its fade-out finishes.
+ */
 export function useLandingNotice(player: Pick<Playback, 'subscribeSeek' | 'subscribeState' | 'getState'>, active: boolean) {
   const [open, setOpen] = useState(active);
+  const dismiss = () => setOpen(false);
   useEffect(() => {
     if (!active) return;
     const close = () => setOpen(false);
@@ -22,5 +29,5 @@ export function useLandingNotice(player: Pick<Playback, 'subscribeSeek' | 'subsc
       offState();
     };
   }, [player, active]);
-  return open && active;
+  return { open: open && active, close: dismiss };
 }

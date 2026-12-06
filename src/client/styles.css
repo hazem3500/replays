@@ -1110,23 +1110,27 @@ svg.lucide.lucide { stroke-width: 2; }
 .app-shell[data-mobile] > .inspector[data-sheet="full"] { height: 92%; }
 .app-shell[data-mobile] > .inspector[data-sheet][data-dragging] { user-select: none; }
 .app-shell[data-mobile] > .inspector[data-sheet] .inspector-tabs { padding-top: 16px; border-top: 0; touch-action: pan-x; }
-.app-shell[data-mobile] > .inspector[data-sheet] .inspector-tablist.inspector-tablist { mask-image: none; }
 /* why: at peek the panel still shows the top of the story, under the tab row, instead of folding away. */
 .app-shell[data-mobile][data-inspector-collapsed] > .inspector[data-sheet] .inspector-panel { display: flex; visibility: visible; }
 .sheet-grabber { position: absolute; z-index: 4; top: 0; left: 50%; width: 72px; height: 24px; margin-left: -36px; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: grab; touch-action: none; }
 .sheet-grabber::before { content: ""; position: absolute; top: 7px; left: 18px; width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); transition: background-color 150ms ease; }
 .sheet-grabber:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); outline: none; }
+/* why: under a finger the grabber is a full 44 px target; the tab row steps down to keep clear of it. */
+@media (pointer: coarse) {
+  .sheet-grabber { height: 44px; }
+  .app-shell[data-mobile] > .inspector[data-sheet] .inspector-tabs { padding-top: 38px; }
+}
 @media (hover: hover) { .sheet-grabber:hover::before { background: var(--text-tertiary); } }
 
-/* Compact topbar (phones): back · title · chip · actions. Every target is 40 px (tailwind.css). */
-.topbar-compact { min-height: 48px; gap: 2px; padding: 4px; }
+/* Compact topbar (phones): back · title · chip · actions. Every target is a 44 px box, a full fingertip. */
+.topbar-compact { min-height: 52px; gap: 2px; padding: 4px; }
 .topbar-compact .topbar-title { font-size: var(--text-sm); }
 /* why: a phone shows the run's whole name on two lines rather than cutting it after a few words. */
 .topbar-compact .topbar-title-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }
 /* Safe areas: a landscape notch or rounded corner never clips the back arrow or "More". */
 .topbar-compact { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); padding-top: max(4px, env(safe-area-inset-top)); }
-/* The source chip is its brand mark only (a 40 px target); the kind and label stay in its accessible name. */
-.topbar-compact .topbar-source-chip { width: 40px; height: 40px; justify-content: center; margin-left: 0; padding: 0; border: 0; border-radius: var(--radius); }
+/* The source chip is its brand mark only (a 44 px target); the kind and label stay in its accessible name. */
+.topbar-compact .topbar-source-chip { width: 44px; height: 44px; justify-content: center; margin-left: 0; padding: 0; border: 0; border-radius: var(--radius); }
 .topbar-compact .topbar-source-chip > span, .topbar-compact .topbar-source-chip > svg:last-child { display: none; }
 .topbar-compact .topbar-source-chip > svg:first-child { width: 16px; height: 16px; }
 /* why: the status row shrinks first (the edit text truncates) but never below its dot, a chevron and the source mark. */

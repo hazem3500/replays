@@ -105,9 +105,9 @@
     .fullscreen-button.fullscreen-button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; right: 7px; bottom: 7px; border-radius: 999px; background: transparent; box-shadow: none; color: var(--text-secondary); }
     .fullscreen-button.fullscreen-button::before { content: ""; position: absolute; z-index: -1; inset: 3px; border-radius: 999px; background: color-mix(in srgb, var(--surface-raised) 82%, transparent); box-shadow: 0 1px 3px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.08); }
 
-    /* Every other finger target is at least 40 px too (WCAG 2.5.8 asks 24; fingers want more). Rows grow;
+    /* Finger targets are at least 40 px, 44 px for the topbar and panel buttons (WCAG 2.5.8 asks 24). Rows grow;
        inline controls keep their layout and grow their hit area with padding a negative margin takes back. */
-    .panel-expand, .topbar-back, .app-topbar .topbar-actions button { min-width: 40px; min-height: 40px; }
+    .panel-expand, .topbar-back, .app-topbar .topbar-actions button { min-width: 44px; min-height: 44px; }
     /* Index (table widths on touch screens: tablets, phone landscape). Doubled class beats the 30 px filter height below. */
     .upload-trigger { min-width: 40px; min-height: 40px; }
     .view-switch button { min-width: 40px; height: 40px; }
@@ -142,8 +142,8 @@
   .index-toolbar .filter-trigger { height: 30px; }
   /* Phone topbar: the status chip drops its hairline and word (styles.css), leaving the dot or red count. */
   .topbar-compact .topbar-chip { border-color: transparent; padding-inline: 4px; }
-  /* Phone topbar: 40 px targets for back, details, download, theme and More. */
-  .topbar-compact .topbar-back, .topbar-compact .topbar-actions button { min-width: 40px; height: 40px; }
+  /* Phone topbar: 44 px targets for back, details, download, theme and More. */
+  .topbar-compact .topbar-back, .topbar-compact .topbar-actions button { min-width: 44px; height: 44px; }
 }
 
 /* why: Motion owns popup timelines; CSS retains layout and transform origins. */

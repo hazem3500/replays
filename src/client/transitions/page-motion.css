@@ -10,7 +10,7 @@ html[data-page-transition^="motion-"]::view-transition-group(root) { animation: 
 html[data-page-transition="motion-page"] .ct-tile::after,
 html[data-frames-leaving] .ct-tile::after { opacity: 0; }
 html[data-page-transition^="motion-"]:not([data-page-hero])::view-transition-group(.page-hero) { animation: none; }
-/* why: a fixed snapshot canvas lets Motion's spring move the hero through compositor transforms alone. */
+/* why: a fixed snapshot canvas lets Motion move the hero through compositor transforms alone. */
 html[data-page-hero]::view-transition-group(.page-hero) {
   z-index: 2;
   width: var(--page-hero-width) !important;
