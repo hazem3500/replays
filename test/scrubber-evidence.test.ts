@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { binCount, errorHeat, networkLoad, sparklinePath } from '../src/client/viewer/scrubber/evidence.ts';
+import { binCount, errorHeat, evidenceText, networkLoad, sparklinePath } from '../src/client/viewer/scrubber/evidence.ts';
 
 describe('binCount', () => {
   it('scales with width inside its bounds', () => {
@@ -53,5 +53,15 @@ describe('sparklinePath', () => {
 
   it('closes a filled step path scaled to the peak', () => {
     expect(sparklinePath([1, 2], 100, 10)).toBe('M0 10 L0 5 L50 5 L50 0 L100 0 L100 10 Z');
+  });
+});
+
+describe('evidenceText', () => {
+  it('counts what the band draws, in words', () => {
+    expect([evidenceText(0, 0), evidenceText(1, 0), evidenceText(2, 1)]).toEqual([
+      'No errors or failed requests in this run',
+      '1 error and 0 failed requests in this run',
+      '2 errors and 1 failed request in this run',
+    ]);
   });
 });

@@ -70,3 +70,11 @@ export function sparklinePath(values: readonly number[], width: number, height: 
   ]);
   return `M0 ${height} ${points.join(' ')} L${Number(width.toFixed(2))} ${height} Z`;
 }
+
+const counted = (value: number, one: string) => `${value} ${one}${value === 1 ? '' : 's'}`;
+
+/** "2 errors and 1 failed request in this run": what the red band and the sparkline show, for a screen reader. */
+export function evidenceText(errors: number, failed: number): string {
+  if (!errors && !failed) return 'No errors or failed requests in this run';
+  return `${counted(errors, 'error')} and ${counted(failed, 'failed request')} in this run`;
+}
