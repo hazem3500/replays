@@ -12,6 +12,7 @@ import { apiUrl } from '../../api/fetch.ts';
 import { useHydrated } from '../../hooks/use-hydrated.ts';
 import { configQuery } from '../../queries.ts';
 import { helpLink } from '../../settings/config-query.ts';
+import { openSampleReplay } from './open-sample.ts';
 import { coreWays, FIRST_RUN_SLOT, type FirstRunCommand, type FirstRunContext, type FirstRunWay, firstRunStrings } from './model.ts';
 
 const ICONS = { record: CircleDotIcon, upload: UploadIcon, cli: TerminalIcon, agent: BotIcon, link: LinkIcon } as const;
@@ -101,6 +102,30 @@ function Profiles({ profiles }: { profiles: readonly ProfileInfo[] }) {
   );
 }
 
+function SampleButton() {
+  const [state, setState] = useState<'idle' | 'opening' | 'failed'>('idle');
+  const open = () => {
+    setState('opening');
+    openSampleReplay().catch(() => setState('failed'));
+  };
+  return (
+    <div className="first-run-sample">
+      <button
+        type="button"
+        className="button first-run-sample-button"
+        aria-busy={state === 'opening' || undefined}
+        disabled={state === 'opening'}
+        onClick={open}
+      >
+        {state === 'opening' ? firstRunStrings.sampleOpening : firstRunStrings.sample}
+      </button>
+      <span className="first-run-sample-error" role="status">
+        {state === 'failed' ? firstRunStrings.sampleFailed : ''}
+      </span>
+    </div>
+  );
+}
+
 /** The index before any replay exists: the ways to make a first one (`index.empty.ways`), and the deployment's profiles. */
 export function FirstRun({ onUpload, profiles = NO_PROFILES }: { onUpload: () => void; profiles?: readonly ProfileInfo[] }) {
   // why: a server render has no location; the commands take the page's origin once hydrated, so both renders agree.
@@ -119,6 +144,7 @@ export function FirstRun({ onUpload, profiles = NO_PROFILES }: { onUpload: () =>
       <header className="first-run-intro">
         <h2>{firstRunStrings.title}</h2>
         <p>{firstRunStrings.lead}</p>
+        <SampleButton />
       </header>
       <div className="first-run-ways" role="list" aria-label={firstRunStrings.waysLabel} data-slot={FIRST_RUN_SLOT}>
         {ways.map((descriptor) => (

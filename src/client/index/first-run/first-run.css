@@ -97,3 +97,8 @@
   .first-run-ways { grid-template-columns: minmax(0, 1fr); }
   .first-run-drop-button.button { min-height: 44px; }
 }
+
+.first-run-sample { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 14px; }
+.first-run-sample-button.button { margin: 0; }
+.first-run-sample-error { color: var(--danger); font-size: var(--text-xs); }
+.first-run-sample-error:empty { display: none; }
