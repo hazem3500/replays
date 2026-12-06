@@ -116,6 +116,14 @@ function failureText(failure: ReplayError, cause: Cause): string {
   return cause.console?.message ?? failure.label.replace(/^Console error: /, '');
 }
 
+/** why: the failing beat sits right above the request line that shows the path and status, so it says only what the reply meant. */
+function beatFailureText(failure: ReplayError, cause: Cause): string {
+  if (!cause.request) return failureText(failure, cause);
+  const service = `the ${serviceName(cause.request.url)}`;
+  if (cause.request.status === 0) return `${service} never answered`;
+  return cause.request.status < 500 ? `${service} turned it down` : `${service} broke`;
+}
+
 /** "coupons" in "/api/v1/coupons/SPRING10" reads "coupon service"; a path with nothing to name is "the server". */
 export function serviceName(url: string): string {
   const segment = shortPath(url)
@@ -171,16 +179,16 @@ export function narrate(
   bundle.steps.forEach((step, index) => {
     if (!isAction(step)) return;
     if (cause && !placed && cause.certainty === 'unknown' && step.at > cause.failure.at) {
-      push({ at: cause.failure.at, text: capital(failureText(cause.failure, cause)), failing: true });
+      push({ at: cause.failure.at, text: capital(beatFailureText(cause.failure, cause)), failing: true });
       placed = true;
     }
     const failing = cause?.step?.index === index;
-    const text = failing ? `${pastTense(step.label)}, then ${failureText(cause.failure, cause)}` : pastTense(step.label);
+    const text = failing ? `${pastTense(step.label)}, but ${beatFailureText(cause.failure, cause)}` : pastTense(step.label);
     // invariant: the failing beat sits at the failure, so the beat, the flag, the header and the bug report share one time.
     push({ step: index, at: failing ? cause.failure.at : step.at, text, ...(failing ? { failing: true as const } : {}) });
   });
   if (cause && !placed && cause.certainty === 'unknown')
-    push({ at: cause.failure.at, text: capital(failureText(cause.failure, cause)), failing: true });
+    push({ at: cause.failure.at, text: capital(beatFailureText(cause.failure, cause)), failing: true });
   const lastAt = Math.max(0, ...beats.map((beat) => beat.at));
   const idle = bundle.meta.duration - lastAt;
   const where = chapterAt(pages, cause?.failure.at ?? bundle.meta.duration)?.name ?? 'The run';

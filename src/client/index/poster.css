@@ -5,8 +5,7 @@
  *
  *   ThumbHash  the poster's own colours and shape, framed like the image (cover, top left), so the 200 ms crossfade
  *              to the real poster changes detail, never layout.
- *   Site       a flat surface with a site glyph in a chip and the host. Container queries drop the host on
- *              rows and shrink the glyph on the smallest thumbnails.
+ *   Site       a sketched page (attention.css) over the host. A container query drops the host on rows.
  *   Loading    only while a poster is genuinely on its way: the tile breathes (opacity, slowly) after
  *              --skeleton-delay (loading.css), so a cached poster or an "off" answer never shows motion.
  */
@@ -16,17 +15,9 @@
 
 .poster-site { position: absolute; inset: 0; display: grid; place-items: center; }
 .poster-site-mark { max-width: 84%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.poster-site-chip { width: 32px; height: 32px; display: grid; place-items: center; color: var(--text-tertiary); }
-.poster-site-icon { width: 16px; height: 16px; }
 .poster-site-host { max-width: 100%; overflow: hidden; color: var(--text-tertiary); font-size: var(--text-xs); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 160px) {
   .poster-site-host { display: none; }
-  .poster-site-chip { width: 24px; height: 24px; }
-  .poster-site-icon { width: 14px; height: 14px; }
-}
-@container (max-width: 64px) {
-  .poster-site-chip { width: 16px; height: 16px; }
-  .poster-site-icon { width: 12px; height: 12px; }
 }
 
 /* why: the real poster-breath element owns loading motion through usePosterMotion. */

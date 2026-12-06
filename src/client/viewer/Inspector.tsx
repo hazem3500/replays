@@ -27,6 +27,7 @@ import { panelOf, panelTabId, panelTabs } from './panels/model.ts';
 import { inspectorTabItems } from './inspector-tabs.ts';
 import { consoleBadge, withFocus } from './tab-badges.ts';
 import { MIN_INSPECTOR_HEIGHT, maxInspectorHeight } from './inspector-size.ts';
+import { ErrorStepper } from './ErrorStepper.tsx';
 import { availableTab, orderTabs } from '../views/resolve.ts';
 import { STANDARD_VIEW, viewSettingKey } from '../views/settings.ts';
 export { edgeVelocity } from './TrackList.tsx';
@@ -275,6 +276,7 @@ export const Inspector = memo(function Inspector({
         compact={Boolean(mobile)}
         ready={filled}
         trailing={compare?.scope}
+        footer={mobile ? <ErrorStepper /> : null}
       >
         {storyTab ? (
           <DockPanel value="story">

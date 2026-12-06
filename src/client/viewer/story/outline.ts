@@ -52,3 +52,16 @@ export function coverage(story: Pick<Story, 'beats' | 'failed'>): string | undef
   const steps = story.beats.length === 1 ? '1 step' : `${story.beats.length} steps`;
   return `Went through ${steps} on ${listOf(pages)} without a failed request or console error.`;
 }
+
+/**
+ * What the compact card shows: up to two folded pages before the failing one, then the two beats that led to the
+ * failure and the failing beat itself. A passing run has nothing to lead into.
+ */
+export function leadIn(parts: readonly StoryChapter[], pages = 2, beats = 2): StoryChapter[] {
+  const at = parts.findIndex((part) => part.failing);
+  const part = parts[at];
+  if (!part) return [];
+  const failing = part.beats.findIndex((beat) => beat.failing);
+  const kept = failing < 0 ? part.beats : part.beats.slice(Math.max(0, failing - beats), failing + 1);
+  return [...parts.slice(Math.max(0, at - pages), at), { ...part, beats: kept }];
+}

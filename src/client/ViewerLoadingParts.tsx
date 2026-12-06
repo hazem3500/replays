@@ -11,6 +11,7 @@ import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts
 import { useLoadProgress } from './load-progress.ts';
 import { editingEnabled } from './config.ts';
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
+import { MAX_SEGMENTS, SEGMENT_GAP } from './viewer/scrubber-marks.ts';
 
 /**
  * The labels the viewer's own parts show while its code and the replay load. They repeat the viewer chunk's (Viewer.tsx,
@@ -41,7 +42,7 @@ const WAITING_ITEMS: TopbarMenuItem[] = [
 const MAX_RAIL_ROWS = 8;
 const RAIL_WIDTHS = [64, 52, 72, 44, 58, 68, 48, 60];
 /** Stable keys for stand-ins that only differ by position. */
-const SLOTS = Array.from({ length: 24 }, (_, slot) => `slot-${slot}`);
+const SLOTS = Array.from({ length: MAX_SEGMENTS }, (_, slot) => `slot-${slot}`);
 
 /**
  * A suite's loading run keeps its play button live: a press is remembered and the run starts the moment it is ready
@@ -127,7 +128,7 @@ export function LoadingTopbar({
 
 /** The transport's row: play, the clock at zero and the seek bar's track, cut into the replay's steps when known. */
 export function LoadingTransport({ steps }: { steps: number | undefined }) {
-  const segments = Math.max(1, Math.min(steps ?? 1, 24));
+  const segments = Math.max(1, Math.min(steps ?? 1, MAX_SEGMENTS));
   const play = use(LoadingPlayContext);
   return (
     <div className="transport sk-transport" aria-hidden="true">
@@ -151,7 +152,7 @@ export function LoadingTransport({ steps }: { steps: number | undefined }) {
       <span className="transport-time">
         <strong>{STRINGS.time}</strong>
       </span>
-      <span className="scrubber sk-scrub">
+      <span className="scrubber sk-scrub" style={cssVars({ '--sk-gap': `${SEGMENT_GAP}px` })}>
         {SLOTS.slice(0, segments).map((slot, index) => (
           <span key={slot} className="sk-segment" style={cssVars({ '--sk-index': index })} />
         ))}

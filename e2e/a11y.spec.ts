@@ -80,7 +80,8 @@ for (const theme of THEMES) {
       await audit(page, 'index, grid');
       await page.getByRole('button', { name: 'List' }).click();
       await gotoHydrated(page, `${server().origin}/?errors=1&tag=demo`);
-      await expect(page.getByRole('link', { name: /^Demo shop/ })).toBeVisible();
+      // why: a copy another test uploads folds Demo shop into its history, so any failing row proves the filter.
+      await expect(page.getByRole('region', { name: 'Needs attention' }).getByRole('link').first()).toBeVisible();
       await audit(page, 'index, filtered');
       await page.getByRole('button', { name: /^Filter/ }).click();
       await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
@@ -256,11 +257,11 @@ test("Tab skips the recorded page: header, the player's fullscreen button, then 
   await page.getByRole('button', { name: 'More actions' }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeFocused();
-  // why: a failed run opens at its failure, and the notice's way back to the start sits on the player.
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Play from start' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
+  // why: a failed run opens at its failure, and the notice's way back to the start sits by the clock in the playback row.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Play from start' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('slider', { name: 'Seek' })).toBeFocused();
   // The skip link lands on the stage itself.
@@ -277,16 +278,16 @@ test('the scrubber is not re-announced on every frame while playing', async ({ p
   await openReplay(page, `${server().origin}/r/demo-shop`);
   const seek = page.getByRole('slider', { name: 'Seek' });
   // why: the failed demo run opens 1.5 s before it broke.
-  await expect(seek).toHaveAttribute('aria-valuetext', '0:05.7 of 0:08.8');
+  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of 0:08\.8$/);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('playhead')).not.toHaveText('0:05.7');
-  await expect(seek).toHaveAttribute('aria-valuetext', '0:05.7 of 0:08.8');
+  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of 0:08\.8$/);
   // An explicit seek is announced once; pausing settles on the playhead.
   await page.keyboard.press('ArrowRight');
-  await expect(seek).toHaveAttribute('aria-valuetext', /^0:\d{2}\.\d of 0:08\.8$/);
+  await expect(seek).toHaveAttribute('aria-valuetext', /, 0:\d{2}\.\d of 0:08\.8$/);
   await page.getByRole('button', { name: 'Pause' }).click();
   const shown = await page.getByTestId('playhead').textContent();
-  await expect(seek).toHaveAttribute('aria-valuetext', `${shown} of 0:08.8`);
+  await expect(seek).toHaveAttribute('aria-valuetext', new RegExp(`, ${shown?.replace('.', '\\.')} of 0:08\\.8$`));
 });
 
 test('menus open, move and close by keyboard and return to their trigger', async ({ page }) => {

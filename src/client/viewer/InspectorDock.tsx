@@ -161,6 +161,7 @@ export function InspectorDock({
   compact = false,
   ready = true,
   trailing,
+  footer,
   children,
 }: {
   items: readonly InspectorTabItem[];
@@ -172,6 +173,8 @@ export function InspectorDock({
   /** Rows may render (the page transition has landed): the open panel's rows rise in once. */
   ready?: boolean;
   trailing?: ReactNode;
+  /** Pinned under the open panel, whichever tab is open (phones: the error stepper in the thumb zone). */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const dock = useRef<HTMLElement>(null);
@@ -227,6 +230,7 @@ export function InspectorDock({
         {fold ? <FoldControl fold={fold} compact={compact} /> : null}
       </div>
       <DockReady value={ready}>{children}</DockReady>
+      {footer}
     </Tabs>
   );
 }

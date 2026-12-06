@@ -130,3 +130,19 @@ export function activeStepIndex(steps: ReadonlyArray<{ at: number; folded?: true
         steps.findLastIndex((step) => step.at <= horizon && !step.folded),
       );
 }
+
+/**
+ * What the seek slider announces: "Step 3 of 9, Type the email, 0:05.6 of 0:12.0". Before the first step, or with no
+ * steps, only the time.
+ */
+export function seekText(steps: ReadonlyArray<{ at: number; label: string }>, ms: number, duration: number) {
+  const time = positionText(ms, duration);
+  const index = countAtOrBefore(
+    steps.map((step) => step.at),
+    ms,
+  );
+  const step = steps[index - 1];
+  if (!step) return time;
+  const label = step.label.trim();
+  return `Step ${index} of ${steps.length}, ${label ? `${label}, ` : ''}${time}`;
+}

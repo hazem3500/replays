@@ -95,7 +95,6 @@ import { failureLanding } from './viewer/story/first-failure.ts';
 import { narrate } from './viewer/story/narrate.ts';
 import { copyStoryReport } from './viewer/story/bug-report.ts';
 import { StoryCard } from './viewer/StoryCard.tsx';
-import { LandingNotice } from './viewer/LandingNotice.tsx';
 
 // Beta (beta.malleable): the plugin workshop and prompts. Never requested with the flag off.
 const MalleableHost = lazy(() => import('./malleable/MalleableHost.tsx'));
@@ -745,7 +744,6 @@ export function Viewer({
               <SkipIndicator />
               {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
               <FullscreenButton region={playerRegion} />
-              {stage ? null : <LandingNotice />}
             </div>
             <Transport />
             {showStory && !stacked ? <StoryCard layout={narrowStory ? 'compact' : 'column'} /> : null}

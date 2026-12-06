@@ -18,6 +18,7 @@ import type { TileCommands } from './CompareTile.tsx';
 import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
 import { ScopeSwitch } from './ScopeSwitch.tsx';
 import { CompareSummary } from './CompareSummary.tsx';
+import { divergenceText, earliestDivergence } from './diverge.ts';
 import { SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
 import type { CompareLayout } from './compare-search.ts';
 import { type CompareTile, compareTiles, isLoaded, type LoadedTile } from './tiles.ts';
@@ -34,6 +35,8 @@ export interface CompareRecording {
   /** The colour a suite run already shows in its sidebar row. */
   colour?: number | undefined;
 }
+
+const STRINGS = { marker: 'First difference' };
 
 type ViewerProps = ComponentProps<typeof Viewer>;
 /** Viewer props the page itself decides (a suite's run title, status, menus); the comparison owns the rest. */
@@ -136,6 +139,12 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
     .filter((tile) => tile.id !== focused.id)
     .map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle }));
 
+  const parting = earliestDivergence(focused, peers);
+  const headline = parting ? divergenceText(parting.divergence, { focus: focused.name, other: parting.other.name }) : undefined;
+  const marks = parting?.divergence.index
+    ? [...(compare.page?.highlights ?? []), { id: 'first-difference', kind: 'point' as const, at: parting.divergence.at, label: STRINGS.marker }]
+    : compare.page?.highlights;
+
   const commands: TileCommands = {
     onFocus,
     onSpotlight: (id) => {
@@ -152,6 +161,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
     <div className="compare-viewer" data-compare={layout} data-phone={mobile || undefined}>
       <Viewer
         {...compare.page}
+        {...(marks ? { highlights: marks } : {})}
         bundle={focused.bundle}
         player={session.player}
         stage={<CompareStage session={session} tiles={tiles} layout={layout} focus={focused.id} mobile={mobile} commands={commands} />}
@@ -179,7 +189,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
         }
         comparing={tiles.map((tile) => tile.id)}
         onCompareWith={compare.onAdd}
-        compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} /> : undefined}
+        compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} headline={headline} /> : undefined}
       />
     </div>
   );

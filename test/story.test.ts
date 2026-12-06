@@ -10,7 +10,7 @@ import { findCause } from '../src/client/viewer/story/cause.ts';
 import { chapters, pageName } from '../src/client/viewer/story/chapters.ts';
 import { failureLanding } from '../src/client/viewer/story/first-failure.ts';
 import { gerund, narrate, pastTense, serviceName, subjectOf } from '../src/client/viewer/story/narrate.ts';
-import { coverage, listOf, outline } from '../src/client/viewer/story/outline.ts';
+import { coverage, leadIn, listOf, outline } from '../src/client/viewer/story/outline.ts';
 import type { ReplayBundle } from '../src/shared/replay.ts';
 
 const sample = async (name: string) =>
@@ -106,7 +106,7 @@ describe('narrate', () => {
       'Opened the cart',
       'Entered an email address',
       'Typed a coupon code',
-      'Applied the coupon, then GET /api/coupons/SPRING10 answered 404 Not Found',
+      'Applied the coupon, but the coupon service turned it down',
       'Placed the order',
     ]);
     expect(story.beats.filter((beat) => beat.failing).map((beat) => beat.step)).toEqual([14]);
@@ -179,6 +179,19 @@ describe('outline', () => {
       ['Home', false, 'Opened 127.0.0.1, scrolled the product grid and 3 more'],
       ['Checkout', true, 'Entered an email address, typed a coupon code and 2 more'],
     ]);
+  });
+
+  it('leads into the failure with the page before it and the two beats that came first', () => {
+    const parts = leadIn(outline(narrate(shop, collectErrors(shop))));
+    expect(parts.map(({ name, beats }) => [name, beats.map((beat) => beat.text)])).toEqual([
+      ['Home', ['Opened 127.0.0.1', 'Scrolled the product grid', 'Added the tea to the cart', 'Added the mug to the cart', 'Opened the cart']],
+      ['Checkout', ['Entered an email address', 'Typed a coupon code', 'Applied the coupon, but the coupon service turned it down']],
+    ]);
+  });
+
+  it('leads into nothing on a passing run', () => {
+    const signup = seed('demo-seed-signup');
+    expect(leadIn(outline(narrate(signup, collectErrors(signup))))).toEqual([]);
   });
 
   it('reads a list aloud', () => {

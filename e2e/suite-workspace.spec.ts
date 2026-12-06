@@ -106,7 +106,7 @@ test('at 390 px the sidebar becomes a run switcher in the topbar title', async (
   await expect
     .poll(async () => {
       const check = await selected.locator('[data-slot="dropdown-menu-radio-item-indicator"]').boundingBox();
-      const status = await selected.locator('.status-dot').boundingBox();
+      const status = await selected.locator('.run-status-icon').boundingBox();
       if (!check || !status) return Number.POSITIVE_INFINITY;
       const checkMid = check.y + check.height / 2;
       const statusMid = status.y + status.height / 2;

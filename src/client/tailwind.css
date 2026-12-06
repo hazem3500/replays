@@ -22,6 +22,7 @@
 @import "./index/card-motion.css" layer(app);
 @import "./loading.css" layer(app);
 @import "./index/poster.css" layer(app);
+@import "./index/attention.css" layer(app);
 @import "./index/list-motion.css" layer(app);
 @import "./index/scope-count.css" layer(app);
 @import "./index/command-search.css" layer(app);

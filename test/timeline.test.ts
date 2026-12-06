@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { clampTime, clusterMarkers, countAtOrBefore, fillViewport, fitViewport, positionText, sortByAt } from '../src/client/timeline.ts';
+import { clampTime, clusterMarkers, countAtOrBefore, fillViewport, fitViewport, positionText, seekText, sortByAt } from '../src/client/timeline.ts';
 import { formatClock, formatClockPrecise } from '../src/shared/replay.ts';
 
 describe('time formatting', () => {
@@ -103,5 +103,26 @@ describe('clusterMarkers', () => {
 
   it('never merges before the track has been measured', () => {
     expect(clusterMarkers([0, 0, 0], 1000, 0, 14)).toHaveLength(3);
+  });
+});
+
+describe('seekText', () => {
+  const steps = [
+    { at: 1000, label: 'Open the cart' },
+    { at: 5600, label: 'Type the email' },
+    { at: 9000, label: '  ' },
+  ];
+
+  it('names the step the playhead has reached, as step N of M', () => {
+    expect(seekText(steps, 5600, 12_000)).toBe('Step 2 of 3, Type the email, 0:05.6 of 0:12.0');
+  });
+
+  it('leaves out a blank label', () => {
+    expect(seekText(steps, 9500, 12_000)).toBe('Step 3 of 3, 0:09.5 of 0:12.0');
+  });
+
+  it('gives only the time before the first step or with no steps', () => {
+    expect(seekText(steps, 400, 12_000)).toBe('0:00.4 of 0:12.0');
+    expect(seekText([], 400, 12_000)).toBe('0:00.4 of 0:12.0');
   });
 });

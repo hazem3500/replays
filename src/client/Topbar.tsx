@@ -193,8 +193,8 @@ function TopbarTitleMenu({ title, prefix, id, menu }: { title: string; prefix?: 
         <DropdownMenuTrigger render={<button type="button" className="topbar-title-trigger" data-testid="title-menu" />}>
           {prefix ? (
             <span className="topbar-prefix">
-              {/* "Run 1 of 2" reads as "1/2" on the bar; assistive tech still hears the words. */}
-              <span aria-hidden="true">{prefix.replace(/^Run (\d+) of (\d+)$/, '$1/$2')}</span>
+              {/* why: "Run 1 of 2" drops its first word on the bar, where the title says what it is; assistive tech hears it all. */}
+              <span aria-hidden="true">{prefix.replace(/^Run (\d+ of \d+)$/, '$1')}</span>
               <span className="visually-hidden">{prefix}</span>
             </span>
           ) : null}

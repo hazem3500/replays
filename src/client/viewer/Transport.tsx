@@ -1,3 +1,4 @@
+import { LandingNotice } from './LandingNotice.tsx';
 import { useReplayFirstPaint } from '../hooks/use-replay-first-paint.ts';
 import { useTileCoverMotion } from '../hooks/use-tile-cover-motion.ts';
 import { IconSwap } from '../components/icon-swap.tsx';
@@ -191,6 +192,7 @@ export function Transport() {
       <div className="transport-readouts">
         <TimeReadout />
         <FpsReadout />
+        <LandingNotice />
       </div>
       <Scrubber steps={steps} errors={errors} />
       {steps.length > 0 || editCaptions ? <CaptionControls edited={editCaptions === true} /> : null}

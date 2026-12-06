@@ -4,6 +4,7 @@ import { useViewer } from './context.ts';
 import type { Beat, Story } from './story/narrate.ts';
 import { shortPath, statusText } from './story/narrate.ts';
 import type { StoryChapter } from './story/outline.ts';
+import { leadIn, outline } from './story/outline.ts';
 
 /** The failing beat's evidence: the request it sent, what the console said, the element it acted on, and ways to share it. */
 function FailureDetail({ story }: { story: Story }) {
@@ -49,12 +50,17 @@ function FailureDetail({ story }: { story: Story }) {
         {copyBugReport ? (
           <button type="button" className="story-action" onClick={copyBugReport}>
             <AnimatedIcon name="copy" aria-hidden="true" />
-            Copy bug report
+            <span className="story-action-label">Copy report</span>
           </button>
         ) : null}
-        <button type="button" className="story-action" onClick={() => copyLink(cause.failure.at)}>
+        <button
+          type="button"
+          className="story-action"
+          onClick={() => copyLink(cause.failure.at)}
+          aria-label={`Copy link at ${formatClock(cause.failure.at)}`}
+        >
           <AnimatedIcon name="link" aria-hidden="true" />
-          Copy link at {formatClock(cause.failure.at)}
+          <span className="story-action-label">Copy link</span>
         </button>
       </div>
     </div>
@@ -126,13 +132,9 @@ export function StoryChapters({ parts, story }: { parts: readonly StoryChapter[]
   );
 }
 
-/** Only the failing beat, for the compact card under the transport. */
+/** The compact card under the transport: the pages and beats just before the failure, then the failing beat open. */
 export function FailingBeat({ story }: { story: Story }) {
-  const beat = story.beats.find((each) => each.failing);
-  if (!beat) return null;
-  return (
-    <ol className="story-beats">
-      <BeatRow beat={beat} number={0} story={story} />
-    </ol>
-  );
+  const parts = leadIn(outline(story));
+  if (!parts.length) return null;
+  return <StoryChapters parts={parts} story={story} />;
 }

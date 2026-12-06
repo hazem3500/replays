@@ -5,6 +5,7 @@ import type { ReplayBundle } from '../../shared/replay.ts';
 import { editingEnabled } from '../config.ts';
 import { Topbar, type TopbarMenuItem } from '../Topbar.tsx';
 import { DownloadVideoButton } from './DownloadVideo.tsx';
+import { ShortcutsButton } from './ShortcutsButton.tsx';
 import { ReplayInfoButton, type SuiteDetails } from './ReplayInfo.tsx';
 import { actionMenuItems, ActionsBar, CopyLinkButton, EditButton } from './TopbarActions.tsx';
 
@@ -44,6 +45,7 @@ export function DesktopHeader({ bundle, suite, menuItems, leadingActions, stepsT
               'core:link': <CopyLinkButton suiteHref={suite?.href} />,
               'core:download': <DownloadVideoButton meta={bundle.meta} />,
               'core:steps': stepsToggle,
+              'core:shortcuts': <ShortcutsButton />,
             }}
             plugins={pluginActions}
           />

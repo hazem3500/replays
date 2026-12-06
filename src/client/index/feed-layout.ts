@@ -1,5 +1,6 @@
 import type { FeedEntry } from './Feed.tsx';
 import { type FeedCalendar, groupByDay } from './feed.ts';
+import { ATTENTION_KEY, splitAttention } from './needs-attention.ts';
 
 /**
  * The feed as one flat run of virtual items: a heading per day group (when grouped by time), then the group's
@@ -25,15 +26,20 @@ export function entryTime(entry: FeedEntry) {
   return entry.kind === 'session' ? entry.summary.capturedAt : entry.suite.createdAt;
 }
 
+/** Grouped by time: the newest failures lead under "Needs attention", then the rest in day groups. */
+function timeSections(entries: readonly FeedEntry[], calendar: FeedCalendar | undefined) {
+  const { attention, rest } = splitAttention(entries);
+  const days: Array<{ key?: string; label: string; items: FeedEntry[] }> = groupByDay(rest, entryTime, undefined, calendar);
+  return attention.length ? [{ key: ATTENTION_KEY, label: 'Needs attention', items: attention }, ...days] : days;
+}
+
 export function feedLayout(entries: readonly FeedEntry[], options: { grouped: boolean; columns: number; calendar?: FeedCalendar }) {
   const columns = Math.max(1, Math.floor(options.columns));
-  const sections = options.grouped
-    ? groupByDay([...entries], entryTime, undefined, options.calendar)
-    : [{ label: undefined, items: [...entries] }];
+  const sections = options.grouped ? timeSections(entries, options.calendar) : [{ key: undefined, label: undefined, items: [...entries] }];
   const rows: FeedRow[] = [];
   const groups: FeedGroup[] = [];
   for (const section of sections) {
-    const key = section.label ?? 'all';
+    const key = section.key ?? section.label ?? 'all';
     let head: number | undefined;
     if (section.label !== undefined) {
       head = rows.length;

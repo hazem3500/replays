@@ -29,6 +29,7 @@ import { displayTitle } from '../display-title.ts';
 import { SourceLead, sourceText } from './SourceLine.tsx';
 import { IndexColumns } from './PluginSlots.tsx';
 import { Poster } from './Poster.tsx';
+import { FirstErrorLine, MiniTimeline } from './MiniTimeline.tsx';
 import { previewHandlers, usePreviewActive } from './preview.ts';
 import { type SuiteCycle, useSuiteCycle } from './suite-cycle.ts';
 import { SHOWN_SHEETS, stackLayers } from './suite-stack.ts';
@@ -152,10 +153,11 @@ function Relative({ at, narrow }: { at: string; narrow?: boolean }) {
 }
 
 /** The right-hand column on wide list rows: the time over a muted host, fixed width, so it aligns across rows. */
-function RowColumns({ at, host }: { at: string; host: string }) {
+function RowColumns({ at, host, replay }: { at: string; host: string; replay: ReplaySummary | undefined }) {
   // Repeats the row's accessible name, so it's hidden from AT.
   return (
     <div className="feed-cols" aria-hidden="true">
+      {replay ? <MiniTimeline summary={replay} /> : <span />}
       <span className="feed-when">
         <Relative at={at} />
         {host ? <span className="feed-when-host">{host}</span> : null}
@@ -240,6 +242,7 @@ function SessionItem({
           <RowMenu title={summary.title} actions={replayRowActions(summary.id)} menu={menu} onDelete={deletion.requestDelete} />
           {deletion.dialog}
         </div>
+        <FirstErrorLine summary={summary} />
         <div className="feed-meta">
           <SourceLead sources={summary.sources} origin={summary.source} />
           <PeopleStack people={summary.people} />
@@ -260,7 +263,7 @@ function SessionItem({
         <IndexColumns summary={summary} />
         {history ? <LibraryHistory history={history} status={errorTotal(summary) ? 'Errors recorded' : 'No errors recorded'} /> : null}
       </div>
-      {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} /> : null}
+      {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} replay={summary} /> : null}
     </MotionFeedItem>
   );
 }
@@ -381,6 +384,7 @@ function SuiteItem({
   const status = SUITE_STATUS[entry.status];
   const count = suite.runDetails.length;
   const front = suitePosterRun(suite.runDetails);
+  const broke = suite.runDetails.find((run) => run.status === 'failed' && run.replay?.firstError)?.replay;
   const sources = suite.subject ? [suite.subject] : undefined;
   const playing = usePreviewActive(`suite:${suite.id}`);
   // While its preview plays, the card cycles through the suite's runs (suite-cycle.ts).
@@ -486,6 +490,7 @@ function SuiteItem({
             </a>
             <RowMenu title={suite.title} actions={suiteRowActions(href, suite.id, recordings)} menu={menu} />
           </div>
+          {broke ? <FirstErrorLine summary={broke} /> : null}
           <div className="feed-meta">
             <span className="source-lead source-lead-plain suite-kind">
               <LayersIcon className="source-mark" aria-hidden="true" />
@@ -507,7 +512,7 @@ function SuiteItem({
           ) : null}
         </div>
         {/* The same trailing column as replays: the time over a muted host. */}
-        {view === 'list' ? <RowColumns at={suite.createdAt} host={host} /> : null}
+        {view === 'list' ? <RowColumns at={suite.createdAt} host={host} replay={broke ?? poster?.replay} /> : null}
       </div>
     </MotionFeedItem>
   );

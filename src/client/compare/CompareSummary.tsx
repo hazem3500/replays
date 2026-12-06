@@ -23,14 +23,31 @@ const SAME_WITHIN_MS = 100;
  * segments (the shared sliding pill); text emphasis and the deltas fade in on the same 200 ms curve, the deltas once
  * each (keyed by the focus, never two stacked layers). A segment moves the focus.
  */
-export function CompareSummary({ tiles, focus, onFocus }: { tiles: readonly LoadedTile[]; focus: string; onFocus: (id: string) => void }) {
+export function CompareSummary({
+  tiles,
+  focus,
+  onFocus,
+  headline,
+}: {
+  tiles: readonly LoadedTile[];
+  focus: string;
+  onFocus: (id: string) => void;
+  /** Where the focused recording first parts from another (compare/diverge.ts); absent when they all match. */
+  headline?: { lead: string; detail: string } | undefined;
+}) {
   const focused = tiles.find((tile) => tile.id === focus) ?? tiles[0];
   const base = focused?.bundle.meta.duration ?? 0;
   const track = useRef<HTMLDivElement>(null);
   const pill = useSlidingPill(track, { selector: '.compare-chip[aria-current]', value: focused?.id, rows: true });
   const columns = cssVars({ '--segments': tiles.length, '--segments-wrapped': Math.max(2, Math.ceil(tiles.length / 2)) });
   return (
-    <div ref={track} className="compare-summary-track">
+    <>
+      {headline ? (
+        <p className="compare-divergence" data-testid="compare-divergence">
+          <strong className="compare-divergence-lead">{headline.lead}.</strong> {headline.detail}
+        </p>
+      ) : null}
+      <div ref={track} className="compare-summary-track">
       <HoverGlide container={track} itemSelector=".compare-chip" />
       <span ref={pill} className="compare-pill" aria-hidden="true" />
       <ul className="compare-summary" aria-label={STRINGS.list} data-testid="compare-summary" data-segments={tiles.length} style={columns}>
@@ -72,6 +89,7 @@ export function CompareSummary({ tiles, focus, onFocus }: { tiles: readonly Load
           );
         })}
       </ul>
-    </div>
+      </div>
+    </>
   );
 }

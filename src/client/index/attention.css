@@ -1,0 +1,26 @@
+/*
+ * Home rows that answer "what needs me?" (needs-attention.ts, MiniTimeline.tsx): the "Needs attention" group's red
+ * status edge, the first error in mono, and a mini timeline in the scrubber's own shape (bars plus red notches).
+ */
+
+/* why: an inset edge, not a border, so attention rows keep the same box and line up with every other row. */
+.feed-list[data-group="attention"] .feed-item { box-shadow: inset 3px 0 0 var(--danger); }
+.feed-group:has(.feed-list[data-group="attention"]) .feed-day { color: var(--danger); }
+
+.feed-error { min-width: 0; display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: var(--text-xs); line-height: 18px; }
+.feed-error-text { min-width: 0; overflow: hidden; color: var(--danger); font-family: var(--mono); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.feed-error-step { flex: 0 0 auto; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+
+.mini-timeline { display: block; overflow: visible; }
+.mini-bar { fill: var(--line-strong); }
+.mini-error { fill: var(--danger); }
+
+@media (min-width: 900px) {
+  .feed-list[data-view="list"] .feed-item { grid-template-columns: 80px minmax(0, 1fr) 304px; }
+  .feed-list[data-view="list"] .feed-cols { grid-template-columns: 120px minmax(0, 1fr); }
+}
+
+/* A page without its picture: a sketched page (a bar and a block) over the host, never a generic globe. */
+.poster-site-page { position: relative; width: 44cqw; aspect-ratio: 4 / 3; border-radius: 4px; background: color-mix(in srgb, var(--text-tertiary) 16%, transparent); }
+.poster-site-page::before { content: ""; position: absolute; top: 14%; left: 12%; width: 76%; height: 10%; border-radius: 99px; background: color-mix(in srgb, var(--text-tertiary) 34%, transparent); }
+.poster-site-page::after { content: ""; position: absolute; top: 38%; left: 12%; width: 46%; height: 44%; border-radius: 3px; background: color-mix(in srgb, var(--text-tertiary) 24%, transparent); }

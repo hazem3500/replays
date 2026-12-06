@@ -1,13 +1,13 @@
 import { BreakFlag } from './BreakFlag.tsx';
 import type { FocusSpot } from './focus-marks.ts';
-import { memo, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { formatClock, type ReplayStep } from '../../shared/replay.ts';
 import type { ProjectedHighlight } from '../../shared/highlights.ts';
 import type { ReplayError } from '../issues.ts';
 import { useScrubberPresenceMotion } from '../hooks/use-scrubber-presence-motion.ts';
 import { usePlayer } from '../player.ts';
-import { positionText } from '../timeline.ts';
+import { useSeekValue, useTrackWidth } from '../hooks/use-scrubber-value.ts';
 import { FeatureScrubberOverlays } from '../plugins/features.tsx';
 import { PluginTimelineTracks } from '../plugins/PluginSlots.tsx';
 import { usePluginSnapshot } from '../plugins/PluginUi.tsx';
@@ -15,9 +15,6 @@ import { resolveSlot } from '../plugins/registry.ts';
 import type { SlotDescriptor } from '../plugins/slots.ts';
 import { useViewer } from './context.ts';
 import { setPreviewTime } from './preview-time.ts';
-import { highlightEdge, highlightTargetOffsets } from '../highlights-layout.ts';
-import { useHighlightTargetSize } from '../hooks/use-highlight-target-size.ts';
-import { cssVars } from '../lib/css-vars.ts';
 import {
   barBox,
   clampCentre,
@@ -27,14 +24,14 @@ import {
   notchX,
   resolveHover,
   runLabel,
-  type ScrubberMark,
-  type ScrubberSegment,
   scrubberMarks,
   scrubberSegments,
   segmentAt,
   segmentFill,
   snapIndex,
 } from './scrubber-marks.ts';
+import { ChapterLabels, ErrorNotches, FocusNotches, HighlightMarks, Segments } from './ScrubberParts.tsx';
+import { outline } from './story/outline.ts';
 import './scrubber.css';
 
 /** Hover intent for labels: rest this long (drifting at most STILL_TOLERANCE px) before the bubble names the step. */
@@ -57,18 +54,6 @@ const SNAP_PX = 4;
 /** After the last seek (a drag, a key, a jump) the knob stays this long, then fades. */
 const KNOB_LINGER_MS = 800;
 const ANNOTATION_DRAG_PX = 5;
-
-function useTrackWidth(element: RefObject<HTMLElement | null>) {
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const target = element.current;
-    if (!target) return;
-    const observer = new ResizeObserver(() => setWidth(Math.max(0, target.clientWidth - INSET * 2)));
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [element]);
-  return width;
-}
 
 /**
  * The replay's scrubber: one rounded bar per step (Apple Watch / stories style), 4 px tall at rest and
@@ -93,13 +78,14 @@ const NO_SPOTS: readonly FocusSpot[] = [];
  * order only places plugin rows; a hidden steps track leaves one unbroken bar.
  */
 const BUILTIN_TRACKS: readonly SlotDescriptor<undefined, null>[] = [
+  { id: 'core:chapters', order: 50, render: () => null },
   { id: 'core:steps', order: 100, render: () => null },
   { id: 'core:errors', order: 200, render: () => null },
   { id: 'core:highlights', order: 300, render: () => null },
 ];
 
 export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: ReplayStep[]; errors: ReplayError[] }) {
-  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS } = useViewer();
+  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS, story } = useViewer();
   // why: a host's slot configuration changes the registry snapshot; reading it re-renders the bar with it.
   usePluginSnapshot();
   const tracks = new Set(
@@ -110,10 +96,11 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const steps = tracks.has('core:steps') ? allSteps : NO_STEPS;
   const errors = tracks.has('core:errors') ? allErrors : NO_ERRORS;
   const highlights = tracks.has('core:highlights') ? allHighlights : NO_HIGHLIGHTS;
+  const chapters = story && tracks.has('core:chapters') ? outline(story) : [];
   const player = usePlayer();
   const root = useRef<HTMLDivElement>(null);
   useScrubberPresenceMotion(root);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useSeekValue(player, allSteps);
   const bars = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLSpanElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
@@ -122,40 +109,16 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const bubbleLabel = useRef<HTMLSpanElement>(null);
   const beginAnnotationScrub = useRef<((event: PointerEvent) => void) | undefined>(undefined);
   const ignoreAnnotationClick = useRef(false);
-  const width = useTrackWidth(root);
+  const width = useTrackWidth(root, INSET);
   const [selectedHighlight, setSelectedHighlight] = useState<string>();
 
-  // The range's value and text, which assistive tech reads, follow pauses and explicit seeks but not the
-  // playback clock: a slider the keyboard sits on would otherwise be announced on every frame while the replay plays.
-  useLayoutEffect(() => {
-    const sync = () => {
-      const element = input.current;
-      if (!element) return;
-      const time = player.getTime();
-      element.value = String(time);
-      element.setAttribute('aria-valuetext', positionText(time, player.duration));
-    };
-    sync();
-    const offSeek = player.subscribeSeek(sync);
-    const offState = player.subscribeState(sync);
-    return () => {
-      offSeek();
-      offState();
-    };
-  }, [player]);
-
-  const segments = useMemo(() => scrubberSegments(steps, player.duration, width), [player.duration, steps, width]);
+  const segments = scrubberSegments(steps, player.duration, width);
   // Error notches: merged within 4 px, and moved out of any gap onto the nearest bar.
-  const errorMarks = useMemo(() => {
-    const boxes = segments.map((segment, index) => barBox(segment, index, segments.length, player.duration, width));
-    return scrubberMarks([], errors, player.duration, width, ERROR_NOTCH_GAP).map((mark) => ({ ...mark, x: notchX(mark.x, boxes) }));
-  }, [errors, player.duration, segments, width]);
+  const notchBoxes = segments.map((segment, index) => barBox(segment, index, segments.length, player.duration, width));
+  const errorMarks = scrubberMarks([], errors, player.duration, width, ERROR_NOTCH_GAP).map((mark) => ({ ...mark, x: notchX(mark.x, notchBoxes) }));
 
   // why: focus notches merge like error notches so a dense run stays readable; a merged notch names the first marker.
-  const focusMarks = useMemo(() => {
-    const boxes = segments.map((segment, index) => barBox(segment, index, segments.length, player.duration, width));
-    return scrubberMarks(focusSpots, [], player.duration, width, ERROR_NOTCH_GAP).map((mark) => ({ ...mark, x: notchX(mark.x, boxes) }));
-  }, [focusSpots, player.duration, segments, width]);
+  const focusMarks = scrubberMarks(focusSpots, [], player.duration, width, ERROR_NOTCH_GAP).map((mark) => ({ ...mark, x: notchX(mark.x, notchBoxes) }));
 
   // The interaction engine: plain listeners and refs, rebuilt only when the bars, marks or width change.
   useLayoutEffect(() => {
@@ -640,7 +603,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
       beginAnnotationScrub.current = undefined;
       setPreviewTime(null);
     };
-  }, [errorMarks, player, segments, steps, width]);
+  }, [errorMarks, input, player, segments, steps, width]);
 
   return (
     <div ref={root} className="scrubber" data-slot={TRACKS_SLOT}>
@@ -651,6 +614,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
           <ErrorNotches marks={errorMarks} />
           <FocusNotches marks={focusMarks} />
         </div>
+        <ChapterLabels chapters={chapters} width={width} duration={player.duration} />
       </div>
       <input
         ref={input}
@@ -701,138 +665,3 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   );
 }
 
-function HighlightMarks({
-  marks,
-  width,
-  duration,
-  selected,
-  onPointerDown,
-  onFocus,
-  onSelect,
-}: {
-  marks: ProjectedHighlight[];
-  width: number;
-  duration: number;
-  selected?: string | undefined;
-  onPointerDown: (event: PointerEvent) => void;
-  onFocus: (id: string) => void;
-  onSelect: (id: string, at: number) => void;
-}) {
-  const targetSize = useHighlightTargetSize();
-  if (width <= 0 || duration <= 0 || marks.length === 0) return null;
-  const x = (time: number) => Math.min(width, Math.max(0, (time / duration) * width));
-  const markers = marks.flatMap((mark) => {
-    const from = mark.kind === 'point' ? mark.at : mark.from;
-    const to = mark.kind === 'point' ? mark.at : mark.to;
-    return [from, ...(mark.kind === 'period' ? [to] : [])].map((at, index) => ({ mark, at, index, x: x(at) }));
-  });
-  const offsets = highlightTargetOffsets(
-    markers.map((marker) => marker.x),
-    width,
-    targetSize,
-  );
-  let markerIndex = 0;
-  return (
-    <div className="scrubber-highlight-layer" data-testid="scrubber-highlights">
-      {marks.map((mark) => {
-        const from = mark.kind === 'point' ? mark.at : mark.from;
-        const to = mark.kind === 'point' ? mark.at : mark.to;
-        const label = mark.label?.trim();
-        const title = `${mark.kind === 'point' ? 'Point highlight' : 'Period highlight'}${label ? `: ${label}` : ''}`;
-        return (
-          <span key={`${mark.id}-${mark.kind === 'period' ? mark.part : 'point'}`} className="scrubber-highlight" data-kind={mark.kind}>
-            {mark.kind === 'period' ? (
-              <span
-                className="scrubber-highlight-band"
-                aria-hidden="true"
-                style={{ left: `${x(from)}px`, width: `${Math.max(2, x(to) - x(from))}px` }}
-              />
-            ) : null}
-            {[from, ...(mark.kind === 'period' ? [to] : [])].map((at, index) => {
-              const targetOffset = offsets[markerIndex++] ?? 0;
-              const edge = highlightEdge(mark.kind, index);
-              return (
-                <button
-                  key={`${mark.id}-${edge ?? 'point'}`}
-                  type="button"
-                  className="scrubber-highlight-marker"
-                  data-kind={mark.kind}
-                  data-edge={edge}
-                  data-selected={selected === mark.id || undefined}
-                  aria-label={`${title} at ${formatClock(at)}`}
-                  aria-pressed={selected === mark.id}
-                  data-at={at}
-                  data-label={label ?? ''}
-                  style={cssVars({ '--target-offset': `${targetOffset}px` }, { left: `${x(at)}px` })}
-                  onFocus={() => onFocus(mark.id)}
-                  onPointerDown={(event) => onPointerDown(event.nativeEvent)}
-                  onClick={() => onSelect(mark.id, at)}
-                >
-                  <span className="scrubber-highlight-glyph" aria-hidden="true" />
-                  {selected === mark.id && label && (mark.kind === 'point' || (mark.part === 0 && index === 0)) ? (
-                    <span className="scrubber-highlight-label">{label}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-/** The bars, each with its fill; positioned in whole device pixels so their caps and gaps stay sharp. */
-const Segments = memo(function Segments({ segments, width }: { segments: ScrubberSegment[]; width: number }) {
-  const player = usePlayer();
-  if (width <= 0) return null;
-  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-  const px = (value: number) => Math.round(value * dpr) / dpr;
-  return segments.map((segment, index) => {
-    const box = barBox(segment, index, segments.length, player.duration, width);
-    const left = px(box.left);
-    return (
-      <div
-        key={`${segment.start}-${segment.first}`}
-        className="scrubber-segment"
-        data-testid="scrubber-segment"
-        style={{ left: `${left}px`, width: `${Math.max(1, px(box.left + box.width) - left)}px` }}
-      >
-        <div className="scrubber-segment-fill" />
-        <div className="scrubber-segment-hover" />
-      </div>
-    );
-  });
-});
-
-/**
- * Errors as notches on the bars (like ad marks on a video timeline): 2 px of red at the error's time,
- * above the fill, growing with the bars. Merged errors are one notch; the hover bubble gives the count.
- */
-const FocusNotches = memo(function FocusNotches({ marks }: { marks: ScrubberMark[] }) {
-  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-  return marks.map((mark) => (
-    <span
-      key={`${mark.at}-${mark.x}`}
-      role="img"
-      className="focus-notch"
-      data-testid="focus-marker"
-      aria-label={`Focus: ${mark.label} at ${formatClock(mark.at)}`}
-      style={{ left: `${Math.round((mark.x - 1) * dpr) / dpr}px` }}
-    />
-  ));
-});
-
-const ErrorNotches = memo(function ErrorNotches({ marks }: { marks: ScrubberMark[] }) {
-  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-  return marks.map((mark) => (
-    <span
-      key={`${mark.at}-${mark.x}`}
-      role="img"
-      className="error-notch"
-      data-testid="error-marker"
-      aria-label={`${mark.label} at ${formatClock(mark.at)}`}
-      style={{ left: `${Math.round((mark.x - 1) * dpr) / dpr}px` }}
-    />
-  ));
-});

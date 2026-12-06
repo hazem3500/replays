@@ -70,7 +70,8 @@
   --surface-raised: #1a1e26;
   --surface-hover: #232832;
   --surface-pressed: #2c323d;
-  --canvas: #08090c;
+  /* why: a lifted canvas, not near-black, so the letterbox reads as a stage rather than a hole beside the page. */
+  --canvas: #15181f;
   /* Text: title (near-white) > secondary (source line, clearly dimmer) > tertiary (meta).
      Tertiary still clears 4.5:1 on every surface up to hover and on accent-soft. */
   --text: #eef0f5;
@@ -703,8 +704,8 @@ svg.lucide.lucide { stroke-width: 2; }
 /* invariant: while loading only the back link answers; More and the theme wait for the viewer's own bar, so nothing opens a stand-in menu. */
 .sk-topbar .topbar-actions { pointer-events: none; }
 .sk-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
-.sk-scrub { display: flex; align-items: center; gap: 3px; height: 28px; padding-inline: 6px; }
-.sk-segment { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); transform-origin: left center; }
+.sk-scrub { display: flex; align-items: center; gap: var(--sk-gap, 4px); height: 28px; padding-inline: 6px; }
+.sk-segment { flex: 1; min-width: 0; height: 4px; border-radius: 2px; background: var(--line-strong); transform-origin: left center; }
 /* why: the loader is shaped like the scrubber it becomes; its bars draw in left to right, 30 ms apart, once. */
 @media (prefers-reduced-motion: no-preference) {
   .sk-segment { animation: sk-segment-grow 360ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--sk-index, 0) * 30ms); }
@@ -803,7 +804,7 @@ svg.lucide.lucide { stroke-width: 2; }
 .suite-kept svg { width: 12px; height: 12px; }
 .sha-button { padding: 0 3px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-family: var(--mono); font-size: var(--text-xs); cursor: copy; }
 .suite-run-list { position: relative; min-height: 0; flex: 1; display: grid; align-content: start; gap: 2px; padding: 8px 6px; overflow: auto; }
-.suite-run-item { position: relative; z-index: 1; width: 100%; min-height: 40px; display: grid; grid-template-columns: 8px minmax(0, 1fr); align-items: start; gap: 10px; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: var(--text-xs); text-align: left; cursor: pointer; }
+.suite-run-item { position: relative; z-index: 1; width: 100%; min-height: 40px; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; gap: 8px; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: var(--text-xs); text-align: left; cursor: pointer; }
 .suite-workspace[data-rail] .suite-run-item { grid-template-columns: 1fr; place-items: center; min-height: 40px; padding: 0; }
 /* The slim rail: one 28 px monogram per run, tinted in its tile colour, its status a ringed dot on the corner. The run
    in view is filled in its colour; the name lives in the tooltip and the accessible label. */
@@ -814,9 +815,18 @@ svg.lucide.lucide { stroke-width: 2; }
 .suite-workspace[data-rail] .suite-run-list > .sliding-highlight { background: transparent; box-shadow: none; }
 .suite-run-list > .sliding-highlight { right: 6px; left: 6px; border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--line); }
 /* A run's row leads with its colour swatch: the colour of its frame on the Compare stage (suite/runs.ts, recordedRuns). */
-.run-swatch { width: 8px; height: 8px; margin-top: 4.5px; border-radius: 2px; background: var(--run-colour, transparent); }
+.run-swatch { width: 8px; height: 8px; margin-top: 4.5px; justify-self: center; border-radius: 2px; background: var(--run-colour, transparent); }
+/* why: a row's result is a glyph (cross, tick, dashed ring) in the home run strip's colours, so it reads before the words. */
+.run-status-icon { width: 14px; height: 14px; margin-top: 1.5px; color: var(--text-tertiary); }
+.run-status-icon[data-tone="failed"] { color: var(--danger); }
+.run-status-icon[data-tone="partial"] { color: var(--warning); }
+.run-status-icon[data-tone="running"] { color: var(--accent); }
+.run-status-icon:is([data-tone="passed"], [data-tone="complete"]) { color: var(--success); }
+/* why: on the Compare stage a row leads with its frame colour instead, so sidebar and tile pair up. */
+.suite-workspace:not([data-comparing]) .suite-run-item > .run-swatch:has(+ .run-status-icon), .suite-workspace[data-comparing] .suite-run-item > .run-status-icon { display: none; }
+.run-picker-item .run-status-icon { flex: 0 0 14px; align-self: center; margin-top: 0; }
 .suite-run-item[aria-disabled="true"] .run-swatch { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.sk-run .run-swatch { background: var(--surface-hover); }
+.sk-run .run-swatch { width: 14px; height: 14px; margin-top: 1.5px; border-radius: 50%; background: var(--surface-hover); }
 /* why: rail squares read as results, in the same colours as the home run strip. */
 :is(.run-monogram, .run-swatch)[data-tone="failed"] { --run-colour: color-mix(in srgb, var(--danger) 85%, transparent); }
 :is(.run-monogram, .run-swatch)[data-tone="partial"] { --run-colour: var(--warning-fill); }
@@ -829,13 +839,16 @@ svg.lucide.lucide { stroke-width: 2; }
 .run-seq { color: color-mix(in srgb, var(--run-colour, var(--text-tertiary)) 65%, var(--text-tertiary)); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
 .suite-run-item[aria-current="page"] .run-seq { color: var(--run-colour, var(--text-secondary)); }
 .suite-run-item[aria-current="page"] .run-label { font-weight: 600; }
+/* why: phones have no runs sidebar, so the suite's verdict opens the run switcher, worded as on desktop. */
+.run-picker-verdict.run-picker-verdict { display: grid; gap: 2px; max-width: 18rem; padding-block: 8px 10px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 400; line-height: 1.4; }
+.run-picker-verdict strong { color: var(--text); font-size: var(--text-sm); font-weight: 600; }
+.run-picker-verdict[data-tone="failed"] strong { color: var(--danger); }
 /* Phone title-menu run list: two-line titles; status stays beside the radio check (absolute right-2). */
 .run-picker-item.run-picker-item { align-items: flex-start; min-height: 48px; padding-block: 10px; padding-right: 40px; }
 .run-picker-item .run-seq { margin-top: 0.4em; }
 .run-picker-label { min-width: 0; flex: 1 1 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; text-align: left; }
 .run-picker-expired { flex: 0 0 auto; align-self: center; color: var(--text-tertiary); }
-.run-picker-item .status-dot { align-self: center; }
-/* Absolute check defaults to the top of a flex-start row; keep it beside the centered status dot. */
+/* Absolute check defaults to the top of a flex-start row; keep it beside the centred status icon. */
 .run-picker-item [data-slot="dropdown-menu-radio-item-indicator"] { top: 50%; translate: 0 -50%; }
 .run-copy { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 8px; }
 .sk-run .run-copy { grid-template-columns: minmax(0, 1fr); }

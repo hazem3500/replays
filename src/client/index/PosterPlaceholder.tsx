@@ -1,19 +1,16 @@
-import { GlobeIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 
 import { posterPlaceholderUrl } from './thumbhash-url.ts';
 
 /**
- * A page without its picture: a flat surface with a site glyph and the host in the middle.
+ * A page without its picture: a sketched page (a bar over a block) and the host in the middle.
  * why: never the recorded site's own favicon; loading it would make every viewer's browser contact the recorded host.
  */
 function SiteTile({ host }: { host: string }) {
   return (
     <span className="poster-site">
       <span className="poster-site-mark">
-        <span className="poster-site-chip">
-          <GlobeIcon className="poster-site-icon" aria-hidden="true" />
-        </span>
+        <span className="poster-site-page" aria-hidden="true" />
         {host ? <span className="poster-site-host">{host.replace(/^www\./, '')}</span> : null}
       </span>
     </span>

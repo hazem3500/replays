@@ -133,8 +133,9 @@ export function writeViewSearch(search: string, id: string, fallback: string) {
  * tab is unreachable. Steps (phones) stays first: it is the journey, not a diagnostic.
  */
 export function orderTabs<T extends { id: string }>(items: readonly T[], order: readonly string[]): T[] {
-  if (!order.length) return [...items];
   const rank = (item: T) => {
+    // invariant: the phone's journey tabs lead whatever order a view lists: Story, then Steps.
+    if (item.id === 'story') return -2;
     if (item.id === 'steps') return -1;
     const index = order.indexOf(item.id);
     return index < 0 ? order.length : index;

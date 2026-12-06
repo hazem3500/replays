@@ -55,7 +55,9 @@ import { GroupedRunList, deltaTone } from './GroupedRunList.tsx';
 import { isPerformanceFocused } from '../../shared/performance-focus.ts';
 import { pageProfiles } from '../profiles.ts';
 import { SuiteExpired } from './SuiteExpired.tsx';
+import { RunStatusIcon } from './RunStatusIcon.tsx';
 import { SuiteVerdict } from './SuiteVerdict.tsx';
+import { shipVerdict, verdictHeadline } from './verdict-words.ts';
 import { compareDefaults, isComparisonView, suiteViewLayout } from '../compare/defaults.ts';
 import { monograms, shortNames } from '../compare/tiles.ts';
 import { usePanelMotion } from '../hooks/use-panel-motion.ts';
@@ -366,6 +368,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       className="suite-workspace"
       data-rail={collapsed || undefined}
       data-narrow={narrow || undefined}
+      data-comparing={comparing || undefined}
       style={!narrow && !collapsed ? { gridTemplateColumns: `${sidebarWidth}px 0 minmax(0, 1fr)` } : undefined}
     >
       {/* First in the page, ahead of the runs sidebar, so one Tab reaches it. */}
@@ -690,6 +693,7 @@ function RunCopy({
   return (
     <>
       <span className="run-swatch" aria-hidden="true" />
+      <RunStatusIcon tone={tone} />
       <span className="run-copy">
         <span className="run-label" title={run.label}>
           {name}
@@ -829,12 +833,11 @@ function RunMenuItems({
   selected: string | undefined;
   onSelect: (replayId: string | undefined) => void;
 }) {
-  const playable = runs.filter((run) => playableReplayId(run, detailed));
-  const index = playable.findIndex((run) => run.replayId === selected);
+  const overall = suiteOverallStatus(runs);
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>
-        Run {index + 1} of {playable.length}
+      <DropdownMenuLabel className="run-picker-verdict" data-tone={overall.toLowerCase()} data-testid="run-picker-verdict">
+        <strong>{verdictHeadline(runs, overall)}</strong> {shipVerdict(runs, overall)}
       </DropdownMenuLabel>
       <DropdownMenuRadioGroup value={selected ?? ''} onValueChange={(value) => onSelect(String(value))}>
         {runSections(runs).map((section) => {
@@ -849,7 +852,7 @@ function RunMenuItems({
               <span className="run-seq">{sequenceLabel(run)}</span>
               <span className="run-picker-label">{run.label}</span>
               {isExpired(run, detailed) ? <span className="run-picker-expired">Expired</span> : null}
-              <span className={`status-dot tone-${statusTone(run, detailed)}`} aria-hidden="true" />
+              <RunStatusIcon tone={statusTone(run, detailed)} />
             </DropdownMenuRadioItem>
           ));
           return section.name === undefined ? (

@@ -3,6 +3,7 @@ import { useFailureTarget } from '../hooks/use-failure-target.ts';
 import { useLandingNotice } from '../hooks/use-landing-notice.ts';
 import { usePlayer } from '../player.ts';
 import { useViewer } from './context.ts';
+import './story-card.css';
 
 /** "1.5 s": the lead in seconds, one decimal only when it has one. */
 function seconds(ms: number) {
@@ -30,9 +31,11 @@ export function LandingNotice() {
   };
   return (
     <div className="landing-notice" role="status" data-testid="landing-notice">
-      <span className="landing-notice-text">Opened {seconds(landing.failure.at - landing.at)} before it broke</span>
+      <span className="landing-notice-text">
+        Opened {seconds(landing.failure.at - landing.at)} before it broke
+      </span>
       <button type="button" className="landing-notice-action" onClick={playFromStart}>
-        <AnimatedIcon name="rotate-ccw" aria-hidden="true" />
+        <AnimatedIcon name="rotate-ccw" />
         Play from start
       </button>
     </div>

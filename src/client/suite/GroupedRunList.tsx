@@ -6,6 +6,7 @@ import { prefetchReplay } from '../queries.ts';
 import { shortNames } from '../compare/tiles.ts';
 import { formatMs, formatPercent, type groupRuns, type RunGroup, sectionCount, type TargetSummary } from '../../shared/suite-groups.ts';
 import type { ReviewSuiteIndexRun } from '../../shared/review-suite.ts';
+import { RunStatusIcon } from './RunStatusIcon.tsx';
 import { playableReplayId } from './runs.ts';
 
 type Run = ReviewSuiteIndexRun;
@@ -149,6 +150,7 @@ function SampleRow({ run, index, target, props }: { run: Run; index: number; tar
         list={props}
       >
         <span className="run-swatch" aria-hidden="true" />
+        <RunStatusIcon tone={tone} />
         <span className="run-copy">
           <span className="run-label">Sample {index + 1}</span>
           {time ? <span className="run-duration">{time}</span> : null}

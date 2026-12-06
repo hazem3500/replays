@@ -35,6 +35,7 @@ import { useHydrated } from './hooks/use-hydrated.ts';
 import { libraryQuery } from './index/library-query.ts';
 import {
   DEFAULT_LIBRARY_RANGE,
+  isDefaultRange,
   type LibraryRange,
   libraryRange,
   libraryRequest,
@@ -331,7 +332,7 @@ export function ReplayIndex({
     profile ||
     forMe ||
     hasPluginFilters(filters) ||
-    range.kind !== 'week' ||
+    !isDefaultRange(range) ||
     showEmpty,
   );
   // People UI (For me, avatar stacks) only where people exist: the deployment registered them, or the list has some.
