@@ -61,7 +61,13 @@ const BUILTIN_TRACKS: readonly SlotDescriptor<undefined, null>[] = [
 ];
 
 export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: ReplayStep[]; errors: ReplayError[] }) {
-  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS, chapters: storyChapters = NO_CHAPTERS, source } = useViewer();
+  const {
+    highlights: allHighlights = NO_HIGHLIGHTS,
+    tracks: viewTracks,
+    focusSpots = NO_SPOTS,
+    chapters: storyChapters = NO_CHAPTERS,
+    source,
+  } = useViewer();
   // why: a host's slot configuration changes the registry snapshot; reading it re-renders the bar with it.
   usePluginSnapshot();
   const tracks = new Set(
