@@ -64,6 +64,9 @@ export function initialPanelHeight(size: PanelSize, fallback: number) {
   return clampPanelHeight(Number.isFinite(saved) && saved > 0 ? saved : fallback, size);
 }
 
+// why: the composer owns the bottom edge on Comments, and Performance needs that height for its list on a phone.
+const OWN_BOTTOM_EDGE: ReadonlySet<string> = new Set(['comments', 'performance']);
+
 /**
  * The split-view grabber on a bottom panel's top edge (the diagnostics panel's, and the editor's timeline dock):
  * drag it, or select it and use ↑/↓ (Home/End: smallest/largest). The height is kept per panel (`size`).
@@ -276,7 +279,7 @@ export const Inspector = memo(function Inspector({
         compact={Boolean(mobile)}
         ready={filled}
         trailing={compare?.scope}
-        footer={mobile ? <ErrorStepper /> : null}
+        footer={mobile && !OWN_BOTTOM_EDGE.has(current) ? <ErrorStepper /> : null}
       >
         {storyTab ? (
           <DockPanel value="story">
