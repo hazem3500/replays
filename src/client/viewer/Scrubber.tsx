@@ -50,6 +50,8 @@ const INSET = 6;
 const FOLLOW = 0.55;
 /** Discrete seeks glide the fill and knob to their new place this long (ease-out); drags and playback don't. */
 const SEEK_GLIDE_MS = 220;
+/** Players whose scrubber has drawn its opening moment: the opening glide runs once per player, not on every resize. */
+const glidedIn = new WeakSet<object>();
 /** While dragging, a bar boundary this close (px) captures the seek; Alt drags freely. */
 const SNAP_PX = 4;
 /** After the last seek (a drag, a key, a jump) the knob stays this long, then fades. */
@@ -579,7 +581,18 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
       if (markerOf(event) && landed && !hovering) hide();
     };
 
-    draw(player.getTime());
+    // why: a run that opens mid-way (at its failure, a permalink) glides there from the start once, so the jump reads as a move.
+    const openAt = player.getTime();
+    if (width > 0 && openAt > 0 && !glidedIn.has(player) && !reducedMotion.matches) {
+      glidedIn.add(player);
+      glide.from = 0;
+      glide.start = -1;
+      draw(0);
+      glide.frame = requestAnimationFrame(glideStep);
+    } else {
+      if (width > 0) glidedIn.add(player);
+      draw(openAt);
+    }
     const offTime = player.subscribeTime(paint);
     const offSeek = player.subscribeSeek(onSeek);
     const offGlide = player.subscribeSeek(onDiscreteSeek);

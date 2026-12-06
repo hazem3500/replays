@@ -20,7 +20,7 @@ async function threeRuns(request: Parameters<typeof createSuite>[0]) {
   return { suite, one, two };
 }
 
-test('a suite opens on its first failed run; J and Back move between runs', async ({ page }) => {
+test('a suite opens on its first failed run; J, Shift+J and Back move between runs', async ({ page }) => {
   const { suite, one, two } = await threeRuns(page.request);
   await page.goto(`${server().origin}/s/${suite}`);
   await expect(page).toHaveURL(new RegExp(`/s/${suite}/r/${two}$`));
@@ -36,14 +36,15 @@ test('a suite opens on its first failed run; J and Back move between runs', asyn
   const box = (await seek.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.4, box.y + box.height / 2);
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  await page.keyboard.press('Shift+J');
+  // why: failed runs lead the list, so the next run after the failed run two is run one.
+  await page.keyboard.press('j');
   await expect(page).toHaveURL(new RegExp(`/r/${one}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 1' })).toBeVisible();
   // The inspector tab carries over; Single reopens the failed run at its failure (Grid/Spotlight keep the shared time).
   await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('playhead')).toHaveText('0:05.7');
 
-  await page.keyboard.press('j');
+  await page.keyboard.press('Shift+J');
   await expect(page).toHaveURL(new RegExp(`/r/${two}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 2' })).toBeVisible();
   await page.goBack();
@@ -144,8 +145,9 @@ test('a comparison suite opens single and retains grid switching and layout hist
   await expect(tiles.locator('.ct-label')).toHaveCount(0);
   await page.getByTestId('layout-switch').getByRole('radio', { name: 'Grid', exact: true }).click();
   await expect(page.getByTestId('compare-stage')).toHaveAttribute('data-layout', 'grid');
-  await expect(tiles.locator('.ct-name')).toHaveText(['Run 1', 'Run 2']);
-  await expect(page.getByTestId('compare-scope').getByRole('radio')).toHaveText(['Run 1', 'Run 2']);
+  // why: tiles follow the sidebar, where the failed run leads.
+  await expect(tiles.locator('.ct-name')).toHaveText(['Run 2', 'Run 1']);
+  await expect(page.getByTestId('compare-scope').getByRole('radio')).toHaveText(['Run 2', 'Run 1']);
   await expect(page.locator('.ct-tile iframe')).toHaveCount(2);
   await page.locator('.ct-tile iframe').evaluateAll((frames) => {
     for (const frame of frames) frame.setAttribute('data-marked', '');

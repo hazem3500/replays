@@ -740,6 +740,15 @@ svg.lucide.lucide { stroke-width: 2; }
    Transport.tsx), so the loading frame is the frame that arrives. */
 @container (max-width: 720px) { .sk-frame { width: min(100cqw, 100cqh * var(--sk-ratio, 1.6)); } }
 .sk-poster { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+/* The stage while nothing is painted yet: the page's outline with its address bar, and a pointer waiting on it. */
+.sk-page { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 8px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.sk-page-bar { position: absolute; inset: 0 0 auto; height: clamp(18px, 6%, 32px); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--text) 3%, transparent); }
+.sk-cursor { position: absolute; top: 46%; left: 44%; width: 18px; height: 18px; color: var(--text-tertiary); }
+/* why: one slow drift says "getting ready" without a spinner; reduced motion keeps the pointer still. */
+@media (prefers-reduced-motion: no-preference) {
+  .sk-cursor { animation: sk-cursor-drift 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+}
+@keyframes sk-cursor-drift { to { translate: 28px 14px; } }
 .skeleton-divider { border-top: 1px solid var(--line); }
 .app-shell[data-mobile] .sk-tabs-phone { min-height: 52px; padding: 0 0 0 4px; border-top: 1px solid var(--line); }
 /* After 1.2 s still loading: a thin accent line along the top bar's bottom edge; indeterminate (a short segment
@@ -1020,6 +1029,13 @@ svg.lucide.lucide { stroke-width: 2; }
 .app-shell[data-mobile] .inspector { min-height: 0; border-top: 0; }
 .app-shell[data-mobile] .inspector-tabs { position: relative; z-index: 3; padding: 0 0 0 4px; border-top: 1px solid var(--line); }
 .app-shell[data-mobile] .inspector-tablist.inspector-tablist { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+/* why: a fade at the strip's right edge says more tabs are a swipe away; it lifts once the strip reaches its end. */
+.app-shell[data-mobile] .inspector-tablist.inspector-tablist { --strip-fade: 28px; mask-image: linear-gradient(to right, #000 calc(100% - var(--strip-fade)), transparent); }
+@supports (animation-timeline: scroll()) {
+  @keyframes strip-fade-out { to { --strip-fade: 0px; } }
+  @property --strip-fade { syntax: "<length>"; inherits: false; initial-value: 28px; }
+  .app-shell[data-mobile] .inspector-tablist.inspector-tablist { animation: strip-fade-out linear both; animation-timeline: scroll(self inline); animation-range: calc(100% - 40px) 100%; }
+}
 .app-shell[data-mobile] .inspector-tab.inspector-tab { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); }
 /* Phones: every tab keeps its text label and the strip scrolls sideways; the first label sits on the 16 px gutter. */
 .app-shell[data-mobile] .inspector-tab.inspector-tab { min-width: 44px; justify-content: center; }

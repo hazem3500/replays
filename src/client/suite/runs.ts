@@ -18,11 +18,16 @@ export function orderedRuns<T extends Sequenced>(runs: readonly T[]) {
  * A grouped suite's runs, numbered in the order its sidebar lists them (group, then target and sample for a comparison);
  * other suites keep their sequence.
  */
-export function positionedRuns<T extends Pick<ReviewSuiteIndexRun, 'sequence' | 'group' | 'target' | 'measure' | 'measureMs' | 'replayId'>>(
-  runs: readonly T[],
-  baseline: string | undefined,
-): Array<T & { position?: number }> {
-  if (!isGrouped(runs)) return runs.toSorted((a, b) => a.sequence - b.sequence);
+export function positionedRuns<
+  T extends Pick<ReviewSuiteIndexRun, 'sequence' | 'status' | 'group' | 'target' | 'measure' | 'measureMs' | 'replayId'>,
+>(runs: readonly T[], baseline: string | undefined): Array<T & { position?: number }> {
+  // why: a reviewer opens a suite to learn what broke, so failed runs lead the list and keep their order among themselves.
+  if (!isGrouped(runs)) {
+    const failedFirst = (run: T) => (run.status === 'failed' ? 0 : 1);
+    return runs
+      .toSorted((a, b) => failedFirst(a) - failedFirst(b) || a.sequence - b.sequence)
+      .map((run, position) => ({ ...run, position }));
+  }
   return displayOrder(groupRuns(runs, baseline)).map((run, position) => ({ ...run, position }));
 }
 

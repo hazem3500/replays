@@ -33,3 +33,12 @@ export function railOpensByDefault(steps: 'open' | 'collapsed' | 'hidden') {
   if (steps !== 'collapsed') return steps === 'open';
   return typeof matchMedia !== 'undefined' && matchMedia(WIDE_RAIL_QUERY).matches;
 }
+
+/**
+ * The steps rail's opening for a view: a view that opens on the failure tells the steps as a story beside the player,
+ * so its rail stays closed where nothing is stored. The viewer and its loading skeleton both read this.
+ */
+export function railStepsFor(view: { openAt?: string | undefined; steps?: 'open' | 'collapsed' | 'hidden' | undefined }) {
+  const steps = view.steps ?? 'collapsed';
+  return view.openAt === 'first-error' && steps === 'collapsed' ? 'hidden' : steps;
+}

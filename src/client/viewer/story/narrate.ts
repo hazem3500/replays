@@ -42,8 +42,12 @@ const VERBS: ReadonlyArray<readonly [string, string, string]> = [
   ['enter', 'entered', 'entering'],
   ['export', 'exported', 'exporting'],
   ['fill', 'filled in', 'filling in'],
+  ['filter', 'filtered', 'filtering'],
+  ['find', 'found', 'finding'],
+  ['focus', 'focused', 'focusing'],
   ['go', 'went', 'going'],
   ['inspect', 'inspected', 'inspecting'],
+  ['join', 'joined', 'joining'],
   ['load', 'loaded', 'loading'],
   ['log', 'logged', 'logging'],
   ['navigate', 'navigated', 'navigating'],
@@ -112,11 +116,36 @@ function failureText(failure: ReplayError, cause: Cause): string {
   return cause.console?.message ?? failure.label.replace(/^Console error: /, '');
 }
 
+/** "coupons" in "/api/v1/coupons/SPRING10" reads "coupon service"; a path with nothing to name is "the server". */
+export function serviceName(url: string): string {
+  const segment = shortPath(url)
+    .split(/[/?#]/)
+    .find((part) => part && !/^(api|v\d+|graphql|rest)$/i.test(part));
+  if (!segment || /\d/.test(segment)) return 'server';
+  const words = segment.toLowerCase().replace(/[-_.]+/g, ' ');
+  const single = words.endsWith('ies') ? `${words.slice(0, -3)}y` : /[^s]s$/.test(words) ? words.slice(0, -1) : words;
+  return `${single} service`;
+}
+
+/** The thing a person pressed, named from a plain id or test id ("#apply" reads "Apply"), else the step label in quotes. */
+export function subjectOf(step: { label: string; selector?: string }): string {
+  const plain = step.selector?.match(/^#([a-z][\w-]*)$/i) ?? step.selector?.match(/^\[data-testid=["']?([\w-]+)["']?\]$/);
+  const name = plain?.[1]?.replace(/[-_]+/g, ' ').trim();
+  return name ? capital(name) : `“${step.label.trim()}”`;
+}
+
+function answered(request: ReplayNetworkEntry): string {
+  const from = `from the ${serviceName(request.url)}`;
+  return request.status === 0 ? `got no answer ${from}` : `got a ${request.status} ${from}`;
+}
+
+/** The sentence a person reads first: the page, the thing they did, and what the server said back. */
 function headlineFor(page: string, cause: Cause): string {
   const step = cause.step?.value;
   if (!step || cause.certainty === 'unknown') return `${page} failed: ${failureText(cause.failure, cause)}.`;
-  const how = cause.certainty === 'sure' ? 'failed' : 'probably failed';
-  return `${page} ${how} after ${gerund(step.label)}.`;
+  if (cause.certainty === 'probable') return `${page} probably failed after ${gerund(step.label)}.`;
+  if (cause.request) return `${page} failed when ${subjectOf(step)} ${answered(cause.request)}.`;
+  return `${page} failed after ${gerund(step.label)}.`;
 }
 
 /**
@@ -147,7 +176,8 @@ export function narrate(
     }
     const failing = cause?.step?.index === index;
     const text = failing ? `${pastTense(step.label)}, then ${failureText(cause.failure, cause)}` : pastTense(step.label);
-    push({ step: index, at: step.at, text, ...(failing ? { failing: true as const } : {}) });
+    // invariant: the failing beat sits at the failure, so the beat, the flag, the header and the bug report share one time.
+    push({ step: index, at: failing ? cause.failure.at : step.at, text, ...(failing ? { failing: true as const } : {}) });
   });
   if (cause && !placed && cause.certainty === 'unknown')
     push({ at: cause.failure.at, text: capital(failureText(cause.failure, cause)), failing: true });

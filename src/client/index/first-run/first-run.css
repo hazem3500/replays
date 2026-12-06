@@ -11,6 +11,14 @@
 
 .first-run { width: min(var(--first-run-width), 100% - 32px); min-width: 0; margin: 40px auto 56px; }
 .first-run-intro { max-width: 60ch; margin-bottom: 20px; }
+/* An empty scrubber waiting for its first recording: three bare segments and a playhead that slides in once. */
+.first-run-mark { position: relative; display: flex; gap: 3px; width: 96px; margin-bottom: 14px; padding-block: 5px; }
+.first-run-mark-seg { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.first-run-mark-head { position: absolute; top: 0; left: 30%; width: 3px; height: 14px; border-radius: 2px; background: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .first-run-mark-head { animation: first-run-head 900ms cubic-bezier(0.23, 1, 0.32, 1) 200ms both; }
+}
+@keyframes first-run-head { from { left: 0; opacity: 0; } }
 .first-run-intro h2 { margin: 0 0 6px; color: var(--text); font-size: var(--text-lg); font-weight: 650; letter-spacing: -0.01em; text-wrap: balance; }
 .first-run-intro p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.5; text-wrap: pretty; }
 

@@ -4,6 +4,7 @@
 .suite-verdict .suite-sidebar-overview { font-size: var(--text-xs); }
 .suite-verdict-headline { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
 .suite-verdict[data-tone="failed"] .suite-verdict-headline { color: var(--danger); }
+.suite-verdict-ship { margin: -4px 0 0; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.4; text-wrap: pretty; }
 .suite-verdict-bar { display: flex; gap: 3px; height: 6px; }
 .suite-verdict-seg { flex: 1 1 0; min-width: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-tertiary) 50%, transparent); }
 .suite-verdict-seg[data-tone="failed"] { background: color-mix(in srgb, var(--danger) 85%, transparent); }
@@ -16,5 +17,5 @@
 .suite-verdict-failure:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
 .suite-verdict-failure:disabled { cursor: default; }
 .suite-verdict-failure-name { overflow: hidden; color: var(--text); font-size: var(--text-xs); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.suite-verdict-failure-error { display: -webkit-box; overflow: hidden; color: var(--danger); font-family: var(--mono); font-size: var(--text-2xs); overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.suite-verdict-failure-error { display: -webkit-box; overflow: hidden; color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.4; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 @media (pointer: coarse) { .suite-verdict-failure { min-height: 44px; } }

@@ -1,3 +1,4 @@
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { useFailureTarget } from '../hooks/use-failure-target.ts';
 import { useLandingNotice } from '../hooks/use-landing-notice.ts';
 import { usePlayer } from '../player.ts';
@@ -29,10 +30,9 @@ export function LandingNotice() {
   };
   return (
     <div className="landing-notice" role="status" data-testid="landing-notice">
-      <span>
-        Opened at the failure <span aria-hidden="true">·</span> {seconds(landing.failure.at - landing.at)} before it broke
-      </span>
+      <span className="landing-notice-text">Opened {seconds(landing.failure.at - landing.at)} before it broke</span>
       <button type="button" className="landing-notice-action" onClick={playFromStart}>
+        <AnimatedIcon name="rotate-ccw" aria-hidden="true" />
         Play from start
       </button>
     </div>

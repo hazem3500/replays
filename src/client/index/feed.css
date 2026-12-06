@@ -329,7 +329,7 @@
 .feed-list[data-view="list"] .feed-suite > .suite-sheet > .poster-stack { margin-top: -8px; }
 /* Grid: the run strip shares the facts line, right-aligned after the time and commit (one line, never wrapping). */
 .feed-list[data-view="grid"] .feed-meta.feed-meta-end { margin-top: 0; flex-wrap: nowrap; }
-.feed-list[data-view="grid"] .feed-meta-end > :is(.run-strip, .run-strip-note) { margin-left: auto; }
+.feed-list[data-view="grid"] .feed-meta-end > :is(.run-strip, .run-strip-note, .suite-run-verdict) { margin-left: auto; }
 .feed-list[data-view="grid"] .feed-suite .feed-meta .feed-facts { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
 /* Narrow cards drop the commit before anything would truncate. */
 /* Keep containment away from the stretched title link: its containing block must remain the whole card. */
@@ -621,3 +621,13 @@
     font-size: 16px;
   }
 }
+
+/* A suite row's outcome: icon, words, then the run strip. The words drop on grid cards that are too narrow for them. */
+.suite-run-verdict { display: inline-flex; flex: 0 1 auto; min-width: 0; align-items: center; gap: 6px; color: var(--text-secondary); font-size: var(--text-xs); white-space: nowrap; }
+.suite-run-verdict-icon { flex: none; width: 14px; height: 14px; }
+.suite-run-verdict[data-tone="failed"] { color: var(--danger); }
+.suite-run-verdict[data-tone="complete"] .suite-run-verdict-icon { color: var(--success); }
+.suite-run-verdict[data-tone="partial"] .suite-run-verdict-icon { color: var(--warning); }
+.suite-run-verdict-text { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.suite-run-verdict > .run-strip { margin-left: 2px; }
+@container (max-width: 260px) { .suite-run-verdict-text { display: none; } }

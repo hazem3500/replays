@@ -1,6 +1,6 @@
 /*
- * The story card (StoryCard.tsx) and the landing notice (LandingNotice.tsx). Desktop: a column on the player's right.
- * Below 1024 px: a compact card under the transport (the headline, the failing beat and the share buttons).
+ * The story card (StoryCard.tsx, StoryBeats.tsx) and the landing notice (LandingNotice.tsx). Wide screens: a column on
+ * the player's right. Below 1024 px: a compact card under the transport. Phones: the Story tab of the inspector.
  */
 @layer properties, theme, base, app, components, utilities;
 @layer app {
@@ -16,50 +16,66 @@
       border-left: 1px solid var(--line);
     }
   }
+  @media (min-width: 1600px) { .player-region { --story-width: 420px; } }
   .player-region:fullscreen > .story-card { display: none; }
 
   .story-card {
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 20px 0 16px;
+    gap: 10px;
+    padding: 16px 0 12px;
     overflow: hidden;
     background: var(--surface-raised);
     color: var(--text);
     font-size: var(--text-sm);
   }
-  .story-card[data-compact] { padding: 12px 0 14px; border-top: 1px solid var(--line); flex: none; }
+  .story-card[data-layout="compact"] { padding: 12px 0 14px; border-top: 1px solid var(--line); flex: none; }
+  .story-card[data-layout="panel"] { height: 100%; padding: 14px 0 12px; }
 
-  .story-card[data-folded] { padding: 0; }
-  .story-fold { display: flex; flex-direction: column; }
-  .story-summary { min-height: 48px; padding: 8px 12px 8px 0; display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
-  .story-summary::-webkit-details-marker { display: none; }
-  .story-summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-  .story-summary > .story-head { min-width: 0; flex: 1; flex-direction: row; align-items: baseline; gap: 8px; }
-  .story-summary .story-eyebrow { flex: none; }
-  .story-summary .story-headline { min-width: 0; overflow: hidden; font-size: var(--text-sm); line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
-  .story-summary-chevron { width: 16px; height: 16px; flex: none; color: var(--text-tertiary); transition: rotate 200ms var(--ease-pop); }
-  .story-fold[open] .story-summary-chevron { rotate: 180deg; }
-  .story-fold-body { padding-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
-  @media (prefers-reduced-motion: reduce) { .story-summary-chevron { transition: none; } }
-
-  .story-head { padding: 0 20px; display: flex; flex-direction: column; gap: 6px; }
-  /* invariant: only the beats scroll, so the headline and the share buttons stay put; the rail lives on the inner list. */
-  .story-scroll { flex: 1 1 auto; min-height: 0; padding: 12px 20px 8px; mask-image: linear-gradient(to bottom, transparent, #000 14px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .story-card[data-compact] :is(.story-head, .story-scroll) { padding-inline: 16px; }
+  .story-head { padding: 0 20px; display: flex; flex-direction: column; gap: 4px; }
+  .story-card:not([data-layout="column"]) :is(.story-head, .story-scroll, .story-provenance) { padding-inline: 16px; }
   .story-eyebrow { margin: 0; color: var(--success); font-size: var(--text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
   .story-card[data-failed] .story-eyebrow { color: var(--danger); }
-  .story-headline { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; text-wrap: pretty; }
-  .story-card[data-compact] .story-headline { font-size: 15px; line-height: 21px; }
+  .story-headline { margin: 0; font-size: 17px; line-height: 23px; font-weight: 600; text-wrap: balance; }
+  .story-card[data-layout="compact"] .story-headline { font-size: 15px; line-height: 21px; }
+  .story-covered { margin: 2px 0 0; color: var(--text-secondary); line-height: 19px; text-wrap: pretty; }
 
-  /* The rail: numbered beats on a hairline, the failing beat in danger and open. */
-  .story-beats { position: relative; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-  .story-beats::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: 11px; width: 1px; background: var(--line-strong); }
-  .story-card[data-compact] .story-beats::before { display: none; }
+  /* invariant: only the beats scroll, so the headline and the provenance stay put. */
+  .story-scroll { flex: 1 1 auto; min-height: 0; padding: 4px 20px 4px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .story-card[data-layout="compact"] .story-scroll { flex: none; overflow: visible; }
+
+  /* Pages: earlier ones fold to one line, the failing one lists its beats. */
+  .story-parts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .story-chapter { margin: 6px 0 2px; color: var(--text-tertiary); font-size: var(--text-xs); font-weight: 600; }
+  .story-part:first-child .story-chapter { margin-top: 0; }
+  .story-part-row {
+    min-height: 36px;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    padding: 7px 6px 7px 0;
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    list-style: none;
+    cursor: pointer;
+  }
+  .story-part-row::-webkit-details-marker { display: none; }
+  .story-part-row:hover { color: var(--text); }
+  .story-part-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+  .story-part-chevron { width: 16px; height: 16px; margin: 1px 3px; color: var(--text-tertiary); transition: rotate 160ms var(--ease-out, ease-out); }
+  .story-part-fold[open] .story-part-chevron { rotate: 90deg; }
+  .story-part-text { min-width: 0; line-height: 18px; }
+  .story-part-name { margin-right: 6px; color: var(--text); font-weight: 600; }
+  .story-part-fold:not([open]) .story-part-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+  .story-part-fold[open] .story-part-summary { display: none; }
+  @media (prefers-reduced-motion: reduce) { .story-part-chevron { transition: none; } }
+
+  /* Beats: numbered, the failing one in danger and open. */
+  .story-beats { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
   .story-beat { position: relative; }
-  .story-chapter { margin: 8px 0 2px 32px; color: var(--text-tertiary); font-size: var(--text-xs); font-weight: 600; }
-  .story-beat:first-child .story-chapter { margin-top: 0; }
   .story-beat-row {
     width: 100%;
     min-height: 32px;
@@ -79,13 +95,11 @@
   .story-beat-row:hover { color: var(--text); }
   .story-beat-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
   .story-beat-number {
-    position: relative;
     width: 22px;
     height: 22px;
     display: grid;
     place-items: center;
     border-radius: 11px;
-    background: var(--surface-raised);
     box-shadow: inset 0 0 0 1px var(--line-strong);
     color: var(--text-tertiary);
     font-size: 11px;
@@ -94,31 +108,22 @@
   }
   .story-beat-text { padding-top: 2px; line-height: 18px; text-wrap: pretty; }
   .story-beat-time { padding-top: 3px; color: var(--text-tertiary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
-  .story-beat[data-failing] .story-beat-row { color: var(--text); font-weight: 600; }
+  .story-beat[data-failing] { margin: 2px 0; border-radius: 10px; background: var(--danger-soft); }
+  .story-beat[data-failing] .story-beat-row { padding: 8px 10px 4px 8px; color: var(--text); font-weight: 600; }
   .story-beat[data-failing] .story-beat-number { background: var(--danger); box-shadow: none; color: var(--surface-raised); }
   .story-beat[data-failing] .story-beat-time { color: var(--danger); }
 
-  .story-evidence {
-    margin: 4px 0 6px 32px;
-    padding: 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    border-radius: 8px;
-    background: var(--danger-soft);
-    font-size: var(--text-xs);
-    line-height: 17px;
-  }
+  .story-detail { padding: 0 10px 10px 40px; display: flex; flex-direction: column; gap: 10px; }
+  .story-evidence { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-xs); line-height: 17px; }
   .story-evidence > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
   .story-evidence dt { color: var(--text-tertiary); font-weight: 600; }
   .story-evidence dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
   .story-evidence code { font-family: var(--mono); font-size: 11.5px; }
   .story-status { color: var(--danger); font-weight: 600; white-space: nowrap; }
 
-  .story-tail { margin: -6px 0 0 32px; color: var(--text-tertiary); font-size: var(--text-xs); }
+  .story-tail { margin: 4px 0 0 32px; color: var(--text-tertiary); font-size: var(--text-xs); }
 
-  .story-actions { padding: 12px 20px 0; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); }
-  .story-card[data-compact] .story-actions { padding: 0 16px; border-top: 0; }
+  .story-actions { display: flex; flex-wrap: wrap; gap: 6px; }
   .story-action {
     height: 30px;
     padding: 0 10px;
@@ -127,7 +132,7 @@
     gap: 6px;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
-    background: var(--surface);
+    background: var(--surface-raised);
     color: var(--text);
     font: inherit;
     font-size: var(--text-xs);
@@ -135,11 +140,15 @@
     font-variant-numeric: tabular-nums;
     cursor: pointer;
   }
-  .story-action:hover { background: var(--surface-raised); border-color: var(--text-tertiary); }
+  .story-action:hover { border-color: var(--text-tertiary); }
   .story-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
   .story-action svg { width: 14px; height: 14px; }
-  .story-provenance { margin: 0; padding: 0 20px; color: var(--text-tertiary); font-size: var(--text-xs); }
-  .story-card[data-compact] .story-provenance { padding: 0 16px; }
+  .story-provenance { margin: 0; padding: 8px 20px 0; border-top: 1px solid var(--line); color: var(--text-tertiary); font-size: var(--text-xs); line-height: 16px; }
+
+  /* why: on a touch screen every row and button is a 44 px target. */
+  .story-card[data-layout="panel"] :is(.story-beat-row, .story-part-row) { min-height: 44px; padding-block: 11px; }
+  .story-card[data-layout="panel"] .story-beat[data-failing] .story-beat-row { padding-top: 11px; }
+  .story-card[data-layout="panel"] .story-action { height: 44px; padding: 0 14px; font-size: var(--text-sm); }
 
   /* The landing notice: top left of the stage, over the replay. */
   .landing-notice {
@@ -149,7 +158,7 @@
     left: 12px;
     max-width: calc(100% - 24px);
     min-height: 32px;
-    padding: 4px 4px 4px 12px;
+    padding: 3px 3px 3px 12px;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -163,8 +172,11 @@
     animation: landing-notice-in 200ms var(--ease-pop) 150ms both;
   }
   .landing-notice-action {
-    height: 24px;
+    height: 26px;
     padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     border: 0;
     border-radius: 6px;
     background: var(--surface);
@@ -175,6 +187,14 @@
     cursor: pointer;
   }
   .landing-notice-action:hover { background: var(--line); }
+  .landing-notice-action svg { width: 13px; height: 13px; }
+  /* why: on a phone the stage is small, so the notice shrinks to its one action in the corner and keeps a 44 px hit area. */
+  @media (max-width: 720px), (max-height: 520px) {
+    .landing-notice { top: 8px; left: 8px; min-height: 28px; padding: 2px; border-radius: 999px; gap: 0; }
+    .landing-notice-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .landing-notice-action { position: relative; height: 24px; border-radius: 999px; background: transparent; }
+    .landing-notice-action::after { content: ""; position: absolute; inset: -10px -4px; }
+  }
   .landing-notice-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
   @keyframes landing-notice-in {
     from { opacity: 0; translate: 0 -4px; }

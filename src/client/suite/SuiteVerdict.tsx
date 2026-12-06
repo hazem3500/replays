@@ -1,24 +1,13 @@
 import { formatClock } from '../../shared/replay.ts';
 import type { ReviewSuiteIndexRun, SuiteOverallStatus } from '../../shared/review-suite.ts';
+import { errorSentence, shipVerdict, verdictHeadline } from './verdict-words.ts';
 import './suite-verdict.css';
 
 type VerdictRun = ReviewSuiteIndexRun & { duration?: number };
 type Tone = 'failed' | 'partial' | 'running' | 'passed' | 'waiting';
 
-const ERROR_KIND = { console: 'Console error', request: 'Failed request' } as const;
 // invariant: the same order the home row's run strip reads in, failures first so the bar opens on the problem.
 const ORDER: Record<Tone, number> = { failed: 0, partial: 1, running: 2, waiting: 3, passed: 4 };
-
-/** The verdict in words, matching the home row: "1 of 4 failed", "All 4 passed", "2 of 4 running". */
-export function verdictHeadline(runs: ReadonlyArray<Pick<ReviewSuiteIndexRun, 'status'>>, overall: SuiteOverallStatus) {
-  const count = (status: string) => runs.filter((run) => run.status === status).length;
-  const total = runs.length;
-  if (overall === 'Waiting') return 'No runs yet';
-  if (overall === 'Failed') return `${count('failed')} of ${total} failed`;
-  if (overall === 'Running') return `${count('running')} of ${total} running`;
-  if (overall === 'Partial') return `${total - count('passed')} of ${total} unfinished`;
-  return total === 1 ? 'Passed' : `All ${total} passed`;
-}
 
 /**
  * The suite's verdict above the run list: a headline, one bar segment per run (failures first, each as wide as the
@@ -55,6 +44,9 @@ export function SuiteVerdict({
           {formatClock(duration)} total
         </span>
       </p>
+      <p className="suite-verdict-ship" data-testid="suite-ship">
+        {shipVerdict(runs, overall)}
+      </p>
       {runs.length ? (
         <div className="suite-verdict-bar" role="img" aria-label={counts.join(', ')}>
           {segments.map(({ run, tone: segmentTone }) => (
@@ -71,8 +63,8 @@ export function SuiteVerdict({
               <li key={run.id}>
                 <button type="button" className="suite-verdict-failure" disabled={!replayId} onClick={() => onSelect(replayId)}>
                   <span className="suite-verdict-failure-name">{names[index] ?? run.label}</span>
-                  <span className="suite-verdict-failure-error">
-                    {first ? `${ERROR_KIND[first.kind]}: ${first.message}` : 'Failed without a recorded error'}
+                  <span className="suite-verdict-failure-error" title={first?.message}>
+                    {errorSentence(first)}
                   </span>
                 </button>
               </li>

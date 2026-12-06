@@ -53,7 +53,7 @@ import { useDownloadMenu } from './viewer/DownloadVideo.tsx';
 import { copyLinkItems, EditButton, ActionsBar } from './viewer/TopbarActions.tsx';
 // The caption's look is shared with exported videos (render page); the viewer must load it itself.
 import './step-caption.css';
-import { Inspector, type InspectorPeer, type MobilePanel } from './viewer/Inspector.tsx';
+import { Inspector, type InspectorPeer, type JourneyTab, type MobilePanel } from './viewer/Inspector.tsx';
 import type { InspectorColumn } from './viewer/SplitPanels.tsx';
 import { clampInspectorHeight } from './viewer/inspector-size.ts';
 import { MOBILE_QUERY, NARROW_STORY_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
@@ -298,12 +298,12 @@ export function Viewer({
   useEffect(() => {
     collapsedRef.current = collapsed;
   }, [collapsed]);
-  // why: stacked layouts share one panel, with Steps selected until a diagnostics tab is chosen.
-  const [stepsSelected, setStepsSelected] = useState(true);
+  // why: stacked layouts share one panel. It opens on the story (or Steps) until a diagnostics tab is chosen.
+  const [journeyTab, setJourneyTab] = useState<JourneyTab | undefined>(showStory ? 'story' : 'steps');
   const setTab = useCallback(
     (next: InspectorTab, persist = true) => {
       storeTab(next, persist);
-      setStepsSelected(false);
+      setJourneyTab(undefined);
       onTabChange?.(next);
     },
     [onTabChange, storeTab],
@@ -312,11 +312,12 @@ export function Viewer({
     () =>
       stacked
         ? {
-            stepsSelected,
-            onSelectSteps: () => setStepsSelected(true),
+            selected: journeyTab,
+            onSelect: setJourneyTab,
+            story: showStory,
           }
         : undefined,
-    [stacked, stepsSelected],
+    [stacked, journeyTab, showStory],
   );
   const [expandedRequest, setExpandedRequest] = useState<string>();
   // An expanded request needs room: a short desktop panel grows to 45% of the window while it is open (not
@@ -671,7 +672,7 @@ export function Viewer({
         ref={shell}
         className="app-shell"
         data-mobile={mobile || undefined}
-        data-tab={stacked && stepsSelected ? 'steps' : tab}
+        data-tab={stacked && journeyTab ? journeyTab : tab}
         data-inspector-collapsed={collapsed || undefined}
         data-inspector-hidden={hidden || undefined}
         data-profile={profile?.id}
@@ -747,7 +748,7 @@ export function Viewer({
               {stage ? null : <LandingNotice />}
             </div>
             <Transport />
-            {showStory ? <StoryCard compact={narrowStory} folded={mobile} /> : null}
+            {showStory && !stacked ? <StoryCard layout={narrowStory ? 'compact' : 'column'} /> : null}
           </section>
           {showRail && !stacked ? (
             <>

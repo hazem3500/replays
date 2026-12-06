@@ -1,0 +1,138 @@
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
+import { formatClock } from '../../shared/replay.ts';
+import { useViewer } from './context.ts';
+import type { Beat, Story } from './story/narrate.ts';
+import { shortPath, statusText } from './story/narrate.ts';
+import type { StoryChapter } from './story/outline.ts';
+
+/** The failing beat's evidence: the request it sent, what the console said, the element it acted on, and ways to share it. */
+function FailureDetail({ story }: { story: Story }) {
+  const { copyBugReport, copyLink } = useViewer();
+  const cause = story.cause;
+  if (!cause) return null;
+  return (
+    <div className="story-detail">
+      <dl className="story-evidence">
+        {cause.request ? (
+          <div>
+            <dt>Request</dt>
+            <dd>
+              <code>
+                {cause.request.method} {shortPath(cause.request.url)}
+              </code>{' '}
+              <span className="story-status">{statusText(cause.request)}</span>
+            </dd>
+          </div>
+        ) : null}
+        {cause.console ? (
+          <div>
+            <dt>Console</dt>
+            <dd>{cause.console.message}</dd>
+          </div>
+        ) : null}
+        {!cause.request && !cause.console ? (
+          <div>
+            <dt>Failure</dt>
+            <dd>{cause.failure.label}</dd>
+          </div>
+        ) : null}
+        {cause.step?.value.selector ? (
+          <div>
+            <dt>Target</dt>
+            <dd>
+              <code>{cause.step.value.selector}</code>
+            </dd>
+          </div>
+        ) : null}
+      </dl>
+      <div className="story-actions">
+        {copyBugReport ? (
+          <button type="button" className="story-action" onClick={copyBugReport}>
+            <AnimatedIcon name="copy" aria-hidden="true" />
+            Copy bug report
+          </button>
+        ) : null}
+        <button type="button" className="story-action" onClick={() => copyLink(cause.failure.at)}>
+          <AnimatedIcon name="link" aria-hidden="true" />
+          Copy link at {formatClock(cause.failure.at)}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function BeatRow({ beat, number, story }: { beat: Beat; number: number; story: Story }) {
+  const { goToStep, jumpToError } = useViewer();
+  const failure = story.cause?.failure;
+  const open = () => (beat.failing && failure ? jumpToError(failure) : beat.step !== undefined && goToStep(beat.step));
+  return (
+    <li className="story-beat" data-failing={beat.failing || undefined}>
+      <button type="button" className="story-beat-row" onClick={open}>
+        <span className="story-beat-number" aria-hidden="true">
+          {beat.failing ? '!' : number}
+        </span>
+        <span className="story-beat-text">{beat.text}</span>
+        <time className="story-beat-time">{formatClock(beat.at)}</time>
+      </button>
+      {beat.failing ? <FailureDetail story={story} /> : null}
+    </li>
+  );
+}
+
+/** The beats of one page; `numbers` holds each beat's place in the whole run (the failing beat has none). */
+function Beats({ beats, numbers, story }: { beats: readonly Beat[]; numbers: ReadonlyMap<Beat, number>; story: Story }) {
+  return (
+    <ol className="story-beats">
+      {beats.map((beat) => (
+        <BeatRow key={`${beat.at}-${beat.step ?? 'failure'}`} beat={beat} number={numbers.get(beat) ?? 0} story={story} />
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * The run page by page: pages before the failure fold to one line that opens on a click, the failing page lists its
+ * beats with the failing one open. A passing run with one page lists it.
+ */
+export function StoryChapters({ parts, story }: { parts: readonly StoryChapter[]; story: Story }) {
+  let count = 0;
+  const numbers = new Map(story.beats.map((beat) => [beat, beat.failing ? 0 : ++count] as const));
+  const single = parts.length === 1;
+  return (
+    <ol className="story-parts">
+      {parts.map((part) =>
+        part.failing || single ? (
+          <li key={`${part.name}-${part.start}`} className="story-part" data-open="">
+            <p className="story-chapter">{part.name}</p>
+            <Beats beats={part.beats} numbers={numbers} story={story} />
+          </li>
+        ) : (
+          <li key={`${part.name}-${part.start}`} className="story-part">
+            <details className="story-part-fold">
+              <summary className="story-part-row">
+                <AnimatedIcon name="chevron-right" className="story-part-chevron" aria-hidden="true" />
+                <span className="story-part-text">
+                  <span className="story-part-name">{part.name}</span>
+                  <span className="story-part-summary">{part.summary}</span>
+                </span>
+                <time className="story-beat-time">{formatClock(part.start)}</time>
+              </summary>
+              <Beats beats={part.beats} numbers={numbers} story={story} />
+            </details>
+          </li>
+        ),
+      )}
+    </ol>
+  );
+}
+
+/** Only the failing beat, for the compact card under the transport. */
+export function FailingBeat({ story }: { story: Story }) {
+  const beat = story.beats.find((each) => each.failing);
+  if (!beat) return null;
+  return (
+    <ol className="story-beats">
+      <BeatRow beat={beat} number={0} story={story} />
+    </ol>
+  );
+}

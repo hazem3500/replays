@@ -3,13 +3,13 @@ import { type CSSProperties, createContext, type ReactNode, use } from 'react';
 import { AnimatedIcon, type AnimatedIconName } from '@/components/animated-icon.tsx';
 import { PlaySpinner } from '@/components/play-spinner.tsx';
 import { cssVars } from './lib/css-vars.ts';
-import { SkeletonDelay } from '@/components/ui/skeleton.tsx';
 import { buttonVariants } from '@/components/ui/button.tsx';
 import { cn } from '@/lib/utils.ts';
 
 import { commentsEnabled } from './comments/enabled.ts';
+import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts';
+import { useLoadProgress } from './load-progress.ts';
 import { editingEnabled } from './config.ts';
-import { PanelSkeleton } from './viewer/PanelSkeletons.tsx';
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
 
 /**
@@ -182,15 +182,12 @@ export function LoadingRail({ steps }: { steps: number | undefined }) {
   );
 }
 
-/** The open panel's skeleton: the stored tab's own layout (the viewer's default tab until one is chosen). */
-export function LoadingPanel({ tab }: { tab: string }) {
-  return (
-    <div className="sk-panel" aria-hidden="true">
-      <SkeletonDelay value={0}>
-        <PanelSkeleton panel={tab} />
-      </SkeletonDelay>
-    </div>
-  );
+/**
+ * The open panel while loading: empty, at its final height. why: stand-in console lines read as real output and
+ * pull the eye from the stage and the scrubber, which is where the replay arrives.
+ */
+export function LoadingPanel() {
+  return <div className="sk-panel" aria-hidden="true" />;
 }
 
 /** The inspector's tab row: desktop's labels, or phones' icon tabs (Steps first when there are steps). */
@@ -213,5 +210,23 @@ export function LoadingTabs({ mobile, steps, tab }: { mobile: boolean; steps: nu
             ))}
       </div>
     </div>
+  );
+}
+
+/** The thin line under the top bar after 1.2 s: indeterminate, or the share downloaded when the size is known. */
+export function ProgressHint() {
+  const progress = useLoadProgress();
+  const share = progress?.total ? Math.min(1, progress.loaded / progress.total) : undefined;
+  const { track, bar, visible } = useLoadingProgressMotion(share);
+  return (
+    <span
+      ref={track}
+      className="sk-progress"
+      data-visible={visible || undefined}
+      data-determinate={share === undefined ? undefined : ''}
+      aria-hidden="true"
+    >
+      <span ref={bar} style={share === undefined ? undefined : { transform: `scaleX(${share})` }} />
+    </span>
   );
 }

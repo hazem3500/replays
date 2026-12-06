@@ -23,6 +23,8 @@ import { useHydrated } from '../hooks/use-hydrated.ts';
 import { useReplayDeletion } from '../hooks/use-replay-deletion.tsx';
 import { useRowMenu } from '../hooks/use-row-menu.ts';
 import { PeopleStack } from './People.tsx';
+import { SuiteRunVerdict } from './SuiteRunVerdict.tsx';
+import { verdictHeadline } from '../suite/verdict-words.ts';
 import { displayTitle } from '../display-title.ts';
 import { SourceLead, sourceText } from './SourceLine.tsx';
 import { IndexColumns } from './PluginSlots.tsx';
@@ -390,14 +392,13 @@ function SuiteItem({
   const host = poster?.replay?.host ?? entry.hosts[0] ?? '';
   // Opening a card mid-cycle opens the suite at the run on screen.
   const href = cycle.cycling && cycle.step > 0 && shownId ? replayInSuiteHref(shownId, suite.id) : suiteHref(suite.id);
-  const failed = suite.runDetails.filter((run) => run.status === 'failed').length;
   const menu = useRowMenu();
   const recordings = suite.runDetails.filter((run) => playableReplayId(run, true)).length;
   const name = [
     suite.title,
     'Review suite',
     plural(count, 'run'),
-    failed ? `${failed} failed` : status.label,
+    verdictHeadline(suite.runDetails, entry.status),
     suite.subject ? sourceText(suite.subject) : '',
     formatRelative(suite.createdAt),
   ]
@@ -414,13 +415,15 @@ function SuiteItem({
   // Size column next to "N runs" (wide lists). Only one of the two is ever displayed.
   const strip = (className?: string) =>
     entry.runs.length > 0 ? (
-      <RunStrip
-        suite={suite}
-        runs={entry.runs}
-        compact={view === 'grid'}
-        {...(cycle.cycling && poster ? { activeId: poster.id } : {})}
-        {...(className ? { className } : {})}
-      />
+      <SuiteRunVerdict runs={suite.runDetails} status={entry.status}>
+        <RunStrip
+          suite={suite}
+          runs={entry.runs}
+          compact={view === 'grid'}
+          {...(cycle.cycling && poster ? { activeId: poster.id } : {})}
+          {...(className ? { className } : {})}
+        />
+      </SuiteRunVerdict>
     ) : (
       <span className={cn('run-strip-note', className)}>No runs yet</span>
     );

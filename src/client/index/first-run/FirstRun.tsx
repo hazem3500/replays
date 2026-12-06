@@ -142,6 +142,12 @@ export function FirstRun({ onUpload, profiles = NO_PROFILES }: { onUpload: () =>
   return (
     <div className="first-run">
       <header className="first-run-intro">
+        <span className="first-run-mark" aria-hidden="true">
+          <span className="first-run-mark-seg" />
+          <span className="first-run-mark-seg" />
+          <span className="first-run-mark-seg" />
+          <span className="first-run-mark-head" />
+        </span>
         <h2>{firstRunStrings.title}</h2>
         <p>{firstRunStrings.lead}</p>
         <SampleButton />

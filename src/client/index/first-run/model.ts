@@ -11,7 +11,7 @@ export const FIRST_RUN_SLOT = 'index.empty.ways';
 
 export const firstRunStrings = {
   title: 'Nothing recorded yet',
-  lead: 'A replay is a browser session with its page, console and network activity on one timeline. Record your first run, or open the sample to see one.',
+  lead: 'A replay puts a browser session, its console and its network on one timeline you can scrub. Record your first run, or open the sample to see one.',
   sample: 'Open the sample replay',
   sampleOpening: 'Opening the sample',
   sampleFailed: 'The sample could not be added. Try again.',

@@ -9,10 +9,14 @@ import { bugReport } from '../src/client/viewer/story/bug-report.ts';
 import { findCause } from '../src/client/viewer/story/cause.ts';
 import { chapters, pageName } from '../src/client/viewer/story/chapters.ts';
 import { failureLanding } from '../src/client/viewer/story/first-failure.ts';
-import { gerund, narrate, pastTense } from '../src/client/viewer/story/narrate.ts';
+import { gerund, narrate, pastTense, serviceName, subjectOf } from '../src/client/viewer/story/narrate.ts';
+import { coverage, listOf, outline } from '../src/client/viewer/story/outline.ts';
 import type { ReplayBundle } from '../src/shared/replay.ts';
 
-const shop = JSON.parse(await readFile(join(import.meta.dirname, '../sample/demo-shop.json'), 'utf8')) as ReplayBundle;
+const sample = async (name: string) =>
+  JSON.parse(await readFile(join(import.meta.dirname, `../sample/${name}.json`), 'utf8')) as ReplayBundle;
+const shop = await sample('demo-shop');
+const human = await sample('human-demo');
 const { replays } = createDemoSeed() as { replays: ReplayBundle[] };
 const seed = (id: string) => replays.find((replay) => replay.meta.id === id)!;
 const TYPED = /\*{3,}|@example/;
@@ -78,8 +82,13 @@ describe('findCause', () => {
 });
 
 describe('narrate', () => {
-  it('heads the coupon run with the page and the step that broke it', () => {
-    expect(narrate(shop, collectErrors(shop)).headline).toBe('Checkout failed after applying the coupon.');
+  it('heads the coupon run with the page, the control and what the server said', () => {
+    expect(narrate(shop, collectErrors(shop)).headline).toBe('Checkout failed when Apply got a 404 from the coupon service.');
+  });
+
+  it('dates the failing beat at the failure, the same moment the eyebrow and the copied link use', () => {
+    const story = narrate(shop, collectErrors(shop));
+    expect([story.cause?.failure.at, story.beats.find((beat) => beat.failing)?.at]).toEqual([7174, 7174]);
   });
 
   it('says "probably" when nothing ties the step to the failure', () => {
@@ -135,12 +144,98 @@ describe('narrate', () => {
 describe('bugReport', () => {
   it('writes the headline, link, steps up to the failure and what failed', () => {
     const report = bugReport(shop, narrate(shop, collectErrors(shop)), 'https://replays.test/r/demo#t=5674');
-    expect(report).toContain('Checkout failed after applying the coupon.');
+    expect(report).toContain('Checkout failed when Apply got a 404 from the coupon service.');
+    expect(report).toContain('### What failed at 0:07.2');
     expect(report).toContain('Replay: https://replays.test/r/demo#t=5674');
     expect(report).toContain('8. Apply the coupon');
     expect(report).not.toContain('Place the order');
     expect(report).toContain('- Request: `GET /api/coupons/SPRING10` answered 404 Not Found');
     expect(report).toContain('- Console: `Coupon service answered 404`');
     expect(report).toContain('- Target: `#apply`');
+  });
+});
+
+describe('serviceName and subjectOf', () => {
+  it('names the service from the first meaningful path segment', () => {
+    expect(
+      ['https://shop.test/api/coupons/X', 'http://127.0.0.1:4173/api/orders', 'https://reports.demo.test/exports'].map((url) =>
+        serviceName(url),
+      ),
+    ).toEqual(['coupon service', 'order service', 'export service']);
+  });
+
+  it('names a control by its id or test id, and quotes the step label otherwise', () => {
+    expect([
+      subjectOf({ label: 'Apply the coupon', selector: '#apply' }),
+      subjectOf({ label: 'Save', selector: '[data-testid="save-view"]' }),
+      subjectOf({ label: 'Open the cart', selector: '.cart > a' }),
+    ]).toEqual(['Apply', 'Save view', '“Open the cart”']);
+  });
+});
+
+describe('outline', () => {
+  it('folds the pages before the failure to a summary and keeps the failing page open', () => {
+    expect(outline(narrate(shop, collectErrors(shop))).map(({ name, failing, summary }) => [name, failing, summary])).toEqual([
+      ['Home', false, 'Opened 127.0.0.1, scrolled the product grid and 3 more'],
+      ['Checkout', true, 'Entered an email address, typed a coupon code and 2 more'],
+    ]);
+  });
+
+  it('reads a list aloud', () => {
+    expect([listOf([]), listOf(['Home']), listOf(['Home', 'Cart']), listOf(['Home', 'Cart', 'Checkout'])]).toEqual([
+      '',
+      'Home',
+      'Home and Cart',
+      'Home, Cart and Checkout',
+    ]);
+  });
+});
+
+describe('coverage', () => {
+  it('says what a passing run went through', () => {
+    const signup = seed('demo-seed-signup');
+    expect(coverage(narrate(signup, collectErrors(signup)))).toBe(
+      'Went through 5 steps on Join without a failed request or console error.',
+    );
+  });
+
+  it('says nothing for a failed run or a run without steps', () => {
+    expect([coverage(narrate(shop, collectErrors(shop))), coverage(narrate(human, collectErrors(human)))]).toEqual([undefined, undefined]);
+  });
+});
+
+const HEADLINES: Record<string, string> = {
+  'demo-seed-signup': 'Nothing failed in this run.',
+  'demo-seed-checkout-error': 'Checkout failed when Apply got a 422 from the coupon service.',
+  'demo-seed-dashboard-search': 'Nothing failed in this run.',
+  'demo-seed-network-retry': 'Exports failed when Export got no answer from the export service.',
+  'demo-seed-console-diagnostics': 'Nothing failed in this run.',
+  'demo-seed-long-activity': 'Nothing failed in this run.',
+};
+
+describe.each([shop, human, ...replays].map((replay) => [replay.meta.id, replay] as const))('the story of %s', (id, replay) => {
+  const story = narrate(replay, collectErrors(replay));
+  const parts = outline(story);
+
+  it.runIf(id in HEADLINES)('has the expected headline', () => {
+    expect(story.headline).toBe(HEADLINES[id]);
+  });
+
+  it('flags a failing beat exactly when the run failed, at the failure', () => {
+    const failing = story.beats.filter((beat) => beat.failing);
+    expect(failing.map((beat) => beat.at)).toEqual(story.failed && story.beats.length ? [story.cause?.failure.at] : []);
+  });
+
+  it('keeps every beat in exactly one chapter, with at most one open', () => {
+    expect(parts.flatMap((part) => part.beats)).toEqual(story.beats);
+    expect(parts.filter((part) => part.failing).length).toBe(story.failed && story.beats.length ? 1 : 0);
+  });
+
+  it('covers a passing run with steps and only a passing run', () => {
+    expect(coverage(story) !== undefined).toBe(!story.failed && story.beats.length > 0);
+  });
+
+  it('writes no dashes into the copy', () => {
+    expect([story.headline, coverage(story) ?? '', ...parts.map((part) => part.summary)].join('\n')).not.toMatch(/[\u2013\u2014]/);
   });
 });

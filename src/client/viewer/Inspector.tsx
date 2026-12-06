@@ -8,6 +8,7 @@ import { type InspectorTab, useViewer } from './context.ts';
 import { PluginContexts, PluginMount, usePluginContexts, usePluginSnapshot } from '../plugins/PluginUi.tsx';
 import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
 import { StepList } from './StepRail.tsx';
+import { StoryCard } from './StoryCard.tsx';
 import { ContextPanel } from './ContextPanel.tsx';
 import { activeFeatures, useFeatureBadges } from '../plugins/features.tsx';
 import { useContextSchema } from './context-schema.ts';
@@ -138,10 +139,14 @@ export interface InspectorPeer {
   bundle: ReplayBundle;
 }
 
+export type JourneyTab = 'story' | 'steps';
+
 export interface MobilePanel {
-  /** The Steps tab is showing (it sits in front of the diagnostics tabs on phones). */
-  stepsSelected: boolean;
-  onSelectSteps: () => void;
+  /** The Story or Steps tab is showing (they sit in front of the diagnostics tabs on phones); undefined once a diagnostics tab is picked. */
+  selected: JourneyTab | undefined;
+  onSelect: (tab: JourneyTab) => void;
+  /** The run has a story card, shown as the phone's first tab. */
+  story: boolean;
 }
 
 const NO_ORDER: readonly string[] = [];
@@ -225,6 +230,7 @@ export const Inspector = memo(function Inspector({
     {
       stepCount: bundle.steps.length,
       rail: !mobile,
+      story: Boolean(mobile?.story),
       badges: {
         console: withFocus(
           consoleBadge(consoleTrack.entries),
@@ -251,7 +257,10 @@ export const Inspector = memo(function Inspector({
       <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, runSummary, expandedRequest }} />
     ) : null;
   const stepsTab = items.some((item) => item.id === 'steps');
-  const current = stepsTab && mobile?.stepsSelected ? 'steps' : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
+  const storyTab = items.some((item) => item.id === 'story');
+  const journey = mobile?.selected;
+  const current =
+    journey && items.some((item) => item.id === journey) ? journey : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
 
   return (
     <SharedFilterScope active={Boolean(compare?.columns)}>
@@ -259,7 +268,7 @@ export const Inspector = memo(function Inspector({
         items={items}
         tab={current}
         onTabChange={(next) => {
-          if (next === 'steps') mobile?.onSelectSteps();
+          if (next === 'steps' || next === 'story') mobile?.onSelect(next);
           else setTab(next as InspectorTab);
         }}
         fold={collapse}
@@ -267,6 +276,11 @@ export const Inspector = memo(function Inspector({
         ready={filled}
         trailing={compare?.scope}
       >
+        {storyTab ? (
+          <DockPanel value="story">
+            <StoryCard layout="panel" />
+          </DockPanel>
+        ) : null}
         {stepsTab ? (
           <DockPanel value="steps">
             <StepList />
