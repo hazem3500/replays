@@ -37,6 +37,7 @@ import { clearHandoff, peekHandoff } from './editor/handoff.ts';
 import { copyText } from './clipboard.ts';
 import { notify as showToast } from './toast.ts';
 import { compareWith } from './compare/open.ts';
+import { cachedReplays, compareSection } from './compare/palette-compare.ts';
 import { betaMalleable } from './malleable/flag.ts';
 import { pageProfiles, replayProfile } from './profiles.ts';
 import { isPerformanceFocused } from '../shared/performance-focus.ts';
@@ -644,6 +645,20 @@ export function Viewer({
         ? () => document.querySelector<HTMLElement>('[data-testid="download-video"]')?.click()
         : undefined,
     }),
+  );
+  // why: a suite already says which runs belong together, so its palette offers the suite's runs instead.
+  usePaletteSections('compare', () =>
+    inSuite
+      ? []
+      : [
+          compareSection({
+            base: bundle.meta,
+            replays: cachedReplays(),
+            exclude: comparing ?? [bundle.meta.id],
+            pick: (id) => (onCompareWith ? onCompareWith(id) : compareWith(bundle.meta.id, id, compareLayoutFor(bundle, suiteProfile))),
+            choose: () => setPickerOpen(true),
+          }),
+        ],
   );
   useViewerKeys({
     player,
