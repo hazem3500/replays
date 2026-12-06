@@ -193,8 +193,7 @@
     box-shadow:
       0 0 0 2px var(--surface-raised),
       0 1px 3px 2px rgb(0 0 0 / 0.14);
-    opacity: 0;
-    transform: scale(0.4);
+    transform: scale(0.7);
     /* Leaving is calm (it lingers after a seek, then fades); arriving is quick (below). */
   }
 

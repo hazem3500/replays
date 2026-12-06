@@ -62,7 +62,7 @@
     to { box-shadow: 0 0 0 8px color-mix(in oklab, var(--danger) 0%, transparent); }
   }
 
-  /* Phone: the label shortens to "Broke 0:07.2" on a shorter stem; 24 px tall so the tap target passes. */
+  /* Phone: the same "Broke here 0:07.2" on a shorter stem; 24 px tall so the tap target passes. */
   @media (max-width: 720px), (max-height: 520px) {
     .break-flag-label {
       height: 24px;
@@ -72,8 +72,6 @@
       font-size: 11px;
       line-height: 24px;
     }
-    .break-flag-here,
-    .break-flag-dot { display: none; }
     .break-flag-stem { height: 10px; }
   }
 

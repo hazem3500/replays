@@ -464,6 +464,8 @@ export function Viewer({
       frames,
       ...(focus ? { focus, focusSpots: focusSpots(bundle, focus) } : {}),
       ...(opened.landing ? { landing: opened.landing } : {}),
+      // invariant: only an unedited, unshared clock matches the recording's own times, which the hover preview and evidence band read.
+      ...(timeline || sharedPlayer ? {} : { source: bundle }),
     };
   }, [
     sharedPlayer,

@@ -8,6 +8,7 @@ import type { FocusTests } from '../../shared/run-focus.ts';
 import type { FocusSpot } from './focus-marks.ts';
 import type { Landing } from './story/first-failure.ts';
 import type { Story } from './story/narrate.ts';
+import type { ThumbSource } from './scrubber/thumb.ts';
 
 export type BuiltinInspectorTab = 'console' | 'network' | 'waterfall' | 'performance' | 'context';
 /** A tab a client plugin registered: `plugin:<plugin>:<id>` (src/client/plugins/). */
@@ -79,6 +80,8 @@ export interface ViewerActions {
   story?: Story;
   /** Where the run opened for its first failure; absent when it opened anywhere else (start, permalink, editor). */
   landing?: Landing;
+  /** The recording on the player's own clock, for the seek bar's hover preview and evidence band; absent when edits or a comparison retime it. */
+  source?: ThumbSource;
 }
 
 export const ViewerContext = createContext<ViewerActions | null>(null);

@@ -13,7 +13,13 @@ export function MiniTimeline({ summary, className }: { summary: Pick<ReplaySumma
   if (!shape) return null;
   const top = (HEIGHT - BAR) / 2;
   return (
-    <svg className={className ?? 'mini-timeline'} width={MINI_WIDTH} height={HEIGHT} viewBox={`0 0 ${MINI_WIDTH} ${HEIGHT}`} aria-hidden="true">
+    <svg
+      className={className ?? 'mini-timeline'}
+      width={MINI_WIDTH}
+      height={HEIGHT}
+      viewBox={`0 0 ${MINI_WIDTH} ${HEIGHT}`}
+      aria-hidden="true"
+    >
       {shape.bars.map((bar) => (
         <rect key={bar.left} className="mini-bar" x={bar.left} y={top} width={bar.width} height={BAR} rx={BAR / 2} />
       ))}

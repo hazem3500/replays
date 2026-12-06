@@ -33,8 +33,14 @@ describe('normalise', () => {
 
 describe('firstDivergence', () => {
   it('reads two runs that differ only in values as the same', () => {
-    const before = run([step(100, 'Typed "ada@a.test" into Email'), step(900, 'Clicked Pay')], [request(950, 'https://a.test/v1/orders/41', 201)]);
-    const after = run([step(120, "Typed 'bo@b.test' into Email"), step(980, 'Clicked Pay')], [request(1010, 'https://b.test/v1/orders/97', 201)]);
+    const before = run(
+      [step(100, 'Typed "ada@a.test" into Email'), step(900, 'Clicked Pay')],
+      [request(950, 'https://a.test/v1/orders/41', 201)],
+    );
+    const after = run(
+      [step(120, "Typed 'bo@b.test' into Email"), step(980, 'Clicked Pay')],
+      [request(1010, 'https://b.test/v1/orders/97', 201)],
+    );
     expect(firstDivergence(before, after)).toBeUndefined();
   });
 

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { clampTime, clusterMarkers, countAtOrBefore, fillViewport, fitViewport, positionText, seekText, sortByAt } from '../src/client/timeline.ts';
+import {
+  clampTime,
+  clusterMarkers,
+  countAtOrBefore,
+  fillViewport,
+  fitViewport,
+  positionText,
+  seekText,
+  sortByAt,
+} from '../src/client/timeline.ts';
 import { formatClock, formatClockPrecise } from '../src/shared/replay.ts';
 
 describe('time formatting', () => {

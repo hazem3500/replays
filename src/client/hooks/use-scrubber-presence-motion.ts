@@ -19,10 +19,11 @@ function bubblePose(node: HTMLElement): Pose {
 }
 
 function knobPose(root: HTMLElement, state: ReturnType<typeof scrubberState>): Pose {
+  // why: the playhead is always visible; at rest it is a smaller disc that grows to full size in use.
   const shown = state.active || root.hasAttribute('data-seeking');
-  let scale = shown ? 1 : 0.4;
+  let scale = shown ? 1 : 0.7;
   if (state.dragging) scale = 1.1;
-  return { opacity: shown ? 1 : 0, transform: `scale(${scale})` };
+  return { opacity: 1, transform: `scale(${scale})` };
 }
 
 function highlightPose(node: HTMLElement, root: HTMLElement, fine: boolean): Pose {

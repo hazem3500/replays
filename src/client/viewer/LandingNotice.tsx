@@ -31,9 +31,7 @@ export function LandingNotice() {
   };
   return (
     <div className="landing-notice" role="status" data-testid="landing-notice">
-      <span className="landing-notice-text">
-        Opened {seconds(landing.failure.at - landing.at)} before it broke
-      </span>
+      <span className="landing-notice-text">Opened {seconds(landing.failure.at - landing.at)} before it broke</span>
       <button type="button" className="landing-notice-action" onClick={playFromStart}>
         <AnimatedIcon name="rotate-ccw" />
         Play from start

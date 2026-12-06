@@ -142,7 +142,10 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
   const parting = earliestDivergence(focused, peers);
   const headline = parting ? divergenceText(parting.divergence, { focus: focused.name, other: parting.other.name }) : undefined;
   const marks = parting?.divergence.index
-    ? [...(compare.page?.highlights ?? []), { id: 'first-difference', kind: 'point' as const, at: parting.divergence.at, label: STRINGS.marker }]
+    ? [
+        ...(compare.page?.highlights ?? []),
+        { id: 'first-difference', kind: 'point' as const, at: parting.divergence.at, label: STRINGS.marker },
+      ]
     : compare.page?.highlights;
 
   const commands: TileCommands = {

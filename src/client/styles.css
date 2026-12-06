@@ -343,7 +343,7 @@ kbd:not([data-slot]) { min-width: 22px; padding: 1px 6px; border: 1px solid var(
 @keyframes play-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .play-spinner { animation: play-spin 2.4s linear infinite; } }
 .transport-readouts { grid-area: time; display: flex; align-items: center; gap: 8px; margin-left: 4px; }
-.scrubber { grid-area: scrub; }
+.scrubber-story { grid-area: scrub; }
 .playback-options { grid-area: options; }
 .captions-switch { grid-area: captions; }
 .transport svg, .app-topbar svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }

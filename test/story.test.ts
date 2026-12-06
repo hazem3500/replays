@@ -184,7 +184,10 @@ describe('outline', () => {
   it('leads into the failure with the page before it and the two beats that came first', () => {
     const parts = leadIn(outline(narrate(shop, collectErrors(shop))));
     expect(parts.map(({ name, beats }) => [name, beats.map((beat) => beat.text)])).toEqual([
-      ['Home', ['Opened 127.0.0.1', 'Scrolled the product grid', 'Added the tea to the cart', 'Added the mug to the cart', 'Opened the cart']],
+      [
+        'Home',
+        ['Opened 127.0.0.1', 'Scrolled the product grid', 'Added the tea to the cart', 'Added the mug to the cart', 'Opened the cart'],
+      ],
       ['Checkout', ['Entered an email address', 'Typed a coupon code', 'Applied the coupon, but the coupon service turned it down']],
     ]);
   });

@@ -13,7 +13,15 @@ const session = (id: string, capturedAt: string, errors = 0): FeedEntry => ({
 });
 
 const suite = (id: string, createdAt: string, status: 'Failed' | 'Complete'): FeedEntry =>
-  ({ kind: 'suite', id, suite: { id, title: id, createdAt, runDetails: [], people: [] }, status, runs: [], hiddenRuns: 0, hosts: [] }) as never;
+  ({
+    kind: 'suite',
+    id,
+    suite: { id, title: id, createdAt, runDetails: [], people: [] },
+    status,
+    runs: [],
+    hiddenRuns: 0,
+    hosts: [],
+  }) as never;
 
 describe('needs attention', () => {
   it('counts replays with errors and failed suites', () => {

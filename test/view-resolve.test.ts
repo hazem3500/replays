@@ -93,11 +93,19 @@ describe('inspector tabs in a view', () => {
   });
 
   it('leads with the story, then the steps, whatever the view lists', () => {
-    expect(orderTabs([...row, { id: 'story' }], ['comments']).map((tab) => tab.id).slice(0, 3)).toEqual(['story', 'steps', 'comments']);
+    expect(
+      orderTabs([...row, { id: 'story' }], ['comments'])
+        .map((tab) => tab.id)
+        .slice(0, 3),
+    ).toEqual(['story', 'steps', 'comments']);
   });
 
   it('leads with the story even when the view lists no order', () => {
-    expect(orderTabs([{ id: 'console' }, { id: 'steps' }, { id: 'story' }], []).map((tab) => tab.id)).toEqual(['story', 'steps', 'console']);
+    expect(orderTabs([{ id: 'console' }, { id: 'steps' }, { id: 'story' }], []).map((tab) => tab.id)).toEqual([
+      'story',
+      'steps',
+      'console',
+    ]);
   });
 
   it('opens the first listed tab the row has when the wanted one is missing', () => {
