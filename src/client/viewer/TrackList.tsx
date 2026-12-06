@@ -185,13 +185,14 @@ export function TrackList({
     }
     const top = dividerTop;
     if (top >= element.scrollTop + HEADER_HEIGHT + 8 && top <= element.scrollTop + element.clientHeight - 8) return;
-    const target = Math.max(0, Math.round(top - element.clientHeight * 0.75));
+    // invariant: the target lands on a row edge, so no row is left half under the sticky header.
+    const target = Math.max(0, Math.round((top - element.clientHeight * 0.75 - TRACK_GAP) / rowHeight) * rowHeight + TRACK_GAP);
     if (target === element.scrollTop) return;
     glideListTo(element, target);
     ours.current = Math.min(target, element.scrollHeight - element.clientHeight);
     // `recall` re-runs this after a seek or "Back to now" even when the divider did not move.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [dividerTop, following, reading, recall, scroller]);
+  }, [dividerTop, following, reading, recall, rowHeight, scroller]);
 
   return (
     <div

@@ -170,7 +170,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
             compare.page?.menu
           )
         }
-        inspectorScope={mobile || split ? undefined : <ScopeSwitch tiles={tiles} focus={focused.id} onFocus={onFocus} />}
+        inspectorScope={mobile ? undefined : <ScopeSwitch tiles={tiles} focus={focused.id} onFocus={onFocus} />}
         inspectorPeers={peers}
         inspectorColumns={
           split

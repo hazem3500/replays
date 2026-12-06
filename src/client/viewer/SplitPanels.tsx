@@ -69,13 +69,19 @@ export function SplitPanel({
       style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
       data-testid={`split-${panel}`}
     >
-      {columns.map((column) => (
+      {columns.map((column, index) => (
         <section key={column.id} className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
           <header className="split-column-head">
             <Identity tile={column} />
           </header>
           <div className="split-column-body">
-            <ColumnBody panel={panel} column={column} others={columns.filter((other) => other.id !== column.id)} extras={extras} />
+            <ColumnBody
+              panel={panel}
+              column={column}
+              others={columns.filter((other) => other.id !== column.id)}
+              extras={extras}
+              lead={index === 0}
+            />
           </div>
         </section>
       ))}
@@ -88,11 +94,14 @@ function ColumnBody({
   column,
   others,
   extras,
+  lead,
 }: {
   panel: SplitPanelName;
   column: InspectorColumn;
   others: readonly InspectorColumn[];
   extras: FocusedExtras;
+  /** The first column, which carries the shared filters for every column. */
+  lead: boolean;
 }) {
   const { setExpandedRequest, setTab, focus } = useViewer();
   const { duration } = usePlayer();
@@ -124,6 +133,7 @@ function ColumnBody({
         onSelect={setExpandedRequest}
         peers={others.map((other) => ({ ...other, rows: buildNetworkRows(other.bundle) }))}
         captured={source.meta.captured}
+        controls={lead}
       />
     );
   const model = buildPerformance(source, timeline);

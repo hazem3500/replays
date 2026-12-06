@@ -57,7 +57,6 @@ function TabBadge({ item }: { item: InspectorTabItem }) {
   const text = item.badge ? badgeText(item.badge.value) : undefined;
   const focus = item.badge?.focus ? badgeText(item.badge.focus) : undefined;
   const failures = item.badge?.failures ? badgeText(item.badge.failures) : undefined;
-  const warnings = item.badge?.warnings ? badgeText(item.badge.warnings) : undefined;
   return (
     <>
       {focus ? (
@@ -73,11 +72,6 @@ function TabBadge({ item }: { item: InspectorTabItem }) {
       {failures ? (
         <span className="count tab-problem" data-tone="danger" aria-hidden="true">
           {failures}
-        </span>
-      ) : null}
-      {warnings ? (
-        <span className="count tab-problem" data-tone="warning" aria-hidden="true">
-          {warnings}
         </span>
       ) : null}
     </>

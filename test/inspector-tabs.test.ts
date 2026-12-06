@@ -56,16 +56,11 @@ describe('tab badges', () => {
     expect(consoleBadge([])).toBeUndefined();
   });
 
-  it('keeps the console total plain and counts errors and warnings beside it', () => {
-    expect(consoleBadge([log('error'), log('warn'), log('log')])).toEqual({
-      value: 3,
-      failures: 1,
-      warnings: 1,
-      label: '3 entries, 1 error, 1 warning',
-    });
+  it('keeps the console total plain and counts only errors beside it', () => {
+    expect(consoleBadge([log('error'), log('warn'), log('log')])).toEqual({ value: 3, failures: 1, label: '3 entries, 1 error' });
   });
 
-  it('adds no failure or warning count to a clean track', () => {
+  it('adds no failure count to a clean track', () => {
     expect(consoleBadge([log('log'), log('info')])).toEqual({ value: 2, label: '2 entries' });
   });
 

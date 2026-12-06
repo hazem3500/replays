@@ -92,6 +92,8 @@ test('layouts glide the same players: Grid, Spotlight and Single never remount a
   await openReplay(page, compareUrl());
   await markPlayers(page);
   const stage = page.getByTestId('compare-stage');
+  // why: the headline strip above the stage loads in its own chunk and can land after the players, moving the stage down.
+  await expect(page.getByTestId('compare-summary')).toBeVisible();
   await expect(stage).not.toHaveAttribute('data-resizing');
   const before = await stage.boundingBox();
   await stage.evaluate((element) => {

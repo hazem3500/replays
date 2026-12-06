@@ -1,9 +1,8 @@
 /*
  * InspectorDock.tsx: one flat tab row, evenly spaced; the order already groups the tabs, so no dividers. A badge is the
- * tab's total in a neutral pill; beside it, only when there are some, a red dot and count for failures and an amber
- * dot and count for warnings, the same on every tab. Icon tabs keep the same reading in less room: the neutral total on
- * the icon's top-right corner of an equal-width, 44 px or wider cell, the failures' red dot and count on its bottom-right,
- * and no warnings.
+ * tab's total in a neutral pill; beside it, only when there are some, a red dot and count for failures, the same on
+ * every tab (warnings show only inside their panel). Icon tabs keep the same reading in less room: the neutral total on
+ * the icon's top-right corner of an equal-width, 44 px or wider cell, the failures' red dot and count on its bottom-right.
  *
  * Pending frames (PanelSkeletons.tsx): a panel before its rows render shows a skeleton built on the loaded panel's own
  * classes, so it has the loaded geometry; only the stand-in blocks are new (components/ui/skeleton.tsx).
@@ -13,11 +12,9 @@
 .tab-problem.tab-problem { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: -2px; color: var(--text-secondary); }
 .tab-problem::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--tab-tone); }
 .tab-problem[data-tone="danger"] { --tab-tone: var(--danger); }
-.tab-problem[data-tone="warning"] { --tab-tone: var(--warning); }
 /* Icon tabs: equal cells across the row, the count on the icon's corner (a 16 px icon centred in the cell). */
 .inspector-tabs[data-icon-tabs] .inspector-tab.inspector-tab { min-width: 44px; flex: 1 1 0; padding: 0; }
 .inspector-tabs[data-icon-tabs] .tab-badge.tab-badge { position: absolute; top: calc(50% - 17px); left: calc(50% + 3px); min-width: 16px; padding: 0 4px; font-size: 10px; font-weight: 600; box-shadow: 0 0 0 2px var(--surface); }
-.inspector-tabs[data-icon-tabs] .tab-problem[data-tone="warning"] { display: none; }
 .inspector-tabs[data-icon-tabs] .tab-problem[data-tone="danger"] { position: absolute; top: calc(50% + 2px); left: calc(50% + 5px); gap: 2px; margin: 0; font-size: 10px; font-weight: 600; line-height: 12px; }
 @media (forced-colors: active) {
   .tab-badge.tab-badge { border: 1px solid CanvasText; }
@@ -55,8 +52,5 @@
 .split-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .split-column + .split-column { border-left: 1px solid var(--line); }
 .split-column-head { flex: none; padding: 8px 12px 2px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 500; }
-/* why: filters, search and the timeline switch are shared by every column (SharedFilterScope), so only the first column
-   carries them; the others keep their own counts. */
-.split-column + .split-column .np-toolbar > .np-spacer ~ :not(.np-shown) { display: none; }
 .split-column .np-toolbar { border-bottom: 0; }
 .split-column-body { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
