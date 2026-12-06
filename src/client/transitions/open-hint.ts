@@ -24,6 +24,8 @@ interface ListedReplay {
   steps: number;
   viewport?: { width: number; height: number } | undefined;
   sources?: readonly unknown[] | undefined;
+  consoleErrors?: number | undefined;
+  failedRequests?: number | undefined;
 }
 const listed = new Map<string, ListedReplay>();
 
@@ -99,7 +101,13 @@ export function writeHint(pageId: string, replayId: string, match: CardMatch | u
   hint = {
     id: replayId,
     ...(match ? { title: match.link.textContent?.trim() ?? '' } : {}),
-    ...(summary ? { steps: summary.steps, source: Boolean(summary.sources?.length) } : {}),
+    ...(summary
+      ? {
+          steps: summary.steps,
+          source: Boolean(summary.sources?.length),
+          failed: (summary.consoleErrors ?? 0) + (summary.failedRequests ?? 0) > 0,
+        }
+      : {}),
     ...(strip?.runs ? { runs: Number(strip.runs), recordings: Number(strip.recordings) } : {}),
     ...viewportOf(summary, image),
     // why: the opening still (what rrweb paints first) when it is loaded, else the card's poster.

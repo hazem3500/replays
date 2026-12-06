@@ -45,6 +45,8 @@ export interface OpenHint {
   title?: string;
   viewport?: { width: number; height: number };
   steps?: number;
+  /** The recording has an error, so the story column saves room for its failing beat. */
+  failed?: boolean;
   /** A source chip (a linked pull request or ticket) shows beside the title. */
   source?: boolean;
   /** The card's poster, or its opening still when loaded: the frame shows it while loading (transitions/open-hint.ts). */
@@ -343,7 +345,7 @@ function DesktopSkeleton({
         <section className="player-region" data-story={story || undefined}>
           <StageSkeleton tiles={tiles} poster={hint?.poster} />
           <LoadingTransport steps={hint?.steps} />
-          {story ? <StorySkeleton /> : null}
+          {story ? <StorySkeleton failed={hint?.failed} /> : null}
         </section>
         {hint?.steps === 0 ? null : (
           <>
