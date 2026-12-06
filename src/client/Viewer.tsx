@@ -588,14 +588,13 @@ export function Viewer({
   const inspectorCollapse = useMemo(() => ({ collapsed, onCollapsedChange: setCollapsed }), [collapsed, setCollapsed]);
   const headerStatus = useMemo(() => {
     const chip = outcome(bundle, status);
-    if (!chip && !source && !edited) return undefined;
-    return (
+    return chip || source || edited ? (
       <>
         {chip}
         {edited ? <EditedChip id={bundle.meta.id} edited={edited} fresh={opened.resume} /> : null}
         {source ? <SourceChip source={source} /> : null}
       </>
-    );
+    ) : undefined;
   }, [bundle, edited, opened.resume, source, status]);
 
   // Phones: toasts rise from just above the transport (over the player's bottom edge), so they never cover the

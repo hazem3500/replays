@@ -1115,10 +1115,13 @@ svg.lucide.lucide { stroke-width: 2; }
 .sheet-grabber { position: absolute; z-index: 4; top: 0; left: 50%; width: 72px; height: 24px; margin-left: -36px; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: grab; touch-action: none; }
 .sheet-grabber::before { content: ""; position: absolute; top: 7px; left: 18px; width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); transition: background-color 150ms ease; }
 .sheet-grabber:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); outline: none; }
-/* why: under a finger the grabber is a full 44 px target; the tab row steps down to keep clear of it. */
+/* why: under a finger the grabber is a full 44 px target that straddles the sheet's edge, so the tab row and the panel
+   below keep their room. The 72 px strip above the edge sits over the empty middle of the player controls. */
 @media (pointer: coarse) {
-  .sheet-grabber { height: 44px; }
-  .app-shell[data-mobile] > .inspector[data-sheet] .inspector-tabs { padding-top: 38px; }
+  .app-shell[data-mobile] > .inspector[data-sheet] { overflow: visible; }
+  .app-shell[data-mobile] > .inspector[data-sheet] .inspector-tabs { border-radius: 14px 14px 0 0; }
+  .sheet-grabber { top: -22px; height: 44px; }
+  .sheet-grabber::before { top: 29px; }
 }
 @media (hover: hover) { .sheet-grabber:hover::before { background: var(--text-tertiary); } }
 
