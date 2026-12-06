@@ -26,7 +26,7 @@ const STRINGS = {
 
 /** The fold's key, for aria-keyshortcuts (the tooltip shows the configured label). */
 const FOLD_KEY = '\\';
-/** Below this width the tabs show their icons alone; the name stays in a tooltip and for screen readers. */
+/** Below this width a desktop row shows icons alone (the name in a tooltip); phones keep labels and scroll the row. */
 const ICON_TABS_BELOW = 480;
 const OPEN_PANEL = '.inspector-panel:not([data-ending-style]):not([hidden])';
 
@@ -102,7 +102,7 @@ function TabTrigger({ item, iconOnly, short }: { item: InspectorTabItem; iconOnl
             <span className="visually-hidden">{item.label}</span>
           </>
         ) : (
-          label
+          <span className="inspector-tab-label">{label}</span>
         )}
         <TabBadge item={item} />
       </TabsTrigger>
@@ -176,7 +176,8 @@ export function InspectorDock({
 }) {
   const dock = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  const iconOnly = useNarrowerThan(row, ICON_TABS_BELOW);
+  const narrow = useNarrowerThan(row, ICON_TABS_BELOW);
+  const iconOnly = narrow && !compact;
   usePanelReveal(dock, { ready, panel: tab, skip: 'steps' });
 
   const select = (next: string) => {

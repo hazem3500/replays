@@ -69,7 +69,7 @@ export const BUILT_IN_VIEWS: readonly ViewPreset[] = [
     label: 'Compare',
     order: 1,
     layout: 'grid',
-    inspector: { tabs: ['issues', 'performance', 'network', 'console'], scope: 'all' },
+    inspector: { tabs: ['issues', 'console', 'network', 'performance'], scope: 'all' },
     headline: ['core:compare-summary'],
   },
   {

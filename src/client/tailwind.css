@@ -132,10 +132,11 @@
   @media (hover: hover) and (pointer: fine) {
     [data-glide] [data-slot][data-highlighted] { background-color: transparent; }
   }
-  /* Inspector tabs size to their label (TabsTrigger's flex-1 would make equal widths). On phones the row
-     still fills the bar, but every tab grows by the same amount, so the gaps between labels stay even. */
+  /* Inspector tabs size to their label (TabsTrigger's flex-1 would make equal widths), on phones too, where the
+     row scrolls sideways instead of squeezing the labels. */
   .inspector-tab { flex: 0 0 auto; }
-  .app-shell[data-mobile] .inspector-tab { flex: 1 1 auto; }
+  /* why: TabsList centres its row, which pushes a scrolling phone strip's first tab out of reach. */
+  .app-shell[data-mobile] .inspector-tablist { justify-content: flex-start; }
   /* Index filters line up with the 30 px search field and "Has errors" switch (the select's own h-7 lost to py). */
   .index-toolbar .filter-trigger { height: 30px; }
   /* Phone topbar: the status chip drops its hairline and word (styles.css), leaving the dot or red count. */

@@ -1,7 +1,8 @@
 /* The performance timeline: lanes and the frame-rate plot in one plot column, so gridlines, crosshair and playhead cross
    all of them. Shares the ribbon's playhead, veil and range classes (time-ribbon.css). */
 .pt { --pt-gutter: var(--pp-gutter); --pt-end: var(--pp-end); --pt-lane: 24px; position: relative; flex: none; margin-bottom: var(--pp-gap); background: var(--surface); }
-.pt-body { display: grid; grid-template-columns: var(--pt-gutter) minmax(0, 1fr) var(--pt-end); }
+/* why: the playhead layer is a full-width span moved by --progress, so it reaches past the plot; it must not widen the panel. */
+.pt-body { overflow-x: clip; display: grid; grid-template-columns: var(--pt-gutter) minmax(0, 1fr) var(--pt-end); }
 .pt-gutter { display: flex; flex-direction: column; min-width: 0; }
 .pt-axis-gap { display: flex; align-items: center; height: 24px; padding-left: var(--pp-edge); }
 .pt-label { display: flex; align-items: center; gap: 6px; height: var(--pt-lane); padding-left: var(--pp-edge); color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; white-space: nowrap; }

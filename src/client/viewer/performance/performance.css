@@ -1,6 +1,6 @@
 /* Performance tab (PerformancePanel.tsx): the vitals bar, an optional ribbon, the moments and their detail. It shares
    network.css's panel frame (.np, .np-body, .np-detail) so both tabs read as one family. */
-.pp { --pp-edge: 14px; --pp-end: 14px; --pp-gap: 8px; container: performance / inline-size; }
+.pp { --pp-edge: 16px; --pp-end: 16px; --pp-gap: 8px; container: performance / inline-size; }
 /* The tab's grid: one left gutter (names of lanes and stat groups) then the plot and the stat cells at the same x. */
 .pp-lead, .pp-vitals, .pt { --pp-gutter: 128px; }
 /* The stats: one grid in three groups, no boxes. Each stat is a label, a large value and a thin meter of its thresholds. */
@@ -104,6 +104,8 @@ button.pp-stat:hover { box-shadow: 0 0 0 4px var(--surface-hover); }
   .pp .pp-lead p { flex: 1 1 calc(100% - 16px); }
   .pp .pp-lead .pp-lead-jump { margin: 0 0 0 8px; }
   .pp .pp-lead .pp-lead-jump + .pp-timeline-toggle, .pp .pp-lead p + .pp-timeline-toggle { margin-left: auto; }
+  /* why: at the panel's edge the toggle's 44 px hit area would reach past it and widen the panel. */
+  .pp .pp-lead .pp-timeline-toggle { margin-right: 0; }
   .pp .pp-vitals:not([data-details]) > ul { row-gap: 4px; }
   /* why: on its own line the note needs no divider, and it lines up with the stats above it. */
   .pp .pp-vitals:not([data-details]) > ul > li:not(:has(> .pp-group-note)) + li:has(> .pp-group-note) { flex-basis: 100%; padding-left: 0; border-left: 0; }

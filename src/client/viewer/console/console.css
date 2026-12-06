@@ -8,7 +8,7 @@
 .np-chip[data-level="error"] .np-chip-count { color: var(--danger); }
 
 .cp-table { --cp-cols: 60px minmax(0, 1fr) minmax(0, 160px); font-size: var(--text-xs); }
-.cp-row { display: grid; grid-template-columns: var(--cp-cols); align-items: center; column-gap: 10px; min-height: 36px; padding: 2px 14px 2px 10px; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); color: var(--text-secondary); transition: background-color var(--motion) var(--ease-out), box-shadow var(--motion) var(--ease-out); }
+.cp-row { display: grid; grid-template-columns: var(--cp-cols); align-items: center; column-gap: 10px; min-height: 36px; padding: 2px 16px; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); color: var(--text-secondary); transition: background-color var(--motion) var(--ease-out), box-shadow var(--motion) var(--ease-out); }
 .cp-row > * { min-width: 0; }
 .cp-head { position: sticky; z-index: 2; top: 0; align-items: center; height: 28px; min-height: 28px; padding-block: 0; border-bottom-color: var(--line); background: var(--surface); color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; }
 .cp-row:not(.cp-head):hover { background: var(--surface-hover); }
@@ -39,14 +39,14 @@
    whole row is the button's target. Nothing is hidden, the page moves under the message instead of being dropped. */
 @container console (max-width: 559px) {
   .cp-table { --cp-cols: auto minmax(0, 1fr); }
-  .cp-row:not(.cp-head) { position: relative; grid-template-areas: "message message" "time page"; row-gap: 2px; min-height: 56px; padding: 0 12px 8px; }
-  .cp-row:not(.cp-head) .cp-message { grid-area: message; margin-inline: -12px; }
-  .cp-row:not(.cp-head) .cp-message button { min-height: 28px; padding: 8px 12px 0; border-radius: 0; }
+  .cp-row:not(.cp-head) { position: relative; grid-template-areas: "message message" "time page"; row-gap: 2px; min-height: 56px; padding: 0 16px 8px; }
+  .cp-row:not(.cp-head) .cp-message { grid-area: message; margin-inline: -16px; }
+  .cp-row:not(.cp-head) .cp-message button { min-height: 28px; padding: 8px 16px 0; border-radius: 0; }
   .cp-row:not(.cp-head) .cp-message button::after { content: ""; position: absolute; inset: 0; }
   .cp-row:not(.cp-head) :is(.cp-time, .cp-page) { font-size: var(--text-xs); line-height: 16px; pointer-events: none; }
   .cp-row:not(.cp-head) .cp-time { grid-area: time; padding-top: 0; }
   .cp-row:not(.cp-head) .cp-page { grid-area: page; padding-top: 0; }
-  .cp-head { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; }
+  .cp-head { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
   .cp-head > :is(:first-child, .cp-page) { display: none; }
 }
 @media (pointer: coarse) {

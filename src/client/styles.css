@@ -520,7 +520,7 @@ svg.lucide.lucide { stroke-width: 2; }
 .inspector-resizer:focus-visible { box-shadow: none; }
 .inspector-resizer:focus-visible .inspector-resizer-grip { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ring); }
 .inspector { min-height: 0; display: flex; flex-direction: column; }
-.inspector-tabs { min-height: 36px; display: flex; align-items: stretch; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--surface-raised); }
+.inspector-tabs { min-height: 36px; display: flex; align-items: stretch; padding: 0 6px; border-bottom: 1px solid var(--line); background: var(--surface-raised); }
 .inspector-tablist.inspector-tablist { position: relative; height: auto; align-self: stretch; gap: 2px; padding: 0; }
 .inspector-tab.inspector-tab { height: 100%; flex: 0 0 auto; gap: 6px; padding: 0 10px; border: 0; border-radius: 0; color: var(--text-secondary); font-size: var(--text-sm); font-weight: 500; }
 .inspector-tab.inspector-tab[data-active] { color: var(--text); }
@@ -988,8 +988,7 @@ svg.lucide.lucide { stroke-width: 2; }
   .brand-name { display: none; }
   .session-title { padding-left: 10px; }
   .inspector-context { display: none; }
-  .inspector-tabs { padding: 0 4px; }
-  .inspector-tab.inspector-tab { padding: 0 7px; font-size: var(--text-xs); }
+  .inspector-tab.inspector-tab { font-size: var(--text-xs); }
   /* Responsive columns collapse to zero width instead of display: none, so the column grid keeps
      every row spanning the table. */
   .console-table th:nth-child(3), .console-row td:nth-child(3) { width: 0; padding: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
@@ -1015,11 +1014,10 @@ svg.lucide.lucide { stroke-width: 2; }
 .app-shell[data-mobile] .inspector { overflow: hidden; }
 .app-shell[data-mobile] .inspector { min-height: 0; border-top: 0; }
 .app-shell[data-mobile] .inspector-tabs { position: relative; z-index: 3; padding: 0 0 0 4px; border-top: 1px solid var(--line); }
-.app-shell[data-mobile] .inspector-tablist { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
-.app-shell[data-mobile] .inspector-tab.inspector-tab { min-height: 44px; padding: 0 9px; font-size: var(--text-sm); }
-/* Every tab stays a 40 px target; the narrowest phones (360 px) trade side padding for it. */
-.app-shell[data-mobile] .inspector-tab.inspector-tab { min-width: 40px; justify-content: center; }
-@media (max-width: 380px) { .app-shell[data-mobile] .inspector-tab.inspector-tab { padding: 0 6px; } }
+.app-shell[data-mobile] .inspector-tablist.inspector-tablist { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+.app-shell[data-mobile] .inspector-tab.inspector-tab { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); }
+/* Phones: every tab keeps its text label and the strip scrolls sideways; the first label sits on the 16 px gutter. */
+.app-shell[data-mobile] .inspector-tab.inspector-tab { min-width: 44px; justify-content: center; }
 .app-shell[data-mobile] .inspector-panel { min-height: 0; overflow: hidden; }
 .app-shell[data-mobile] .table-scroll { max-height: none; overscroll-behavior: contain; }
 .app-shell[data-mobile] .timeline, .app-shell[data-mobile] .timeline-wrap { min-height: 0; flex: 1; max-height: none; overscroll-behavior: contain; }

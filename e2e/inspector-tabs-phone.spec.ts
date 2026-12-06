@@ -4,21 +4,27 @@ import { boxOf, openReplay, origin } from './support.ts';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
 
-test('on a phone the inspector tabs are even 44 px cells, counts sit on the icon corner and the underline centres', async ({ page }) => {
+test('on a phone the inspector tabs keep their labels in a sideways strip, counts sit beside the label', async ({ page }) => {
   await openReplay(page, `${origin()}/r/demo-shop`);
-  const tabs = page.locator('.inspector-tabs[data-icon-tabs] .inspector-tab');
-  const widths = await tabs.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().width));
-  expect(Math.min(...widths)).toBeGreaterThanOrEqual(44);
-  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.inspector-tabs[data-icon-tabs]')).toHaveCount(0);
+  const tabs = page.locator('.inspector-tabs .inspector-tab');
+  const boxes = await tabs.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect()));
+  expect(Math.min(...boxes.map((box) => box.height))).toBeGreaterThanOrEqual(44);
+  expect(Math.min(...boxes.map((box) => box.width))).toBeGreaterThanOrEqual(44);
+  for (const tab of await tabs.all()) await expect(tab).not.toHaveText('');
+
+  // why: the strip scrolls rather than squeezing labels, and the page itself never scrolls sideways.
+  const strip = page.locator('.inspector-tablist');
+  expect(await strip.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   const badged = tabs.filter({ has: page.locator('.tab-badge') }).first();
   await badged.tap();
-  const icon = await boxOf(badged.locator('.inspector-tab-icon'));
-  const badge = await boxOf(badged.locator('.tab-badge'));
-  // why: anchored to the icon's top-right corner, overlapping it, never beside it.
-  expect(badge.x).toBeGreaterThan(icon.x + icon.width / 2);
-  expect(badge.x).toBeLessThan(icon.x + icon.width);
-  expect(badge.y).toBeLessThan(icon.y);
+  const label = await boxOf(badged.locator('.inspector-tab-label').first());
+  const badge = await boxOf(badged.locator('.tab-badge').first());
+  expect(badge.x).toBeGreaterThanOrEqual(label.x + label.width);
+  expect(badge.y + badge.height).toBeGreaterThan(label.y);
+  expect(badge.y).toBeLessThan(label.y + label.height);
 
   const tab = await boxOf(badged);
   const underline = await boxOf(page.locator('.inspector-tabs [data-slot="tabs-indicator"]'));
