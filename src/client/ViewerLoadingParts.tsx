@@ -2,6 +2,7 @@ import { type CSSProperties, createContext, type ReactNode, use } from 'react';
 
 import { AnimatedIcon, type AnimatedIconName } from '@/components/animated-icon.tsx';
 import { PlaySpinner } from '@/components/play-spinner.tsx';
+import { cssVars } from './lib/css-vars.ts';
 import { SkeletonDelay } from '@/components/ui/skeleton.tsx';
 import { buttonVariants } from '@/components/ui/button.tsx';
 import { cn } from '@/lib/utils.ts';
@@ -151,8 +152,8 @@ export function LoadingTransport({ steps }: { steps: number | undefined }) {
         <strong>{STRINGS.time}</strong>
       </span>
       <span className="scrubber sk-scrub">
-        {SLOTS.slice(0, segments).map((slot) => (
-          <span key={slot} className="sk-segment" />
+        {SLOTS.slice(0, segments).map((slot, index) => (
+          <span key={slot} className="sk-segment" style={cssVars({ '--sk-index': index })} />
         ))}
       </span>
     </div>

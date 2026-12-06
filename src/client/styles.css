@@ -704,7 +704,12 @@ svg.lucide.lucide { stroke-width: 2; }
 .sk-topbar .topbar-actions { pointer-events: none; }
 .sk-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
 .sk-scrub { display: flex; align-items: center; gap: 3px; height: 28px; padding-inline: 6px; }
-.sk-segment { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.sk-segment { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); transform-origin: left center; }
+/* why: the loader is shaped like the scrubber it becomes; its bars draw in left to right, 30 ms apart, once. */
+@media (prefers-reduced-motion: no-preference) {
+  .sk-segment { animation: sk-segment-grow 360ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--sk-index, 0) * 30ms); }
+}
+@keyframes sk-segment-grow { from { transform: scaleX(0); opacity: 0; } }
 .sk-steps { display: grid; align-content: start; gap: 2px; padding: 6px; }
 .sk-step { cursor: default; }
 .sk-step-icon { width: 14px; height: 14px; }
