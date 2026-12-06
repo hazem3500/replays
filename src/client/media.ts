@@ -21,3 +21,12 @@ export function useMediaQuery(query: string) {
  * app shell — compact topbar, player, transport and one tabbed panel — and the page never scrolls.
  */
 export const MOBILE_QUERY = '(max-width: 720px), (max-height: 520px)';
+
+/** Wide screens open the steps rail unless the person folded it: the player keeps its room beside 300 px of steps. */
+export const WIDE_RAIL_QUERY = '(min-width: 1440px)';
+
+/** Whether the steps rail starts open where nothing is stored: a view that opens it, or a collapsing one on a wide screen. */
+export function railOpensByDefault(steps: 'open' | 'collapsed' | 'hidden') {
+  if (steps !== 'collapsed') return steps === 'open';
+  return typeof matchMedia !== 'undefined' && matchMedia(WIDE_RAIL_QUERY).matches;
+}

@@ -95,9 +95,10 @@ export async function openReplay(page: Page, url: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
-/** Opens the steps rail the way a person does, from its edge tab: the rail starts collapsed. */
+/** Opens the steps rail the way a person does, from the toolbar's Steps button; it opens by itself at 1440 px and wider. */
 export async function openStepsRail(page: Page) {
-  await page.getByRole('button', { name: 'Show steps' }).click();
+  const toggle = page.getByRole('button', { name: 'Steps', exact: true });
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
   await expect(page.getByRole('complementary', { name: 'Steps' })).toBeVisible();
 }
 

@@ -13,7 +13,7 @@ import { apiUrl } from './api/fetch.ts';
 import { useLandedContent } from './hooks/use-landed-content.ts';
 import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts';
 import { useLoadProgress } from './load-progress.ts';
-import { MOBILE_QUERY, useMediaQuery } from './media.ts';
+import { MOBILE_QUERY, railOpensByDefault, useMediaQuery } from './media.ts';
 import { readStorage } from './storage.ts';
 import { STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
 import { currentSearchParam } from './routing/navigate.ts';
@@ -91,8 +91,9 @@ function layout(hint: OpenHint | undefined) {
   const savedCollapsed = readStorage(viewSettingKey(view, 'dock-collapsed'));
   const collapsed = savedCollapsed === '1';
   const savedWidth = Number(readStorage(STEPS_WIDTH_KEY));
+  const savedFold = readStorage(viewSettingKey(view, 'rail-collapsed'));
   const stepsWidth =
-    readStorage(viewSettingKey(view, 'rail-collapsed')) !== '0'
+    savedFold === '1' || (savedFold !== '0' && !railOpensByDefault('collapsed'))
       ? 0
       : Number.isFinite(savedWidth) && savedWidth > 0
         ? savedWidth

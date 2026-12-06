@@ -31,7 +31,7 @@ test('dragging Steps closed and reopening restores its saved width', async ({ pa
   await page.mouse.move(1275, handle.y + handle.height / 2, { steps: 12 });
   await page.mouse.up();
   await expect(rail).toBeHidden();
-  await page.getByRole('button', { name: 'Show steps' }).click();
+  await page.getByRole('button', { name: 'Steps', exact: true }).click();
   await expect(rail).toBeVisible();
   await expect.poll(async () => (await boxOf(rail)).width).toBe(before);
   await page.reload();

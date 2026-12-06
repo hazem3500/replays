@@ -20,8 +20,6 @@
   .workspace[data-rail-collapsed] > .timeline-panel { visibility: hidden; }
   .workspace[data-rail-collapsed] > .rail-split { --splitter-line: transparent; position: absolute; top: 0; right: 0; bottom: 0; width: var(--splitter-hit); }
   .workspace[data-rail-collapsed] > .rail-split::before { inset: 0; }
-  /* A folded rail leaves a tab on the player's right edge. */
-  .rail-edge-tab { position: absolute; z-index: 4; top: 12px; right: 0; }
 
   /*
    * Fewer lines: regions part by surface tone (the top bar on the page tone, the player on its canvas, the rail and the

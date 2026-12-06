@@ -59,7 +59,7 @@ import { clampInspectorHeight } from './viewer/inspector-size.ts';
 import { MOBILE_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
 import { ShortcutSheet } from './viewer/ShortcutSheet.tsx';
 import { savedStepsWidth, StepRail } from './viewer/StepRail.tsx';
-import { InspectorSplit, RailEdgeTab, RailSplit } from './viewer/ViewerSplits.tsx';
+import { InspectorSplit, RailSplit, StepsButton } from './viewer/ViewerSplits.tsx';
 import { usePageView } from './hooks/use-page-view.ts';
 import { useQuietPlaying } from './hooks/use-quiet-chrome.ts';
 import { useWindowKeydown } from './hooks/use-window-keydown.ts';
@@ -698,6 +698,9 @@ export function Viewer({
           {...(headerStatus ? { status: headerStatus } : {})}
           {...(suite ? { suite } : {})}
           leadingActions={headerActions}
+          {...(showRail && !stacked
+            ? { stepsToggle: <StepsButton open={!railCollapsed} onToggle={() => setRailCollapsed(!railCollapsed)} /> }
+            : {})}
           hasEdits={Boolean(edited)}
         />
         <div
@@ -741,7 +744,6 @@ export function Viewer({
                 onCollapsedChange={setRailCollapsed}
               />
               <StepRail />
-              {railCollapsed ? <RailEdgeTab onOpen={() => setRailCollapsed(false)} /> : null}
             </>
           ) : null}
         </div>
@@ -866,11 +868,14 @@ const ViewerHeader = memo(function ViewerHeader({
   titleMenu,
   titleFrom,
   leadingActions,
+  stepsToggle,
   hasEdits = false,
 }: {
   bundle: ReplayBundle;
   /** Before the built-in icon actions (a comparison's layout switch). */
   leadingActions?: ReactNode;
+  /** The labelled Steps toggle, last in the desktop bar, nearest the rail it opens. */
+  stepsToggle?: ReactNode;
   /** The replay has saved edits: a dot on the Edit button (the title shows "Edited …" as quiet text). */
   hasEdits?: boolean;
   /** Client plugins' settings, at the bottom of the More menu. */
@@ -927,6 +932,7 @@ const ViewerHeader = memo(function ViewerHeader({
       menuSettings={menuSettings}
       menuTail={menuTail}
       leadingActions={leadingActions}
+      stepsToggle={stepsToggle}
       pluginActions={pluginActions}
       hasEdits={hasEdits}
     />

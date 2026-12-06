@@ -1,6 +1,9 @@
 import type { RefObject } from 'react';
 
-import { Splitter, SplitterEdgeTab } from '@/components/ui/splitter.tsx';
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
+import { buttonVariants } from '@/components/ui/button.tsx';
+import { Splitter } from '@/components/ui/splitter.tsx';
+import { cn } from '@/lib/utils.ts';
 
 import { defaultInspectorHeight, maxInspectorHeight, MIN_INSPECTOR_HEIGHT } from './inspector-size.ts';
 import { MIN_STEPS_WIDTH, STEPS_WIDTH_KEY } from './StepRail.tsx';
@@ -8,7 +11,7 @@ import { MIN_STEPS_WIDTH, STEPS_WIDTH_KEY } from './StepRail.tsx';
 const STRINGS = {
   inspector: 'Resize diagnostics panel',
   rail: 'Resize steps panel',
-  showRail: 'Show steps',
+  steps: 'Steps',
 };
 
 /** The rail's resting width; the layout's --rail-width (viewer-layout.css) is the same number. */
@@ -58,7 +61,7 @@ export function InspectorSplit({
   );
 }
 
-/** The seam between the player and the steps rail; folding the rail leaves an edge tab that brings it back. */
+/** The seam between the player and the steps rail; the toolbar's Steps button brings a folded rail back. */
 export function RailSplit({
   workspace,
   width,
@@ -98,6 +101,22 @@ export function RailSplit({
   );
 }
 
-export function RailEdgeTab({ onOpen }: { onOpen: () => void }) {
-  return <SplitterEdgeTab label={STRINGS.showRail} onOpen={onOpen} className="rail-edge-tab" />;
+/** The toolbar's labelled Steps toggle: it opens and folds the rail, and says which it is. */
+export function StepsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        buttonVariants({ variant: 'ghost', size: 'sm' }),
+        'steps-toggle bg-transparent text-[var(--text-secondary)] aria-pressed:bg-muted aria-pressed:text-foreground',
+      )}
+      aria-pressed={open}
+      aria-controls="steps-rail"
+      onClick={onToggle}
+      data-testid="steps-toggle"
+    >
+      <AnimatedIcon name="list" />
+      {STRINGS.steps}
+    </button>
+  );
 }
