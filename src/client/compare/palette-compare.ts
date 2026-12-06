@@ -1,6 +1,6 @@
 import { formatClock, type ReplaySummary } from '../../shared/replay.ts';
 import { indexReplaysQuery } from '../index/index-queries.ts';
-import type { PaletteItem, PaletteSection } from '../palette/store.ts';
+import { type PaletteItem, type PaletteSection, refreshPalette } from '../palette/store.ts';
 import { queryClient } from '../queries.ts';
 import { type Comparable, lastPassing, rankCandidates } from './candidates.ts';
 
@@ -18,11 +18,11 @@ export interface CompareSectionInput {
   choose: () => void;
 }
 
-/** The recordings list the home page cached; when there is none yet, it starts loading for the next time the palette opens. */
+/** The recordings list the home page cached; when there is none yet, it loads it and refreshes the open palette. */
 export function cachedReplays(): readonly ReplaySummary[] | undefined {
   const query = indexReplaysQuery('');
   const cached = queryClient.getQueryData(query.queryKey);
-  if (!cached) void queryClient.prefetchQuery(query);
+  if (!cached) void queryClient.prefetchQuery(query).then(refreshPalette);
   return cached;
 }
 

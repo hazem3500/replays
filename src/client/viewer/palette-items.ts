@@ -25,6 +25,15 @@ function requestPath(url: string) {
   }
 }
 
+/** why: the error label says "failed" and names its kind; the row's detail already does, so the label keeps only the subject. */
+export function errorText(error: Pick<ReplayError, 'kind' | 'label'>): { label: string; detail: string } {
+  if (error.kind !== 'network') return { label: error.label.replace(/^Console error: /, ''), detail: 'Console error' };
+  const request = /^(.*) failed \((.*)\)$/.exec(error.label);
+  return request?.[1] && request[2]
+    ? { label: request[1], detail: `Failed, ${request[2]}` }
+    : { label: error.label, detail: 'Failed request' };
+}
+
 /**
  * The run viewer's palette rows: Jump to (steps, errors, requests, console lines) and Actions. Typing a status code
  * such as "404" finds the request and any console line that mentions it.
@@ -53,8 +62,7 @@ export function viewerPaletteSections({
   );
   const failures: PaletteItem[] = errors.map((error, index) => ({
     id: `error-${index}`,
-    label: error.label,
-    detail: error.kind === 'network' ? 'Failed request' : 'Console error',
+    ...errorText(error),
     time: formatClock(error.at),
     keywords: 'error failure',
     run: () => actions.jumpToError(error),

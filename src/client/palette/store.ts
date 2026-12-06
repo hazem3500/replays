@@ -42,6 +42,13 @@ export function setPaletteOpen(next: boolean) {
   emit();
 }
 
+/** Rebuilds the open palette's rows, for a section whose data arrived after the palette opened. */
+export function refreshPalette() {
+  if (!open) return;
+  sections = [...owners.values()].flatMap((build) => build());
+  emit();
+}
+
 /** A page offers its sections under `owner`; later owners (a run inside a suite) list after earlier ones. */
 export function providePaletteSections(owner: string, build: (() => readonly PaletteSection[]) | undefined) {
   if (build) owners.set(owner, build);
