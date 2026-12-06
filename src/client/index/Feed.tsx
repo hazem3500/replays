@@ -29,6 +29,7 @@ import { displayTitle } from '../display-title.ts';
 import { SourceLead, sourceText } from './SourceLine.tsx';
 import { IndexColumns } from './PluginSlots.tsx';
 import { Poster } from './Poster.tsx';
+import { HealthStrip } from './HealthStrip.tsx';
 import { FirstErrorLine, MiniTimeline } from './MiniTimeline.tsx';
 import { previewHandlers, usePreviewActive } from './preview.ts';
 import { type SuiteCycle, useSuiteCycle } from './suite-cycle.ts';
@@ -635,6 +636,7 @@ export function Feed({ entries, view, grouped, query }: { entries: FeedEntry[]; 
   return (
     <FeedMotion>
       <GroupedContext.Provider value={FEED_CONTEXTS[calendar][grouped ? 'grouped' : 'flat']}>
+        {grouped && !query ? <HealthStrip entries={entries} /> : null}
         <FeedList
           entries={entries}
           view={view}

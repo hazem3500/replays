@@ -1,5 +1,6 @@
 import type { FeedEntry } from './Feed.tsx';
 import { errorTotal } from './feed.ts';
+import { flakyTests, resultsByTest, type TestOutcome } from './flaky.ts';
 
 /** At most this many rows lead the feed under "Needs attention"; older failures stay in their day group. */
 export const ATTENTION_LIMIT = 5;
@@ -25,4 +26,29 @@ export function splitAttention(entries: readonly FeedEntry[], limit = ATTENTION_
     .slice(0, limit);
   const lead = new Set(attention);
   return { attention, rest: entries.filter((entry) => !lead.has(entry)) };
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface FeedHealth {
+  /** Tests whose latest result failed. */
+  failing: number;
+  flaky: string[];
+  /** Whole-number percent of results in the last 7 days that passed; undefined without any. */
+  passRate: number | undefined;
+  /** Results the pass rate counts. */
+  week: number;
+}
+
+/** The home health strip's numbers: what is broken now, what flips, and how the week went. */
+export function feedHealth(outcomes: readonly TestOutcome[], now: number): FeedHealth {
+  const latest = [...resultsByTest(outcomes).values()].map((results) => results[0]);
+  const week = outcomes.filter((outcome) => now - outcome.at <= WEEK_MS && outcome.at <= now);
+  const passed = week.filter((outcome) => outcome.result === 'passed').length;
+  return {
+    failing: latest.filter((result) => result === 'failed').length,
+    flaky: flakyTests(outcomes),
+    passRate: week.length ? Math.round((passed / week.length) * 100) : undefined,
+    week: week.length,
+  };
 }

@@ -1,0 +1,16 @@
+/* Home health strip (HealthStrip.tsx): three numbers in one row, each with a status dot and a one-line note. */
+.health-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 12px var(--gutter) 4px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--line); }
+.health-stat { --tone: var(--success); min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; row-gap: 2px; padding: 10px 14px; background: var(--surface); }
+.health-stat[data-tone="failed"] { --tone: var(--danger); }
+.health-stat[data-tone="partial"] { --tone: var(--warning); }
+.health-label { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 600; }
+.health-label::before { content: ""; width: 6px; height: 6px; border-radius: 99px; background: var(--tone); }
+.health-value { color: var(--text); font-size: 22px; font-weight: 600; line-height: 28px; font-variant-numeric: tabular-nums; }
+.health-stat[data-tone="failed"] .health-value { color: var(--danger); }
+.health-note { min-width: 0; overflow: hidden; color: var(--text-tertiary); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 639px) {
+  .health-stat { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; }
+  .health-value { font-size: 18px; line-height: 24px; }
+  .health-note { display: none; }
+}
