@@ -23,7 +23,7 @@ test.beforeAll(async () => {
           viewer: { openAt: 'first-error', leadMs: 1000, inspector: 'open' },
           poster: 'first-error',
         },
-        { id: 'walkthrough', label: 'Walkthroughs', order: 1, retentionDays: 0, viewer: { inspector: 'collapsed', captions: true } },
+        { id: 'walkthrough', label: 'Walkthroughs', order: 1, retentionDays: 0, viewer: { openAt: 'start', inspector: 'collapsed', captions: true } },
       ],
     }),
   );
@@ -115,7 +115,7 @@ test('a triage replay opens one second before its first error, on that tab; a pe
   await expect(page.getByTestId('playhead')).toHaveText('0:02.0');
 });
 
-test('a walkthrough opens at the start with the panel folded and captions on; a replay without a profile opens as before', async ({
+test('a walkthrough opens at the start with the panel folded and captions on; a failed replay without a profile opens just before it broke', async ({
   page,
 }) => {
   const walkthrough = await upload(page.request, 'walkthrough', 'Walkthrough opening');
@@ -128,7 +128,8 @@ test('a walkthrough opens at the start with the panel folded and captions on; a 
   await openReplay(page, `${server().origin}/r/demo-shop`);
   const plainViewer = await loadedViewer(page);
   await expect(plainViewer).not.toHaveAttribute('data-profile');
-  await expect(page.getByTestId('playhead')).toHaveText('0:00.0');
+  // why: Standard opens 1.5 s before demo-shop's first error (the coupon request at 7.174 s).
+  await expect(page.getByTestId('playhead')).toHaveText('0:05.7');
   await expect(page.getByTestId('captions-switch')).toHaveAttribute('aria-pressed', 'false');
 });
 

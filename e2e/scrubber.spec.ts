@@ -68,6 +68,7 @@ test('keyboard seeks without a hover bubble, but names a step it lands on', asyn
   await page.mouse.move(5, 5);
   const slider = page.getByRole('slider', { name: 'Seek' });
   await slider.focus();
+  await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByTestId('playhead')).toHaveText('0:01.0');
   await expect(slider).toHaveAttribute('aria-valuetext', /^0:01\.0 of /);

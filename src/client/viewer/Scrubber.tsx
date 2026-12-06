@@ -1,3 +1,4 @@
+import { BreakFlag } from './BreakFlag.tsx';
 import type { FocusSpot } from './focus-marks.ts';
 import { memo, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
@@ -660,6 +661,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
       </div>
       <FeatureScrubberOverlays width={width} inset={INSET} />
       <PluginTimelineTracks width={width} inset={INSET} />
+      <BreakFlag mark={errorMarks[0]} width={width} inset={INSET} />
       <HighlightMarks
         marks={highlights}
         width={width}

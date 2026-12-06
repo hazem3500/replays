@@ -6,6 +6,8 @@ import type { ReplayError } from '../issues.ts';
 import type { ProjectedHighlight } from '../../shared/highlights.ts';
 import type { FocusTests } from '../../shared/run-focus.ts';
 import type { FocusSpot } from './focus-marks.ts';
+import type { Landing } from './story/first-failure.ts';
+import type { Story } from './story/narrate.ts';
 
 export type BuiltinInspectorTab = 'console' | 'network' | 'waterfall' | 'performance' | 'context';
 /** A tab a client plugin registered: `plugin:<plugin>:<id>` (src/client/plugins/). */
@@ -39,7 +41,10 @@ export interface ViewerActions {
   jumpToError: (error: ReplayError) => void;
   goToNextError: () => void;
   goToPreviousError: () => void;
-  copyLink: () => void;
+  /** Copies a link to `at` (default: the playhead). */
+  copyLink: (at?: number) => void;
+  /** Copies the story as a Markdown bug report; absent with no story. */
+  copyBugReport?: () => void;
   switchFullscreen: () => void;
   openShortcuts: () => void;
   notify: (message: string) => void;
@@ -70,6 +75,10 @@ export interface ViewerActions {
   focus?: FocusTests;
   /** Where the marked requests and console messages happen, for the seek bar. */
   focusSpots?: readonly FocusSpot[];
+  /** The run told as plain beats (story/narrate.ts); absent where the viewer shows no story (a comparison). */
+  story?: Story;
+  /** Where the run opened for its first failure; absent when it opened anywhere else (start, permalink, editor). */
+  landing?: Landing;
 }
 
 export const ViewerContext = createContext<ViewerActions | null>(null);

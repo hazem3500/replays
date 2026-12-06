@@ -1,4 +1,6 @@
-import { formatClock, type ReplayBundle } from '../../../shared/replay.ts';
+import { formatClock, type ReplayBundle, type ReplayStep } from '../../../shared/replay.ts';
+import { copyText } from '../../clipboard.ts';
+import { timePermalink } from '../../permalink.ts';
 import { isAction } from './cause.ts';
 import { shortPath, statusText, type Story } from './narrate.ts';
 
@@ -20,4 +22,17 @@ export function bugReport(bundle: Pick<ReplayBundle, 'meta' | 'steps'>, story: S
     if (cause.step?.value.selector) lines.push(`- Target: \`${cause.step.value.selector}\``);
   }
   return `${lines.join('\n')}\n`;
+}
+
+/** Copies the bug report, linked at the failure (or the start of a run that passed), and says whether it worked. */
+export function copyStoryReport(
+  bundle: Pick<ReplayBundle, 'meta'>,
+  story: Story,
+  steps: readonly ReplayStep[],
+  notify: (message: string) => void,
+) {
+  const link = timePermalink(location.href, story.cause?.failure.at ?? 0);
+  void copyText(bugReport({ meta: bundle.meta, steps: [...steps] }, story, link)).then((copied) =>
+    notify(copied ? 'Bug report copied' : 'Could not copy the bug report'),
+  );
 }

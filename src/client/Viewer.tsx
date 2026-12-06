@@ -56,7 +56,7 @@ import './step-caption.css';
 import { Inspector, type InspectorPeer, type MobilePanel } from './viewer/Inspector.tsx';
 import type { InspectorColumn } from './viewer/SplitPanels.tsx';
 import { clampInspectorHeight } from './viewer/inspector-size.ts';
-import { MOBILE_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
+import { MOBILE_QUERY, NARROW_STORY_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
 import { ShortcutSheet } from './viewer/ShortcutSheet.tsx';
 import { savedStepsWidth, StepRail } from './viewer/StepRail.tsx';
 import { InspectorSplit, RailSplit, StepsButton } from './viewer/ViewerSplits.tsx';
@@ -91,6 +91,11 @@ import { SpeedHud, SkipIndicator } from './viewer/PlaybackNotices.tsx';
 import { setPageUrl } from './routing/navigate.ts';
 import { focusTests } from '../shared/run-focus.ts';
 import { focusSpots } from './viewer/focus-marks.ts';
+import { failureLanding } from './viewer/story/first-failure.ts';
+import { narrate } from './viewer/story/narrate.ts';
+import { copyStoryReport } from './viewer/story/bug-report.ts';
+import { StoryCard } from './viewer/StoryCard.tsx';
+import { LandingNotice } from './viewer/LandingNotice.tsx';
 
 // Beta (beta.malleable): the plugin workshop and prompts. Never requested with the flag off.
 const MalleableHost = lazy(() => import('./malleable/MalleableHost.tsx'));
@@ -210,7 +215,7 @@ export function Viewer({
   const defaults = performanceFocused && page.source !== 'url' ? { ...viewerDefaults, tab: 'performance' } : viewerDefaults;
   const frames = useMemo(() => frameBands(sourceBundle.performance?.frames, timeline), [sourceBundle, timeline]);
   const opened = useMemo(() => {
-    if (sharedPlayer) return { controller: sharedPlayer, step: undefined, resume: false, tab: undefined };
+    if (sharedPlayer) return { controller: sharedPlayer, step: undefined, resume: false, tab: undefined, landing: undefined };
     const controller = new ReplayController(bundle, effects ? { effects } : {});
     // Permalinks open paused at their moment.
     const target = parsePermalink(location.search, location.hash, bundle.steps.length);
@@ -219,11 +224,11 @@ export function Viewer({
     const at = handoff ? handoff.time : target.step === undefined ? target.time : bundle.steps[target.step]?.at;
     if (at !== undefined) controller.seek(at);
     // `openAt: 'first-error'` (a bug reproduction): just before the first error, on the tab that holds it. Permalinks win.
-    const firstError = defaults.openAt === 'first-error' && at === undefined ? errors[0] : undefined;
-    if (firstError) controller.seek(Math.max(0, firstError.at - defaults.leadMs));
+    const landing = defaults.openAt === 'first-error' && at === undefined ? failureLanding(errors, defaults.leadMs) : undefined;
+    if (landing) controller.seek(landing.at);
     controller.setSpeed(appPlaybackSpeed(defaults.speed ?? 1));
     const step = target.step === undefined ? undefined : { index: target.step, time: controller.getTime() };
-    return { controller, step, resume: Boolean(handoff), tab: firstError?.kind };
+    return { controller, step, resume: Boolean(handoff), tab: landing?.failure.kind, landing };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- effects only change with the bundle (EditedViewer remounts)
   }, [bundle, sharedPlayer]);
   const player: Playback = opened.controller;
@@ -273,6 +278,9 @@ export function Viewer({
   // why: stacked layouts keep Steps in the inspector, so even a hidden inspector must keep its tab row.
   const mobile = useMediaQuery(MOBILE_QUERY);
   const stacked = useMediaQuery(STACKED_QUERY);
+  const narrowStory = useMediaQuery(NARROW_STORY_QUERY);
+  // why: the story is for views that open on a failure (Standard, Debug, Support); a comparison has its own summary.
+  const showStory = defaults.openAt === 'first-error' && !sharedPlayer && !stage;
   const hidden = layout.hidden && !stacked;
   const collapsed = layout.collapsed || (layout.hidden && stacked);
   /** `persist: false` is a transient change for one action (a shortcut that needs the panel), not a preference. */
@@ -403,6 +411,7 @@ export function Viewer({
       setPageUrl(stepPermalink(location.href, index));
     };
     const currentStep = () => (stepCursor.current?.time === player.getTime() ? stepCursor.current.index : undefined);
+    const story = sharedPlayer ? undefined : narrate(bundle, errors);
     return {
       steps,
       errors,
@@ -428,11 +437,12 @@ export function Viewer({
         if (error) jumpToError(error);
         else notify(errors.length ? 'No earlier errors' : 'No errors in this replay');
       },
-      copyLink: () => {
-        const url = timePermalink(location.href, player.getTime());
+      copyLink: (at = player.getTime()) => {
+        const url = timePermalink(location.href, at);
         setPageUrl(url);
-        void copyText(url).then((copied) => notify(copied ? `Link to ${formatClock(player.getTime())} copied` : 'Could not copy the link'));
+        void copyText(url).then((copied) => notify(copied ? `Link to ${formatClock(at)} copied` : 'Could not copy the link'));
       },
+      ...(story ? { story, copyBugReport: () => copyStoryReport(bundle, story, steps, notify) } : {}),
       switchFullscreen: () => {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void playerRegion.current?.requestFullscreen?.();
@@ -453,8 +463,11 @@ export function Viewer({
       performanceFocused,
       frames,
       ...(focus ? { focus, focusSpots: focusSpots(bundle, focus) } : {}),
+      ...(opened.landing ? { landing: opened.landing } : {}),
     };
   }, [
+    sharedPlayer,
+    opened.landing,
     focus,
     bundle,
     performanceFocused,
@@ -709,7 +722,7 @@ export function Viewer({
           data-rail-collapsed={(railCollapsed && bundle.steps.length > 0) || undefined}
           style={stepsWidth ? ({ '--steps-width': `${stepsWidth}px` } as CSSProperties) : undefined}
         >
-          <section ref={playerRegion} className="player-region" aria-label="Replay">
+          <section ref={playerRegion} className="player-region" aria-label="Replay" data-story={showStory || undefined}>
             {headline}
             {defaults.headline.length ? (
               <Suspense fallback={null}>
@@ -731,8 +744,10 @@ export function Viewer({
               <SkipIndicator />
               {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
               <FullscreenButton region={playerRegion} />
+              {stage ? null : <LandingNotice />}
             </div>
             <Transport />
+            {showStory ? <StoryCard compact={narrowStory} folded={mobile} /> : null}
           </section>
           {showRail && !stacked ? (
             <>

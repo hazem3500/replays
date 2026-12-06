@@ -101,8 +101,9 @@ test('open, play, scrub by touch, switch tabs, fold and unfold the panel', async
   await expect.poll(async () => (await page.getByTestId('replay-player').boundingBox())!.height).toBeGreaterThan(stageOpen + 100);
   await expect(page.getByRole('tablist', { name: 'Replay diagnostics' })).toBeInViewport({ ratio: 1 });
   await noPageScroll(page);
-  // Remembered across visits.
-  await page.reload();
+  // Remembered across visits. why: a plain visit to a failed run opens at the failure with its tab unfolded for
+  // that visit, so the remembered fold shows on a visit at a set time.
+  await gotoHydrated(page, `${viewer()}?t=0`);
   await expect(page.getByTestId('inspector-collapse')).toHaveAccessibleName('Expand panel');
   // A tab tap while folded opens the panel on that tab.
   await page.getByTestId('console-tab').tap();

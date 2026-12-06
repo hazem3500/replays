@@ -42,7 +42,7 @@ describe('viewDefaults', () => {
 
   it('keeps a profile’s legacy defaults out of a view the person switched to', () => {
     const defaults = viewDefaults(resolveView(VIEWS, { requested: 'standard', replayProfile: triage, recordings: 1 }));
-    expect([defaults.openAt, defaults.captions]).toEqual(['start', false]);
+    expect([defaults.openAt, defaults.captions]).toEqual(['first-error', false]);
   });
 
   it('applies a profile’s legacy defaults on Standard when the profile names no view', () => {

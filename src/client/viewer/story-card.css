@@ -1,0 +1,186 @@
+/*
+ * The story card (StoryCard.tsx) and the landing notice (LandingNotice.tsx). Desktop: a column on the player's right.
+ * Below 1024 px: a compact card under the transport (the headline, the failing beat and the share buttons).
+ */
+@layer properties, theme, base, app, components, utilities;
+@layer app {
+  .player-region { --story-width: 368px; position: relative; }
+  @media (min-width: 1024px) {
+    .player-region[data-story]:not(:fullscreen) { padding-right: var(--story-width); }
+    .player-region[data-story] > .story-card {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: var(--story-width);
+      border-left: 1px solid var(--line);
+    }
+  }
+  .player-region:fullscreen > .story-card { display: none; }
+
+  .story-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 0 16px;
+    overflow: hidden;
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+  .story-card[data-compact] { padding: 12px 0 14px; border-top: 1px solid var(--line); flex: none; }
+
+  .story-card[data-folded] { padding: 0; }
+  .story-fold { display: flex; flex-direction: column; }
+  .story-summary { min-height: 48px; padding: 8px 12px 8px 0; display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; }
+  .story-summary::-webkit-details-marker { display: none; }
+  .story-summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .story-summary > .story-head { min-width: 0; flex: 1; flex-direction: row; align-items: baseline; gap: 8px; }
+  .story-summary .story-eyebrow { flex: none; }
+  .story-summary .story-headline { min-width: 0; overflow: hidden; font-size: var(--text-sm); line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+  .story-summary-chevron { width: 16px; height: 16px; flex: none; color: var(--text-tertiary); transition: rotate 200ms var(--ease-pop); }
+  .story-fold[open] .story-summary-chevron { rotate: 180deg; }
+  .story-fold-body { padding-bottom: 14px; display: flex; flex-direction: column; gap: 12px; }
+  @media (prefers-reduced-motion: reduce) { .story-summary-chevron { transition: none; } }
+
+  .story-head { padding: 0 20px; display: flex; flex-direction: column; gap: 6px; }
+  /* invariant: only the beats scroll, so the headline and the share buttons stay put; the rail lives on the inner list. */
+  .story-scroll { flex: 1 1 auto; min-height: 0; padding: 12px 20px 8px; mask-image: linear-gradient(to bottom, transparent, #000 14px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .story-card[data-compact] :is(.story-head, .story-scroll) { padding-inline: 16px; }
+  .story-eyebrow { margin: 0; color: var(--success); font-size: var(--text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .story-card[data-failed] .story-eyebrow { color: var(--danger); }
+  .story-headline { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; text-wrap: pretty; }
+  .story-card[data-compact] .story-headline { font-size: 15px; line-height: 21px; }
+
+  /* The rail: numbered beats on a hairline, the failing beat in danger and open. */
+  .story-beats { position: relative; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+  .story-beats::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: 11px; width: 1px; background: var(--line-strong); }
+  .story-card[data-compact] .story-beats::before { display: none; }
+  .story-beat { position: relative; }
+  .story-chapter { margin: 8px 0 2px 32px; color: var(--text-tertiary); font-size: var(--text-xs); font-weight: 600; }
+  .story-beat:first-child .story-chapter { margin-top: 0; }
+  .story-beat-row {
+    width: 100%;
+    min-height: 32px;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    padding: 5px 6px 5px 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .story-beat-row:hover { color: var(--text); }
+  .story-beat-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+  .story-beat-number {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .story-beat-text { padding-top: 2px; line-height: 18px; text-wrap: pretty; }
+  .story-beat-time { padding-top: 3px; color: var(--text-tertiary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+  .story-beat[data-failing] .story-beat-row { color: var(--text); font-weight: 600; }
+  .story-beat[data-failing] .story-beat-number { background: var(--danger); box-shadow: none; color: var(--surface-raised); }
+  .story-beat[data-failing] .story-beat-time { color: var(--danger); }
+
+  .story-evidence {
+    margin: 4px 0 6px 32px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-radius: 8px;
+    background: var(--danger-soft);
+    font-size: var(--text-xs);
+    line-height: 17px;
+  }
+  .story-evidence > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
+  .story-evidence dt { color: var(--text-tertiary); font-weight: 600; }
+  .story-evidence dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+  .story-evidence code { font-family: var(--mono); font-size: 11.5px; }
+  .story-status { color: var(--danger); font-weight: 600; white-space: nowrap; }
+
+  .story-tail { margin: -6px 0 0 32px; color: var(--text-tertiary); font-size: var(--text-xs); }
+
+  .story-actions { padding: 12px 20px 0; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); }
+  .story-card[data-compact] .story-actions { padding: 0 16px; border-top: 0; }
+  .story-action {
+    height: 30px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .story-action:hover { background: var(--surface-raised); border-color: var(--text-tertiary); }
+  .story-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  .story-action svg { width: 14px; height: 14px; }
+  .story-provenance { margin: 0; padding: 0 20px; color: var(--text-tertiary); font-size: var(--text-xs); }
+  .story-card[data-compact] .story-provenance { padding: 0 16px; }
+
+  /* The landing notice: top left of the stage, over the replay. */
+  .landing-notice {
+    position: absolute;
+    z-index: 6;
+    top: 12px;
+    left: 12px;
+    max-width: calc(100% - 24px);
+    min-height: 32px;
+    padding: 4px 4px 4px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-pop);
+    color: var(--text);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    animation: landing-notice-in 200ms var(--ease-pop) 150ms both;
+  }
+  .landing-notice-action {
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--accent, var(--text));
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .landing-notice-action:hover { background: var(--line); }
+  .landing-notice-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  @keyframes landing-notice-in {
+    from { opacity: 0; translate: 0 -4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .landing-notice { animation-name: landing-notice-fade; }
+    @keyframes landing-notice-fade { from { opacity: 0; } }
+  }
+}

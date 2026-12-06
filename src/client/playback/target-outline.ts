@@ -7,7 +7,7 @@ export class TargetOutline {
   private element: HTMLElement | undefined;
   private animation: ReturnType<typeof animate> | undefined;
 
-  show(replayer: Replayer | undefined, selector: string, sameDocument: boolean) {
+  show(replayer: Replayer | undefined, selector: string, sameDocument: boolean, tone?: 'danger') {
     const document = replayer?.iframe.contentDocument;
     if (!replayer || !document || !sameDocument) {
       this.clear();
@@ -36,6 +36,8 @@ export class TargetOutline {
       replayer.wrapper.append(outline);
       this.element = outline;
     }
+    if (tone) outline.dataset.tone = tone;
+    else delete outline.dataset.tone;
     outline.style.transform = `translate(${box.left}px, ${box.top}px)`;
     outline.style.width = `${box.width}px`;
     outline.style.height = `${box.height}px`;

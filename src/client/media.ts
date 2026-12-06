@@ -22,6 +22,9 @@ export function useMediaQuery(query: string) {
  */
 export const MOBILE_QUERY = '(max-width: 720px), (max-height: 520px)';
 
+/** Below this the story card sits under the player, compact, instead of in a column beside it (story-card.css). */
+export const NARROW_STORY_QUERY = '(max-width: 1023px)';
+
 /** Wide screens open the steps rail unless the person folded it: the player keeps its room beside 300 px of steps. */
 export const WIDE_RAIL_QUERY = '(min-width: 1440px)';
 
