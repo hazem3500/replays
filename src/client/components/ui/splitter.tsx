@@ -1,5 +1,3 @@
-import { PanelRightOpenIcon } from 'lucide-react';
-
 import { cn } from '@/lib/utils.ts';
 
 import { useResizerFeedback } from '../../hooks/use-resizer-feedback.ts';
@@ -22,15 +20,5 @@ export function Splitter({ className, testId, ...config }: SplitterConfig & { cl
       <span className="splitter-line" data-resizer-line="" aria-hidden="true" />
       <span className="splitter-grip" data-resizer-grip="" aria-hidden="true" />
     </div>
-  );
-}
-
-/** Brings a folded side panel back: a small labelled tab on the edge the panel folded into. */
-export function SplitterEdgeTab({ label, onOpen, className }: { label: string; onOpen: () => void; className?: string }) {
-  return (
-    <button type="button" className={cn('splitter-edge-tab', className)} aria-label={label} title={label} onClick={onOpen}>
-      <PanelRightOpenIcon aria-hidden="true" />
-      <span className="splitter-edge-label">{label}</span>
-    </button>
   );
 }

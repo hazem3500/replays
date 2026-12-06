@@ -281,6 +281,7 @@ export function Timeline({
                   name="Clip: drag its edges to trim, drag across it to select a cut"
                   kind="clip"
                   tall
+                  label="Clip"
                   icon={<FilmIcon />}
                   onTrackPointerDown={(event) => {
                     if (event.button !== 0) return;

@@ -12,8 +12,9 @@
 .cp-row > * { min-width: 0; }
 .cp-head { position: sticky; z-index: 2; top: 0; align-items: center; height: 28px; min-height: 28px; padding-block: 0; border-bottom-color: var(--line); background: var(--surface); color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; }
 .cp-row:not(.cp-head):hover { background: var(--surface-hover); }
-.cp-row[data-level="error"] { background: color-mix(in srgb, var(--danger) 15%, var(--danger-tint)); }
-.cp-row[data-level="warn"] { background: color-mix(in srgb, var(--warning-fill) 16%, transparent); }
+/* Problem rows: a 3 px edge in the level colour over a faint tint, so the message stays on a calm surface. */
+.cp-row[data-level="error"] { background: color-mix(in srgb, var(--danger) 6%, transparent); box-shadow: inset 3px 0 0 var(--danger); }
+.cp-row[data-level="warn"] { background: color-mix(in srgb, var(--warning-fill) 6%, transparent); box-shadow: inset 3px 0 0 var(--warning-fill); }
 .cp-row[data-selected], .cp-row[data-selected]:hover { background: var(--accent-soft); }
 .cp-time { padding-top: 0; }
 .cp-time time { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
@@ -30,21 +31,21 @@
 .cp-count { color: var(--text); font-weight: 600; }
 .cp-page { padding-top: 0; overflow: hidden; color: var(--text-tertiary); text-overflow: ellipsis; white-space: nowrap; }
 .cp-head .cp-page { padding-top: 0; }
-/* why: the stronger error tint drops tertiary ink under 4.5:1; past error rows use secondary for their time and page. */
-.cp-row[data-level="error"]:not([data-future]) :is(.cp-time time, .cp-page) { color: var(--text-secondary); }
 .cp-row[data-future] .cp-text, .cp-row[data-future] .cp-page { color: var(--text-tertiary); }
 .cp-row[data-future] .cp-level-icon { opacity: 0.5; }
-.cp-row[data-future][data-level="error"] { background: color-mix(in srgb, color-mix(in srgb, var(--danger) 15%, var(--danger-tint)) 75%, transparent); }
+.cp-row[data-future]:is([data-level="error"], [data-level="warn"]) { background: transparent; }
 
-/* Phones and narrow panels: the message's two lines as one 48 px target on top, time and page on their own line
-   below; nothing is hidden, the page moves under the message instead of being dropped. */
+/* Phones and narrow panels: the message on top, time and page on one 12 px line below (about 56 px a row); the
+   whole row is the button's target. Nothing is hidden, the page moves under the message instead of being dropped. */
 @container console (max-width: 559px) {
   .cp-table { --cp-cols: auto minmax(0, 1fr); }
-  .cp-row:not(.cp-head) { grid-template-areas: "message message" "time page"; row-gap: 0; padding: 2px 12px 6px; }
+  .cp-row:not(.cp-head) { position: relative; grid-template-areas: "message message" "time page"; row-gap: 2px; min-height: 56px; padding: 0 12px 8px; }
   .cp-row:not(.cp-head) .cp-message { grid-area: message; margin-inline: -12px; }
-  .cp-row:not(.cp-head) .cp-message button { min-height: 48px; padding: 8px 12px; border-radius: 0; }
+  .cp-row:not(.cp-head) .cp-message button { min-height: 28px; padding: 8px 12px 0; border-radius: 0; }
+  .cp-row:not(.cp-head) .cp-message button::after { content: ""; position: absolute; inset: 0; }
+  .cp-row:not(.cp-head) :is(.cp-time, .cp-page) { font-size: var(--text-xs); line-height: 16px; pointer-events: none; }
   .cp-row:not(.cp-head) .cp-time { grid-area: time; padding-top: 0; }
-  .cp-row:not(.cp-head) .cp-page { grid-area: page; padding-top: 0; line-height: 24px; }
+  .cp-row:not(.cp-head) .cp-page { grid-area: page; padding-top: 0; }
   .cp-head { grid-template-columns: minmax(0, 1fr); padding-inline: 12px; }
   .cp-head > :is(:first-child, .cp-page) { display: none; }
 }

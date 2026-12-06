@@ -148,7 +148,7 @@ function SampleRow({ run, index, target, props }: { run: Run; index: number; tar
         onOpen={() => props.onSelect(playable)}
         list={props}
       >
-        <span className="run-swatch" aria-hidden="true" />
+        <span className="run-swatch" data-tone={tone} aria-hidden="true" />
         <span className="run-copy">
           <span className="run-label">Sample {index + 1}</span>
           {time ? <span className="run-duration">{time}</span> : null}

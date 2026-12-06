@@ -607,9 +607,8 @@ function SuiteSidebar({
               const current = playable !== undefined && playable === selected;
               const colour = playable ? colours.get(playable) : undefined;
               const content = collapsed ? (
-                <span className="run-monogram" aria-hidden="true">
+                <span className="run-monogram" data-tone={tone} aria-hidden="true">
                   {marks[index]}
-                  <span className={`status-dot tone-${tone}`} />
                 </span>
               ) : (
                 <RunCopy
@@ -692,7 +691,7 @@ function RunCopy({
   const errors = runErrors(run);
   return (
     <>
-      <span className="run-swatch" aria-hidden="true" />
+      <span className="run-swatch" data-tone={tone} aria-hidden="true" />
       <span className="run-copy">
         <span className="run-label" title={run.label}>
           {name}

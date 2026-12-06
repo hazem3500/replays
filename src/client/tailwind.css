@@ -81,6 +81,12 @@
   [data-slot] { box-sizing: border-box; border: 0 solid; }
   [data-slot] svg { flex-shrink: 0; }
   button[data-slot] { margin: 0; background: transparent; font: inherit; color: inherit; }
+  /* why: compact controls keep their 24 to 28 px look; an invisible hit area grows them to 32 px, or 44 px under a finger. */
+  :where(.tap-target, .filter-token-open, .filter-token-remove, .mark-button, .run-strip) { position: relative; }
+  :where(.tap-target, .filter-token-open, .filter-token-remove, .mark-button, .run-strip)::after { content: ""; position: absolute; inset: min(0px, calc((100% - 32px) / 2)); }
+  @media (pointer: coarse) {
+    :where(.tap-target, .filter-token-open, .filter-token-remove, .mark-button, .run-strip)::after { inset: min(0px, calc((100% - 44px) / 2)); }
+  }
 }
 
 /*
