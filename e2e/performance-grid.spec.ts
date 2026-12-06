@@ -42,7 +42,7 @@ test('at 390 px the jump and chart actions sit below the headline', async ({ pag
 });
 
 async function rowsInsidePanel(page: Page) {
-  const region = await boxOf(page.locator('.inspector-panel:not([hidden])').first());
+  const region = await boxOf(page.locator('.inspector-panel:not([data-ending-style]):not([hidden])').first());
   return page
     .locator('.pp-row:not(.pp-head)')
     .evaluateAll((rows, bottom) => rows.filter((row) => row.getBoundingClientRect().bottom <= bottom).length, region.y + region.height);

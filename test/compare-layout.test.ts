@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { bestGrid, gridRects, placementsFor, spotlightRects } from '../src/client/compare/layout.ts';
+import { bestGrid, CAPTION_ROW, gridRects, placementsFor, spotlightRects } from '../src/client/compare/layout.ts';
+import { fillViewport } from '../src/client/timeline.ts';
 
 describe('compare layout', () => {
   it('picks the grid that gives each tile the most area', () => {
@@ -18,6 +19,17 @@ describe('compare layout', () => {
     expect((last?.y ?? 0) + (last?.height ?? 0)).toBeCloseTo(700);
     const lastRowWidth = (last?.x ?? 0) + (last?.width ?? 0) - (fourth?.x ?? 0);
     expect(fourth?.x).toBeCloseTo((1200 - lastRowWidth) / 2);
+  });
+
+  it('narrows cells on a wide, short stage so each recording fills its width with no side bars', () => {
+    const viewport = { width: 1280, height: 800 };
+    const rects = gridRects(4, { width: 1160, height: 409 }, viewport.width / viewport.height);
+    const [first, second] = rects;
+    if (!first || !second) throw new Error('Expected a row of two cells');
+    expect(first.width).toBeLessThan((1160 - 8) / 2);
+    expect(second.x - (first.x + first.width)).toBeCloseTo(8);
+    expect(first.x).toBeCloseTo(1160 - (second.x + second.width));
+    expect(fillViewport({ width: first.width, height: first.height - CAPTION_ROW }, viewport).x).toBe(0);
   });
 
   it('puts the spotlight strip beside a wide stage and under a tall one', () => {

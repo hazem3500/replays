@@ -1,3 +1,5 @@
+import { FILL_MAX_CROP } from '../timeline.ts';
+
 export interface Size {
   width: number;
   height: number;
@@ -11,6 +13,8 @@ export interface Rect {
 export type Placement = Rect & { role: 'grid' | 'spotlight' | 'strip' | 'single' | 'hidden' };
 
 export const GAP = 8;
+/** The caption row above each grid tile's picture (`--ct-caption` in compare.css). */
+export const CAPTION_ROW = 32;
 
 /**
  * Phones swipe through full-width tiles under a swatch switcher, the one place to switch recordings there; the
@@ -47,15 +51,18 @@ export function bestGrid(count: number, box: Size, aspect: number, gap = GAP) {
 }
 
 /**
- * The grid: equal cells that fill the stage (the recording inside fills its cell's width, fillViewport in timeline.ts), a short last row
- * centred under the others. `aspect` only picks the column count.
+ * The grid: equal cells that fill the stage, a short last row centred under the others. The recording inside fills its
+ * cell's width (fillViewport in timeline.ts).
+ * invariant: a cell is never wider than its recording can fill at the most crop, so a tile shows no empty side bars and
+ * its picture is the page itself, which is the box a shared-element flight lands on.
  */
 export function gridRects(count: number, box: Size, aspect: number, gap = GAP): Rect[] {
   if (count === 0) return [];
   const grid = bestGrid(count, box, aspect, gap);
   if (grid.width === 0) return [];
-  const width = (box.width - gap * (grid.columns - 1)) / grid.columns;
   const height = (box.height - gap * (grid.rows - 1)) / grid.rows;
+  const fillable = Math.floor((Math.max(0, height - CAPTION_ROW) * aspect) / (1 - FILL_MAX_CROP));
+  const width = Math.min((box.width - gap * (grid.columns - 1)) / grid.columns, fillable);
   return Array.from({ length: count }, (_, index) => {
     const row = Math.floor(index / grid.columns);
     const inRow = row === grid.rows - 1 ? count - row * grid.columns : grid.columns;

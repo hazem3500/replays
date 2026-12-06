@@ -186,8 +186,8 @@ test('each grid tile names its run in a caption row with its sidebar colour', as
   await expect(label).toBeVisible();
   await expect(label).toHaveText('Run 2');
   // invariant: the caption row sits above the recorded page, never on it.
-  const [caption, picture] = await Promise.all([label.boundingBox(), tile.locator('.ct-picture').boundingBox()]);
-  expect(picture!.y).toBeGreaterThanOrEqual(caption!.y + caption!.height - 1);
+  const [caption, picture] = await Promise.all([boxOf(label), boxOf(tile.locator('.ct-picture'))]);
+  expect(picture.y).toBeGreaterThanOrEqual(caption.y + caption.height - 1);
 });
 
 test('a suite that is not a comparison has no layout switcher and swaps runs in place', async ({ page }) => {
