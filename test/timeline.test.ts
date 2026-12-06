@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { clampTime, clusterMarkers, countAtOrBefore, fitViewport, positionText, sortByAt } from '../src/client/timeline.ts';
-import { formatClock } from '../src/shared/replay.ts';
+import { clampTime, clusterMarkers, countAtOrBefore, fillViewport, fitViewport, positionText, sortByAt } from '../src/client/timeline.ts';
+import { formatClock, formatClockPrecise } from '../src/shared/replay.ts';
 
 describe('time formatting', () => {
   it('formats one clock style everywhere', () => {
@@ -20,6 +20,29 @@ describe('time formatting', () => {
     expect(clampTime(-10, 1000)).toBe(0);
     expect(clampTime(1500, 1000)).toBe(1000);
     expect(clampTime(Number.NaN, 1000)).toBe(0);
+  });
+});
+
+describe('formatClockPrecise', () => {
+  it('keeps the milliseconds that tell close events apart', () => {
+    expect(formatClockPrecise(12)).toBe('0:00.012');
+    expect(formatClockPrecise(7_305.4)).toBe('0:07.305');
+    expect(formatClockPrecise(61_050)).toBe('1:01.050');
+    expect(formatClockPrecise(-5)).toBe('0:00.000');
+  });
+});
+
+describe('fillViewport', () => {
+  it('fills the tile width and crops a tall page at the bottom, within the crop limit', () => {
+    expect(fillViewport({ width: 720, height: 400 }, { width: 1440, height: 900 })).toEqual({ scale: 0.5, x: 0, y: 0 });
+    const capped = fillViewport({ width: 720, height: 200 }, { width: 1440, height: 900 }, 0.3);
+    expect(capped.scale).toBeCloseTo(200 / 630);
+    expect(capped.y).toBe(0);
+    expect(capped.x).toBeGreaterThan(0);
+  });
+
+  it('centres a short page in a tall tile', () => {
+    expect(fillViewport({ width: 720, height: 900 }, { width: 1440, height: 900 })).toEqual({ scale: 0.5, x: 0, y: 225 });
   });
 });
 

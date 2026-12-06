@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ViewerRegistry } from '../src/client/plugins/registry.ts';
 import { inspectorTabItems, type InspectorTabContext, type TabResolver } from '../src/client/viewer/inspector-tabs.ts';
-import { badgeText, consoleBadge } from '../src/client/viewer/tab-badges.ts';
+import { badgeText, consoleBadge, tabBadge } from '../src/client/viewer/tab-badges.ts';
 import type { ReplayConsoleEntry } from '../src/shared/replay.ts';
 
 const context = (overrides: Partial<InspectorTabContext> = {}): InspectorTabContext => ({
@@ -56,12 +56,22 @@ describe('tab badges', () => {
     expect(consoleBadge([])).toBeUndefined();
   });
 
-  it('marks console errors red ahead of warnings', () => {
-    expect(consoleBadge([log('error'), log('warn'), log('log')])).toEqual({
-      value: 3,
-      tone: 'danger',
-      label: '3 entries, 1 error, 1 warning',
+  it('keeps the console total plain and counts only errors beside it', () => {
+    expect(consoleBadge([log('error'), log('warn'), log('log')])).toEqual({ value: 3, failures: 1, label: '3 entries, 1 error' });
+  });
+
+  it('adds no failure count to a clean track', () => {
+    expect(consoleBadge([log('log'), log('info')])).toEqual({ value: 2, label: '2 entries' });
+  });
+
+  it('counts failures the same way on every tab', () => {
+    expect(tabBadge(8, ['request', 'requests'], { failures: [1, 'failed'] })).toEqual({
+      value: 8,
+      failures: 1,
+      label: '8 requests, 1 failed',
     });
+    expect(tabBadge(8, ['request', 'requests'], { failures: [0, 'failed'] })).toEqual({ value: 8, label: '8 requests' });
+    expect(tabBadge(0, ['request', 'requests'])).toBeUndefined();
   });
 
   it('shows counts up to 99 and caps larger ones at 99+', () => {

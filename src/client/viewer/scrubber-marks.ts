@@ -138,8 +138,8 @@ export function easeOut(t: number) {
 
 /** Bars that would show narrower than this (px, after the gap) merge with their neighbour: no slivers. */
 export const MIN_SEGMENT_PX = 8;
-/** Space between two bars (px). */
-export const SEGMENT_GAP = 3;
+/** Space between two bars (px); even, so each bar ends half of it shy of a whole-pixel boundary. */
+export const SEGMENT_GAP = 4;
 /** Above this many bars the steps merge evenly, so the gaps stay calm. */
 export const MAX_SEGMENTS = 40;
 
@@ -219,10 +219,13 @@ export function segmentFill(segment: ScrubberSegment, time: number) {
 /** Errors closer than this (px) share one notch on the bars. */
 export const ERROR_NOTCH_GAP = 4;
 
-/** A bar's box on the track (px): flush at the ends, half a gap shy of each inner boundary. */
+/**
+ * A bar's box on the track (px): flush at the ends, half a gap shy of each inner boundary. Inner boundaries snap to
+ * whole pixels, so every gap renders the same width instead of blurring across a pixel edge.
+ */
 export function barBox(segment: ScrubberSegment, index: number, count: number, duration: number, width: number, gap = SEGMENT_GAP) {
-  const from = (segment.start / duration) * width + (index === 0 ? 0 : gap / 2);
-  const to = (segment.end / duration) * width - (index === count - 1 ? 0 : gap / 2);
+  const from = index === 0 ? 0 : Math.round((segment.start / duration) * width) + gap / 2;
+  const to = index === count - 1 ? width : Math.round((segment.end / duration) * width) - gap / 2;
   return { left: from, width: Math.max(0, to - from) };
 }
 

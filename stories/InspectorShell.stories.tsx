@@ -16,8 +16,8 @@ const items = (rail: boolean) =>
     stepCount: 6,
     rail,
     badges: {
-      console: { value: 2, tone: 'warning', label: '2 entries, 1 warning' },
-      network: { value: 8, tone: 'danger', label: '8 requests, 1 failed' },
+      console: { value: 2, failures: 1, label: '2 entries, 1 error' },
+      network: { value: 8, failures: 1, label: '8 requests, 1 failed' },
       performance: { value: 4, label: '4 signals' },
     },
     features: [{ id: 'comments', label: 'Comments', Icon: MessageSquareIcon, badge: { value: 2, label: '2' } }],
@@ -53,7 +53,7 @@ export const TabRow: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('tab', { name: 'Network, 8 requests, 1 failed' })).toHaveAttribute('aria-selected', 'true');
     await expect(canvas.queryByRole('tab', { name: /^Steps/ })).toBeNull();
-    await userEvent.click(canvas.getByRole('tab', { name: 'Console, 2 entries, 1 warning' }));
+    await userEvent.click(canvas.getByRole('tab', { name: 'Console, 2 entries, 1 error' }));
     await expect(canvas.getByText('Console rows')).toBeVisible();
   },
 };

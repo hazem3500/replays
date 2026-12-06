@@ -87,6 +87,7 @@ export function CompareTileView({
   const role = placement?.role ?? 'flow';
   const single = role === 'single';
   const hidden = role === 'hidden';
+  const endedHere = ended && !single;
   const onHit = () => {
     if (single) commands.onPlayPause();
     else commands.onFocus(tile.id);
@@ -109,24 +110,13 @@ export function CompareTileView({
       data-focused={ringed(focused, single, alone)}
       data-current={focused || undefined}
       data-ended={ended || undefined}
+      data-captioned={motion.showIdentity || undefined}
       data-tile-id={tile.id}
       aria-label={tileName(tile, ended)}
       aria-hidden={hidden || undefined}
       inert={hidden}
     >
-      {tile.bundle ? (
-        <TilePicture
-          session={session}
-          id={tile.id}
-          bundle={tile.bundle}
-          fidelity={fidelity}
-          caption={focused}
-          ended={ended && !single}
-          size={placement}
-        />
-      ) : (
-        <TileNotice busy={!tile.failure} text={tile.failure || TILE_STRINGS.loading} />
-      )}
+      <TileBody session={session} tile={tile} fidelity={fidelity} caption={focused} ended={endedHere} size={placement} />
       <button
         type="button"
         className="ct-hit"
@@ -135,9 +125,30 @@ export function CompareTileView({
         onClick={onHit}
         onDoubleClick={onSpotlight}
       />
-      {motion.showIdentity ? <TileLabel tile={tile} ended={ended && !single} /> : null}
+      {motion.showIdentity ? <TileLabel tile={tile} ended={endedHere} /> : null}
       {single ? null : <TileActions session={session} tile={tile} spotlit={role === 'spotlight'} alone={alone} commands={commands} />}
     </m.section>
+  );
+}
+
+function TileBody({
+  session,
+  tile,
+  fidelity,
+  caption,
+  ended,
+  size,
+}: {
+  session: CompareSession;
+  tile: CompareTile;
+  fidelity: Fidelity;
+  caption: boolean;
+  ended: boolean;
+  size: Placement | undefined;
+}) {
+  if (!tile.bundle) return <TileNotice busy={!tile.failure} text={tile.failure || TILE_STRINGS.loading} />;
+  return (
+    <TilePicture session={session} id={tile.id} bundle={tile.bundle} fidelity={fidelity} caption={caption} ended={ended} size={size} />
   );
 }
 
@@ -147,21 +158,16 @@ function ringed(focused: boolean, single: boolean, alone: boolean) {
 }
 
 /**
- * The tile's frame carries its colour, so its name only shows where nothing else names it (compare.css hides the tag
- * beside an expanded suite sidebar). The count of issues lives in the tile's accessible names and the runs list.
+ * The tile's caption row above its picture: the colour swatch and name on the left, the actions on the right, so every
+ * tile names its run and nothing sits on the recorded page. The count of issues lives in the tile's accessible names
+ * and the runs list.
  */
 function TileLabel({ tile, ended }: { tile: CompareTile; ended: boolean }) {
   return (
-    <>
-      {ended ? (
-        <span className="ct-ended" aria-hidden="true">
-          {TILE_STRINGS.ended}
-        </span>
-      ) : null}
-      <footer className="ct-label" aria-hidden="true">
-        <Identity tile={tile} />
-      </footer>
-    </>
+    <footer className="ct-label" aria-hidden="true">
+      <Identity tile={tile} />
+      {ended ? <span className="ct-ended">{TILE_STRINGS.ended}</span> : null}
+    </footer>
   );
 }
 

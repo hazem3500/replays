@@ -721,8 +721,9 @@ svg.lucide.lucide { stroke-width: 2; }
 .sk-layout-switch { width: 88px; height: 32px; flex: none; align-self: center; margin-right: 6px; border-radius: var(--radius); background: var(--surface-hover); }
 .sk-headline { flex: none; height: 45px; box-sizing: border-box; border-bottom: 1px solid var(--line); background: var(--surface); }
 .suite-workspace:not([data-rail]):not([data-narrow]) .sk-headline { display: none; }
-.sk-stage.sk-tiles { display: flex; flex-wrap: wrap; place-content: center; gap: 8px; padding: 12px; }
-.sk-tile { position: relative; width: min(calc((100cqw - (var(--sk-cols) - 1) * 8px) / var(--sk-cols)), calc((100cqh - (var(--sk-rows) - 1) * 8px) / var(--sk-rows) * var(--sk-ratio, 1.6))); aspect-ratio: var(--sk-ratio, 1.6); border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+/* why: the loaded Grid's cells fill the stage from the top (compare/layout.ts gridRects), so the stand-ins do too. */
+.sk-stage.sk-tiles { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 8px; padding: 12px; }
+.sk-tile { position: relative; width: calc((100cqw - (var(--sk-cols) - 1) * 8px) / var(--sk-cols)); height: calc((100cqh - (var(--sk-rows) - 1) * 8px) / var(--sk-rows)); border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .sk-tile-name { position: absolute; bottom: 0; left: 0; width: 64px; height: 18px; border-radius: 0 6px 0 0; }
 .suite-workspace:not([data-rail], [data-narrow]) .sk-tile-name { display: none; }
 @media (pointer: coarse) { .sk-scrub { height: 44px; } }

@@ -145,13 +145,15 @@ describe('bars', () => {
   it('keeps error notches on a bar: never in a gap, clear of the rounded caps', () => {
     const bars = scrubberSegments(steps, 10_000, 1000);
     const boxes = bars.map((bar, index) => barBox(bar, index, bars.length, 10_000, 1000));
-    // Bar 0 ends at 565.5 px (5670 ms less half a gap); bar 1 starts at 568.5.
-    expect(boxes[0]!.left + boxes[0]!.width).toBeCloseTo(565.5);
-    expect(boxes[1]!.left).toBeCloseTo(568.5);
+    const [first, second] = boxes;
+    if (!first || !second) throw new Error('Expected two bars');
+    // The 5670 ms boundary snaps to 567 px; bar 0 ends half a gap before it, bar 1 starts half a gap after.
+    expect(first.left + first.width).toBeCloseTo(565);
+    expect(second.left).toBeCloseTo(569);
     expect(notchX(300, boxes)).toBe(300);
     // In the gap: onto the nearer bar, 2 px in from its end.
-    expect(notchX(566, boxes)).toBeCloseTo(563.5);
-    expect(notchX(568, boxes)).toBeCloseTo(570.5);
+    expect(notchX(566, boxes)).toBeCloseTo(563);
+    expect(notchX(568, boxes)).toBeCloseTo(571);
     // At the very ends: off the caps.
     expect(notchX(0, boxes)).toBe(2);
     expect(notchX(1000, boxes)).toBe(998);

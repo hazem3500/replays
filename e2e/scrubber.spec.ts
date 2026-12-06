@@ -105,27 +105,15 @@ test('a touch drag scrubs without scrolling the page and shows the time above th
   await context.close();
 });
 
-test('the error notch shows on hover and with the Console and Network tabs, and the bubble names it', async ({ page }) => {
-  const { seek, y } = await open(page);
-  await page.getByTestId('performance-tab').click();
-  await page.mouse.move(5, 5);
+test('the error notch stays visible on every tab, and the bubble names it', async ({ page }) => {
+  const { y } = await open(page);
   const notch = page.getByTestId('error-marker');
   await expect(notch).toHaveCount(1);
-  await expect(notch).toHaveCSS('opacity', '0');
-  // Under the pointer it shows; it hides again when the pointer leaves.
-  await page.mouse.move(seek.x + seek.width / 2, y);
-  await expect(notch).toHaveCSS('opacity', '1');
-  await page.mouse.move(5, 5);
-  await expect(notch).toHaveCSS('opacity', '0');
-  // The Console and Network tabs keep the notch on.
-  await page.getByTestId('network-tab').click();
-  await page.mouse.move(5, 5);
-  await expect(notch).toHaveCSS('opacity', '1');
-  await page.getByTestId('console-tab').click();
-  await expect(notch).toHaveCSS('opacity', '1');
-  await page.getByTestId('performance-tab').click();
-  await page.mouse.move(5, 5);
-  await expect(notch).toHaveCSS('opacity', '0');
+  for (const tab of ['performance-tab', 'network-tab', 'console-tab']) {
+    await page.getByTestId(tab).click();
+    await page.mouse.move(5, 5);
+    await expect(notch).toHaveCSS('opacity', '1');
+  }
   // Resting on the notch names the error.
   const mark = (await notch.boundingBox())!;
   await page.mouse.move(mark.x + mark.width / 2, y, { steps: 4 });

@@ -8,13 +8,23 @@ import type { ReplayCaptured, ReplayStep } from '../../../shared/replay.ts';
 import { useNarrowerThan } from '../../hooks/use-narrower-than.ts';
 import { Button } from '@/components/ui/button.tsx';
 import { Empty } from '../Empty.tsx';
-import { filterRows, NO_FILTER, type NetworkFilter, type NetworkRow, slowestMeasured, statusCounts, typeCounts } from './model.ts';
+import {
+  filterRows,
+  NO_FILTER,
+  type NetworkFilter,
+  type NetworkRow,
+  slowestMeasured,
+  type StatusFilter,
+  statusCounts,
+  typeCounts,
+} from './model.ts';
 import { useCarriedFilter } from '../carried-filters.ts';
 import { LabelSearch } from './label-search.ts';
 import { NetworkList } from './NetworkList.tsx';
 import { searchWords } from './request-label.ts';
 import { NetworkTimeline } from './NetworkTimeline.tsx';
 import { sortNetworkRows, type NetworkSort } from './sort.ts';
+import { NetworkTally } from './NetworkTally.tsx';
 import { NetworkToolbar } from './NetworkToolbar.tsx';
 import { type NetworkPeer, RequestDetail } from './RequestDetail.tsx';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
@@ -56,6 +66,7 @@ export function NetworkPanel({
   onSelect,
   peers,
   captured,
+  controls = true,
 }: {
   rows: readonly NetworkRow[];
   steps: readonly ReplayStep[];
@@ -66,6 +77,8 @@ export function NetworkPanel({
   peers?: readonly NetworkPeer[] | undefined;
   /** What the recording kept (`meta.captured`), for the detail's body sections. */
   captured?: ReplayCaptured | undefined;
+  /** False in a compare column beside the one holding the shared filters: this column shows only its own counts. */
+  controls?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
@@ -75,30 +88,14 @@ export function NetworkPanel({
   const [hovered, setHovered] = useState<string>();
   const [sort, setSort] = useState<NetworkSort>({ key: 'time', direction: 'ascending' });
   const counts = useMemo(() => statusCounts(rows), [rows]);
-  // why: Focus carried over from a run that marked requests shows every request on a run that marks none.
-  const filter = chosen.status === 'focus' && counts.focus === 0 ? { ...chosen, status: 'all' as const } : chosen;
+  const filter = usableFilter(chosen, counts);
   const unranged = filterRows(rows, { ...filter, range: undefined });
   const shown = filter.range ? filterRows(unranged, { ...NO_FILTER, range: filter.range }) : unranged;
   const words = useMemo(() => searchWords(filter.text), [filter.text]);
   const litId = hovered ?? selected;
   const lit = litId ? [litId] : [];
   const open = selected ? rows.find((row) => row.id === selected) : undefined;
-  const copy = emptyCopy(rows.length, human);
-  const empty = (
-    <Empty
-      icon={GlobeIcon}
-      title={copy.title}
-      action={
-        rows.length ? (
-          <Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}>
-            {STRINGS.clear}
-          </Button>
-        ) : undefined
-      }
-    >
-      {copy.body}
-    </Empty>
-  );
+  const empty = <NetworkEmpty total={rows.length} human={human} onClear={() => setFilter(NO_FILTER)} />;
   return (
     <div
       ref={panel}
@@ -107,7 +104,11 @@ export function NetworkPanel({
       data-stacked={stacked || undefined}
       data-open={open ? '' : undefined}
     >
-      <NetworkToolbar counts={counts} types={typeCounts(rows)} filter={filter} shown={shown.length} onFilter={setFilter} />
+      {controls ? (
+        <NetworkToolbar counts={counts} types={typeCounts(rows)} filter={filter} shown={shown.length} onFilter={setFilter} />
+      ) : (
+        <NetworkTally counts={counts} shown={shown.length} />
+      )}
       {rows.length ? (
         <NetworkTimeline
           rows={unranged}
@@ -161,5 +162,24 @@ export function NetworkPanel({
         ) : null}
       </div>
     </div>
+  );
+}
+
+// why: Focus carried over from a run that marked requests shows every request on a run that marks none.
+function usableFilter(chosen: NetworkFilter, counts: Record<StatusFilter, number>): NetworkFilter {
+  return chosen.status === 'focus' && counts.focus === 0 ? { ...chosen, status: 'all' } : chosen;
+}
+
+function NetworkEmpty({ total, human, onClear }: { total: number; human: boolean; onClear: () => void }) {
+  const copy = emptyCopy(total, human);
+  const action = total ? (
+    <Button variant="outline" size="sm" onClick={onClear}>
+      {STRINGS.clear}
+    </Button>
+  ) : undefined;
+  return (
+    <Empty icon={GlobeIcon} title={copy.title} action={action}>
+      {copy.body}
+    </Empty>
   );
 }

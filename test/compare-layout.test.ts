@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { bestGrid, gridRects, placementsFor, spotlightRects } from '../src/client/compare/layout.ts';
+import { bestGrid, CAPTION_ROW, gridRects, placementsFor, spotlightRects } from '../src/client/compare/layout.ts';
+import { fillViewport } from '../src/client/timeline.ts';
 
 describe('compare layout', () => {
   it('picks the grid that gives each tile the most area', () => {
@@ -10,12 +11,25 @@ describe('compare layout', () => {
     expect(bestGrid(3, { width: 400, height: 900 }, 16 / 10)).toMatchObject({ columns: 1, rows: 3 });
   });
 
-  it('keeps every grid tile at the cell aspect and centres a short last row', () => {
+  it('fills the stage with equal cells and centres a short last row', () => {
     const rects = gridRects(5, { width: 1200, height: 700 }, 1.6);
-    for (const rect of rects) expect(rect.width / rect.height).toBeCloseTo(1.6);
-    const [, , , fourth, last] = rects;
+    const [first, , third, fourth, last] = rects;
+    expect(first).toMatchObject({ x: 0, y: 0 });
+    expect((third?.x ?? 0) + (third?.width ?? 0)).toBeCloseTo(1200);
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeCloseTo(700);
     const lastRowWidth = (last?.x ?? 0) + (last?.width ?? 0) - (fourth?.x ?? 0);
     expect(fourth?.x).toBeCloseTo((1200 - lastRowWidth) / 2);
+  });
+
+  it('narrows cells on a wide, short stage so each recording fills its width with no side bars', () => {
+    const viewport = { width: 1280, height: 800 };
+    const rects = gridRects(4, { width: 1160, height: 409 }, viewport.width / viewport.height);
+    const [first, second] = rects;
+    if (!first || !second) throw new Error('Expected a row of two cells');
+    expect(first.width).toBeLessThan((1160 - 8) / 2);
+    expect(second.x - (first.x + first.width)).toBeCloseTo(8);
+    expect(first.x).toBeCloseTo(1160 - (second.x + second.width));
+    expect(fillViewport({ width: first.width, height: first.height - CAPTION_ROW }, viewport).x).toBe(0);
   });
 
   it('puts the spotlight strip beside a wide stage and under a tall one', () => {

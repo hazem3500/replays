@@ -1,6 +1,6 @@
 import type { EditTimeline } from '../../../shared/edits.ts';
 import { hasNoResponse, isFailedRequest, type ReplayBundle, type ReplayNetworkEntry, type ReplayStep } from '../../../shared/replay.ts';
-import { type TabBadge, withFocus } from '../tab-badges.ts';
+import { type TabBadge, tabBadge, withFocus } from '../tab-badges.ts';
 import type { FocusMarker, FocusTests } from '../../../shared/run-focus.ts';
 import { buildWaterfall, type WaterfallRow } from '../waterfall.ts';
 
@@ -294,14 +294,10 @@ export function playheadHorizon(time: number, duration: number) {
   return time <= 0 ? -1 : time;
 }
 
-/** The Network tab's badge: the request total, in danger ink when any failed; none when nothing was recorded. */
+/** The Network tab's badge: the request total, and how many failed beside it; none when nothing was recorded. */
 export function networkBadge(rows: readonly NetworkRow[]): TabBadge | undefined {
-  if (!rows.length) return;
   const failed = rows.filter((row) => row.failed).length;
-  const total = `${rows.length} ${rows.length === 1 ? 'request' : 'requests'}`;
-  const badge: TabBadge = failed
-    ? { value: rows.length, tone: 'danger', label: `${total}, ${failed} failed` }
-    : { value: rows.length, label: total };
+  const badge = tabBadge(rows.length, ['request', 'requests'], { failures: [failed, 'failed'] });
   return withFocus(badge, rows.filter((row) => row.focus).length);
 }
 
