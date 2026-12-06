@@ -59,7 +59,7 @@ describe('errorSentence', () => {
   });
 
   it('falls back to the raw message, and covers a run with no error', () => {
-    expect([errorSentence({ kind: 'request', message: 'socket hang up' }), errorSentence(undefined)]).toEqual([
+    expect([errorSentence({ kind: 'request', message: 'socket hang up' }), errorSentence()]).toEqual([
       'A request failed: socket hang up',
       'Failed without a recorded error.',
     ]);

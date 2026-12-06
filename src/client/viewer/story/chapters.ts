@@ -42,13 +42,19 @@ function safeDecode(segment: string): string {
   }
 }
 
-/** The pages the run visited, one chapter per change of path, in time order. */
-export function chapters(bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta'>): Chapter[] {
+function metaHref(event: ReplayBundle['events'][number]) {
+  if (event.type !== META) return;
+  const data: unknown = event.data;
+  if (typeof data !== 'object' || data === null || !('href' in data)) return;
+  return typeof data.href === 'string' ? data.href : undefined;
+}
+
+function visitsOf(bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta'>) {
   const first = bundle.events[0]?.timestamp ?? 0;
   const visits: Array<{ at: number; path: string }> = [];
   for (const event of bundle.events) {
-    const href = event.type === META ? (event.data as { href?: unknown } | undefined)?.href : undefined;
-    const path = typeof href === 'string' ? pathOf(href) : undefined;
+    const href = metaHref(event);
+    const path = href === undefined ? undefined : pathOf(href);
     if (path !== undefined) visits.push({ at: Math.max(0, event.timestamp - first), path });
   }
   for (const step of bundle.steps) {
@@ -56,9 +62,13 @@ export function chapters(bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta'>
     if (path !== undefined) visits.push({ at: step.at, path });
   }
   if (!visits.length) visits.push({ at: 0, path: pathOf(bundle.meta.url) ?? '/' });
-  visits.sort((a, b) => a.at - b.at);
+  return visits.sort((left, right) => left.at - right.at);
+}
+
+/** The pages the run visited, one chapter per change of path, in time order. */
+export function chapters(bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta'>): Chapter[] {
   const out: Chapter[] = [];
-  for (const visit of visits) {
+  for (const visit of visitsOf(bundle)) {
     const last = out.at(-1);
     if (last?.path === visit.path) continue;
     if (last) last.end = visit.at;

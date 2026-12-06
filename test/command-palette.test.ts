@@ -45,11 +45,11 @@ describe('providePaletteSections', () => {
     setPaletteOpen(true);
     expect(paletteSections().map((section) => section.title)).toEqual(['Runs in this suite', 'Jump to', 'Actions']);
     setPaletteOpen(false);
-    providePaletteSections('suite', undefined);
+    providePaletteSections('suite');
     setPaletteOpen(true);
     expect(paletteSections().map((section) => section.title)).toEqual(['Jump to', 'Actions']);
     setPaletteOpen(false);
     expect(paletteSections()).toEqual([]);
-    providePaletteSections('viewer', undefined);
+    providePaletteSections('viewer');
   });
 });

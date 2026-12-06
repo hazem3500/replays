@@ -106,7 +106,7 @@ const CHAPTER_RESTART_MS = 1000;
 export function chapterTarget(starts: readonly number[], time: number, direction: 1 | -1) {
   if (direction > 0) return starts.find((start) => start > time + STEP_EPSILON);
   const current = starts.findLastIndex((start) => start <= time + STEP_EPSILON);
-  if (current < 0) return undefined;
+  if (current < 0) return;
   const start = starts[current] ?? 0;
   if (time - start > CHAPTER_RESTART_MS) return start;
   return current > 0 ? starts[current - 1] : undefined;

@@ -50,7 +50,7 @@ export function refreshPalette() {
 }
 
 /** A page offers its sections under `owner`; later owners (a run inside a suite) list after earlier ones. */
-export function providePaletteSections(owner: string, build: (() => readonly PaletteSection[]) | undefined) {
+export function providePaletteSections(owner: string, build?: () => readonly PaletteSection[]) {
   if (build) owners.set(owner, build);
   else owners.delete(owner);
 }

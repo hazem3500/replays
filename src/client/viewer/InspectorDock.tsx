@@ -155,6 +155,20 @@ function FoldControl({ fold, compact }: { fold: DockFold; compact: boolean }) {
  * end. The host owns which tab is open. A tab click unfolds a folded dock; a quick run of switches swaps panels at
  * once instead of fading. `trailing` sits between the tabs and the fold (a comparison's scope switch).
  */
+// why: the grabber is the sheet's visible handle; a tap steps through the heights for anyone who cannot drag.
+function SheetGrabber({ full, onStep }: { full: boolean; onStep: () => void }) {
+  return (
+    <button
+      type="button"
+      className="sheet-grabber"
+      aria-label={STRINGS.fullHeight}
+      aria-pressed={full}
+      data-testid="sheet-grabber"
+      onClick={onStep}
+    />
+  );
+}
+
 export function InspectorDock({
   items,
   tab,
@@ -209,17 +223,7 @@ export function InspectorDock({
     >
       <div ref={row} className="inspector-tabs" data-slot="viewer.inspector.tabs" data-icon-tabs={iconOnly || undefined}>
         <HoverGlide container={row} itemSelector=".inspector-tab" />
-        {sheet.active ? (
-          // why: the grabber is the sheet's visible handle; a tap steps through the heights for anyone who cannot drag.
-          <button
-            type="button"
-            className="sheet-grabber"
-            aria-label={STRINGS.fullHeight}
-            aria-pressed={sheet.full}
-            data-testid="sheet-grabber"
-            onClick={sheet.step}
-          />
-        ) : null}
+        {sheet.active ? <SheetGrabber full={sheet.full} onStep={sheet.step} /> : null}
         <TabsList
           // why: Base UI keeps its keyboard order from first registration, so the list remounts when tabs come or go.
           key={items.map((item) => item.id).join(' ')}

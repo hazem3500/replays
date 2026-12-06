@@ -4,6 +4,7 @@
  * here is decorative and ignores the pointer.
  */
 @layer properties, theme, base, app, components, utilities;
+@import '../break-flag.css';
 @layer app {
   .scrubber-story {
     grid-area: scrub;

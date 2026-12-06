@@ -34,12 +34,16 @@ export function openStillUrl(id: string) {
   return apiUrl(`replays/${encodeURIComponent(id)}/open?v=${OPEN_STILL_VERSION}`);
 }
 
+function isOpenHint(value: unknown): value is OpenHint {
+  return typeof value === 'object' && value !== null && 'id' in value && typeof value.id === 'string';
+}
+
 export function readHint(): OpenHint | undefined {
   try {
     const raw = sessionStorage.getItem(OPEN_HINT_KEY);
     if (!raw) return undefined;
-    const hint = JSON.parse(raw) as OpenHint;
-    return location.pathname.includes(`/${encodeURIComponent(hint.id)}`) ? hint : undefined;
+    const hint: unknown = JSON.parse(raw);
+    return isOpenHint(hint) && location.pathname.includes(`/${encodeURIComponent(hint.id)}`) ? hint : undefined;
   } catch {
     return undefined;
   }

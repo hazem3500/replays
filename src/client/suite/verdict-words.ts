@@ -32,7 +32,7 @@ const REQUEST = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\S+)\s+(.*)$/i;
  * A run's first error as a sentence a person reads: "A request to the coupon service got a 404." in place of
  * "Failed request: POST https://shop.example/api/coupons 404". Falls back to the message when it does not parse.
  */
-export function errorSentence(error: ReplayFirstError | undefined): string {
+export function errorSentence(error?: ReplayFirstError): string {
   if (!error) return 'Failed without a recorded error.';
   if (error.kind === 'console') return `The page logged an error: ${error.message.replace(/[.\s]+$/, '')}.`;
   const match = error.message.match(REQUEST);

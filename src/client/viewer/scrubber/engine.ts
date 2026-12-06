@@ -14,6 +14,7 @@ import {
 } from '../scrubber-marks.ts';
 import { createBubble } from './bubble.ts';
 import { createFill } from './fill.ts';
+import { on, onWindow } from './listen.ts';
 import { createHoverThumb, type ThumbSource } from './thumb.ts';
 
 /** Hover intent for labels: rest this long (drifting at most STILL_TOLERANCE px) before the bubble names the step. */
@@ -72,7 +73,8 @@ export function startScrubberEngine({
   source,
   annotation,
 }: ScrubberEngineInput) {
-  const { root: element, range } = elements;
+  const { root: element, range, bubble: bubbleEl } = elements;
+  const gate = annotation;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const duration = player.duration;
   const toX = (time: number) => (duration > 0 ? Math.min(1, Math.max(0, time / duration)) : 0) * width;
@@ -85,7 +87,6 @@ export function startScrubberEngine({
   let scrubbing = false;
   let hovering = false;
   let lastPointerX = 0;
-  /** A keyboard seek just landed on a step and the bubble names it. */
   let landed = false;
   let keyed = false;
 
@@ -105,23 +106,23 @@ export function startScrubberEngine({
     landed = false;
     bubble.hide();
   };
-  /** Asks the hover preview for `time`; the first time it draws, the bubble grows to hold it. */
+  // why: the first time the hover preview draws, the bubble grows to hold it.
   const preview = (time: number) => {
     if (!thumb?.request(time)) {
-      if (elements.bubble.dataset.thumb) {
-        delete elements.bubble.dataset.thumb;
+      if (bubbleEl.dataset.thumb) {
+        delete bubbleEl.dataset.thumb;
         bubble.remeasure();
       }
       return;
     }
-    if (!elements.bubble.dataset.thumb) {
-      elements.bubble.dataset.thumb = '';
+    if (!bubbleEl.dataset.thumb) {
+      bubbleEl.dataset.thumb = '';
       bubble.remeasure();
     }
   };
   const noPreview = () => {
-    if (!elements.bubble.dataset.thumb) return;
-    delete elements.bubble.dataset.thumb;
+    if (!bubbleEl.dataset.thumb) return;
+    delete bubbleEl.dataset.thumb;
     bubble.remeasure();
   };
 
@@ -136,7 +137,6 @@ export function startScrubberEngine({
     setPreviewTime(time);
   };
 
-  // ---- Hover: the hovered bar, the bubble and hover intent (mouse only; touch has no hover) ----
   let hoveredBar = -1;
   const setHoveredBar = (index: number) => {
     if (index === hoveredBar) return;
@@ -154,7 +154,7 @@ export function startScrubberEngine({
       return { x: box.left + box.width / 2 - origin, at: Number(marker.dataset.at), label: marker.dataset.label ?? '' };
     });
   };
-  /** What the pointer is over: a highlight marker, else an error dot close by (`e3`), else the bar under it (`s1`), or ''. */
+  // invariant: a highlight marker wins over an error dot close by (`e3`), which wins over the bar under it (`s1`).
   const targetAt = (at: number) => {
     spots = readSpots();
     const bar = segmentAt(segments, toTime(at));
@@ -197,7 +197,7 @@ export function startScrubberEngine({
   };
   const onHover = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse' || scrubbing) return;
-    delete elements.bubble.dataset.instant;
+    delete bubbleEl.dataset.instant;
     landed = false;
     hovering = true;
     const at = pointerX(event.clientX);
@@ -236,9 +236,8 @@ export function startScrubberEngine({
     clearLinkedFocus('scrubber');
   };
 
-  // ---- Pressing and dragging ----
   let alt = false;
-  /** A seek from a pointer drag: within SNAP_PX of a bar boundary it lands on the boundary exactly (Alt drags freely). */
+  // why: within SNAP_PX of a bar boundary a drag lands on the boundary exactly; Alt drags freely.
   const dragSeek = (ms: number) => {
     const near = alt ? -1 : snapIndex(boundaryXs, toX(ms), SNAP_PX);
     player.seek(boundaryAts[near] ?? ms);
@@ -263,7 +262,7 @@ export function startScrubberEngine({
     fill.stopGlide();
     player.beginScrub();
     clearIntent(false);
-    delete elements.bubble.dataset.instant;
+    delete bubbleEl.dataset.instant;
     landed = false;
     keyed = false;
     scrubbing = true;
@@ -280,13 +279,13 @@ export function startScrubberEngine({
   };
   const onDrag = (event: PointerEvent) => {
     if (event.pointerId !== pointer) return;
-    if (annotationPointer && Math.abs(event.clientX - annotationStartX) >= ANNOTATION_DRAG_PX) annotation.ignoreClick = true;
+    if (annotationPointer && Math.abs(event.clientX - annotationStartX) >= ANNOTATION_DRAG_PX) gate.ignoreClick = true;
     if (event.pointerType !== 'mouse' && range.hasPointerCapture(event.pointerId)) seekTo(event.clientX);
   };
   const onAnnotationMove = (event: PointerEvent) => {
     if (!annotationPointer || event.pointerId !== pointer) return;
     if (Math.abs(event.clientX - annotationStartX) >= ANNOTATION_DRAG_PX) {
-      annotation.ignoreClick = true;
+      gate.ignoreClick = true;
       seekTo(event.clientX);
     }
   };
@@ -308,18 +307,17 @@ export function startScrubberEngine({
       hide();
       setPreviewTime(null);
     }
-    if (annotation.ignoreClick)
+    if (gate.ignoreClick)
       window.setTimeout(() => {
-        annotation.ignoreClick = false;
+        gate.ignoreClick = false;
       }, 0);
   };
-  annotation.begin = (event) => {
+  gate.begin = (event) => {
     annotationPointer = true;
     annotationStartX = event.clientX;
     onDown(event);
   };
 
-  // ---- Keyboard: no hover bubble, except naming a step a key lands exactly on ----
   const onKey = () => {
     keyed = true;
   };
@@ -335,7 +333,7 @@ export function startScrubberEngine({
       if (landed) hide();
       return;
     }
-    elements.bubble.dataset.instant = '';
+    bubbleEl.dataset.instant = '';
     bubble.write(time, runLabel([step.label]), 'step');
     bubble.show(fill.knobX(time), true);
     landed = true;
@@ -348,7 +346,7 @@ export function startScrubberEngine({
     const marker = markerOf(event);
     if (!marker || scrubbing || !marker.matches(':focus-visible')) return;
     const box = marker.getBoundingClientRect();
-    elements.bubble.dataset.instant = '';
+    bubbleEl.dataset.instant = '';
     bubble.write(Number(marker.dataset.at), marker.dataset.label ?? '', 'highlight');
     bubble.show(box.left + box.width / 2 - element.getBoundingClientRect().left - inset, true);
     landed = true;
@@ -362,37 +360,36 @@ export function startScrubberEngine({
   const offSeek = player.subscribeSeek(onSeek);
   const offGlide = player.subscribeSeek(() => fill.onDiscreteSeek());
   const offLinked = startLinkedMark(elements.linked, toX);
-  const listeners: Array<[EventTarget, string, EventListener, boolean?]> = [
-    [element, 'pointermove', onHover as EventListener],
-    [element, 'pointerleave', onLeave],
-    [range, 'pointerdown', onDown as EventListener],
-    [range, 'pointermove', onDrag as EventListener],
-    [range, 'input', onInput],
-    [range, 'keydown', onKey],
-    [range, 'keyup', onKeyUp],
-    [range, 'blur', onBlur],
-    [element, 'focusin', onMarkerFocus as EventListener],
-    [element, 'focusout', onMarkerBlur as EventListener],
-    [window, 'pointerup', onUp as EventListener, true],
-    [window, 'pointercancel', onUp as EventListener, true],
-    [window, 'pointermove', onAnnotationMove as EventListener, true],
-    [window, 'pointermove', trackAlt as EventListener, true],
-    [window, 'keydown', trackAlt as EventListener, true],
-    [window, 'keyup', trackAlt as EventListener, true],
+  const offs = [
+    on(element, 'pointermove', onHover),
+    on(element, 'pointerleave', onLeave),
+    on(range, 'pointerdown', onDown),
+    on(range, 'pointermove', onDrag),
+    on(range, 'input', onInput),
+    on(range, 'keydown', onKey),
+    on(range, 'keyup', onKeyUp),
+    on(range, 'blur', onBlur),
+    on(element, 'focusin', onMarkerFocus),
+    on(element, 'focusout', onMarkerBlur),
+    onWindow('pointerup', onUp),
+    onWindow('pointercancel', onUp),
+    onWindow('pointermove', onAnnotationMove),
+    onWindow('pointermove', trackAlt),
+    onWindow('keydown', trackAlt),
+    onWindow('keyup', trackAlt),
   ];
-  for (const [target, type, listener, capture] of listeners) target.addEventListener(type, listener, capture);
   return () => {
     offTime();
     offSeek();
     offGlide();
     offLinked();
-    for (const [target, type, listener, capture] of listeners) target.removeEventListener(type, listener, capture);
+    for (const off of offs) off();
     fill.destroy();
     bubble.destroy();
     thumb?.destroy();
     window.clearTimeout(intent.timer);
     if (scrubbing) player.endScrub();
-    annotation.begin = undefined;
+    gate.begin = undefined;
     setPreviewTime(null);
     clearLinkedFocus('scrubber');
   };

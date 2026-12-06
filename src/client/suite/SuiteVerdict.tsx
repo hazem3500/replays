@@ -8,6 +8,7 @@ type Tone = 'failed' | 'partial' | 'running' | 'passed' | 'waiting';
 
 // invariant: the same order the home row's run strip reads in, failures first so the bar opens on the problem.
 const ORDER: Record<Tone, number> = { failed: 0, partial: 1, running: 2, waiting: 3, passed: 4 };
+const TONES: readonly Tone[] = ['failed', 'partial', 'running', 'waiting', 'passed'];
 
 /**
  * The suite's verdict above the run list: a headline, one bar segment per run (failures first, each as wide as the
@@ -32,8 +33,7 @@ export function SuiteVerdict({
   const segments = runs.map((run, index) => ({ run, index, tone: tone(run) })).sort((a, b) => ORDER[a.tone] - ORDER[b.tone]);
   const failures = segments.filter((segment) => segment.tone === 'failed');
   const headline = verdictHeadline(runs, overall);
-  const counts = (Object.keys(ORDER) as Tone[])
-    .map((key) => [key, segments.filter((segment) => segment.tone === key).length] as const)
+  const counts = TONES.map((key) => [key, segments.filter((segment) => segment.tone === key).length] as const)
     .filter(([, count]) => count > 0)
     .map(([key, count]) => `${count} ${key}`);
   return (

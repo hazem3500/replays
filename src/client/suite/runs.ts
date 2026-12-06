@@ -20,7 +20,7 @@ export function orderedRuns<T extends Sequenced>(runs: readonly T[]) {
  */
 export function positionedRuns<
   T extends Pick<ReviewSuiteIndexRun, 'sequence' | 'status' | 'group' | 'target' | 'measure' | 'measureMs' | 'replayId'>,
->(runs: readonly T[], baseline: string | undefined): Array<T & { position?: number }> {
+>(runs: readonly T[], baseline?: string): Array<T & { position?: number }> {
   // why: a reviewer opens a suite to learn what broke, so failed runs lead the list and keep their order among themselves.
   if (!isGrouped(runs)) {
     const failedFirst = (run: T) => (run.status === 'failed' ? 0 : 1);

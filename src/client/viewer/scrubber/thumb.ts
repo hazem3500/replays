@@ -21,7 +21,8 @@ const MAX_EVENTS = 20_000;
  */
 export type ThumbSource = Pick<ReplayBundle, 'events' | 'network'> & { meta: Pick<ReplayBundle['meta'], 'viewport'> };
 
-export function createHoverThumb(host: HTMLElement, source: ThumbSource) {
+export function createHoverThumb(element: HTMLElement, source: ThumbSource) {
+  const host = element;
   const { events, meta } = source;
   const viewport = meta.viewport;
   let groups: ReturnType<typeof snapshotGroups> | undefined;
@@ -50,7 +51,7 @@ export function createHoverThumb(host: HTMLElement, source: ThumbSource) {
       });
     } catch {
       off = true;
-      return undefined;
+      return;
     }
     replayer.wrapper.style.transformOrigin = '0 0';
     replayer.on('resize', (dimension) => {

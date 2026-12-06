@@ -15,7 +15,6 @@ import { formatClock, type ReplayTimelineSummary } from '../shared/replay.ts';
 import { barBox, MAX_SEGMENTS, notchX, SEGMENT_GAP, scrubberSegments } from './viewer/scrubber-marks.ts';
 import { ScrubberKeyHints } from './viewer/scrubber/Evidence.tsx';
 import './viewer/scrubber/story.css';
-import './viewer/break-flag.css';
 
 /**
  * The labels the viewer's own parts show while its code and the replay load. They repeat the viewer chunk's (Viewer.tsx,
@@ -140,7 +139,7 @@ const NOMINAL_TRACK = 960;
 /** The loaded scrubber's bars and first error mark for a listed timeline, in percent of the track. */
 export function loadingTrack(timeline: LoadingTimeline) {
   const { duration } = timeline;
-  if (!(duration > 0)) return undefined;
+  if (!(duration > 0)) return;
   const steps = timeline.steps.map((at) => ({ at, label: '' }));
   const segments = scrubberSegments(steps, duration, NOMINAL_TRACK);
   const boxes = segments.map((segment, index) => barBox(segment, index, segments.length, duration, NOMINAL_TRACK));

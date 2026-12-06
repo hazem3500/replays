@@ -894,6 +894,40 @@ function StepAnnouncer() {
   return <div ref={region} className="visually-hidden" aria-live="polite" data-testid="step-announcer" />;
 }
 
+type HeaderTitleInput = {
+  bundle: ReplayBundle;
+  title: string | undefined;
+  prefix: string | undefined;
+  status: ReactNode;
+  backHref: string | undefined;
+  titleMenu: ReactNode;
+  titleFrom: string | undefined;
+};
+
+function headerTitle({ bundle, title, prefix, status, backHref, titleMenu, titleFrom }: HeaderTitleInput) {
+  /*
+   * why: the chip is for explicit outcomes only (the suite's run status, or Failed for a standalone run that logged an
+   * error or a failed request, the same rule the home feed uses). Raw error counts live in the Console and Network rows.
+   */
+  const failed = bundle.console.some((entry) => entry.level === 'error') || bundle.network.some(isFailedRequest);
+  const chip =
+    status ??
+    (failed ? (
+      <StatusLabel tone="danger" strong data-testid="run-status">
+        Failed
+      </StatusLabel>
+    ) : undefined);
+  return {
+    title: title ?? bundle.meta.title,
+    ...(prefix ? { prefix } : {}),
+    ...(chip ? { status: chip } : {}),
+    ...(backHref ? { backHref } : {}),
+    ...(titleMenu ? { titleMenu } : {}),
+    ...(titleFrom ? { titleFrom } : {}),
+    titleId: 'replay-title',
+  };
+}
+
 const ViewerHeader = memo(function ViewerHeader({
   bundle,
   title,
@@ -938,25 +972,7 @@ const ViewerHeader = memo(function ViewerHeader({
   menuItems: TopbarMenuItem[];
   backHref?: string;
 }) {
-  // The chip is for explicit outcomes only (the suite's run status, or Failed for a standalone run that logged an error
-  // or a failed request, the same rule the home feed uses). Raw error counts live in the Console and Network rows.
-  const failed = bundle.console.some((entry) => entry.level === 'error') || bundle.network.some(isFailedRequest);
-  const chip =
-    status ??
-    (failed ? (
-      <StatusLabel tone="danger" strong data-testid="run-status">
-        Failed
-      </StatusLabel>
-    ) : undefined);
-  const shared = {
-    title: title ?? bundle.meta.title,
-    ...(prefix ? { prefix } : {}),
-    ...(chip ? { status: chip } : {}),
-    ...(backHref ? { backHref } : {}),
-    ...(titleMenu ? { titleMenu } : {}),
-    ...(titleFrom ? { titleFrom } : {}),
-    titleId: 'replay-title',
-  };
+  const shared = headerTitle({ bundle, title, prefix, status, backHref, titleMenu, titleFrom });
   if (compact)
     return (
       <PhoneHeader

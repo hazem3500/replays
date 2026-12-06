@@ -45,7 +45,8 @@ function rubber(height: number, min: number, max: number) {
 }
 
 /** Glides the sheet from the height it showed to the one it now lays out, inside a box tall enough for both. */
-function glide(node: HTMLElement, from: number) {
+function glide(sheet: HTMLElement, from: number) {
+  const node = sheet;
   const to = node.offsetHeight;
   if (from === to || reduced()) return;
   const box = Math.max(from, to);
@@ -54,6 +55,13 @@ function glide(node: HTMLElement, from: number) {
   const done = () => node.style.removeProperty('height');
   motion.addEventListener('finish', done, { once: true });
   motion.addEventListener('cancel', done, { once: true });
+}
+
+function release(samples: readonly { t: number; h: number }[], fallback: number) {
+  const first = samples[0];
+  const last = samples.at(-1);
+  const velocity = first && last && last.t > first.t ? (last.h - first.h) / (last.t - first.t) : 0;
+  return { height: last?.h ?? fallback, velocity };
 }
 
 /**
@@ -127,10 +135,7 @@ export function useStorySheet(
       dragging = false;
       if (!wasDragging) return;
       node.removeAttribute('data-dragging');
-      const first = samples[0];
-      const last = samples.at(-1);
-      const height = last?.h ?? node.offsetHeight;
-      const velocity = first && last && last.t > first.t ? (last.h - first.h) / (last.t - first.t) : 0;
+      const { height, velocity } = release(samples, node.offsetHeight);
       const landing = pickDetent(heights(shell), height, velocity);
       // why: the press became a drag, so the click that follows must not also pick a tab or fold the panel.
       zone.addEventListener('click', (click) => click.stopPropagation(), { capture: true, once: true });

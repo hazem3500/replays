@@ -235,10 +235,12 @@ describe('suite registration', () => {
 
 describe('positionedRuns', () => {
   it('lists failed runs first in an ungrouped suite, each side keeping its order', () => {
-    const listed = positionedRuns(
-      [section(1), section(2, undefined, undefined, 'failed'), section(3), section(4, undefined, undefined, 'failed')],
-      undefined,
-    );
+    const listed = positionedRuns([
+      section(1),
+      section(2, undefined, undefined, 'failed'),
+      section(3),
+      section(4, undefined, undefined, 'failed'),
+    ]);
     expect(listed.map((run) => [run.sequence, run.position])).toEqual([
       [2, 0],
       [4, 1],

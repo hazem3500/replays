@@ -29,7 +29,7 @@ const run = (sequence: number, label: string, status: ReviewSuiteIndexRun['statu
   ...(replayId ? { replayId } : {}),
 });
 
-const noop = () => undefined;
+const noop = () => {};
 
 describe('compare with in the palette', () => {
   const base = summary('base', 'Checkout coupon', '2026-11-03', 1);
@@ -94,6 +94,6 @@ describe('refreshPalette', () => {
     refreshPalette();
     expect(paletteSections().map((section) => section.title)).toEqual(['Late']);
     setPaletteOpen(false);
-    providePaletteSections('late', undefined);
+    providePaletteSections('late');
   });
 });

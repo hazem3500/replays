@@ -283,6 +283,32 @@ function runLength(run: ReviewSuiteIndexRun) {
  * outline. The whole strip is one target (24 px, 40 px on touch: segments 10 px apart could never each be one)
  * that opens a small menu of the runs, each a link with its status and length; more than eight end in "+N".
  */
+function RunMenuItem({ run, suiteId }: { run: ReviewSuiteIndexRun; suiteId: string }) {
+  const status = runStatus(run);
+  const sequence = String(run.sequence).padStart(2, '0');
+  const playable = playableReplayId(run, true);
+  const errors = run.replay ? errorTotal(run.replay) : 0;
+  const length = run.replay ? formatClock(run.replay.duration) : '';
+  const name = `${sequence} ${run.label}, ${status.label}${errors ? `, ${plural(errors, 'error')}` : ''}${length ? `, ${length}` : ''}`;
+  // why: the segment says how it went (as on the card); the order is the runs' own, so no sequence column.
+  const content = (
+    <>
+      <span className="run-seg" data-tone={status.tone} data-muted={playable ? undefined : ''} aria-hidden="true" />
+      <span className="run-menu-label">{run.label}</span>
+      <DropdownMenuShortcut className="run-menu-meta">{length || status.label}</DropdownMenuShortcut>
+    </>
+  );
+  return playable ? (
+    <DropdownMenuItem className="run-menu-item" aria-label={name} render={<a href={replayInSuiteHref(playable, suiteId)} />}>
+      {content}
+    </DropdownMenuItem>
+  ) : (
+    <DropdownMenuItem className="run-menu-item" aria-label={name} disabled>
+      {content}
+    </DropdownMenuItem>
+  );
+}
+
 function RunStrip({
   suite,
   runs,
@@ -330,36 +356,9 @@ function RunStrip({
       <DropdownMenuContent align="end" className="run-menu w-auto min-w-56 p-1" aria-label={`Runs of ${suite.title}`}>
         {[...runs]
           .sort((a, b) => a.sequence - b.sequence)
-          .map((run) => {
-            const status = runStatus(run);
-            const sequence = String(run.sequence).padStart(2, '0');
-            const playable = playableReplayId(run, true);
-            const errors = run.replay ? errorTotal(run.replay) : 0;
-            const length = run.replay ? formatClock(run.replay.duration) : '';
-            const name = `${sequence} ${run.label}, ${status.label}${errors ? `, ${plural(errors, 'error')}` : ''}${length ? `, ${length}` : ''}`;
-            // The segment says how it went (as on the card); the order is the runs' own, so no sequence column.
-            const content = (
-              <>
-                <span className="run-seg" data-tone={status.tone} data-muted={playable ? undefined : ''} aria-hidden="true" />
-                <span className="run-menu-label">{run.label}</span>
-                <DropdownMenuShortcut className="run-menu-meta">{length || status.label}</DropdownMenuShortcut>
-              </>
-            );
-            return playable ? (
-              <DropdownMenuItem
-                key={run.id}
-                className="run-menu-item"
-                aria-label={name}
-                render={<a href={replayInSuiteHref(playable, suite.id)} />}
-              >
-                {content}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem key={run.id} className="run-menu-item" aria-label={name} disabled>
-                {content}
-              </DropdownMenuItem>
-            );
-          })}
+          .map((run) => (
+            <RunMenuItem key={run.id} run={run} suiteId={suite.id} />
+          ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem className="run-menu-item run-menu-all" render={<a href={suiteHref(suite.id)} />}>
           Open suite

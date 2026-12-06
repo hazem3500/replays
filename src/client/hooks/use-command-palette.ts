@@ -28,6 +28,6 @@ export function usePaletteSections(owner: string, build: () => readonly PaletteS
   const latest = useEffectEvent(build);
   useEffect(() => {
     providePaletteSections(owner, () => latest());
-    return () => providePaletteSections(owner, undefined);
+    return () => providePaletteSections(owner);
   }, [owner]);
 }

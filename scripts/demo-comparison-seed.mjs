@@ -84,7 +84,8 @@ const COUPON_OK = JSON.stringify({
 });
 
 /** The fixed run: the coupon request succeeds, the warning is gone and the page says the code applied. */
-function applyFix(replay) {
+function applyFix(original) {
+  const replay = original;
   replay.console = replay.console.filter((entry) => !entry.message.includes('coupon_expired'));
   for (const entry of replay.network) {
     if (entry.id !== 'checkout-coupon') continue;
@@ -94,7 +95,8 @@ function applyFix(replay) {
     entry.responseBody = captureBody({ text: COUPON_OK, mimeType: 'application/json', size }, {}, { rules: compileRedaction({}) });
     for (const header of entry.responseHeaders) if (header.name === 'content-length') header.value = String(size);
   }
-  const replace = (node) => {
+  const replace = (target) => {
+    const node = target;
     if (!node || typeof node !== 'object') return;
     for (const [key, value] of Object.entries(node)) {
       if (typeof value === 'string' && value === EXPIRED) node[key] = APPLIED;

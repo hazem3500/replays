@@ -45,31 +45,34 @@ const railView = (id: string) => {
   return { openAt: preset?.openAt, steps: preset?.stage?.steps };
 };
 
+function savedInspectorHeight(view: string) {
+  const saved = Number(readStorage(viewSettingKey(view, 'dock-height')));
+  if (!Number.isFinite(saved) || saved <= 0) return;
+  const max = Math.max(MIN_INSPECTOR_HEIGHT, Math.round(viewportHeight() * 0.6));
+  return Math.round(Math.min(Math.max(saved, MIN_INSPECTOR_HEIGHT), max));
+}
+
+function savedStepsWidth(view: string) {
+  const fold = readStorage(viewSettingKey(view, 'rail-collapsed'));
+  if (fold === '1' || (fold !== '0' && !railOpensByDefault(railStepsFor(railView(view))))) return 0;
+  const saved = Number(readStorage(STEPS_WIDTH_KEY));
+  return Number.isFinite(saved) && saved > 0 ? saved : undefined;
+}
+
+function frameRatio(hint: OpenHint | undefined) {
+  const viewport = hint?.viewport;
+  return viewport && viewport.height > 0 ? viewport.width / viewport.height : 16 / 10;
+}
+
 function layout(hint: OpenHint | undefined) {
   // why: the replay's own profile is unknown until it loads, so the skeleton takes the view the URL names, else Standard.
   const view = currentSearchParam('view') ?? STANDARD_VIEW;
-  const savedHeight = Number(readStorage(viewSettingKey(view, 'dock-height')));
-  const maxHeight = Math.max(MIN_INSPECTOR_HEIGHT, Math.round(viewportHeight() * 0.6));
-  const height =
-    Number.isFinite(savedHeight) && savedHeight > 0
-      ? Math.round(Math.min(Math.max(savedHeight, MIN_INSPECTOR_HEIGHT), maxHeight))
-      : undefined;
-  const savedCollapsed = readStorage(viewSettingKey(view, 'dock-collapsed'));
-  const collapsed = savedCollapsed === '1';
-  const savedWidth = Number(readStorage(STEPS_WIDTH_KEY));
-  const savedFold = readStorage(viewSettingKey(view, 'rail-collapsed'));
-  const stepsWidth =
-    savedFold === '1' || (savedFold !== '0' && !railOpensByDefault(railStepsFor(railView(view))))
-      ? 0
-      : Number.isFinite(savedWidth) && savedWidth > 0
-        ? savedWidth
-        : undefined;
-  const ratio = hint?.viewport && hint.viewport.height > 0 ? hint.viewport.width / hint.viewport.height : 16 / 10;
+  const collapsed = readStorage(viewSettingKey(view, 'dock-collapsed')) === '1';
   // why: a suite with two or more recordings opens comparing them in its Grid, unless its address names one run.
   const tiles = /\/s\/[^/]+\/r\//.test(location.pathname) ? 0 : (hint?.recordings ?? 0);
   const tab = readStorage(viewSettingKey(view, 'tab')) || DEFAULT_TAB;
   const story = railView(view).openAt === 'first-error';
-  return { height, collapsed, stepsWidth, ratio, tiles, tab, story };
+  return { height: savedInspectorHeight(view), collapsed, stepsWidth: savedStepsWidth(view), ratio: frameRatio(hint), tiles, tab, story };
 }
 
 /** A skeleton that disappeared this recently hands over to the next one at once (no second fade-in). */
@@ -132,9 +135,7 @@ export function ViewerSkeleton({
           stepsWidth={shape.stepsWidth}
           tab={shape.tab}
           collapsed={shape.collapsed}
-          story={shape.story && !suite && comparing === undefined}
-          compare={suite || comparing !== undefined}
-          tiles={comparing ?? (suite ? shape.tiles : 0)}
+          {...grid(shape, suite, comparing)}
         />
       )}
     </main>
@@ -146,6 +147,12 @@ export function ViewerSkeleton({
       <div className="suite-viewer">{viewer}</div>
     </div>
   );
+}
+
+function grid(shape: ReturnType<typeof layout>, suite: boolean, comparing: number | undefined) {
+  if (comparing !== undefined) return { story: false, compare: true, tiles: comparing };
+  if (suite) return { story: false, compare: true, tiles: shape.tiles };
+  return { story: shape.story, compare: false, tiles: 0 };
 }
 
 /** The editor dock's saved height, clamped the way the loaded editor clamps it. */
@@ -293,29 +300,31 @@ function DesktopSkeleton({
   /** Recordings a suite's Grid compares (0 when it opens on one run). */
   tiles: number;
 }) {
+  const known: Partial<OpenHint> = hint ?? {};
+  const { steps } = known;
   return (
     <>
-      <LoadingTopbar title={compare ? undefined : hint?.title} mobile={false} compare={compare} progress={<ProgressHint />} />
+      <LoadingTopbar title={compare ? undefined : known.title} mobile={false} compare={compare} progress={<ProgressHint />} />
       <div
-        className={hint?.steps === 0 ? 'workspace no-steps' : 'workspace'}
+        className={steps === 0 ? 'workspace no-steps' : 'workspace'}
         aria-hidden="true"
         style={stepsWidth === undefined ? undefined : ({ '--steps-width': `${stepsWidth}px` } as CSSProperties)}
       >
         <section className="player-region" data-story={story || undefined}>
-          <StageSkeleton tiles={tiles} poster={hint?.poster} />
-          <LoadingTransport steps={hint?.steps} timeline={hint?.timeline} />
-          {story ? <StorySkeleton failed={hint?.failed} /> : null}
+          <StageSkeleton tiles={tiles} poster={known.poster} />
+          <LoadingTransport steps={steps} timeline={known.timeline} />
+          {story ? <StorySkeleton failed={known.failed} /> : null}
         </section>
-        {hint?.steps === 0 ? null : (
+        {steps === 0 ? null : (
           <>
             <span />
-            <LoadingRail steps={hint?.steps} />
+            <LoadingRail steps={steps} />
           </>
         )}
       </div>
       {collapsed ? null : <div className="skeleton-divider" aria-hidden="true" />}
       <div className="inspector" aria-hidden="true">
-        <LoadingTabs mobile={false} steps={hint?.steps} tab={tab} />
+        <LoadingTabs mobile={false} steps={steps} tab={tab} />
         {collapsed ? null : <LoadingPanel />}
       </div>
     </>

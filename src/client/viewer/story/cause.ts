@@ -26,19 +26,25 @@ export function isAction(step: ReplayStep): boolean {
   return step.kind !== 'wait' && !step.folded;
 }
 
+function causeStep(steps: readonly ReplayStep[], failure: ReplayError): Cause['step'] {
+  for (let index = steps.length - 1; index >= 0; index--) {
+    const value = steps[index]!;
+    if (value.at > failure.at || !isAction(value)) continue;
+    return failure.at - value.at <= CAUSE_STEP_WINDOW_MS ? { index, value } : undefined;
+  }
+  return;
+}
+
+function causeRequest(network: ReplayBundle['network'], failure: ReplayError) {
+  const failed = network.filter(isFailedRequest);
+  const named = failure.requestId ? failed.find((entry) => entry.id === failure.requestId) : undefined;
+  return named ?? failed.find((entry) => entry.at >= failure.at && entry.at - failure.at <= CONSOLE_ECHO_MS);
+}
+
 /** What most likely made `failure` happen: the nearest action within two seconds before it, and the failed request it sent. */
 export function findCause(bundle: Pick<ReplayBundle, 'steps' | 'network' | 'console'>, failure: ReplayError): Cause {
-  let step: Cause['step'];
-  for (let index = bundle.steps.length - 1; index >= 0; index--) {
-    const value = bundle.steps[index]!;
-    if (value.at > failure.at || !isAction(value)) continue;
-    if (failure.at - value.at <= CAUSE_STEP_WINDOW_MS) step = { index, value };
-    break;
-  }
-  const failed = bundle.network.filter(isFailedRequest);
-  const request =
-    (failure.requestId ? failed.find((entry) => entry.id === failure.requestId) : undefined) ??
-    failed.find((entry) => entry.at >= failure.at && entry.at - failure.at <= CONSOLE_ECHO_MS);
+  const step = causeStep(bundle.steps, failure);
+  const request = causeRequest(bundle.network, failure);
   const sent = step && request && request.at >= step.value.at && request.at - step.value.at <= CAUSE_REQUEST_WINDOW_MS;
   const from = request?.at ?? failure.at;
   const console = bundle.console.find((entry) => entry.level === 'error' && entry.at >= from && entry.at - from <= CONSOLE_ECHO_MS);

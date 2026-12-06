@@ -18,6 +18,7 @@ export type BubbleKind = 'time' | 'step' | 'error' | 'highlight';
  * centre towards the pointer while it is showing. Positions are track px; `inset` is the bars' offset in the strip.
  */
 export function createBubble(elements: BubbleElements, inset: number, span: number, reducedMotion: MediaQueryList) {
+  const { anchor, bubble, time: timeEl, label: labelEl } = elements;
   const dpr = window.devicePixelRatio || 1;
   const snap = (value: number) => Math.round(value * dpr) / dpr;
   let shown = false;
@@ -31,7 +32,7 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
   let last = 0;
   const place = (centre: number) => {
     const left = clampCentre(centre + inset, size, span) - size / 2;
-    elements.anchor.style.transform = `translate3d(${snap(left)}px, 0, 0)`;
+    anchor.style.transform = `translate3d(${snap(left)}px, 0, 0)`;
   };
   const follow = (now: number) => {
     const elapsed = Math.min(64, now - last);
@@ -55,23 +56,21 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
       if (nextText !== text) {
         // why: tabular figures, so the width only changes with the number of characters.
         measure ||= nextText.length !== text.length;
-        elements.time.textContent = nextText;
+        timeEl.textContent = nextText;
         text = nextText;
       }
       if (nextLabel !== label) {
-        elements.label.textContent = nextLabel;
+        labelEl.textContent = nextLabel;
         label = nextLabel;
         measure = true;
       }
-      if (nextKind !== kind) {
-        elements.bubble.dataset.kind = nextKind;
-        kind = nextKind;
-      }
-      if (measure) size = elements.anchor.offsetWidth;
+      if (nextKind !== kind) bubble.dataset.kind = nextKind;
+      kind = nextKind;
+      if (measure) size = anchor.offsetWidth;
     },
     /** Re-reads the bubble's width after something other than `write` changed it (the thumbnail appearing). */
     remeasure() {
-      size = elements.anchor.offsetWidth;
+      size = anchor.offsetWidth;
       place(x);
     },
     /** Moves the bubble's centre to `next`: eased while it is already showing, at once otherwise. */
@@ -86,21 +85,17 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
         last = performance.now();
         frame = requestAnimationFrame(follow);
       }
-      if (!shown) {
-        elements.bubble.dataset.visible = 'true';
-        shown = true;
-      }
+      if (!shown) bubble.dataset.visible = 'true';
+      shown = true;
     },
     hide() {
       cancelAnimationFrame(frame);
       frame = 0;
       if (!shown) return;
-      elements.bubble.dataset.visible = 'false';
+      bubble.dataset.visible = 'false';
       shown = false;
     },
-    destroy() {
-      cancelAnimationFrame(frame);
-    },
+    destroy: () => cancelAnimationFrame(frame),
   };
 }
 

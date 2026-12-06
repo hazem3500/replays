@@ -26,15 +26,15 @@ export interface FillInput {
  * The played fill (one scaleX per bar) and the knob, written straight to the DOM. Discrete seeks glide from wherever the
  * fill is drawn; a new seek retargets the running glide, so key repeat never stacks animations.
  */
-export function createFill({ element, bars, knob, player, segments, width, reducedMotion, dragging }: FillInput) {
+export function createFill(input: FillInput) {
+  const { element: root, bars, knob: knobEl, player, segments, width, reducedMotion, dragging } = input;
   const duration = player.duration;
   const toX = (time: number) => (duration > 0 ? Math.min(1, Math.max(0, time / duration)) : 0) * width;
-  const fillEls = [...bars.querySelectorAll<HTMLElement>('.scrubber-segment')].map((bar) => bar.firstElementChild as HTMLElement | null);
+  const fillEls = [...bars.querySelectorAll<HTMLElement>('.scrubber-segment')].map((bar) => bar.querySelector<HTMLElement>(':scope > *'));
   const boxes = segments.map((segment, index) => barBox(segment, index, segments.length, duration, width));
   const fills = fillEls.map(() => -1);
-  /** Time the fills and knob show; it trails the playhead only while a seek glides. */
+  // why: the fills and knob show `drawn`, which trails the playhead only while a seek glides.
   let drawn = player.getTime();
-  /** Knob x for a time: inside the bar holding it, so it always sits on the fill's end. */
   const knobX = (time: number) => {
     const index = segmentAt(segments, time);
     const box = boxes[index];
@@ -51,13 +51,13 @@ export function createFill({ element, bars, knob, player, segments, width, reduc
       const fillEl = fillEls[index];
       if (fillEl) fillEl.style.transform = `scaleX(${value})`;
     }
-    knob.style.transform = `translate3d(${knobX(time)}px, 0, 0)`;
+    knobEl.style.transform = `translate3d(${knobX(time)}px, 0, 0)`;
   };
   const glide = { frame: 0, start: 0, from: 0, ms: SEEK_GLIDE_MS };
   let seekFrom: number | null = null;
   const glideStep = () => {
-    // why: the clock starts on the first frame the glide is drawn in, not at the seek. The seek's own work (rrweb
-    // rendering the new moment) can hold the main thread longer than the glide lasts, and the glide must still be seen.
+    /* why: the clock starts on the first frame the glide is drawn in, not at the seek. The seek's own work (rrweb
+       rendering the new moment) can hold the main thread longer than the glide lasts, and the glide must still be seen. */
     const now = performance.now();
     if (glide.start < 0) glide.start = now;
     const t = Math.min(1, (now - glide.start) / glide.ms);
@@ -75,12 +75,11 @@ export function createFill({ element, bars, knob, player, segments, width, reduc
     glide.frame = 0;
   };
   let linger = 0;
-  /** The knob shows while seeking and lingers a moment after the last seek (never for plain playback). */
   const seeking = () => {
-    element.dataset.seeking = '';
+    root.dataset.seeking = '';
     window.clearTimeout(linger);
     linger = window.setTimeout(() => {
-      delete element.dataset.seeking;
+      delete root.dataset.seeking;
     }, KNOB_LINGER_MS);
   };
   const startGlide = (from: number, ms: number) => {
@@ -105,7 +104,6 @@ export function createFill({ element, bars, knob, player, segments, width, reduc
       }
       startGlide(from, SEEK_GLIDE_MS);
     },
-    /** Follows the playhead; while gliding, the glide's own frames draw towards it. */
     onTime(time: number) {
       if (glide.frame) return;
       // why: a seek notifies time listeners before seek listeners, so remember where the fill was for this task.
@@ -117,7 +115,6 @@ export function createFill({ element, bars, knob, player, segments, width, reduc
       }
       draw(time);
     },
-    /** The first paint: a run that opens mid-way glides there from the start once (fades in under reduced motion). */
     open() {
       const openAt = player.getTime();
       if (width <= 0) {
@@ -131,7 +128,7 @@ export function createFill({ element, bars, knob, player, segments, width, reduc
         startGlide(0, OPEN_GLIDE_MS);
         return;
       }
-      if (first && reducedMotion.matches) element.dataset.opening = 'fade';
+      if (first && reducedMotion.matches) root.dataset.opening = 'fade';
       draw(openAt);
     },
     destroy() {

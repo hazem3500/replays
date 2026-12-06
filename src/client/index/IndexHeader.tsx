@@ -129,6 +129,9 @@ export function quickMatches(entries: readonly FeedEntry[], query: string, limit
     .slice(0, limit);
 }
 
+const isCommandK = (event: globalThis.KeyboardEvent) =>
+  (event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey) && !event.altKey;
+
 /**
  * The search field as a command bar (combobox pattern): typing filters the feed as before, and a small
  * listbox offers quick jumps to the top matches and "Show all results". ↑/↓ move,
@@ -165,7 +168,7 @@ export function CommandSearch({
       const target = event.target as HTMLElement | null;
       const inField = target?.closest('input, textarea, select, [contenteditable="true"]');
       const palette = window.matchMedia(PALETTE_MEDIA).matches;
-      if (!palette && (event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey) && !event.altKey) {
+      if (!palette && isCommandK(event)) {
         event.preventDefault();
         input.current?.focus();
         input.current?.select();
