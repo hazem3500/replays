@@ -67,3 +67,6 @@
 .cp-frame-fn { color: var(--text); }
 .cp-frame-file { color: var(--text-tertiary); overflow-wrap: anywhere; }
 .cp-repeats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; }
+
+/* why: lit when the scrubber, a request or a beat points at this moment (linked-focus.ts). */
+.cp-row[data-highlighted] { background: var(--accent-soft); outline: 1px solid var(--ring); outline-offset: -1px; }

@@ -12,6 +12,7 @@ import { useActiveStep } from './active-step.ts';
 import { readStorage } from '../storage.ts';
 import { usePreviewStepIndex } from './preview-time.ts';
 import { useViewer } from './context.ts';
+import { clearLinkedFocus, setLinkedFocus } from './linked-focus.ts';
 import { Empty } from './Empty.tsx';
 import { activeStepIndex } from './Transport.tsx';
 import { useFilledAfterTransition } from '../hooks/use-filled-after-transition.ts';
@@ -104,11 +105,13 @@ export const StepList = memo(function StepList() {
   const targetTimer = useRef(0);
   const showTarget = (selector: string | undefined, at: number) => {
     window.clearTimeout(targetTimer.current);
+    setLinkedFocus({ at, source: 'step' });
     if (!selector) return;
     targetTimer.current = window.setTimeout(() => player.highlightTarget(selector, at), TARGET_INTENT_MS);
   };
   const hideTarget = () => {
     window.clearTimeout(targetTimer.current);
+    clearLinkedFocus('step');
     player.clearTarget();
   };
   useEffect(() => () => window.clearTimeout(targetTimer.current), []);

@@ -17,6 +17,9 @@ export interface LinkedFocus {
   id?: string;
 }
 
+/** How close (ms) a row's moment must be to the focused one to light up. */
+export const LINKED_WINDOW_MS = 400;
+
 type Listener = () => void;
 const listeners = new Set<Listener>();
 let current: LinkedFocus | null = null;
@@ -73,4 +76,29 @@ export function nearestAt(times: readonly number[], at: number | null, window: n
     }
   }
   return best;
+}
+
+/**
+ * Index of the entry nearest the shared focus (within `window` ms), when a view other than `own` set it; -1 otherwise.
+ * Re-renders only when that index changes, so a scrubber hover sweeping across a list costs one render per row change.
+ */
+export function useLinkedNearest(times: readonly number[], window: number, own: LinkedSource) {
+  const index = () => {
+    if (!current || current.source === own) return -1;
+    return nearestAt(times, current.at, window);
+  };
+  return useSyncExternalStore(subscribeLinkedFocus, index, () => -1);
+}
+
+/**
+ * The selector of the step that most likely caused something at `at`: the last step with a selector at or before it,
+ * no more than `within` ms earlier. Requests and console lines have no element of their own; this names one.
+ */
+export function causeSelector(steps: readonly { at: number; selector?: string | undefined }[], at: number, within = 3000) {
+  let found: string | undefined;
+  for (const step of steps) {
+    if (step.at > at) break;
+    if (step.selector && at - step.at <= within) found = step.selector;
+  }
+  return found;
 }

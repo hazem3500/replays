@@ -7,6 +7,7 @@ import type { ProjectedHighlight } from '../../shared/highlights.ts';
 import type { ReplayError } from '../issues.ts';
 import { useScrubberEngine } from '../hooks/use-scrubber-engine.ts';
 import { useScrubberPresenceMotion } from '../hooks/use-scrubber-presence-motion.ts';
+import { useLinkedTarget } from '../hooks/use-linked-target.ts';
 import { usePlayer } from '../player.ts';
 import { useSeekValue, useTrackWidth } from '../hooks/use-scrubber-value.ts';
 import { FeatureScrubberOverlays } from '../plugins/features.tsx';
@@ -74,6 +75,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const player = usePlayer();
   const root = useRef<HTMLDivElement>(null);
   useScrubberPresenceMotion(root);
+  useLinkedTarget(player, allSteps);
   const input = useSeekValue(player, allSteps);
   const width = useTrackWidth(root, INSET);
   const [selectedHighlight, setSelectedHighlight] = useState<string>();

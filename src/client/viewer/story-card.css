@@ -99,6 +99,7 @@
   }
   .story-beat-row:hover { color: var(--text); }
   .story-beat-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+  .story-beat[data-linked]:not([data-failing]) .story-beat-row { background: var(--accent-soft); color: var(--text); }
   .story-beat-number {
     width: 22px;
     height: 22px;

@@ -1,6 +1,7 @@
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { formatClock } from '../../shared/replay.ts';
 import { useViewer } from './context.ts';
+import { clearLinkedFocus, setLinkedFocus, useLinkedNearest } from './linked-focus.ts';
 import type { Beat, Story } from './story/narrate.ts';
 import { shortPath, statusText } from './story/narrate.ts';
 import type { StoryChapter } from './story/outline.ts';
@@ -67,13 +68,26 @@ function FailureDetail({ story }: { story: Story }) {
   );
 }
 
-function BeatRow({ beat, number, story }: { beat: Beat; number: number; story: Story }) {
-  const { goToStep, jumpToError } = useViewer();
+/** Beats are seconds apart, so the scrubber lights the one it is near from further away than a list row. */
+const BEAT_WINDOW_MS = 1500;
+
+function BeatRow({ beat, number, story, linked }: { beat: Beat; number: number; story: Story; linked: boolean }) {
+  const { goToStep, jumpToError, steps } = useViewer();
   const failure = story.cause?.failure;
   const open = () => (beat.failing && failure ? jumpToError(failure) : beat.step !== undefined && goToStep(beat.step));
+  const selector = beat.step === undefined ? undefined : steps[beat.step]?.selector;
+  const point = () => setLinkedFocus({ at: beat.at, source: 'beat', ...(selector ? { selector } : {}) });
   return (
-    <li className="story-beat" data-failing={beat.failing || undefined}>
-      <button type="button" className="story-beat-row" onClick={open}>
+    <li className="story-beat" data-failing={beat.failing || undefined} data-linked={linked || undefined}>
+      <button
+        type="button"
+        className="story-beat-row"
+        onClick={open}
+        onPointerEnter={point}
+        onPointerLeave={() => clearLinkedFocus('beat')}
+        onFocus={point}
+        onBlur={() => clearLinkedFocus('beat')}
+      >
         <span className="story-beat-number" aria-hidden="true">
           {beat.failing ? '!' : number}
         </span>
@@ -87,10 +101,21 @@ function BeatRow({ beat, number, story }: { beat: Beat; number: number; story: S
 
 /** The beats of one page; `numbers` holds each beat's place in the whole run (the failing beat has none). */
 function Beats({ beats, numbers, story }: { beats: readonly Beat[]; numbers: ReadonlyMap<Beat, number>; story: Story }) {
+  const linked = useLinkedNearest(
+    beats.map((beat) => beat.at),
+    BEAT_WINDOW_MS,
+    'beat',
+  );
   return (
     <ol className="story-beats">
-      {beats.map((beat) => (
-        <BeatRow key={`${beat.at}-${beat.step ?? 'failure'}`} beat={beat} number={numbers.get(beat) ?? 0} story={story} />
+      {beats.map((beat, index) => (
+        <BeatRow
+          key={`${beat.at}-${beat.step ?? 'failure'}`}
+          beat={beat}
+          number={numbers.get(beat) ?? 0}
+          story={story}
+          linked={index === linked}
+        />
       ))}
     </ol>
   );
