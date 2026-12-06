@@ -22,7 +22,8 @@ import {
 } from '../shared/edits.ts';
 import { projectHighlights } from '../shared/highlights.ts';
 import type { PlaybackEffects } from '../shared/effects.ts';
-import { formatClock, type ReplayBundle } from '../shared/replay.ts';
+import { formatClock, isFailedRequest, type ReplayBundle } from '../shared/replay.ts';
+import { StatusLabel } from '@/components/ui/status-label.tsx';
 import { editingEnabled } from './config.ts';
 import { FeatureProviders } from './plugins/features.tsx';
 import { EditCaption } from './edit-caption.tsx';
@@ -903,12 +904,20 @@ const ViewerHeader = memo(function ViewerHeader({
   menuItems: TopbarMenuItem[];
   backHref?: string;
 }) {
-  // The chip is for explicit outcomes only (the suite's run status). Raw error counts are details: they live
-  // in the Console and Network rows, not in the header.
+  // The chip is for explicit outcomes only (the suite's run status, or Failed for a standalone run that logged an error
+  // or a failed request, the same rule the home feed uses). Raw error counts live in the Console and Network rows.
+  const failed = bundle.console.some((entry) => entry.level === 'error') || bundle.network.some(isFailedRequest);
+  const chip =
+    status ??
+    (failed ? (
+      <StatusLabel tone="danger" strong data-testid="run-status">
+        Failed
+      </StatusLabel>
+    ) : undefined);
   const shared = {
     title: title ?? bundle.meta.title,
     ...(prefix ? { prefix } : {}),
-    ...(status ? { status } : {}),
+    ...(chip ? { status: chip } : {}),
     ...(backHref ? { backHref } : {}),
     ...(titleMenu ? { titleMenu } : {}),
     ...(titleFrom ? { titleFrom } : {}),

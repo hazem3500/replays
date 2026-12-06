@@ -16,6 +16,14 @@ function provenance({ steps, requests, console }: Story['counts']) {
   return `Written from ${count(steps, 'step', 'steps')}, ${count(requests, 'request', 'requests')} and ${count(console, 'console line', 'console lines')}. No AI.`;
 }
 
+/** "Failed at step 4 of 12, 0:07.2": the same step words as the home list's error line. */
+function eyebrow(story: Story) {
+  const failure = story.cause?.failure;
+  if (!failure) return 'Passed';
+  const step = story.failedStep ? `step ${story.failedStep} of ${story.counts.steps}, ` : '';
+  return `Failed at ${step}${formatClock(failure.at)}`;
+}
+
 export type StoryLayout = 'column' | 'compact' | 'panel';
 
 /**
@@ -40,7 +48,7 @@ export function StoryCard({ layout = 'column' }: { layout?: StoryLayout }) {
       data-testid="story-card"
     >
       <header className="story-head">
-        <p className="story-eyebrow">{failure ? `Failed at ${formatClock(failure.at)}` : 'Passed'}</p>
+        <p className="story-eyebrow">{eyebrow(story)}</p>
         <h2 id={headingId} className="story-headline">
           {story.headline}
         </h2>

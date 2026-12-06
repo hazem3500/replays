@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTypingTarget, SHORTCUT_GROUPS, shortcutFor } from '../src/client/shortcuts.ts';
+import { isTypingTarget, SHORTCUT_GROUPS, shortcutFor, shortcutLabel } from '../src/client/shortcuts.ts';
 import { activeStepIndex, nextStepIndex, previousStepIndex } from '../src/client/timeline.ts';
 
 const key = (value: string, modifiers: Partial<{ shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) => ({
@@ -143,5 +143,27 @@ describe('the shortcut sheet', () => {
           const event = events[cap] ?? { key: shifted ? letter.toUpperCase() : letter.toLowerCase(), shiftKey: shifted };
           expect(shortcutFor(key(event.key, { shiftKey: event.shiftKey ?? false }), null), `${item.label} (${cap})`).toBeDefined();
         }
+  });
+});
+
+const NAMED_KEYS: Record<string, string> = { '←': 'ArrowLeft', '→': 'ArrowRight', Space: ' ' };
+/** A sheet key cap as the key press it names: "Shift E" is E with Shift, "Shift 0" is the 0 key with Shift. */
+const pressCap = (cap: string) => {
+  const shift = cap.startsWith('Shift ');
+  const name = shift ? cap.slice(6) : cap;
+  const value = NAMED_KEYS[name] ?? (/^[A-Z]$/.test(name) ? (shift ? name : name.toLowerCase()) : name);
+  return { ...key(value, { shiftKey: shift }), ...(name === '0' ? { code: 'Digit0', key: ')' } : {}) };
+};
+// why: these keys belong to a focused widget (a Network row, an open request) or open the palette, not the global switch.
+const WIDGET_KEYS = new Set(['↑', '↓', 'Esc', 'MOD K']);
+
+describe('the shortcut sheet', () => {
+  it('lists only keys that run the action whose key cap they show', () => {
+    const caps = SHORTCUT_GROUPS.flatMap((group) => group.items.flatMap((item) => item.keys)).filter((cap) => !WIDGET_KEYS.has(cap));
+    const mismatched = caps.filter((cap) => {
+      const action = shortcutFor(pressCap(cap));
+      return !action || shortcutLabel(action) !== cap;
+    });
+    expect(mismatched).toEqual([]);
   });
 });

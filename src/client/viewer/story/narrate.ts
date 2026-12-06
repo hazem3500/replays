@@ -21,6 +21,11 @@ export interface Story {
   /** "Nothing happened for the last 4 s", when the run idled at its end. */
   tail?: string;
   counts: { steps: number; requests: number; console: number };
+  /**
+   * 1-based step the run failed on, counted as the home list counts it (every step at or before the failure, at least 1),
+   * so "step 4 of 12" reads the same on both screens.
+   */
+  failedStep?: number;
 }
 
 /** An idle end this long is worth a line. */
@@ -199,5 +204,6 @@ export function narrate(
     beats,
     ...(beats.length && idle >= IDLE_TAIL_MS ? { tail: `Nothing happened for the last ${Math.round(idle / 1000)} s` } : {}),
     counts: { steps: bundle.steps.length, requests: bundle.network.length, console: bundle.console.length },
+    ...(cause && bundle.steps.length ? { failedStep: Math.max(1, bundle.steps.filter((step) => step.at <= cause.failure.at).length) } : {}),
   };
 }
