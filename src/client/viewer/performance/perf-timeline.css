@@ -56,13 +56,13 @@
 .fps-area { fill: color-mix(in srgb, var(--accent) 9%, transparent); stroke: none; }
 .fps-danger { fill: color-mix(in oklch, var(--rating-poor) 24%, var(--surface)); stroke: none; }
 
+.pt-legend { display: none; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0 var(--pt-end) 0 var(--pp-edge); color: var(--text-tertiary); font-size: var(--text-2xs); list-style: none; }
 @container performance (max-width: 719px) {
   .pt-label { padding-left: var(--pp-edge); }
   .pt-label-text { display: none; }
   .pt-fps-axes { right: 4px; }
   .pt-legend { display: flex; }
 }
-.pt-legend { display: none; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0 var(--pt-end) 0 var(--pp-edge); color: var(--text-tertiary); font-size: var(--text-2xs); list-style: none; }
 .pt-legend li { display: inline-flex; align-items: center; gap: 4px; }
 .pt-legend svg { width: 11px; height: 11px; flex: none; stroke-width: 1.75; }
 .pt-tip-breakdown { color: var(--text-tertiary); }
