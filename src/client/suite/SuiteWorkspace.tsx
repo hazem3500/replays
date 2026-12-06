@@ -689,7 +689,7 @@ function RunCopy({
   const errors = runErrors(run);
   return (
     <>
-      <span className="run-swatch" data-tone={tone} aria-hidden="true" />
+      <span className="run-swatch" aria-hidden="true" />
       <span className="run-copy">
         <span className="run-label" title={run.label}>
           {name}
