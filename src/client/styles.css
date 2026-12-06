@@ -1081,6 +1081,8 @@ svg.lucide.lucide { stroke-width: 2; }
 /* Compact topbar (phones): back · title · chip · actions. Every target is 40 px (tailwind.css). */
 .topbar-compact { min-height: 48px; gap: 2px; padding: 4px; }
 .topbar-compact .topbar-title { font-size: var(--text-sm); }
+/* why: a phone shows the run's whole name on two lines rather than cutting it after a few words. */
+.topbar-compact .topbar-title-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }
 /* Safe areas: a landscape notch or rounded corner never clips the back arrow or "More". */
 .topbar-compact { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); padding-top: max(4px, env(safe-area-inset-top)); }
 /* The source chip is its brand mark only (a 40 px target); the kind and label stay in its accessible name. */

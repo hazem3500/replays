@@ -28,6 +28,9 @@ export interface Story {
   failedStep?: number;
 }
 
+/** "Opened 127.0.0.1:4173/shop": a beat naming only an address, which reads better as the page it landed on. */
+const ADDRESS = /^Opened \S*[.:/]\S*$/;
+
 /** An idle end this long is worth a line. */
 const IDLE_TAIL_MS = 2000;
 
@@ -175,8 +178,9 @@ export function narrate(
   const cause = failure ? findCause(bundle, failure) : undefined;
   const beats: Beat[] = [];
   let page: string | undefined;
-  const push = (beat: Omit<Beat, 'chapter'>) => {
-    const name = chapterAt(pages, beat.at)?.name;
+  const push = (step: Omit<Beat, 'chapter'>) => {
+    const name = chapterAt(pages, step.at)?.name;
+    const beat = name && ADDRESS.test(step.text) ? { ...step, text: `Opened ${name}` } : step;
     beats.push(name && name !== page ? { ...beat, chapter: name } : beat);
     page = name;
   };

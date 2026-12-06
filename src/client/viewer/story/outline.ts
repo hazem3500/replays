@@ -7,7 +7,7 @@ export interface StoryChapter {
   beats: Beat[];
   /** The chapter holding the failing beat: shown open, every other chapter folds to one line. */
   failing: boolean;
-  /** "Opened 127.0.0.1, scrolled the product grid and 3 more". */
+  /** "Opened Home, scrolled the product grid and 3 more". */
   summary: string;
 }
 
@@ -45,12 +45,49 @@ export function outline(story: Pick<Story, 'beats'>): StoryChapter[] {
   }));
 }
 
-/** What a passing run went through: "Went through 9 steps on Home and Signup without a failed request or console error." */
-export function coverage(story: Pick<Story, 'beats' | 'failed'>): string | undefined {
-  if (story.failed || !story.beats.length) return undefined;
-  const pages = [...new Set(outline(story).map((chapter) => chapter.name))];
-  const steps = story.beats.length === 1 ? '1 step' : `${story.beats.length} steps`;
-  return `Went through ${steps} on ${listOf(pages)} without a failed request or console error.`;
+const more = (count: number) => `${count} more ${count === 1 ? 'step' : 'steps'}`;
+const capitalFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** "scrolled the product grid, added the tea to the cart and 2 more steps": what a page saw, lower case. */
+function didList(beats: readonly Beat[], page: string): string | undefined {
+  // why: the page name already says where it went, so "On Home the run opened Home" drops the opening.
+  const texts = beats.filter((beat) => beat.text !== `Opened ${page}`).map((beat) => lower(beat.text));
+  if (!texts.length) return undefined;
+  if (texts.length <= 3) return listOf(texts);
+  return `${texts.slice(0, 2).join(', ')} and ${more(texts.length - 2)}`;
+}
+
+/** Pages past this many before the failure fold into one "went through" sentence, so the paragraph stays short. */
+const SPELLED_PAGES = 2;
+
+/**
+ * The run as one paragraph, a sentence per page up to where it broke: "On Home the run scrolled the product grid and
+ * added the tea to the cart. On Checkout it entered an email address and typed a coupon code before it broke. 1 more
+ * step ran after that." The failure itself is the headline's job, so it is not repeated.
+ */
+export function narrative(story: Pick<Story, 'beats' | 'failed'>): string | undefined {
+  const parts = outline(story);
+  const at = parts.findIndex((part) => part.failing);
+  const lead = at < 0 ? parts : parts.slice(0, at + 1);
+  const folded = lead.slice(0, Math.max(0, lead.length - SPELLED_PAGES - 1));
+  const sentences = folded.length ? [`The run went through ${listOf(folded.map((part) => part.name))} first.`] : [];
+  for (const part of lead.slice(folded.length)) {
+    const failing = part.beats.findIndex((beat) => beat.failing);
+    const done = failing < 0 ? part.beats : part.beats.slice(0, failing);
+    if (!done.length) continue;
+    const who = sentences.length ? 'it' : 'the run';
+    const did = didList(done, part.name);
+    const end = failing < 0 ? '.' : ' before it broke.';
+    if (!did) sentences.push(`${sentences.length ? 'Then it' : 'The run'} opened ${part.name}${end}`);
+    else sentences.push(`${part.name === 'The run' ? capitalFirst(who) : `On ${part.name} ${who}`} ${did}${end}`);
+  }
+  if (!sentences.length) return undefined;
+  if (!story.failed) return `${sentences.join(' ')} No request failed and the console logged no errors.`;
+  const failingPart = parts[at];
+  const after =
+    (failingPart ? failingPart.beats.length - failingPart.beats.findIndex((beat) => beat.failing) - 1 : 0) +
+    parts.slice(at + 1).reduce((total, part) => total + part.beats.length, 0);
+  return after ? `${sentences.join(' ')} ${capitalFirst(more(after))} ran after that.` : sentences.join(' ');
 }
 
 /**

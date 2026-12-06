@@ -10,7 +10,7 @@ import { findCause } from '../src/client/viewer/story/cause.ts';
 import { chapters, pageName } from '../src/client/viewer/story/chapters.ts';
 import { failureLanding } from '../src/client/viewer/story/first-failure.ts';
 import { gerund, narrate, pastTense, serviceName, subjectOf } from '../src/client/viewer/story/narrate.ts';
-import { coverage, leadIn, listOf, outline } from '../src/client/viewer/story/outline.ts';
+import { leadIn, listOf, narrative, outline } from '../src/client/viewer/story/outline.ts';
 import type { ReplayBundle } from '../src/shared/replay.ts';
 
 const sample = async (name: string) =>
@@ -99,7 +99,7 @@ describe('narrate', () => {
   it('drops waits and flags the failing beat', () => {
     const story = narrate(shop, collectErrors(shop));
     expect(story.beats.map((beat) => beat.text)).toEqual([
-      'Opened 127.0.0.1',
+      'Opened Home',
       'Scrolled the product grid',
       'Added the tea to the cart',
       'Added the mug to the cart',
@@ -176,7 +176,7 @@ describe('serviceName and subjectOf', () => {
 describe('outline', () => {
   it('folds the pages before the failure to a summary and keeps the failing page open', () => {
     expect(outline(narrate(shop, collectErrors(shop))).map(({ name, failing, summary }) => [name, failing, summary])).toEqual([
-      ['Home', false, 'Opened 127.0.0.1, scrolled the product grid and 3 more'],
+      ['Home', false, 'Opened Home, scrolled the product grid and 3 more'],
       ['Checkout', true, 'Entered an email address, typed a coupon code and 2 more'],
     ]);
   });
@@ -184,10 +184,7 @@ describe('outline', () => {
   it('leads into the failure with the page before it and the two beats that came first', () => {
     const parts = leadIn(outline(narrate(shop, collectErrors(shop))));
     expect(parts.map(({ name, beats }) => [name, beats.map((beat) => beat.text)])).toEqual([
-      [
-        'Home',
-        ['Opened 127.0.0.1', 'Scrolled the product grid', 'Added the tea to the cart', 'Added the mug to the cart', 'Opened the cart'],
-      ],
+      ['Home', ['Opened Home', 'Scrolled the product grid', 'Added the tea to the cart', 'Added the mug to the cart', 'Opened the cart']],
       ['Checkout', ['Entered an email address', 'Typed a coupon code', 'Applied the coupon, but the coupon service turned it down']],
     ]);
   });
@@ -207,16 +204,33 @@ describe('outline', () => {
   });
 });
 
-describe('coverage', () => {
-  it('says what a passing run went through', () => {
-    const signup = seed('demo-seed-signup');
-    expect(coverage(narrate(signup, collectErrors(signup)))).toBe(
-      'Went through 5 steps on Join without a failed request or console error.',
+const pageBeat = (chapter: string, at: number) => ({ at, text: `Opened ${chapter}`, chapter });
+
+describe('narrative', () => {
+  it('tells a failed run page by page up to where it broke, then what ran after', () => {
+    expect(narrative(narrate(shop, collectErrors(shop)))).toBe(
+      'On Home the run scrolled the product grid, added the tea to the cart and 2 more steps. On Checkout it entered an email address and typed a coupon code before it broke. 1 more step ran after that.',
     );
   });
 
-  it('says nothing for a failed run or a run without steps', () => {
-    expect([coverage(narrate(shop, collectErrors(shop))), coverage(narrate(human, collectErrors(human)))]).toEqual([undefined, undefined]);
+  it('tells a passing run and says nothing failed', () => {
+    const signup = seed('demo-seed-signup');
+    expect(narrative(narrate(signup, collectErrors(signup)))).toMatch(
+      /^On Join the run .+\. No request failed and the console logged no errors\.$/,
+    );
+  });
+
+  it('folds the pages long before the failure into one sentence', () => {
+    const beats = [
+      pageBeat('Home', 0),
+      pageBeat('Search', 1),
+      pageBeat('Cart', 2),
+      pageBeat('Pay', 3),
+      { at: 4, text: 'Paid', failing: true as const },
+    ];
+    expect(narrative({ beats, failed: true })).toBe(
+      'The run went through Home first. Then it opened Search. Then it opened Cart. Then it opened Pay before it broke.',
+    );
   });
 });
 
@@ -247,11 +261,11 @@ describe.each([shop, human, ...replays].map((replay) => [replay.meta.id, replay]
     expect(parts.filter((part) => part.failing).length).toBe(story.failed && story.beats.length ? 1 : 0);
   });
 
-  it('covers a passing run with steps and only a passing run', () => {
-    expect(coverage(story) !== undefined).toBe(!story.failed && story.beats.length > 0);
+  it('tells a run with steps in a paragraph', () => {
+    expect(narrative(story) !== undefined).toBe(story.beats.length > 0 && !story.beats[0]?.failing);
   });
 
   it('writes no dashes into the copy', () => {
-    expect([story.headline, coverage(story) ?? '', ...parts.map((part) => part.summary)].join('\n')).not.toMatch(/[\u2013\u2014]/);
+    expect([story.headline, narrative(story) ?? '', ...parts.map((part) => part.summary)].join('\n')).not.toMatch(/[\u2013\u2014]/);
   });
 });

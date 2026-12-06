@@ -4,7 +4,7 @@ import { useRevealFailingBeat } from '../hooks/use-reveal-failing-beat.ts';
 import { formatClock } from '../../shared/replay.ts';
 import { useViewer } from './context.ts';
 import type { Story } from './story/narrate.ts';
-import { coverage, outline } from './story/outline.ts';
+import { narrative, outline } from './story/outline.ts';
 import { FailingBeat, StoryChapters } from './StoryBeats.tsx';
 
 import './story-card.css';
@@ -37,7 +37,9 @@ export function StoryCard({ layout = 'column' }: { layout?: StoryLayout }) {
   const failure = story?.cause?.failure;
   useRevealFailingBeat(scroller, failure?.at);
   if (!story) return null;
-  const covered = coverage(story);
+  const told = layout === 'compact' ? undefined : narrative(story);
+  // why: on a phone the failing beat must fit under the headline, so the paragraph follows the beats there.
+  const paragraph = told ? <p className="story-narrative">{told}</p> : null;
   const headingId = `story-headline-${layout}`;
   return (
     <aside
@@ -52,13 +54,14 @@ export function StoryCard({ layout = 'column' }: { layout?: StoryLayout }) {
         <h2 id={headingId} className="story-headline">
           {story.headline}
         </h2>
-        {covered ? <p className="story-covered">{covered}</p> : null}
+        {layout === 'column' ? paragraph : null}
       </header>
       <div ref={scroller} className="story-scroll">
         {layout === 'compact' ? <FailingBeat story={story} /> : <StoryChapters parts={outline(story)} story={story} />}
         {story.tail && layout !== 'compact' ? <p className="story-tail">{story.tail}</p> : null}
+        {layout === 'panel' ? paragraph : null}
+        {layout === 'compact' ? null : <p className="story-provenance">{provenance(story.counts)}</p>}
       </div>
-      {layout === 'compact' ? null : <p className="story-provenance">{provenance(story.counts)}</p>}
     </aside>
   );
 }
