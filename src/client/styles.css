@@ -1258,6 +1258,7 @@ a.menu-link, a.menu-link:hover { color: inherit; text-decoration: none; }
 .compare-picker-row { display: grid; gap: 2px; width: 100%; padding: 8px 6px; border: 0; background: transparent; font: inherit; text-align: start; cursor: pointer; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
 .compare-picker-row:hover, .compare-picker-row:focus-visible { background: var(--surface-hover); outline: none; }
 .compare-picker-row:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
+.compare-picker-row[data-suggested] { box-shadow: inset 2px 0 0 var(--success); background: color-mix(in srgb, var(--success) 8%, transparent); }
 .compare-picker-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compare-picker-meta, .compare-picker-note { color: var(--text-tertiary); font-size: var(--text-xs); }
 

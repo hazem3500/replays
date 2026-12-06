@@ -1,4 +1,4 @@
-import { formatClock, type ReplayNetworkEntry, type ReplayStep } from '../../shared/replay.ts';
+import { type ReplayNetworkEntry, type ReplayStep } from '../../shared/replay.ts';
 
 /** One thing a recording did, as the comparison reads it. */
 export interface Moment {
@@ -94,16 +94,65 @@ export function firstDivergence(focus: RecordingLike, other: RecordingLike): Div
 
 const did = (name: string, moment: Moment | undefined) => (moment ? `${name}: ${moment.text}` : `${name} had ended`);
 
+/** The 1-based step of the focused recording a moment falls in: its unfolded steps up to `at`. */
+export function stepNumberAt(steps: readonly ReplayStep[], at: number) {
+  return Math.max(1, steps.filter((step) => !step.folded && step.at <= at).length);
+}
+
 /**
- * "Differs at 0:05.7", then "Before: POST /v1/coupons answered 200. After: POST /v1/coupons answered 422." Runs that
- * part at once are different journeys, so listing their first moments would only repeat the titles.
+ * "Runs split at step 4, Apply the coupon", then what each run did there. Runs that part at once are different tests,
+ * so listing their first moments would only repeat the titles.
  */
-export function divergenceText(divergence: Divergence, names: { focus: string; other: string }): { lead: string; detail: string } {
-  if (!divergence.index) return { lead: 'Different paths', detail: 'These runs part from the first step.' };
+export function divergenceText(
+  divergence: Divergence,
+  names: { focus: string; other: string },
+  steps: readonly ReplayStep[] = [],
+): { lead: string; detail: string } {
+  if (!divergence.index)
+    return { lead: 'These are different tests', detail: 'They part from the first step, so there is no split to show.' };
+  const label = divergence.focus?.text ?? divergence.other?.text ?? '';
+  const step = stepNumberAt(steps, divergence.at);
   return {
-    lead: `Differs at ${formatClock(divergence.at)}`,
+    lead: label ? `Runs split at step ${step}, ${label}` : `Runs split at step ${step}`,
     detail: `${did(names.focus, divergence.focus)}. ${did(names.other, divergence.other)}.`,
   };
+}
+
+/** The banner for recordings that did the same thing throughout. */
+export const SAME_RUNS = { lead: 'No differences in steps or requests', detail: 'These runs did the same thing from start to end.' };
+
+const mismatchTimes = (mine: Keyed, theirs: Keyed) =>
+  Array.from({ length: Math.max(mine.length, theirs.length) }, (_, index) => index)
+    .filter((index) => mine[index]?.key !== theirs[index]?.key)
+    .map((index) => mine[index]?.moment.at ?? mine.at(-1)?.moment.at ?? 0);
+
+/**
+ * Every moment the two recordings disagree, on the focused recording's clock, oldest first: each mismatched step and
+ * request position, so N can walk from one difference to the next.
+ */
+export function differences(focus: RecordingLike, other: RecordingLike): number[] {
+  const times = [
+    ...mismatchTimes(stepMoments(focus.steps), stepMoments(other.steps)),
+    ...mismatchTimes(requestMoments(focus.network), requestMoments(other.network)),
+  ];
+  return [...new Set(times)].toSorted((a, b) => a - b);
+}
+
+/** The first difference after `time`, wrapping to the first; undefined when there are none. */
+export function nextDifference(times: readonly number[], time: number, epsilon = 10) {
+  return times.find((at) => at > time + epsilon) ?? times[0];
+}
+
+/** Each run's unfolded steps side by side, row by row, with the row where they first part. */
+export function alignedSteps(focus: RecordingLike, other: RecordingLike, split: number | undefined) {
+  const mine = focus.steps.filter((step) => !step.folded);
+  const theirs = other.steps.filter((step) => !step.folded);
+  return Array.from({ length: Math.max(mine.length, theirs.length) }, (_, index) => ({
+    index,
+    focus: mine[index]?.label,
+    other: theirs[index]?.label,
+    state: split === undefined || index < split ? ('same' as const) : index === split ? ('split' as const) : ('after' as const),
+  }));
 }
 
 /** Across every other recording on the stage: the one that parts from the focused recording first, and where. */

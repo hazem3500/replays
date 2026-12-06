@@ -688,6 +688,16 @@
 /* why: the one line that says where the runs part sits over the strip, so the first difference reads before the figures. */
 .compare-divergence { flex: 1 1 100%; min-width: 0; margin: 0 2px 6px; color: var(--text-secondary); font-size: var(--text-sm); line-height: 20px; overflow-wrap: anywhere; }
 .compare-divergence-lead { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Both runs aligned around the split (SplitSteps.tsx): quiet matching rows, the split row on a red edge. */
+.split-steps { flex: 1 1 100%; width: 100%; margin: 0 0 8px; border-collapse: collapse; table-layout: fixed; font-size: var(--text-xs); line-height: 18px; }
+.split-steps th, .split-steps td { overflow: hidden; padding: 3px 8px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.split-steps thead th { color: var(--text-tertiary); font-weight: 600; }
+.split-steps .split-steps-num { width: 32px; color: var(--text-tertiary); font-family: var(--mono); font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+.split-steps tbody tr[data-state="same"] td { color: var(--text-tertiary); }
+.split-steps tbody tr[data-state="split"] { background: color-mix(in srgb, var(--danger) 10%, transparent); box-shadow: inset 2px 0 0 var(--danger); }
+.split-steps tbody tr[data-state="split"] td { color: var(--text); font-weight: 600; }
+.split-steps tbody tr[data-state="after"] td { color: var(--text-secondary); }
+.split-steps-ended { color: var(--text-tertiary); font-style: italic; font-weight: 400; }
 /* why: a folded steps rail leaves its tab on the right edge (top 12 px, about 24 px wide); the strip ends before it. */
 @media (min-width: 841px) and (min-height: 561px) { .workspace[data-rail-collapsed] .headline-compare { padding-right: 28px; } }
 .compare-pill { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12); opacity: 0; pointer-events: none; }

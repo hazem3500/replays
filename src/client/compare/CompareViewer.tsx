@@ -18,7 +18,8 @@ import type { TileCommands } from './CompareTile.tsx';
 import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
 import { ScopeSwitch } from './ScopeSwitch.tsx';
 import { CompareSummary } from './CompareSummary.tsx';
-import { divergenceText, earliestDivergence } from './diverge.ts';
+import { alignedSteps, differences, divergenceText, earliestDivergence, nextDifference, SAME_RUNS } from './diverge.ts';
+import { SplitSteps } from './SplitSteps.tsx';
 import { SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
 import type { CompareLayout } from './compare-search.ts';
 import { type CompareTile, compareTiles, isLoaded, type LoadedTile } from './tiles.ts';
@@ -116,18 +117,40 @@ function linkedTime(focused: LoadedTile, time: number | undefined) {
   return step === undefined ? time : steps[step]?.at;
 }
 
+/** The step rows of both runs, side by side, with the row where they part. */
+function alignedSplitRow(focused: LoadedTile, parting: { divergence: { at: number }; other: { bundle: LoadedTile['bundle'] } }) {
+  const split = focused.bundle.steps.filter((step) => !step.folded && step.at < parting.divergence.at).length;
+  return alignedSteps(focused.bundle, parting.other.bundle, split);
+}
+
 function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewerProps; tiles: CompareTile[]; focused: LoadedTile }) {
   const { layout, onFocus, onLayout } = compare;
-  const [initialTime] = useState(() => linkedTime(focused, compare.time));
+  const ready = tiles.filter(isLoaded);
+  const peers = ready
+    .filter((tile) => tile.id !== focused.id)
+    .map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle }));
+  const parting = earliestDivergence(focused, peers);
+  // why: a comparison opens on the split, paused, so both stages show the moment the runs part.
+  const [initialTime] = useState(
+    () => linkedTime(focused, compare.time) ?? (parting?.divergence.index ? parting.divergence.at : undefined),
+  );
   const session = useCompareSession(tiles, focused.id, initialTime, layout === 'single');
   const mobile = useMediaQuery(MOBILE_QUERY);
-  const ready = tiles.filter(isLoaded);
   const split = splitsPanels({ wide: useMediaQuery(SPLIT_PANELS_QUERY), layout, count: ready.length });
   const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: tiles.length });
+  const other = parting?.other ?? peers[0];
+  const differenceTimes = other ? differences(focused.bundle, other.bundle) : [];
 
   useWindowKeydown((event) => {
     if (document.querySelector('[role="dialog"]')) return;
     const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
+    if (action === 'next-difference') {
+      const at = nextDifference(differenceTimes, session.clock.getTime());
+      if (at === undefined) return;
+      event.preventDefault();
+      session.player.seek(at);
+      return;
+    }
     if (action !== 'next-run' && action !== 'previous-run') return;
     event.preventDefault();
     const index = ready.findIndex((tile) => tile.id === focused.id);
@@ -135,12 +158,12 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
     if (next) onFocus(next.id);
   });
 
-  const peers = ready
-    .filter((tile) => tile.id !== focused.id)
-    .map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle }));
-
-  const parting = earliestDivergence(focused, peers);
-  const headline = parting ? divergenceText(parting.divergence, { focus: focused.name, other: parting.other.name }) : undefined;
+  const headline = parting
+    ? divergenceText(parting.divergence, { focus: focused.name, other: parting.other.name }, focused.bundle.steps)
+    : peers.length
+      ? SAME_RUNS
+      : undefined;
+  const splitRow = parting?.divergence.index ? alignedSplitRow(focused, parting) : undefined;
   const marks = parting?.divergence.index
     ? [
         ...(compare.page?.highlights ?? []),
@@ -192,7 +215,19 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
         }
         comparing={tiles.map((tile) => tile.id)}
         onCompareWith={compare.onAdd}
-        compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} headline={headline} /> : undefined}
+        compareSummary={
+          summary ? (
+            <CompareSummary
+              tiles={ready}
+              focus={focused.id}
+              onFocus={onFocus}
+              headline={headline}
+              split={
+                splitRow && parting ? <SplitSteps rows={splitRow} names={{ focus: focused.name, other: parting.other.name }} /> : undefined
+              }
+            />
+          ) : undefined
+        }
       />
     </div>
   );

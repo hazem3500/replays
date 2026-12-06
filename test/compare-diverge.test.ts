@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { divergenceText, earliestDivergence, firstDivergence, normalise } from '../src/client/compare/diverge.ts';
+import {
+  alignedSteps,
+  differences,
+  divergenceText,
+  earliestDivergence,
+  firstDivergence,
+  nextDifference,
+  normalise,
+} from '../src/client/compare/diverge.ts';
 import type { ReplayNetworkEntry, ReplayStep } from '../src/shared/replay.ts';
 
 const step = (at: number, label: string, kind = 'click'): ReplayStep => ({ at, kind, label });
@@ -65,8 +73,13 @@ describe('firstDivergence', () => {
   it('names a run that stopped early', () => {
     const found = firstDivergence(run([step(100, 'Clicked Pay'), step(800, 'Saw the receipt')]), run([step(100, 'Clicked Pay')]));
     expect(found).toEqual({ at: 800, index: 1, focus: { at: 800, text: 'Saw the receipt' }, other: undefined });
-    expect(divergenceText(found ?? { at: 0, index: 0, focus: undefined, other: undefined }, { focus: 'Before', other: 'After' })).toEqual({
-      lead: 'Differs at 0:00.8',
+    expect(
+      divergenceText(found ?? { at: 0, index: 0, focus: undefined, other: undefined }, { focus: 'Before', other: 'After' }, [
+        step(100, 'Clicked Pay'),
+        step(800, 'Saw the receipt'),
+      ]),
+    ).toEqual({
+      lead: 'Runs split at step 2, Saw the receipt',
       detail: 'Before: Saw the receipt. After had ended.',
     });
   });
@@ -81,8 +94,8 @@ describe('divergenceText', () => {
   it('says when two runs part at once', () => {
     const found = firstDivergence(run([step(0, 'Opened the shop')]), run([]));
     expect(divergenceText(found ?? { at: 0, index: 0, focus: undefined, other: undefined }, { focus: 'Shop', other: 'Signup' })).toEqual({
-      lead: 'Different paths',
-      detail: 'These runs part from the first step.',
+      lead: 'These are different tests',
+      detail: 'They part from the first step, so there is no split to show.',
     });
   });
 });
@@ -94,5 +107,48 @@ describe('earliestDivergence', () => {
     const early = { name: 'C', bundle: run([step(100, 'One'), step(200, 'Else')]) };
     expect(earliestDivergence(focus, [late, early])?.other.name).toBe('C');
     expect(earliestDivergence(focus, [{ name: 'D', bundle: focus.bundle }])).toBeUndefined();
+  });
+});
+
+describe('differences', () => {
+  it('lists every mismatch and walks them with wrap', () => {
+    const focus = run([step(100, 'One'), step(200, 'Two'), step(300, 'Three')], [request(250, '/v1/a', 200)]);
+    const other = run([step(100, 'One'), step(200, 'Else'), step(300, 'Three')], [request(260, '/v1/a', 500)]);
+    const times = differences(focus, other);
+    expect(times).toEqual([200, 250]);
+    expect(nextDifference(times, 0)).toBe(200);
+    expect(nextDifference(times, 200)).toBe(250);
+    expect(nextDifference(times, 250)).toBe(200);
+    expect(differences(focus, focus)).toEqual([]);
+    expect(nextDifference([], 0)).toBeUndefined();
+  });
+
+  it('aligns both runs step by step around the split', () => {
+    const rows = alignedSteps(run([step(100, 'One'), step(200, 'Two')]), run([step(100, 'One'), step(200, 'Else'), step(300, 'More')]), 1);
+    expect(rows.map((row) => row.state)).toEqual(['same', 'split', 'after']);
+    expect(rows[2]).toMatchObject({ focus: undefined, other: 'More' });
+  });
+});
+
+const replay = (id: string, capturedAt: string, errors: number, title = 'Checkout flow') => ({
+  id,
+  title,
+  url: 'https://shop.test/cart',
+  capturedAt,
+  consoleErrors: errors,
+  failedRequests: 0,
+});
+
+describe('lastPassing', () => {
+  it('suggests the newest similar recording without errors', async () => {
+    const { lastPassing } = await import('../src/client/compare/candidates.ts');
+    const base = { id: 'f', title: 'Checkout flow', url: 'https://shop.test/cart', capturedAt: '2026-12-05T00:00:00Z' };
+    const found = lastPassing(base, [
+      replay('old-pass', '2026-12-01T00:00:00Z', 0),
+      replay('new-fail', '2026-12-04T00:00:00Z', 2),
+      replay('new-pass', '2026-12-03T00:00:00Z', 0),
+      replay('other', '2026-12-04T12:00:00Z', 0, 'Unrelated signup'),
+    ]);
+    expect(found?.id).toBe('new-pass');
   });
 });

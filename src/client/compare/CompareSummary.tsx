@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 
 import { formatClock } from '../../shared/replay.ts';
 import { cssVars } from '../lib/css-vars.ts';
@@ -28,12 +28,15 @@ export function CompareSummary({
   focus,
   onFocus,
   headline,
+  split,
 }: {
   tiles: readonly LoadedTile[];
   focus: string;
   onFocus: (id: string) => void;
   /** Where the focused recording first parts from another (compare/diverge.ts); absent when they all match. */
   headline?: { lead: string; detail: string } | undefined;
+  /** Both runs' steps aligned around the split (SplitSteps.tsx). */
+  split?: ReactNode;
 }) {
   const focused = tiles.find((tile) => tile.id === focus) ?? tiles[0];
   const base = focused?.bundle.meta.duration ?? 0;
@@ -47,6 +50,7 @@ export function CompareSummary({
           <strong className="compare-divergence-lead">{headline.lead}.</strong> {headline.detail}
         </p>
       ) : null}
+      {split}
       <div ref={track} className="compare-summary-track">
         <HoverGlide container={track} itemSelector=".compare-chip" />
         <span ref={pill} className="compare-pill" aria-hidden="true" />
