@@ -147,21 +147,15 @@ function ringed(focused: boolean, single: boolean, alone: boolean) {
 }
 
 /**
- * The tile's frame carries its colour, so its name only shows where nothing else names it (compare.css hides the tag
+ * The tile's name tag carries its colour swatch, so every tile names its run at a glance (compare.css hides the tag
  * beside an expanded suite sidebar). The count of issues lives in the tile's accessible names and the runs list.
  */
 function TileLabel({ tile, ended }: { tile: CompareTile; ended: boolean }) {
   return (
-    <>
-      {ended ? (
-        <span className="ct-ended" aria-hidden="true">
-          {TILE_STRINGS.ended}
-        </span>
-      ) : null}
-      <footer className="ct-label" aria-hidden="true">
-        <Identity tile={tile} />
-      </footer>
-    </>
+    <footer className="ct-label" aria-hidden="true">
+      <Identity tile={tile} />
+      {ended ? <span className="ct-ended">{TILE_STRINGS.ended}</span> : null}
+    </footer>
   );
 }
 

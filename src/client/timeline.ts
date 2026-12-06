@@ -50,6 +50,21 @@ export function fitViewport(box: { width: number; height: number }, viewport: { 
   };
 }
 
+/**
+ * A compare tile's recording: as wide as the tile, top-aligned, so the page fills its frame; a page taller than the
+ * tile loses its bottom, up to `maxCrop` of its height, before it shrinks to fit instead.
+ */
+export function fillViewport(box: { width: number; height: number }, viewport: { width: number; height: number }, maxCrop = 0.3): Fit {
+  if (viewport.width <= 0 || viewport.height <= 0 || box.width <= 0 || box.height <= 0) return { scale: 0, x: 0, y: 0 };
+  const scale = Math.min(box.width / viewport.width, box.height / (viewport.height * (1 - maxCrop)));
+  const height = viewport.height * scale;
+  return {
+    scale,
+    x: Math.round((box.width - viewport.width * scale) / 2),
+    y: height >= box.height ? 0 : Math.round((box.height - height) / 2),
+  };
+}
+
 /** `[` within this long after a step starts goes to the step before it, like a media player's "previous". */
 const STEP_EPSILON = 50;
 

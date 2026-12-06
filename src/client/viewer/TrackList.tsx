@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { formatClock } from '../../shared/replay.ts';
+import { formatClock, formatClockPrecise } from '../../shared/replay.ts';
 import { usePlayer, usePlayerState } from '../player.ts';
 import { createSpring } from '../spring.ts';
 import { useViewerPresenceMotion } from '../hooks/use-viewer-presence-motion.ts';
@@ -804,7 +804,7 @@ function NowDivider({
 /** The time cell: a button that seeks the replay to the entry. Upcoming entries say so in their name. */
 export function SeekTime({ at, future }: { at: number; future: boolean }) {
   const player = usePlayer();
-  const clock = formatClock(at);
+  const clock = formatClockPrecise(at);
   return (
     <button
       type="button"

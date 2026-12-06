@@ -611,3 +611,11 @@ export function formatClock(milliseconds: number) {
   const rest = tenths % 600;
   return `${minutes}:${String(Math.floor(rest / 10)).padStart(2, '0')}.${rest % 10}`;
 }
+
+/** "0:00.012": the clock to the millisecond, for list rows where many events land within the same tenth. */
+export function formatClockPrecise(milliseconds: number) {
+  const whole = Math.round(Math.max(0, milliseconds));
+  const minutes = Math.floor(whole / 60_000);
+  const rest = whole % 60_000;
+  return `${minutes}:${String(Math.floor(rest / 1000)).padStart(2, '0')}.${String(rest % 1000).padStart(3, '0')}`;
+}

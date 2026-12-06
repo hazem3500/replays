@@ -46,23 +46,22 @@ export function bestGrid(count: number, box: Size, aspect: number, gap = GAP) {
   return best;
 }
 
-/** The grid: equal cells, the block centred, a short last row centred under the others. */
+/**
+ * The grid: equal cells that fill the stage (the recording inside fills its cell's width, fillViewport in timeline.ts), a short last row
+ * centred under the others. `aspect` only picks the column count.
+ */
 export function gridRects(count: number, box: Size, aspect: number, gap = GAP): Rect[] {
   if (count === 0) return [];
   const grid = bestGrid(count, box, aspect, gap);
-  const blockHeight = grid.rows * grid.height + (grid.rows - 1) * gap;
-  const top = Math.max(0, (box.height - blockHeight) / 2);
+  if (grid.width === 0) return [];
+  const width = (box.width - gap * (grid.columns - 1)) / grid.columns;
+  const height = (box.height - gap * (grid.rows - 1)) / grid.rows;
   return Array.from({ length: count }, (_, index) => {
     const row = Math.floor(index / grid.columns);
     const inRow = row === grid.rows - 1 ? count - row * grid.columns : grid.columns;
-    const rowWidth = inRow * grid.width + (inRow - 1) * gap;
+    const rowWidth = inRow * width + (inRow - 1) * gap;
     const left = (box.width - rowWidth) / 2;
-    return {
-      x: left + (index % grid.columns) * (grid.width + gap),
-      y: top + row * (grid.height + gap),
-      width: grid.width,
-      height: grid.height,
-    };
+    return { x: left + (index % grid.columns) * (width + gap), y: row * (height + gap), width, height };
   });
 }
 

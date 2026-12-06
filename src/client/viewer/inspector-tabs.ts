@@ -24,7 +24,7 @@ const STRINGS = {
   context: 'Context',
 };
 
-/** Hairlines part the row between groups; a group never wraps to a second row. */
+/** Which kind of tab it is; the row keeps each kind together, in this order. */
 export type InspectorTabGroup = 'journey' | 'diagnostics' | 'context' | 'more';
 
 export interface InspectorTabItem {

@@ -10,10 +10,12 @@ describe('compare layout', () => {
     expect(bestGrid(3, { width: 400, height: 900 }, 16 / 10)).toMatchObject({ columns: 1, rows: 3 });
   });
 
-  it('keeps every grid tile at the cell aspect and centres a short last row', () => {
+  it('fills the stage with equal cells and centres a short last row', () => {
     const rects = gridRects(5, { width: 1200, height: 700 }, 1.6);
-    for (const rect of rects) expect(rect.width / rect.height).toBeCloseTo(1.6);
-    const [, , , fourth, last] = rects;
+    const [first, , third, fourth, last] = rects;
+    expect(first).toMatchObject({ x: 0, y: 0 });
+    expect((third?.x ?? 0) + (third?.width ?? 0)).toBeCloseTo(1200);
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeCloseTo(700);
     const lastRowWidth = (last?.x ?? 0) + (last?.width ?? 0) - (fourth?.x ?? 0);
     expect(fourth?.x).toBeCloseTo((1200 - lastRowWidth) / 2);
   });

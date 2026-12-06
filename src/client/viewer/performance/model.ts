@@ -1,6 +1,7 @@
 import type { ReplayBundle, ReplayInteraction, ReplayLongFrame, ReplayPerformanceTrack } from '../../../shared/replay.ts';
 import { formatDuration, type NetworkRow } from '../network/model.ts';
 import { buildPerformance, type PerformanceSignal } from '../performance.ts';
+import { tabBadge } from '../tab-badges.ts';
 import { validDuration } from '../waterfall.ts';
 import { describeTarget, NO_WHY, overlapMs, type PerfWhy } from './why.ts';
 
@@ -255,11 +256,9 @@ export function vitalDeltas(mine: readonly Vital[], theirs: readonly Vital[]) {
   ) as Partial<Record<VitalId, number>>;
 }
 
-/** The Performance tab's badge: how many moments were over budget, danger when one was poor; none when all were good. */
+/** The Performance tab's badge: how many moments were over budget, and how many of them were poor; none when all were good. */
 export function performanceBadge(moments: readonly Moment[]) {
   const over = moments.filter((item) => item.verdict !== 'good');
-  if (!over.length) return;
-  const label = `${over.length} slow ${over.length === 1 ? 'moment' : 'moments'}`;
-  const tone = over.some((item) => item.verdict === 'poor') ? ('danger' as const) : ('warning' as const);
-  return { value: over.length, tone, label };
+  const poor = over.filter((item) => item.verdict === 'poor').length;
+  return tabBadge(over.length, ['slow moment', 'slow moments'], { failures: [poor, 'poor'] });
 }
