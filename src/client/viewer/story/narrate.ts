@@ -1,0 +1,161 @@
+import type { ReplayBundle, ReplayNetworkEntry } from '../../../shared/replay.ts';
+import type { ReplayError } from '../../issues.ts';
+import { findCause, isAction, type Cause } from './cause.ts';
+import { chapterAt, chapters } from './chapters.ts';
+
+export interface Beat {
+  /** The step's index in `bundle.steps`; undefined for a failure no step explains. */
+  step?: number;
+  at: number;
+  text: string;
+  /** The page this beat starts, when it is the first beat on it. */
+  chapter?: string;
+  failing?: true;
+}
+
+export interface Story {
+  headline: string;
+  failed: boolean;
+  cause?: Cause;
+  beats: Beat[];
+  /** "Nothing happened for the last 4 s", when the run idled at its end. */
+  tail?: string;
+  counts: { steps: number; requests: number; console: number };
+}
+
+/** An idle end this long is worth a line. */
+const IDLE_TAIL_MS = 2000;
+
+/** Imperative, past and -ing forms of the verbs step labels start with. */
+const VERBS: ReadonlyArray<readonly [string, string, string]> = [
+  ['add', 'added', 'adding'],
+  ['apply', 'applied', 'applying'],
+  ['change', 'changed', 'changing'],
+  ['check', 'checked', 'checking'],
+  ['choose', 'chose', 'choosing'],
+  ['click', 'clicked', 'clicking'],
+  ['close', 'closed', 'closing'],
+  ['confirm', 'confirmed', 'confirming'],
+  ['create', 'created', 'creating'],
+  ['delete', 'deleted', 'deleting'],
+  ['edit', 'edited', 'editing'],
+  ['enter', 'entered', 'entering'],
+  ['export', 'exported', 'exporting'],
+  ['fill', 'filled in', 'filling in'],
+  ['go', 'went', 'going'],
+  ['inspect', 'inspected', 'inspecting'],
+  ['load', 'loaded', 'loading'],
+  ['log', 'logged', 'logging'],
+  ['navigate', 'navigated', 'navigating'],
+  ['open', 'opened', 'opening'],
+  ['pick', 'picked', 'picking'],
+  ['place', 'placed', 'placing'],
+  ['press', 'pressed', 'pressing'],
+  ['read', 'read', 'reading'],
+  ['remove', 'removed', 'removing'],
+  ['retry', 'retried', 'retrying'],
+  ['review', 'reviewed', 'reviewing'],
+  ['save', 'saved', 'saving'],
+  ['scroll', 'scrolled', 'scrolling'],
+  ['search', 'searched', 'searching'],
+  ['select', 'selected', 'selecting'],
+  ['send', 'sent', 'sending'],
+  ['sign', 'signed', 'signing'],
+  ['start', 'started', 'starting'],
+  ['submit', 'submitted', 'submitting'],
+  ['switch', 'switched', 'switching'],
+  ['toggle', 'toggled', 'toggling'],
+  ['type', 'typed', 'typing'],
+  ['upload', 'uploaded', 'uploading'],
+  ['visit', 'visited', 'visiting'],
+];
+
+function split(label: string): { verb?: (typeof VERBS)[number]; rest: string } {
+  const [first = '', ...words] = label.trim().split(/\s+/);
+  const lower = first.toLowerCase();
+  const verb = VERBS.find(([base, past]) => base === lower || past === lower);
+  return verb ? { verb, rest: words.join(' ') } : { rest: label.trim() };
+}
+
+const capital = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
+const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
+
+/** "Apply the coupon" reads "Applied the coupon". A label that does not start with a known verb stays as written. */
+export function pastTense(label: string): string {
+  const { verb, rest } = split(label);
+  return verb ? capital(join(verb[1], rest)) : label.trim();
+}
+
+/** "Apply the coupon" reads "applying the coupon"; anything else is quoted: "“Coupon form”". */
+export function gerund(label: string): string {
+  const { verb, rest } = split(label);
+  return verb ? join(verb[2], rest) : `“${label.trim()}”`;
+}
+
+/** "/api/coupons/SPRING10": the path a person recognises, without the host. */
+export function shortPath(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+/** "404 Not Found", or the network error for a request that never got an answer. */
+export function statusText(request: Pick<ReplayNetworkEntry, 'status' | 'statusText'>): string {
+  return request.status === 0 ? request.statusText || 'No response' : join(String(request.status), request.statusText);
+}
+
+function failureText(failure: ReplayError, cause: Cause): string {
+  if (cause.request) return `${cause.request.method} ${shortPath(cause.request.url)} answered ${statusText(cause.request)}`;
+  return cause.console?.message ?? failure.label.replace(/^Console error: /, '');
+}
+
+function headlineFor(page: string, cause: Cause): string {
+  const step = cause.step?.value;
+  if (!step || cause.certainty === 'unknown') return `${page} failed: ${failureText(cause.failure, cause)}.`;
+  const how = cause.certainty === 'sure' ? 'failed' : 'probably failed';
+  return `${page} ${how} after ${gerund(step.label)}.`;
+}
+
+/**
+ * The run as a few plain sentences: a headline naming the page and the step that broke it, one beat per thing the run
+ * did (waits dropped, page changes marked) with the failing one flagged, and how long it idled at the end. Built only
+ * from step labels, request paths and status codes: never a typed value.
+ */
+export function narrate(bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta' | 'network' | 'console'>, errors: readonly ReplayError[]): Story {
+  const pages = chapters(bundle);
+  const failure = errors[0];
+  const cause = failure ? findCause(bundle, failure) : undefined;
+  const beats: Beat[] = [];
+  let page: string | undefined;
+  const push = (beat: Omit<Beat, 'chapter'>) => {
+    const name = chapterAt(pages, beat.at)?.name;
+    beats.push(name && name !== page ? { ...beat, chapter: name } : beat);
+    page = name;
+  };
+  let placed = false;
+  bundle.steps.forEach((step, index) => {
+    if (!isAction(step)) return;
+    if (cause && !placed && cause.certainty === 'unknown' && step.at > cause.failure.at) {
+      push({ at: cause.failure.at, text: capital(failureText(cause.failure, cause)), failing: true });
+      placed = true;
+    }
+    const failing = cause?.step?.index === index;
+    const text = failing ? `${pastTense(step.label)}, then ${failureText(cause.failure, cause)}` : pastTense(step.label);
+    push({ step: index, at: step.at, text, ...(failing ? { failing: true as const } : {}) });
+  });
+  if (cause && !placed && cause.certainty === 'unknown') push({ at: cause.failure.at, text: capital(failureText(cause.failure, cause)), failing: true });
+  const lastAt = Math.max(0, ...beats.map((beat) => beat.at));
+  const idle = bundle.meta.duration - lastAt;
+  const where = chapterAt(pages, cause?.failure.at ?? bundle.meta.duration)?.name ?? 'The run';
+  return {
+    headline: cause ? headlineFor(where, cause) : 'Nothing failed in this run.',
+    failed: Boolean(cause),
+    ...(cause ? { cause } : {}),
+    beats,
+    ...(beats.length && idle >= IDLE_TAIL_MS ? { tail: `Nothing happened for the last ${Math.round(idle / 1000)} s` } : {}),
+    counts: { steps: bundle.steps.length, requests: bundle.network.length, console: bundle.console.length },
+  };
+}
