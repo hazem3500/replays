@@ -1,6 +1,7 @@
 import { useRouterState } from '@tanstack/react-router';
 import { Activity, Suspense, useState } from 'react';
 
+import { FeedSkeleton } from '../index/FeedSkeleton.tsx';
 import { indexPage } from './index-page.ts';
 import { indexHref, rememberIndexSearch } from './links.ts';
 import { setPageUrl } from './navigate.ts';
@@ -49,7 +50,15 @@ export function KeptIndex() {
   if (kept === undefined) return null;
   return (
     <Activity mode={search === undefined ? 'hidden' : 'visible'}>
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div className="index-shell">
+            <section className="index-body" aria-label="Replays" aria-busy="true">
+              <FeedSkeleton view={rendered ?? 'list'} />
+            </section>
+          </div>
+        }
+      >
         <indexPage.Component key={generation} search={kept} onSearch={onSearch} {...(rendered ? { rendered } : {})} />
       </Suspense>
     </Activity>

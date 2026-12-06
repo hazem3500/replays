@@ -14,15 +14,17 @@ function awayTransform(kind: SurfaceMotionKind, side: string | undefined) {
   if (kind === 'pane' && side === 'left') return 'translateX(-8px)';
   if (kind === 'pane' && side === 'right') return 'translateX(8px)';
   if (kind !== 'popover') return 'none';
-  if (side === 'top') return 'translateY(4px) scale(0.96)';
-  if (side === 'left' || side === 'right') return 'scale(0.96)';
-  return 'translateY(-4px) scale(0.96)';
+  if (side === 'top') return 'translateY(4px) scale(0.97)';
+  if (side === 'left') return 'translateX(4px) scale(0.97)';
+  if (side === 'right') return 'translateX(-4px) scale(0.97)';
+  return 'translateY(-4px) scale(0.97)';
 }
 
 function surfaceDuration(open: boolean, kind: SurfaceMotionKind) {
   if (!open && kind === 'tooltip') return 0;
   if (!open || kind === 'pane') return 0.12;
-  return kind === 'tooltip' ? 0.15 : 0.2;
+  if (kind === 'tooltip' || kind === 'popover') return 0.15;
+  return kind === 'modal' || kind === 'backdrop' ? 0.18 : 0.2;
 }
 
 function drawerInteraction(node: HTMLElement, open: boolean, kind: SurfaceMotionKind, initial: ReturnType<typeof animate>) {

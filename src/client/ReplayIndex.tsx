@@ -27,7 +27,8 @@ import { filtersFromSearch, searchFromFilters, VIEW_KEY, storedView } from './in
 import { useAutoRetry } from './hooks/use-auto-retry.ts';
 import { useStickyStack } from './hooks/use-sticky-stack.ts';
 import { usePluginSnapshot } from './plugins/PluginUi.tsx';
-import { Feed, type FeedView, FeedSkeleton } from './index/Feed.tsx';
+import { Feed, type FeedView } from './index/Feed.tsx';
+import { FeedSkeleton } from './index/FeedSkeleton.tsx';
 import { ViewSwitch } from './index/ViewSwitch.tsx';
 import { feedTransition, staggerIn } from './index/feed-transition.ts';
 import { useHydrated } from './hooks/use-hydrated.ts';

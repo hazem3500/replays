@@ -295,14 +295,16 @@ function RunStrip({
   const strip = useRef<HTMLButtonElement>(null);
   useRunStripMotion(strip);
   const { segments, more } = runStrip(runs, runLength, compact ? { maxPx: 64, minPx: 8 } : {});
-  const failed = runs.filter((run) => run.status === 'failed').length;
-  const summary = `${plural(runs.length, 'run')}${failed ? `, ${failed} failed` : ''}`;
+  const counts = new Map<string, number>();
+  for (const run of runs) counts.set(runStatus(run).label, (counts.get(runStatus(run).label) ?? 0) + 1);
+  const breakdown = [...counts].map(([label, count]) => `${count} ${label.toLowerCase()}`).join(', ');
+  const summary = `${plural(runs.length, 'run')}: ${breakdown}`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         ref={strip}
         className={cn('run-strip', className)}
-        aria-label={`Runs of ${suite.title}: ${summary}`}
+        aria-label={`Runs of ${suite.title}, ${summary}`}
         data-runs={runs.length}
         data-recordings={runs.filter((run) => playableReplayId(run, true)).length}
       >
@@ -313,6 +315,7 @@ function RunStrip({
             data-tone={runStatus(run).tone}
             data-muted={playableReplayId(run, true) ? undefined : ''}
             data-active={run.id === activeId || undefined}
+            title={[`Run ${run.sequence}`, runStatus(run).label, ...(run.replay ? [formatClock(run.replay.duration)] : [])].join(' · ')}
             style={{ width }}
           />
         ))}
@@ -647,22 +650,5 @@ export function Feed({ entries, view, grouped, query }: { entries: FeedEntry[]; 
         />
       </GroupedContext.Provider>
     </FeedMotion>
-  );
-}
-
-export function FeedSkeleton({ view }: { view: FeedView }) {
-  return (
-    <ul className="feed-list feed-skeleton" data-view={view} aria-hidden="true">
-      {[0, 1, 2, 3, 4, 5].map((row) => (
-        <li key={row} className="feed-item" data-view={view}>
-          <span className={`poster poster-${view === 'grid' ? 'card' : 'row'}`} />
-          <div className="feed-body">
-            <span className="skeleton" style={{ width: `${70 - row * 6}%` }} />
-            <span className="skeleton skeleton-thin" style={{ width: '40%' }} />
-            <span className="skeleton mini-timeline-skeleton" />
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 }

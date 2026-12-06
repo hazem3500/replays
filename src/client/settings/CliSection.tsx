@@ -6,7 +6,7 @@ import { AgentCredentials } from './AgentCredentials.tsx';
 import { CommandField } from './CommandField.tsx';
 import { configQuery } from '../queries.ts';
 import { helpLink, serverUrl, shellQuote } from './config-query.ts';
-import { ExternalLink, SettingsGroup } from './rows.tsx';
+import { ExternalLink, SettingsGroup, SettingsSkeleton } from './rows.tsx';
 import { strings } from './strings.ts';
 
 type SignInMode = 'open' | 'device' | 'managed';
@@ -48,12 +48,7 @@ function CliLoadFailed({ onRetry }: { onRetry: () => void }) {
 
 export function CliSection() {
   const config = useQuery(configQuery);
-  if (config.isPending)
-    return (
-      <p role="status" className="settings-intro">
-        {strings.cli.loading}
-      </p>
-    );
+  if (config.isPending) return <SettingsSkeleton label={strings.cli.loading} />;
   if (config.isError) return <CliLoadFailed onRetry={() => void config.refetch()} />;
   const auth = config.data.auth;
   const anonymous = auth === 'none';
