@@ -1,6 +1,7 @@
 import type { ReplayStep } from '../../../shared/replay.ts';
 import type { Playback } from '../../player.ts';
-import { clearLinkedFocus, getLinkedFocus, setLinkedFocus, subscribeLinkedFocus } from '../linked-focus.ts';
+import { clearLinkedFocus, setLinkedFocus } from '../linked-focus.ts';
+import { startLinkedMark } from './linked-mark.ts';
 import { setPreviewTime } from '../preview-time.ts';
 import {
   type HighlightSpot,
@@ -235,17 +236,6 @@ export function startScrubberEngine({
     clearLinkedFocus('scrubber');
   };
 
-  // ---- Evidence hovered elsewhere: a stem marks its moment on the bars ----
-  const showLinked = () => {
-    const focus = getLinkedFocus();
-    if (!focus || focus.source === 'scrubber') {
-      elements.linked.dataset.visible = 'false';
-      return;
-    }
-    elements.linked.style.transform = `translate3d(${toX(focus.at)}px, 0, 0)`;
-    elements.linked.dataset.visible = 'true';
-  };
-
   // ---- Pressing and dragging ----
   let alt = false;
   /** A seek from a pointer drag: within SNAP_PX of a bar boundary it lands on the boundary exactly (Alt drags freely). */
@@ -368,11 +358,10 @@ export function startScrubberEngine({
   };
 
   fill.open();
-  showLinked();
   const offTime = player.subscribeTime(paint);
   const offSeek = player.subscribeSeek(onSeek);
   const offGlide = player.subscribeSeek(() => fill.onDiscreteSeek());
-  const offLinked = subscribeLinkedFocus(showLinked);
+  const offLinked = startLinkedMark(elements.linked, toX);
   const listeners: Array<[EventTarget, string, EventListener, boolean?]> = [
     [element, 'pointermove', onHover as EventListener],
     [element, 'pointerleave', onLeave],
