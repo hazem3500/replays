@@ -23,7 +23,12 @@ function pathOf(url: string): string | undefined {
 export function pageName(path: string): string {
   const words = path
     .split('/')
-    .map((segment) => safeDecode(segment).replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim())
+    .map((segment) =>
+      safeDecode(segment)
+        .replace(/\.[a-z0-9]+$/i, '')
+        .replace(/[-_]+/g, ' ')
+        .trim(),
+    )
     .filter((segment) => segment && !/^(?:index|[\d ]+|[0-9a-f-]{16,})$/i.test(segment))
     .at(-1);
   return words ? words[0]!.toUpperCase() + words.slice(1) : 'Home';

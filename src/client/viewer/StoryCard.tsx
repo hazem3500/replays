@@ -10,8 +10,9 @@ import { shortPath, statusText } from './story/narrate.ts';
 import './story-card.css';
 
 /** "Written from 18 steps, 9 requests and 2 console lines. No AI." */
+const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
+
 function provenance({ steps, requests, console }: Story['counts']) {
-  const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
   return `Written from ${count(steps, 'step', 'steps')}, ${count(requests, 'request', 'requests')} and ${count(console, 'console line', 'console lines')}. No AI.`;
 }
 
@@ -59,7 +60,8 @@ function FailureRows({ story }: { story: Story }) {
 function BeatRow({ beat, number, story }: { beat: Beat; number: number; story: Story }) {
   const { goToStep, jumpToError } = useViewer();
   const failure = story.cause?.failure;
-  const open = () => (beat.failing && failure && beat.step === undefined ? jumpToError(failure) : beat.step !== undefined && goToStep(beat.step));
+  const open = () =>
+    beat.failing && failure && beat.step === undefined ? jumpToError(failure) : beat.step !== undefined && goToStep(beat.step);
   return (
     <li className="story-beat" data-failing={beat.failing || undefined}>
       {beat.chapter ? <p className="story-chapter">{beat.chapter}</p> : null}
@@ -87,7 +89,8 @@ export function StoryCard({ compact = false, folded = false }: { compact?: boole
   useRevealFailingBeat(scroller, failure?.at);
   if (!story) return null;
   const beats = compact ? story.beats.filter((beat) => beat.failing) : story.beats;
-  let number = 0;
+  // invariant: the failing beat has no number of its own; numbered beats count only the steps before and after it.
+  const numbers = beats.map((_, index) => beats.slice(0, index + 1).filter((beat) => !beat.failing).length);
   const head = (
     <header className="story-head">
       <p className="story-eyebrow">{failure ? `Failed at ${formatClock(failure.at)}` : 'Passed'}</p>
@@ -99,10 +102,9 @@ export function StoryCard({ compact = false, folded = false }: { compact?: boole
       <div ref={scroller} className="story-scroll">
         {beats.length ? (
           <ol className="story-beats">
-            {beats.map((beat) => {
-              if (!beat.failing) number += 1;
-              return <BeatRow key={`${beat.at}-${beat.step ?? 'failure'}`} beat={beat} number={number} story={story} />;
-            })}
+            {beats.map((beat, index) => (
+              <BeatRow key={`${beat.at}-${beat.step ?? 'failure'}`} beat={beat} number={numbers[index] ?? 0} story={story} />
+            ))}
           </ol>
         ) : null}
         {story.tail && !compact ? <p className="story-tail">{story.tail}</p> : null}

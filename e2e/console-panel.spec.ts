@@ -89,7 +89,10 @@ test.describe('Console on a phone', () => {
     await page.getByTestId('console-tab').tap();
     const row = page.locator('[data-console-id]').filter({ hasText: 'cart updated' });
     // why: on a narrow panel the whole row is the message button's target (its ::after covers the row).
-    const height = await page.locator('.cp-row').filter({ has: row }).evaluate((element) => element.getBoundingClientRect().height);
+    const height = await page
+      .locator('.cp-row')
+      .filter({ has: row })
+      .evaluate((element) => element.getBoundingClientRect().height);
     expect(height).toBeGreaterThanOrEqual(48);
     await expect(page.locator('.cp-row').filter({ has: row }).locator('.cp-page')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

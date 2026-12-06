@@ -16,7 +16,8 @@ export function bugReport(bundle: Pick<ReplayBundle, 'meta' | 'steps'>, story: S
   if (steps.length) lines.push('', '### Steps to reproduce', ...steps.map((step, index) => `${index + 1}. ${step.label}`));
   if (cause) {
     lines.push('', `### What failed at ${formatClock(cause.failure.at)}`);
-    if (cause.request) lines.push(`- Request: \`${cause.request.method} ${shortPath(cause.request.url)}\` answered ${statusText(cause.request)}`);
+    if (cause.request)
+      lines.push(`- Request: \`${cause.request.method} ${shortPath(cause.request.url)}\` answered ${statusText(cause.request)}`);
     if (cause.console) lines.push(`- Console: \`${cause.console.message}\``);
     if (!cause.request && !cause.console) lines.push(`- ${cause.failure.label}`);
     if (cause.step?.value.selector) lines.push(`- Target: \`${cause.step.value.selector}\``);

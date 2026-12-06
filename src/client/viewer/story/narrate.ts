@@ -124,7 +124,10 @@ function headlineFor(page: string, cause: Cause): string {
  * did (waits dropped, page changes marked) with the failing one flagged, and how long it idled at the end. Built only
  * from step labels, request paths and status codes: never a typed value.
  */
-export function narrate(bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta' | 'network' | 'console'>, errors: readonly ReplayError[]): Story {
+export function narrate(
+  bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta' | 'network' | 'console'>,
+  errors: readonly ReplayError[],
+): Story {
   const pages = chapters(bundle);
   const failure = errors[0];
   const cause = failure ? findCause(bundle, failure) : undefined;
@@ -146,7 +149,8 @@ export function narrate(bundle: Pick<ReplayBundle, 'events' | 'steps' | 'meta' |
     const text = failing ? `${pastTense(step.label)}, then ${failureText(cause.failure, cause)}` : pastTense(step.label);
     push({ step: index, at: step.at, text, ...(failing ? { failing: true as const } : {}) });
   });
-  if (cause && !placed && cause.certainty === 'unknown') push({ at: cause.failure.at, text: capital(failureText(cause.failure, cause)), failing: true });
+  if (cause && !placed && cause.certainty === 'unknown')
+    push({ at: cause.failure.at, text: capital(failureText(cause.failure, cause)), failing: true });
   const lastAt = Math.max(0, ...beats.map((beat) => beat.at));
   const idle = bundle.meta.duration - lastAt;
   const where = chapterAt(pages, cause?.failure.at ?? bundle.meta.duration)?.name ?? 'The run';

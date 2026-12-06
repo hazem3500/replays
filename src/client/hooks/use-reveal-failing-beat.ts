@@ -13,6 +13,6 @@ export function useRevealFailingBeat(scroller: RefObject<HTMLElement | null>, fa
     const beatRect = beat.getBoundingClientRect();
     const offset = beatRect.top - boxRect.top + box.scrollTop;
     const centred = offset - Math.max(0, (box.clientHeight - beatRect.height) / 2);
-    box.scrollTop = Math.max(0, Math.min(offset, centred));
+    box.scrollTo({ top: Math.max(0, Math.min(offset, centred)), behavior: 'instant' });
   }, [scroller, failingAt]);
 }

@@ -67,7 +67,12 @@ describe('findCause', () => {
   });
 
   it('names no step when none came in the two seconds before', () => {
-    const late = { ...shop, network: [], console: [{ at: 8500 + 2600, level: 'error' as const, message: 'boom' }], steps: shop.steps.slice(0, 17) };
+    const late = {
+      ...shop,
+      network: [],
+      console: [{ at: 8500 + 2600, level: 'error' as const, message: 'boom' }],
+      steps: shop.steps.slice(0, 17),
+    };
     expect(findCause(late, collectErrors(late)[0]!)).toMatchObject({ certainty: 'unknown' });
   });
 });
@@ -103,7 +108,9 @@ describe('narrate', () => {
   });
 
   it('notes an idle end', () => {
-    expect(narrate({ ...shop, meta: { ...shop.meta, duration: 12_000 } }, collectErrors(shop)).tail).toBe('Nothing happened for the last 3 s');
+    expect(narrate({ ...shop, meta: { ...shop.meta, duration: 12_000 } }, collectErrors(shop)).tail).toBe(
+      'Nothing happened for the last 3 s',
+    );
   });
 
   it('reads a passing run as nothing failed', () => {

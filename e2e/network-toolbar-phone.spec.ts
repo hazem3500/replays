@@ -146,7 +146,10 @@ test('the row under the pointer lights its mark on the timeline', async ({ page 
   await page.getByTestId('network-tab').click();
   const ribbon = page.getByTestId('network-ribbon');
   await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveCount(0);
-  await page.getByTestId('network-list').getByRole('button', { name: /POST \/api\/checkout/ }).hover();
+  await page
+    .getByTestId('network-list')
+    .getByRole('button', { name: /POST \/api\/checkout/ })
+    .hover();
   await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveAttribute('data-lane', 'failed');
   await expect(ribbon.locator('.ribbon-lit')).toHaveCount(1);
 });
@@ -203,7 +206,10 @@ test('the request detail shows captured bodies, indented and redacted, and says 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
-  await page.getByTestId('network-list').getByRole('button', { name: /POST \/api\/coupons/ }).click();
+  await page
+    .getByTestId('network-list')
+    .getByRole('button', { name: /POST \/api\/coupons/ })
+    .click();
   const detail = page.getByTestId('request-detail');
   await expect(detail).toContainText('"code": "SPRING10"');
   await expect(detail.locator('.np-redacted')).toHaveText('[redacted]');
@@ -215,7 +221,10 @@ test('the request detail shows captured bodies, indented and redacted, and says 
   await seedNetworkFixture(page, plain);
   await openReplay(page, `${server().origin}/r/${plain}`);
   await page.getByTestId('network-tab').click();
-  await page.getByTestId('network-list').getByRole('button', { name: /POST \/api\/checkout/ }).click();
+  await page
+    .getByTestId('network-list')
+    .getByRole('button', { name: /POST \/api\/checkout/ })
+    .click();
   await expect(page.getByTestId('request-detail').getByText('Not captured: this recording kept headers only')).toHaveCount(2);
 });
 

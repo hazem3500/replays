@@ -98,7 +98,7 @@ for (const theme of THEMES) {
         await audit(page, `viewer, ${tab} tab`);
       }
       await page.getByTestId('network-tab').click();
-      await page.getByRole('button', { name: 'GET /api/coupons/SPRING10' }).click();
+      await page.getByTestId('network-list').getByRole('button', { name: 'GET /api/coupons/SPRING10' }).click();
       await expect(page.getByTestId('request-detail')).toBeVisible();
       await audit(page, 'viewer, request detail');
 
@@ -255,6 +255,9 @@ test("Tab skips the recorded page: header, the player's fullscreen button, then 
   await page.getByRole('button', { name: 'More actions' }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeFocused();
+  // why: a failed run opens at its failure, and the notice's way back to the start sits on the player.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Play from start' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
@@ -272,10 +275,11 @@ test("Tab skips the recorded page: header, the player's fullscreen button, then 
 test('the scrubber is not re-announced on every frame while playing', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
   const seek = page.getByRole('slider', { name: 'Seek' });
-  await expect(seek).toHaveAttribute('aria-valuetext', '0:00.0 of 0:08.8');
+  // why: the failed demo run opens 1.5 s before it broke.
+  await expect(seek).toHaveAttribute('aria-valuetext', '0:05.7 of 0:08.8');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  await expect(seek).toHaveAttribute('aria-valuetext', '0:00.0 of 0:08.8');
+  await expect(page.getByTestId('playhead')).not.toHaveText('0:05.7');
+  await expect(seek).toHaveAttribute('aria-valuetext', '0:05.7 of 0:08.8');
   // An explicit seek is announced once; pausing settles on the playhead.
   await page.keyboard.press('ArrowRight');
   await expect(seek).toHaveAttribute('aria-valuetext', /^0:\d{2}\.\d of 0:08\.8$/);

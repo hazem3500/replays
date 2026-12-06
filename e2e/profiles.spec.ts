@@ -23,7 +23,13 @@ test.beforeAll(async () => {
           viewer: { openAt: 'first-error', leadMs: 1000, inspector: 'open' },
           poster: 'first-error',
         },
-        { id: 'walkthrough', label: 'Walkthroughs', order: 1, retentionDays: 0, viewer: { openAt: 'start', inspector: 'collapsed', captions: true } },
+        {
+          id: 'walkthrough',
+          label: 'Walkthroughs',
+          order: 1,
+          retentionDays: 0,
+          viewer: { openAt: 'start', inspector: 'collapsed', captions: true },
+        },
       ],
     }),
   );
