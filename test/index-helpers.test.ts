@@ -144,7 +144,7 @@ describe('index helpers', () => {
       expect(ids(entries)).toEqual(['session:solo', 'suite:review-8', 'session:human']);
       const group = entries[1]!;
       if (group.kind !== 'suite') throw new Error('expected a suite');
-      expect(group.status).toBe('Running');
+      expect(group.status).toBe('Failed');
       expect(group.runs.map((run) => run.sequence)).toEqual([1, 2, 3]);
       expect(group.values).toMatchObject({ duration: 5000, steps: 4, errors: 3, host: 'app.test' });
       expect(group.hosts).toEqual(['app.test', 'login.test']);

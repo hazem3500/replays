@@ -39,9 +39,9 @@ test('a suite opens on its first failed run; J and Back move between runs', asyn
   await page.keyboard.press('Shift+J');
   await expect(page).toHaveURL(new RegExp(`/r/${one}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 1' })).toBeVisible();
-  // The inspector tab carries over; Single restarts the playhead (Grid/Spotlight keep the shared time).
+  // The inspector tab carries over; Single reopens the failed run at its failure (Grid/Spotlight keep the shared time).
   await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('playhead')).toHaveText('0:00.0');
+  await expect(page.getByTestId('playhead')).toHaveText('0:05.7');
 
   await page.keyboard.press('j');
   await expect(page).toHaveURL(new RegExp(`/r/${two}$`));
@@ -298,7 +298,7 @@ test('the redesigned sidebar keeps full suite headings and readable run identiti
   const heading = sidebar.getByRole('heading', { name: `Review ${suite}` });
   expect(await heading.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   await expect(sidebar.locator('.run-label')).toHaveText(['Before', 'After']);
-  await expect(sidebar.locator('.suite-sidebar-overview')).toContainText('2 runs');
+  await expect(sidebar.locator('.suite-sidebar-overview')).toContainText('All 2 passed');
   expect(
     await sidebar.locator('.suite-sidebar-overview').evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBeLessThanOrEqual(1);

@@ -55,6 +55,7 @@ import { GroupedRunList, deltaTone } from './GroupedRunList.tsx';
 import { isPerformanceFocused } from '../../shared/performance-focus.ts';
 import { pageProfiles } from '../profiles.ts';
 import { SuiteExpired } from './SuiteExpired.tsx';
+import { SuiteVerdict } from './SuiteVerdict.tsx';
 import { compareDefaults, isComparisonView, suiteViewLayout } from '../compare/defaults.ts';
 import { monograms, shortNames } from '../compare/tiles.ts';
 import { usePanelMotion } from '../hooks/use-panel-motion.ts';
@@ -503,7 +504,6 @@ function SuiteSidebar({
 }) {
   const RailIcon = collapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon;
   const overall = suiteOverallStatus(runs);
-  const duration = runs.reduce((total, run) => total + (run.duration ?? 0), 0);
   const list = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const subject = subjectLink(suite);
@@ -554,16 +554,14 @@ function SuiteSidebar({
         </IconButton>
         {collapsed ? null : (
           <>
-            <p className="suite-sidebar-overview">
-              <span className="suite-sidebar-status">
-                <span className={`status-dot tone-${overall.toLowerCase()}`} aria-hidden="true" />
-                {overall}
-              </span>
-              <span className="suite-sidebar-count">{plural(runs.length, 'run')}</span>
-              <span className="suite-sidebar-duration" title="Total recording duration">
-                {formatClock(duration)} total
-              </span>
-            </p>
+            <SuiteVerdict
+              runs={runs}
+              overall={overall}
+              names={names}
+              tone={(run) => statusTone(run, detailed)}
+              playable={(run) => playableReplayId(run, detailed)}
+              onSelect={onSelect}
+            />
             {keep.kept ? (
               <p className="suite-sidebar-meta suite-kept" data-testid="suite-kept">
                 <PinIcon aria-hidden="true" />
