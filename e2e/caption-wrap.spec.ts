@@ -15,7 +15,9 @@ async function openLongCaption(page: Page, hasRail: boolean) {
   });
   await page.addInitScript(() => localStorage.setItem('replays-captions', '1'));
   await openReplay(page, `${origin()}/r/demo-shop`);
+  // why: phones open on the Story tab, so the step list sits behind the Steps tab there.
   if (hasRail) await openStepsRail(page);
+  else await page.getByTestId('steps-tab').click();
   await page.getByTestId('step-timeline').locator('[data-step-index="0"]').click();
   const caption = page.getByTestId('step-caption');
   await expect(caption).toHaveAttribute('data-active', 'true');

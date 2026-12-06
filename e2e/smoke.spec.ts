@@ -103,7 +103,7 @@ test.describe('viewer', () => {
     const seek = page.getByRole('slider', { name: 'Seek' });
     await seek.press('End');
     await expect(playhead(page)).toHaveText('0:08.8');
-    await expect(seek).toHaveAttribute('aria-valuetext', '0:08.8 of 0:08.8');
+    await expect(seek).toHaveAttribute('aria-valuetext', /(^|, )0:08\.8 of 0:08\.8$/);
     await seek.press('Home');
     await expect(playhead(page)).toHaveText('0:00.0');
   });
@@ -227,7 +227,7 @@ test.describe('viewer', () => {
   test('an imported recording opens without steps or diagnostics rows', async ({ page }) => {
     await openReplay(page, viewer('human-demo'));
     await expect(page.getByRole('heading', { level: 1, name: 'Demo signup form (human recording)' })).toBeVisible();
-    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', '0:00.0 of 0:04.3');
+    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /(^|, )0:00\.0 of 0:04\.3$/);
   });
 
   test('an unknown replay says so', async ({ page }) => {

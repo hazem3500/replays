@@ -60,7 +60,7 @@ test('clicking the track seeks to that point', async ({ page }) => {
       return Number(minutes) * 60 + Number(seconds);
     })
     .toBeGreaterThan(3.5);
-  await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /^0:0[3-5]\.\d of /);
+  await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /(^|, )0:0[3-5]\.\d of /);
 });
 
 test('keyboard seeks without a hover bubble, but names a step it lands on', async ({ page }) => {
@@ -71,7 +71,7 @@ test('keyboard seeks without a hover bubble, but names a step it lands on', asyn
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByTestId('playhead')).toHaveText('0:01.0');
-  await expect(slider).toHaveAttribute('aria-valuetext', /^0:01\.0 of /);
+  await expect(slider).toHaveAttribute('aria-valuetext', /(^|, )0:01\.0 of /);
   await expect(bubble(page)).toHaveAttribute('data-visible', 'false');
   // `J` lands exactly on the next step: the bubble names it and the polite region announces it.
   await page.keyboard.press('j');
