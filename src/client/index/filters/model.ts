@@ -99,7 +99,7 @@ export function activeFilters({
   showEmpty,
 }: Pick<FilterState, 'filters' | 'kind' | 'forMe' | 'range' | 'showEmpty'>) {
   return (
-    [filters.host, filters.tag, filters.source, kind, filters.errors, forMe, range && range.kind !== 'week', showEmpty].filter(Boolean)
+    [filters.host, filters.tag, filters.source, kind, filters.errors, forMe, range && !isDefaultRange(range), showEmpty].filter(Boolean)
       .length + Object.keys(filters.params ?? {}).length
   );
 }
