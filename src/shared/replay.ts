@@ -145,6 +145,7 @@ export interface ReplayMeta {
   version: 1;
   /** The bundle format the producer wrote (REPLAY_FORMAT_VERSION). Absent on bundles from before it existed. */
   formatVersion?: number;
+  /** The capture's MP4, uploaded next to the bundle. With no rrweb events it is the picture the viewer plays (isVideoReplay). */
   videoFile?: string;
   /** Absent means 'agent'. */
   source?: ReplaySource;
@@ -211,15 +212,32 @@ export function assertReplayId(id: string) {
   return id;
 }
 
+/**
+ * A recording whose picture is its video (`meta.videoFile`) because there is no page to record: a native app, a
+ * simulator, a desktop. Its `events` are empty and every track's `at` counts from the video's first frame.
+ */
+export function isVideoReplay(bundle: Pick<ReplayBundle, 'events' | 'meta'>) {
+  return bundle.events.length === 0 && typeof bundle.meta.videoFile === 'string' && bundle.meta.videoFile.length > 0;
+}
+
+/**
+ * invariant: a bundle has a picture to play, an rrweb recording or a video with a length. An rrweb bundle's `videoFile`
+ * stays unchecked, as it always was: there it only names a download.
+ */
+function assertPicture(replay: Partial<ReplayBundle> & Pick<ReplayBundle, 'meta'>) {
+  if (!Array.isArray(replay.events)) throw new Error('replay.events must contain an rrweb recording');
+  if (replay.events.length >= 2) return;
+  if (!isVideoReplay({ events: replay.events, meta: replay.meta })) throw new Error('replay.events must contain an rrweb recording');
+  if (!(Number(replay.meta.duration) > 0)) throw new Error('a video replay needs a positive meta.duration');
+}
+
 export function assertReplayBundle(value: unknown): asserts value is ReplayBundle {
   if (!value || typeof value !== 'object') throw new Error('replay must be an object');
   const replay = value as Partial<ReplayBundle>;
   if (!replay.meta || typeof replay.meta !== 'object') throw new Error('replay.meta is required');
   assertReplayId(String(replay.meta.id ?? ''));
   if (typeof replay.meta.title !== 'string') throw new Error('replay.meta.title must be a string');
-  if (!Array.isArray(replay.events) || replay.events.length < 2) {
-    throw new Error('replay.events must contain an rrweb recording');
-  }
+  assertPicture({ ...replay, meta: replay.meta });
   if (!Array.isArray(replay.steps) || !Array.isArray(replay.console) || !Array.isArray(replay.network)) {
     throw new Error('replay tracks must be arrays');
   }
