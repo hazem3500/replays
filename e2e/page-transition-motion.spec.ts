@@ -68,9 +68,7 @@ test('suite sheets separate steadily once they leave the stack', async ({ page }
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
   const [opening] = await transitionFrames(page);
-  const flying = (opening?.sweep ?? [])
-    .map((layers) => layers.filter((layer) => layer.running))
-    .filter((layers) => layers.length === 4);
+  const flying = (opening?.sweep ?? []).map((layers) => layers.filter((layer) => layer.running)).filter((layers) => layers.length === 4);
   expect(flying.length).toBeGreaterThan(5);
   // why: grown in step with their spread and overshooting together, the sheets crossed again as they landed.
   let widest = Number.POSITIVE_INFINITY;
