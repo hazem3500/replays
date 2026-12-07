@@ -27,7 +27,6 @@ import { displayTitle } from '../display-title.ts';
 import { SourceLead, sourceText } from './SourceLine.tsx';
 import { IndexColumns } from './PluginSlots.tsx';
 import { Poster } from './Poster.tsx';
-import { errorHeadline } from './first-error.ts';
 import { previewHandlers, usePreviewActive } from './preview.ts';
 import { type SuiteCycle, useSuiteCycle } from './suite-cycle.ts';
 import { SHOWN_SHEETS, stackLayers } from './suite-stack.ts';
@@ -239,12 +238,6 @@ function SessionItem({
           <RowMenu title={summary.title} actions={replayRowActions(summary.id)} menu={menu} onDelete={deletion.requestDelete} />
           {deletion.dialog}
         </div>
-        {summary.firstError ? (
-          <p className="feed-failure" title={summary.firstError.message}>
-            <span className="feed-failure-dot" aria-hidden="true" />
-            <span className="feed-failure-text">{errorHeadline(summary.firstError)}</span>
-          </p>
-        ) : null}
         <div className="feed-meta">
           <SourceLead sources={summary.sources} origin={summary.source} />
           <PeopleStack people={summary.people} />
