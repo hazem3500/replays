@@ -47,10 +47,13 @@ async function serveBundle(request: IncomingMessage, response: ServerResponse, i
   if (!served) send(response, 404, 'replay not found');
 }
 
-/** why: HEAD lets the viewer confirm a stored MP4 exists before it offers the download. */
+/**
+ * why: HEAD lets the viewer confirm a stored MP4 exists before it offers the download, and byte ranges let a video
+ * replay's player seek it (Safari plays no `<video>` without them).
+ */
 async function serveVideo(request: IncomingMessage, response: ServerResponse, id: string, store: ReplayStore) {
   const headers = { 'content-disposition': `attachment; filename="${id}.mp4"` };
-  if (!(await serveObject(request, response, store.storage, store.videoKey(id), 'private, max-age=3600', { headers })))
+  if (!(await serveObject(request, response, store.storage, store.videoKey(id), 'private, max-age=3600', { headers, ranges: true })))
     send(response, 404, 'video not found');
 }
 

@@ -336,6 +336,14 @@ describe('replay server', () => {
     await expect(response.text()).resolves.toBe('mp4-bytes');
   });
 
+  it('serves a byte range of a stored video so a player can seek it', async () => {
+    const { origin, store } = await start();
+    await store.save(replay());
+    await store.saveVideo('test-replay', Buffer.from('mp4-bytes'));
+    const response = await fetch(`${origin}/api/replays/test-replay/video`, { headers: { range: 'bytes=4-8' } });
+    expect([response.status, response.headers.get('content-range'), await response.text()]).toEqual([206, 'bytes 4-8/9', 'bytes']);
+  });
+
   it('rejects an upload whose title is not a string without breaking search', async () => {
     const { origin } = await start();
     const endpoint = `${origin}/api/replays`;
