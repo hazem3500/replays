@@ -136,7 +136,6 @@ describe('differences', () => {
     expect(isOnlyDifference([200, 250], 200)).toBe(false);
     expect(isOnlyDifference([], 0)).toBe(false);
   });
-
 });
 
 const replay = (id: string, capturedAt: string, errors: number, title = 'Checkout flow') => ({

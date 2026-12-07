@@ -52,12 +52,7 @@ const BUILTIN_TRACKS: readonly SlotDescriptor<undefined, null>[] = [
 ];
 
 export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: ReplayStep[]; errors: ReplayError[] }) {
-  const {
-    highlights: allHighlights = NO_HIGHLIGHTS,
-    tracks: viewTracks,
-    focusSpots = NO_SPOTS,
-    source,
-  } = useViewer();
+  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS, source } = useViewer();
   // why: a host's slot configuration changes the registry snapshot; reading it re-renders the bar with it.
   usePluginSnapshot();
   const tracks = new Set(
@@ -101,60 +96,60 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   });
 
   return (
-      <div ref={root} className="scrubber" data-slot={TRACKS_SLOT}>
-        <div className="scrubber-rail" aria-hidden="true">
-          <div className="scrubber-key-ring" />
-          <div ref={bars} className="scrubber-bars">
-            <Segments segments={segments} width={width} />
-            <ErrorNotches marks={errorMarks} />
-            <FocusNotches marks={focusMarks} />
-          </div>
-        </div>
-        <input
-          ref={input}
-          type="range"
-          min="0"
-          max={player.duration}
-          step="1"
-          defaultValue={0}
-          aria-label="Seek"
-          onKeyDown={(event) => {
-            // The value can lag the clock while playing (see above), so page jumps start from the playhead.
-            if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
-            event.preventDefault();
-            player.seek(player.getTime() + (event.key === 'PageUp' ? 1 : -1) * Math.max(1000, player.duration / 10));
-          }}
-        />
-        <div className="scrubber-knob-rail" aria-hidden="true">
-          <span ref={knob} className="scrubber-knob">
-            <span className="scrubber-knob-visual" />
-          </span>
-          <span ref={linked} className="scrubber-linked" data-visible="false" />
-        </div>
-        <FeatureScrubberOverlays width={width} inset={INSET} />
-        <PluginTimelineTracks width={width} inset={INSET} />
-        <HighlightMarks
-          marks={highlights}
-          width={width}
-          duration={player.duration}
-          selected={selectedHighlight}
-          onPointerDown={beginAnnotation}
-          onFocus={setSelectedHighlight}
-          onSelect={(id, at) => {
-            if (consumeDragClick()) return;
-            setSelectedHighlight(id);
-            player.seek(at);
-          }}
-        />
-        <div ref={anchor} className="scrubber-bubble-anchor" aria-hidden="true">
-          <div ref={bubble} className="scrubber-bubble" data-visible="false" data-kind="time" data-testid="scrubber-bubble">
-            <div ref={thumb} className="scrubber-bubble-thumb" />
-            <span className="scrubber-bubble-text">
-              <span ref={time} className="scrubber-bubble-time" data-testid="scrubber-bubble-time" />
-              <span ref={label} className="scrubber-bubble-label" data-testid="scrubber-bubble-label" />
-            </span>
-          </div>
+    <div ref={root} className="scrubber" data-slot={TRACKS_SLOT}>
+      <div className="scrubber-rail" aria-hidden="true">
+        <div className="scrubber-key-ring" />
+        <div ref={bars} className="scrubber-bars">
+          <Segments segments={segments} width={width} />
+          <ErrorNotches marks={errorMarks} />
+          <FocusNotches marks={focusMarks} />
         </div>
       </div>
+      <input
+        ref={input}
+        type="range"
+        min="0"
+        max={player.duration}
+        step="1"
+        defaultValue={0}
+        aria-label="Seek"
+        onKeyDown={(event) => {
+          // The value can lag the clock while playing (see above), so page jumps start from the playhead.
+          if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
+          event.preventDefault();
+          player.seek(player.getTime() + (event.key === 'PageUp' ? 1 : -1) * Math.max(1000, player.duration / 10));
+        }}
+      />
+      <div className="scrubber-knob-rail" aria-hidden="true">
+        <span ref={knob} className="scrubber-knob">
+          <span className="scrubber-knob-visual" />
+        </span>
+        <span ref={linked} className="scrubber-linked" data-visible="false" />
+      </div>
+      <FeatureScrubberOverlays width={width} inset={INSET} />
+      <PluginTimelineTracks width={width} inset={INSET} />
+      <HighlightMarks
+        marks={highlights}
+        width={width}
+        duration={player.duration}
+        selected={selectedHighlight}
+        onPointerDown={beginAnnotation}
+        onFocus={setSelectedHighlight}
+        onSelect={(id, at) => {
+          if (consumeDragClick()) return;
+          setSelectedHighlight(id);
+          player.seek(at);
+        }}
+      />
+      <div ref={anchor} className="scrubber-bubble-anchor" aria-hidden="true">
+        <div ref={bubble} className="scrubber-bubble" data-visible="false" data-kind="time" data-testid="scrubber-bubble">
+          <div ref={thumb} className="scrubber-bubble-thumb" />
+          <span className="scrubber-bubble-text">
+            <span ref={time} className="scrubber-bubble-time" data-testid="scrubber-bubble-time" />
+            <span ref={label} className="scrubber-bubble-label" data-testid="scrubber-bubble-label" />
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
