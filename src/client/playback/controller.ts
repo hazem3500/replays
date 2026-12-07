@@ -4,9 +4,10 @@ import { TargetOutline } from './target-outline.ts';
 import { rrwebEvents } from './rrweb-wire.ts';
 import { withoutForeignMediaEvents } from './media-events.ts';
 import { settleAnimations } from './settle-animations.ts';
+import { VideoStage } from './video-stage.ts';
 
 import { withDottedMasks } from '../../shared/mask-display.ts';
-import type { ReplayBundle } from '../../shared/replay.ts';
+import { isVideoReplay, type ReplayBundle } from '../../shared/replay.ts';
 import { NO_EFFECTS, type PlaybackEffects } from '../../shared/effects.ts';
 import { EffectsLayer } from '../effects-layer.ts';
 import { viewportChanges, type PointerTrack } from '../caption-placement.ts';
@@ -18,6 +19,12 @@ import { type IdleGap, idleGaps, INACTIVE_SKIP_SPEED } from '../../shared/skip.t
 
 /** Longest pause between replay renders while the scrubber is dragged (the playhead itself follows every move). */
 const SCRUB_RENDER_MAX_WAIT = 150;
+
+export interface ReplayControllerOptions {
+  effects?: PlaybackEffects;
+  /** URL of the MP4 a video replay (isVideoReplay) plays; required for one, ignored for an rrweb recording. */
+  video?: string;
+}
 
 /** Duration of the rrweb track; the replayer's own clock runs over the same span. */
 export function eventSpan(events: ReplayBundle['events'], fallback: number) {
@@ -43,7 +50,9 @@ export class ReplayController {
   readonly idleGaps: IdleGap[];
   /** The frame shown for 0:00 while paused: the first paint, not the possibly unstyled first snapshot. */
   private readonly firstPaint: number;
-  private replayer: Replayer | undefined;
+  private replayer: Replayer | VideoStage | undefined;
+  /** The MP4 this replay plays instead of an rrweb recording, when it is a video replay. */
+  private readonly video: string | undefined;
   /** Zoom, blur and caption effects (src/shared/effects.ts); zoom and blur are drawn by `layer` while mounted. */
   private effects: PlaybackEffects;
   private layer: EffectsLayer | undefined;
@@ -70,7 +79,9 @@ export class ReplayController {
   private readonly viewportListeners = new Set<Listener>();
   /** The recorded viewport's height, the page the export places captions against (render/main.ts). */
 
-  constructor(bundle: ReplayBundle, options: { effects?: PlaybackEffects } = {}) {
+  constructor(bundle: ReplayBundle, options: ReplayControllerOptions = {}) {
+    if (isVideoReplay(bundle) && !options.video) throw new Error('a video replay needs options.video, the URL of its MP4');
+    this.video = isVideoReplay(bundle) ? options.video : undefined;
     this.effects = options.effects ?? NO_EFFECTS;
     this.events = bundle.events;
     this.source = bundle.meta.source;
@@ -88,25 +99,12 @@ export class ReplayController {
     this.recordedViewport = { ...bundle.meta.viewport };
   }
 
-  /** Mounts an rrweb Replayer into `root`; returns the cleanup. */
+  /** Mounts an rrweb Replayer, or a video replay's MP4, into `root`; returns the cleanup. */
   mount(root: HTMLElement) {
     if (this.replayer) throw new Error('A playback supports one mounted renderer');
     const ownsMarker = !root.hasAttribute('data-replays-playback');
     root.setAttribute('data-replays-playback', '');
-    const replayer = new Replayer(rrwebEvents(withoutForeignMediaEvents(withDottedMasks(this.events))), {
-      root,
-      speed: this.state.speed,
-      skipInactive: false,
-      mouseTail: false,
-      showWarning: false,
-      triggerFocus: false,
-      UNSAFE_replayCanvas: false,
-    });
-    replayer.on('resize', (dimension) => {
-      if (typeof dimension !== 'object' || dimension === null || !('width' in dimension) || !('height' in dimension)) return;
-      const { width, height } = dimension;
-      if (typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0) this.setViewport({ width, height });
-    });
+    const replayer = this.video ? this.videoStage(root, this.video) : this.rrwebReplayer(root);
     replayer.on('finish', () => {
       if (this.state.status === 'playing') this.finish();
     });
@@ -145,6 +143,33 @@ export class ReplayController {
       root.replaceChildren();
       if (ownsMarker) root.removeAttribute('data-replays-playback');
     };
+  }
+
+  private videoStage(root: HTMLElement, src: string) {
+    const stage = new VideoStage(root, src, this.recordedViewport, this.state.speed);
+    stage.on('error', () => {
+      this.stopLoop();
+      this.setState({ status: 'paused', starting: false });
+    });
+    return stage;
+  }
+
+  private rrwebReplayer(root: HTMLElement) {
+    const replayer = new Replayer(rrwebEvents(withoutForeignMediaEvents(withDottedMasks(this.events))), {
+      root,
+      speed: this.state.speed,
+      skipInactive: false,
+      mouseTail: false,
+      showWarning: false,
+      triggerFocus: false,
+      UNSAFE_replayCanvas: false,
+    });
+    replayer.on('resize', (dimension) => {
+      if (typeof dimension !== 'object' || dimension === null || !('width' in dimension) || !('height' in dimension)) return;
+      const { width, height } = dimension;
+      if (typeof width === 'number' && typeof height === 'number' && width > 0 && height > 0) this.setViewport({ width, height });
+    });
+    return replayer;
   }
 
   /** The effects drawn over the replay; the editor swaps them as edits change. */
@@ -193,7 +218,11 @@ export class ReplayController {
 
   /** Outlines a selector only when its recorded document is on screen. */
   readonly highlightTarget = (selector: string, at: number) =>
-    this.targetOutline.show(this.replayer, selector, this.snapshotSegment(at) === this.snapshotSegment(this.time));
+    this.targetOutline.show(
+      this.replayer instanceof Replayer ? this.replayer : undefined,
+      selector,
+      this.snapshotSegment(at) === this.snapshotSegment(this.time),
+    );
 
   /** Which full snapshot (rrweb type 2: a new document) is on screen at `time`. */
   private snapshotSegment(time: number) {
@@ -226,6 +255,7 @@ export class ReplayController {
       this.setState({ starting: true });
       return;
     }
+    if (this.replayer instanceof VideoStage && this.replayer.failed) return;
     if (this.state.status === 'ended' || this.time >= this.duration) this.setTime(0);
     this.replayer.play(this.offsetFor(this.time));
     this.setState({ status: 'playing', starting: false });
@@ -338,9 +368,9 @@ export class ReplayController {
   readonly subscribeState = (listener: Listener) => subscribe(this.stateListeners, listener);
   readonly subscribeViewport = (listener: Listener) => subscribe(this.viewportListeners, listener);
 
-  /** rrweb offset that shows the document on screen at `time` (see renderOffset). */
+  /** Renderer offset that shows `time`: rrweb's document on screen then (see renderOffset), or the video's own frame. */
   private offsetFor(time: number) {
-    return renderOffset(this.groups, time);
+    return this.video ? time : renderOffset(this.groups, time);
   }
 
   /**
@@ -371,7 +401,7 @@ export class ReplayController {
     if (!replayer) return;
     // invariant: only the picture changes; the playhead stays at `time`, and play() starts from it.
     replayer.pause(this.offsetFor(time === 0 ? this.firstPaint : time));
-    settleAnimations(replayer.iframe.contentDocument);
+    if (replayer instanceof Replayer) settleAnimations(replayer.iframe.contentDocument);
   }
 
   private renderAt(time: number) {
@@ -384,6 +414,8 @@ export class ReplayController {
 
   private finish() {
     this.stopLoop();
+    // why: a video longer than meta.duration would otherwise keep playing under an ended replay.
+    if (this.replayer instanceof VideoStage) this.replayer.pause();
     this.setTime(this.duration);
     this.setState({ status: 'ended' });
   }

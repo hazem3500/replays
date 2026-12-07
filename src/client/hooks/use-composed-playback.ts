@@ -4,11 +4,28 @@ import { NO_EFFECTS, type PlaybackEffects } from '../../shared/effects.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
 import { ReplayController, type Playback } from '../playback/index.ts';
 
+/** The controller this hook built itself; none while the caller supplies its own, which a video replay may need. */
+interface OwnedPlayback {
+  bundle: ReplayBundle;
+  playback: ReplayController | undefined;
+}
+
 /** Owns a default controller across renders; an external playback remains the caller's responsibility. */
-export function useComposedPlayback(bundle: ReplayBundle, external: Playback | undefined, effects: PlaybackEffects | undefined): Playback {
-  const [owned, setOwned] = useState(() => ({ bundle, playback: new ReplayController(bundle, effects ? { effects } : {}) }));
-  if (owned.bundle !== bundle) setOwned({ bundle, playback: new ReplayController(bundle, effects ? { effects } : {}) });
-  const playback = external ?? owned.playback;
+export function useComposedPlayback(
+  bundle: ReplayBundle,
+  external: Playback | undefined,
+  effects: PlaybackEffects | undefined,
+  video?: string,
+): Playback {
+  const options = { ...(effects ? { effects } : {}), ...(video ? { video } : {}) };
+  const ownedFor = (): OwnedPlayback => ({ bundle, playback: external ? undefined : new ReplayController(bundle, options) });
+  const [owned, setOwned] = useState(ownedFor);
+  const isCurrent = external !== undefined || (owned.bundle === bundle && owned.playback !== undefined);
+  const next = isCurrent ? owned : ownedFor();
+  if (next !== owned) setOwned(next);
+  const playback = external ?? next.playback;
+  // invariant: `next` holds a controller whenever the caller gives none.
+  if (!playback) throw new Error('the composed playback has no controller');
   useLayoutEffect(() => {
     if (!external) {
       playback.setEffects(effects ?? NO_EFFECTS);
