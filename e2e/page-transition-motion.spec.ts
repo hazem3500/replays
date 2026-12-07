@@ -21,7 +21,7 @@ async function replayLibrary(page: Page, base: string) {
   await page.getByRole('group', { name: 'Layout', exact: true }).getByRole('button', { name: 'Grid', exact: true }).click();
   const card = page.locator(`.feed-list [data-entry-id="session:${REPLAY}"]`).first();
   await expect(card.locator('.poster > img').first()).toHaveJSProperty('complete', true);
-  await page.evaluate(recordTransitionFrames);
+  await page.evaluate(recordTransitionFrames, {});
   return card.locator('a.row-target');
 }
 
@@ -33,7 +33,7 @@ const server = serveApp(() => ({ REPLAYS_SSR: '1', ...compareSuiteEnv() }));
 
 test('suite sheets stay opaque while their pictures crossfade into the tiles', async ({ page }) => {
   const { link } = await suiteLibrary(page, server().origin);
-  await page.evaluate(recordTransitionFrames);
+  await page.evaluate(recordTransitionFrames, {});
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
@@ -49,7 +49,7 @@ test('suite sheets stay opaque while their pictures crossfade back into the stac
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
-  await page.evaluate(recordTransitionFrames);
+  await page.evaluate(recordTransitionFrames, {});
   await page.mouse.move(0, 0);
   await page.goBack();
   await expect(link).toBeVisible();
@@ -63,13 +63,13 @@ test('suite sheets stay opaque while their pictures crossfade back into the stac
 
 test('suite sheets separate steadily once they leave the stack', async ({ page }) => {
   const { link } = await suiteLibrary(page, server().origin);
-  await page.evaluate(recordTransitionFrames);
+  await page.evaluate(recordTransitionFrames, { sweep: 12 });
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
   const [opening] = await transitionFrames(page);
-  const flying = (opening?.frames ?? [])
-    .map((frame) => frame.layers.filter((layer) => layer.running))
+  const flying = (opening?.sweep ?? [])
+    .map((layers) => layers.filter((layer) => layer.running))
     .filter((layers) => layers.length === 4);
   expect(flying.length).toBeGreaterThan(5);
   // why: grown in step with their spread and overshooting together, the sheets crossed again as they landed.
@@ -85,12 +85,12 @@ test('suite sheets separate steadily once they leave the stack', async ({ page }
 
 test('suite sheets land exactly on their tiles', async ({ page }) => {
   const { link } = await suiteLibrary(page, server().origin);
-  await page.evaluate(recordTransitionFrames);
+  await page.evaluate(recordTransitionFrames, { sweep: 1 });
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
   const [opening] = await transitionFrames(page);
-  const last = opening?.frames.filter((frame) => frame.layers.length === 4).at(-1)?.layers ?? [];
+  const last = opening?.sweep?.at(-1) ?? [];
   const tiles = await page.locator('.ct-tile .ct-picture').evaluateAll((pictures) =>
     pictures.map((picture) => {
       const { x, y, width, height } = picture.getBoundingClientRect();

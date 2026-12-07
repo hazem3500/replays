@@ -21,8 +21,8 @@ function setLayerOpacity(names: Set<string>, opacity: number[], duration: number
   }
 }
 
-/** The timing a paired picture's flight runs on, as the browser holds it once Motion has retimed it. */
-function flightTiming(names: readonly string[]): EffectTiming | undefined {
+/** The timing a paired picture's flight runs on: the browser's once Motion has retimed it, else the shared glide. */
+function flightTiming(names: readonly string[]): EffectTiming {
   const groups = new Set(names.map((name) => `::view-transition-group(${name})`));
   for (const animation of document.getAnimations()) {
     if (animation.playState === 'finished' || animation.playState === 'idle') continue;
@@ -30,7 +30,9 @@ function flightTiming(names: readonly string[]): EffectTiming | undefined {
     if (!(effect instanceof KeyframeEffect) || !groups.has(effect.pseudoElement ?? '')) continue;
     return effect.getTiming();
   }
-  return undefined;
+  // why: Chrome sometimes starts no flight for a paired sheet (the Grid library's sheets got none), so it would sit still.
+  const { duration, ease } = heroGlide();
+  return { duration: duration * 1000, easing: `cubic-bezier(${ease.join(',')})` };
 }
 
 /** The deepest sheet the stack shows: the last of a card's pictures, which run front to back. */
@@ -100,17 +102,17 @@ export function createRecordingTransition(card: HTMLElement | undefined, returni
       const flying = [...layers, ...extras].filter((layer) => paired.has(layer.name));
       const flights = flying.flatMap((layer) => [layer.hero.flight()].filter((flight) => flight !== undefined));
       const shape = { lag: fanLag(flights, returning), returning };
+      const timing = flightTiming(layers.filter((layer) => paired.has(layer.name)).map((layer) => layer.name));
       const unmatched = new Set<string>();
       for (const layer of layers) {
-        if (paired.has(layer.name)) layer.hero.prepare(shape);
+        if (paired.has(layer.name)) layer.hero.prepare(shape, timing);
         else unmatched.add(`::view-transition-old(${layer.name})`);
       }
       setLayerOpacity(unmatched, [1, 0], 120);
       // why: an extra is in one snapshot only; its group's opacity carries the whole fade, so its picture stays opaque.
-      const timing = flightTiming(layers.filter((layer) => paired.has(layer.name)).map((layer) => layer.name));
       const opaque = new Set<string>();
       for (const layer of extras) {
-        if (!paired.has(layer.name) || !timing) continue;
+        if (!paired.has(layer.name)) continue;
         layer.hero.prepare(shape, timing);
         opaque.add(`::view-transition-${returning ? 'old' : 'new'}(${layer.name})`);
       }

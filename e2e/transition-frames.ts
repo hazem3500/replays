@@ -22,6 +22,11 @@ export interface TransitionFrames {
   finishedAfter: number | undefined;
   /** Each picture as it was when a newer page change skipped this transition. */
   skipped?: LayerFrame[];
+  /**
+   * With `sweep` set to n, the pictures at n evenly spaced points of their flight, the last one millisecond before it
+   * ends, each seeked there right after the flight starts.
+   */
+  sweep?: LayerFrame[][];
 }
 
 declare global {
@@ -39,7 +44,7 @@ export async function routePosters(page: Page, replayPrefix: string) {
 }
 
 /** Records every frame of every view transition the page starts: each shared picture's geometry and layer opacity. */
-export function recordTransitionFrames() {
+export function recordTransitionFrames(options: { sweep?: number }) {
   const root = document.documentElement;
   const pictureLayer = /^::view-transition-group\((vt-page-[^)]+)\)$/;
   const scalePattern = /scale\(([^,)]+)/;
@@ -86,11 +91,15 @@ export function recordTransitionFrames() {
     for (const animation of document.getAnimations()) {
       const effect = animation.effect;
       const name = effect instanceof KeyframeEffect ? pictureLayer.exec(effect.pseudoElement ?? '')?.[1] : undefined;
-      if (!name || !(effect instanceof KeyframeEffect) || !(animation instanceof CSSAnimation)) continue;
+      // why: the browser's flight, or the one the app builds when the browser starts none; never a corner-radius pass.
+      if (!name || !(effect instanceof KeyframeEffect)) continue;
+      if (!(animation instanceof CSSAnimation) && !effect.getKeyframes().some((keyframe) => 'transform' in keyframe)) continue;
       if (!layers.some((known) => known.name === name)) layers.push(layer(animation, effect, name));
     }
     return layers;
   };
+  const flights = () =>
+    document.getAnimations().filter(({ effect }) => effect instanceof KeyframeEffect && pictureLayer.test(effect.pseudoElement ?? ''));
   window.transitionFrames = [];
   const start = document.startViewTransition.bind(document);
   document.startViewTransition = (update) => {
@@ -109,8 +118,33 @@ export function recordTransitionFrames() {
       record.skipped ??= layersNow();
       skip();
     };
+    // why: a slow machine can be past a short glide before any later task runs, so the sweep pauses each flight as it
+    // starts, reads it at fixed points by seeking, then puts it back and lets it run on.
+    const sweep = (points: number) => {
+      // why: holding the browser's own flights keeps the transition open until the app has added any it builds itself.
+      for (const animation of flights()) animation.pause();
+      setTimeout(() => {
+        const flying = flights();
+        const was = flying.map((animation) => animation.currentTime ?? 0);
+        record.sweep = [];
+        for (let point = 1; point <= points; point += 1) {
+          for (const animation of flying) {
+            const end = Number(animation.effect?.getComputedTiming().endTime ?? 0);
+            animation.currentTime = point === points ? end - 1 : (end * point) / points;
+          }
+          record.sweep.push(layersNow());
+        }
+        for (const [index, animation] of flying.entries()) {
+          animation.currentTime = was[index] ?? 0;
+          animation.play();
+        }
+      });
+    };
     void transition.ready.then(
-      () => requestAnimationFrame(sample),
+      () => {
+        if (options.sweep) sweep(options.sweep);
+        requestAnimationFrame(sample);
+      },
       () => {},
     );
     void transition.finished.finally(() => {
