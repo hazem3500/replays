@@ -38,13 +38,13 @@ describe('poster placeholder', () => {
     render(createElement(Poster, { id: 'demo', host: 'www.shop.example', size: 'card' }));
     expect(host.querySelector('.poster-site-host')?.textContent).toBe('shop.example');
     expect(host.querySelector('.poster-placeholder img')).toBeNull();
-    expect(host.querySelector('.poster-site-page')).not.toBeNull();
+    expect(host.querySelector('svg.poster-site-icon')).not.toBeNull();
   });
 
   it('leaves the host out when there is none', () => {
     render(createElement(Poster, { id: 'demo', host: '', size: 'card' }));
     expect(host.querySelector('.poster-site-host')).toBeNull();
-    expect(host.querySelector('.poster-site-page')).not.toBeNull();
+    expect(host.querySelector('svg.poster-site-icon')).not.toBeNull();
   });
 
   it('uses the leading replay’s ThumbHash without splitting the thumbnail into run tiles', () => {

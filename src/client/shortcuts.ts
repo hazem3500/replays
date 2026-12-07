@@ -6,9 +6,6 @@ export type ShortcutAction =
   | 'seek-forward-long'
   | 'previous-step'
   | 'next-step'
-  | 'previous-chapter'
-  | 'next-chapter'
-  | 'cause'
   | 'next-difference'
   | 'next-error'
   | 'previous-error'
@@ -81,18 +78,12 @@ export function shortcutFor(event: KeyLike, target?: TargetLike | null): Shortcu
       return 'previous-step';
     case 'K':
       return event.shiftKey ? 'previous-run' : 'previous-step';
-    case '[':
-      return 'previous-chapter';
-    case ']':
-      return 'next-chapter';
     case 'e':
       return 'next-error';
     case 'E':
       return event.shiftKey ? 'previous-error' : 'next-error';
-    case 'c':
-      return 'cause';
     case 'C':
-      return event.shiftKey ? 'switch-captions' : 'cause';
+      return event.shiftKey ? 'switch-captions' : undefined;
     // Matched on the produced character, so any layout that types < and > works.
     case '>':
       return 'speed-up';
@@ -144,8 +135,6 @@ export const SHORTCUT_GROUPS: Array<{ title: string; items: ShortcutItem[] }> = 
     items: [
       { keys: ['J', 'K'], label: 'Next / previous step', pair: true },
       { keys: ['E', 'Shift E'], label: 'Next / previous error', pair: true },
-      { keys: ['C'], label: 'Go to the cause of the failure' },
-      { keys: ['[', ']'], label: 'Previous / next chapter', pair: true },
       { keys: ['M'], label: 'Comment at the current time', feature: 'comments' },
     ],
   },
@@ -198,9 +187,6 @@ const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   'seek-forward-long': 'Shift →',
   'previous-step': 'K',
   'next-step': 'J',
-  'previous-chapter': '[',
-  'next-chapter': ']',
-  cause: 'C',
   'next-difference': 'N',
   'next-error': 'E',
   'previous-error': 'Shift E',

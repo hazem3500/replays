@@ -9,19 +9,18 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 
 import type { ReplayEdits } from '../shared/edits.ts';
 import type { ReplayStep } from '../shared/replay.ts';
-import { BUILT_IN_VIEWS } from '../shared/views.ts';
+import { apiUrl } from './api/fetch.ts';
 import { useLandedContent } from './hooks/use-landed-content.ts';
-import { MOBILE_QUERY, railOpensByDefault, railStepsFor, SHEET_QUERY, useMediaQuery } from './media.ts';
+import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts';
+import { useLoadProgress } from './load-progress.ts';
+import { MOBILE_QUERY, useMediaQuery } from './media.ts';
 import { readStorage } from './storage.ts';
 import { STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
 import { currentSearchParam } from './routing/navigate.ts';
-import { LoadingPanel, LoadingRail, LoadingTabs, LoadingTopbar, LoadingTransport, ProgressHint } from './ViewerLoadingParts.tsx';
-import { type OpenHint, openStillUrl, readHint } from './open-hint-data.ts';
+import { LoadingPanel, LoadingRail, LoadingTabs, LoadingTopbar, LoadingTransport } from './ViewerLoadingParts.tsx';
 import { replayHref } from './routing/links.ts';
-import { StorySkeleton } from './viewer/StorySkeleton.tsx';
 import { SuiteSidebarSkeleton, TilesSkeleton } from './SuiteLoadingParts.tsx';
 import { KeyboardIcon } from 'lucide-react';
-import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
 import { EDITOR_DOCK } from './editor/dock-size.ts';
 
@@ -35,44 +34,74 @@ import { EDITOR_DOCK } from './editor/dock-size.ts';
 const STEPS_WIDTH_KEY = 'replays-steps-width';
 const MIN_INSPECTOR_HEIGHT = 120;
 
+/**
+ * What the page opening the replay already knows (the index writes it before navigating; see OPEN_HINT_KEY):
+ * the title, the recording's viewport and step count.
+ */
+export const OPEN_HINT_KEY = 'replays-open-hint';
+export interface OpenHint {
+  id: string;
+  title?: string;
+  viewport?: { width: number; height: number };
+  steps?: number;
+  /** A source chip (a linked pull request or ticket) shows beside the title. */
+  source?: boolean;
+  /** The card's poster, or its opening still when loaded: the frame shows it while loading (transitions/open-hint.ts). */
+  poster?: string;
+  /** `poster` is the opening still (the replay's first paint), not the list poster. */
+  still?: boolean;
+  /** A suite card's run count, and how many of those runs have a recording (the tiles its Grid compares). */
+  runs?: number;
+  recordings?: number;
+}
+
+/** The opening still's format version (src/server/posters.ts); bumping it refetches every cached still. */
+export const OPEN_STILL_VERSION = 2;
+
+/** A replay's opening still by id: what the player paints first, for loads that no card's poster describes. */
+function openStillUrl(id: string) {
+  return apiUrl(`replays/${encodeURIComponent(id)}/open?v=${OPEN_STILL_VERSION}`);
+}
+
+function readHint(): OpenHint | undefined {
+  try {
+    const raw = sessionStorage.getItem(OPEN_HINT_KEY);
+    if (!raw) return undefined;
+    const hint = JSON.parse(raw) as OpenHint;
+    return location.pathname.includes(`/${encodeURIComponent(hint.id)}`) ? hint : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** why: skeletons only render in the browser today, but a server render must not throw on `window`. */
 function viewportHeight() {
   return typeof window === 'undefined' ? 800 : window.innerHeight;
 }
 
-const railView = (id: string) => {
-  const preset = BUILT_IN_VIEWS.find((view) => view.id === id);
-  return { openAt: preset?.openAt, steps: preset?.stage?.steps };
-};
-
-function savedInspectorHeight(view: string) {
-  const saved = Number(readStorage(viewSettingKey(view, 'dock-height')));
-  if (!Number.isFinite(saved) || saved <= 0) return;
-  const max = Math.max(MIN_INSPECTOR_HEIGHT, Math.round(viewportHeight() * 0.6));
-  return Math.round(Math.min(Math.max(saved, MIN_INSPECTOR_HEIGHT), max));
-}
-
-function savedStepsWidth(view: string) {
-  const fold = readStorage(viewSettingKey(view, 'rail-collapsed'));
-  if (fold === '1' || (fold !== '0' && !railOpensByDefault(railStepsFor(railView(view))))) return 0;
-  const saved = Number(readStorage(STEPS_WIDTH_KEY));
-  return Number.isFinite(saved) && saved > 0 ? saved : undefined;
-}
-
-function frameRatio(hint: OpenHint | undefined) {
-  const viewport = hint?.viewport;
-  return viewport && viewport.height > 0 ? viewport.width / viewport.height : 16 / 10;
-}
-
 function layout(hint: OpenHint | undefined) {
   // why: the replay's own profile is unknown until it loads, so the skeleton takes the view the URL names, else Standard.
   const view = currentSearchParam('view') ?? STANDARD_VIEW;
-  const collapsed = readStorage(viewSettingKey(view, 'dock-collapsed')) === '1';
+  const savedHeight = Number(readStorage(viewSettingKey(view, 'dock-height')));
+  const maxHeight = Math.max(MIN_INSPECTOR_HEIGHT, Math.round(viewportHeight() * 0.6));
+  const height =
+    Number.isFinite(savedHeight) && savedHeight > 0
+      ? Math.round(Math.min(Math.max(savedHeight, MIN_INSPECTOR_HEIGHT), maxHeight))
+      : undefined;
+  const savedCollapsed = readStorage(viewSettingKey(view, 'dock-collapsed'));
+  const collapsed = savedCollapsed === '1';
+  const savedWidth = Number(readStorage(STEPS_WIDTH_KEY));
+  const stepsWidth =
+    readStorage(viewSettingKey(view, 'rail-collapsed')) !== '0'
+      ? 0
+      : Number.isFinite(savedWidth) && savedWidth > 0
+        ? savedWidth
+        : undefined;
+  const ratio = hint?.viewport && hint.viewport.height > 0 ? hint.viewport.width / hint.viewport.height : 16 / 10;
   // why: a suite with two or more recordings opens comparing them in its Grid, unless its address names one run.
   const tiles = /\/s\/[^/]+\/r\//.test(location.pathname) ? 0 : (hint?.recordings ?? 0);
   const tab = readStorage(viewSettingKey(view, 'tab')) || DEFAULT_TAB;
-  const story = railView(view).openAt === 'first-error';
-  return { height: savedInspectorHeight(view), collapsed, stepsWidth: savedStepsWidth(view), ratio: frameRatio(hint), tiles, tab, story };
+  return { height, collapsed, stepsWidth, ratio, tiles, tab };
 }
 
 /** A skeleton that disappeared this recently hands over to the next one at once (no second fade-in). */
@@ -104,7 +133,6 @@ export function ViewerSkeleton({
   comparing?: number | undefined;
 }) {
   const mobile = useMediaQuery(MOBILE_QUERY);
-  const sheet = useMediaQuery(SHEET_QUERY);
   const [hint] = useState(readHint);
   const [shape] = useState(() => layout(hint));
   const [instant] = useState(() => performance.now() - lastVisibleAt < 120);
@@ -114,11 +142,12 @@ export function ViewerSkeleton({
       if (instant || performance.now() - started >= SHOW_DELAY_MS) lastVisibleAt = performance.now();
     };
   }, [instant]);
+  const collapsed = shape.collapsed;
   const viewer = (
     <main
       className="app-shell skeleton-shell"
       data-mobile={mobile || undefined}
-      data-inspector-collapsed={shape.collapsed || undefined}
+      data-inspector-collapsed={collapsed || undefined}
       data-instant={instant || undefined}
       aria-busy="true"
       aria-label={label}
@@ -128,14 +157,15 @@ export function ViewerSkeleton({
         {label}…
       </span>
       {mobile ? (
-        <PhoneSkeleton hint={hint} tab={shape.tab} sheet={sheet} collapsed={shape.collapsed} />
+        <PhoneSkeleton hint={hint} tab={shape.tab} />
       ) : (
         <DesktopSkeleton
           hint={hint}
           stepsWidth={shape.stepsWidth}
           tab={shape.tab}
-          collapsed={shape.collapsed}
-          {...grid(shape, suite, comparing)}
+          collapsed={collapsed}
+          compare={suite || comparing !== undefined}
+          tiles={comparing ?? (suite ? shape.tiles : 0)}
         />
       )}
     </main>
@@ -147,12 +177,6 @@ export function ViewerSkeleton({
       <div className="suite-viewer">{viewer}</div>
     </div>
   );
-}
-
-function grid(shape: ReturnType<typeof layout>, suite: boolean, comparing: number | undefined) {
-  if (comparing !== undefined) return { story: false, compare: true, tiles: comparing };
-  if (suite) return { story: false, compare: true, tiles: shape.tiles };
-  return { story: shape.story, compare: false, tiles: 0 };
 }
 
 /** The editor dock's saved height, clamped the way the loaded editor clamps it. */
@@ -258,6 +282,24 @@ export function EditorSkeleton({
   );
 }
 
+/** The thin line under the top bar after 1.2 s: indeterminate, or the share downloaded when the size is known. */
+function ProgressHint() {
+  const progress = useLoadProgress();
+  const share = progress?.total ? Math.min(1, progress.loaded / progress.total) : undefined;
+  const { track, bar, visible } = useLoadingProgressMotion(share);
+  return (
+    <span
+      ref={track}
+      className="sk-progress"
+      data-visible={visible || undefined}
+      data-determinate={share === undefined ? undefined : ''}
+      aria-hidden="true"
+    >
+      <span ref={bar} style={share === undefined ? undefined : { transform: `scaleX(${share})` }} />
+    </span>
+  );
+}
+
 /** The player: the stage's canvas, the recording's frame at its aspect ratio (as the viewer fits it), a faint play glyph. */
 function PlayerSkeleton({ poster }: { poster?: string | undefined }) {
   // why: a still that is not rendered yet (or posters are off) leaves the plain frame, not a broken image.
@@ -268,12 +310,7 @@ function PlayerSkeleton({ poster }: { poster?: string | undefined }) {
         <div className="sk-frame">
           {poster && failed !== poster ? (
             <img className="sk-poster" src={poster} alt="" decoding="sync" draggable={false} onError={() => setFailed(poster)} />
-          ) : (
-            <span className="sk-page" aria-hidden="true">
-              <span className="sk-page-bar" />
-              <AnimatedIcon name="mouse-pointer-2" className="sk-cursor" />
-            </span>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
@@ -285,7 +322,6 @@ function DesktopSkeleton({
   stepsWidth,
   tab,
   collapsed,
-  story,
   compare,
   tiles,
 }: {
@@ -293,39 +329,34 @@ function DesktopSkeleton({
   tab: string;
   stepsWidth: number | undefined;
   collapsed: boolean;
-  /** The view opens on the failure, so the story column beside the player is reserved. */
-  story: boolean;
   /** A suite or comparison: the bar has the layout switch, and the title is the focused recording's, not yet known. */
   compare: boolean;
   /** Recordings a suite's Grid compares (0 when it opens on one run). */
   tiles: number;
 }) {
-  const known: Partial<OpenHint> = hint ?? {};
-  const { steps } = known;
   return (
     <>
-      <LoadingTopbar title={compare ? undefined : known.title} mobile={false} compare={compare} progress={<ProgressHint />} />
+      <LoadingTopbar title={compare ? undefined : hint?.title} mobile={false} compare={compare} progress={<ProgressHint />} />
       <div
-        className={steps === 0 ? 'workspace no-steps' : 'workspace'}
+        className={hint?.steps === 0 ? 'workspace no-steps' : 'workspace'}
         aria-hidden="true"
         style={stepsWidth === undefined ? undefined : ({ '--steps-width': `${stepsWidth}px` } as CSSProperties)}
       >
-        <section className="player-region" data-story={story || undefined}>
-          <StageSkeleton tiles={tiles} poster={known.poster} />
-          <LoadingTransport steps={steps} timeline={known.timeline} />
-          {story ? <StorySkeleton failed={known.failed} /> : null}
+        <section className="player-region">
+          <StageSkeleton tiles={tiles} poster={hint?.poster} />
+          <LoadingTransport steps={hint?.steps} />
         </section>
-        {steps === 0 ? null : (
+        {hint?.steps === 0 ? null : (
           <>
             <span />
-            <LoadingRail steps={steps} />
+            <LoadingRail steps={hint?.steps} />
           </>
         )}
       </div>
       {collapsed ? null : <div className="skeleton-divider" aria-hidden="true" />}
       <div className="inspector" aria-hidden="true">
-        <LoadingTabs mobile={false} steps={steps} tab={tab} />
-        {collapsed ? null : <LoadingPanel />}
+        <LoadingTabs mobile={false} steps={hint?.steps} tab={tab} />
+        {collapsed ? null : <LoadingPanel tab={tab} />}
       </div>
     </>
   );
@@ -343,24 +374,19 @@ function StageSkeleton({ tiles, poster }: { tiles: number; poster: string | unde
   );
 }
 
-function PhoneSkeleton({ hint, tab, sheet, collapsed }: { hint: OpenHint | undefined; tab: string; sheet: boolean; collapsed: boolean }) {
+function PhoneSkeleton({ hint, tab }: { hint: OpenHint | undefined; tab: string }) {
   return (
     <>
       <LoadingTopbar title={hint?.title} mobile progress={<ProgressHint />} />
       <div className="workspace" aria-hidden="true">
         <section className="player-region">
           <PlayerSkeleton poster={hint?.poster} />
-          <LoadingTransport steps={hint?.steps} timeline={hint?.timeline} />
+          <LoadingTransport steps={hint?.steps} />
         </section>
       </div>
-      <div
-        className="inspector"
-        aria-hidden="true"
-        data-sheet={sheet ? '' : undefined}
-        data-collapsed={sheet && collapsed ? '' : undefined}
-      >
+      <div className="inspector" aria-hidden="true">
         <LoadingTabs mobile steps={hint?.steps} tab={tab} />
-        <LoadingPanel />
+        <LoadingPanel tab={tab} />
       </div>
     </>
   );

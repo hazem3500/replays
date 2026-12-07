@@ -1,10 +1,9 @@
-import { type ReactNode, useRef } from 'react';
+import { useRef } from 'react';
 
 import { formatClock } from '../../shared/replay.ts';
 import { cssVars } from '../lib/css-vars.ts';
 import { HoverGlide, useSlidingPill } from '@/components/sliding-highlight.tsx';
 import { plural } from '../plural.ts';
-import { SplitBanner } from './SplitSteps.tsx';
 import type { LoadedTile } from './tiles.ts';
 
 const STRINGS = {
@@ -28,16 +27,13 @@ export function CompareSummary({
   tiles,
   focus,
   onFocus,
-  headline,
   split,
 }: {
   tiles: readonly LoadedTile[];
   focus: string;
   onFocus: (id: string) => void;
-  /** Where the focused recording first parts from another (compare/diverge.ts); absent when they all match. */
-  headline?: { lead: string; detail: string } | undefined;
-  /** Both runs' steps aligned around the split (SplitSteps.tsx). */
-  split?: ReactNode;
+  /** One quiet line naming the step where the runs part (compare/diverge.ts); absent when there is nothing to say. */
+  split?: string | undefined;
 }) {
   const focused = tiles.find((tile) => tile.id === focus) ?? tiles[0];
   const base = focused?.bundle.meta.duration ?? 0;
@@ -46,59 +42,53 @@ export function CompareSummary({
   const columns = cssVars({ '--segments': tiles.length, '--segments-wrapped': Math.max(2, Math.ceil(tiles.length / 2)) });
   return (
     <>
-      {headline ? (
-        <SplitBanner lead={headline.lead} detail={headline.detail}>
+      {split ? (
+        <p className="compare-split" data-testid="compare-split">
           {split}
-        </SplitBanner>
+        </p>
       ) : null}
       <div ref={track} className="compare-summary-track">
-        <HoverGlide container={track} itemSelector=".compare-chip" />
-        <span ref={pill} className="compare-pill" aria-hidden="true" />
-        <ul
-          className="compare-summary"
-          aria-label={STRINGS.list}
-          data-testid="compare-summary"
-          data-segments={tiles.length}
-          style={columns}
-        >
-          {tiles.map((tile) => {
-            const duration = tile.bundle.meta.duration;
-            const difference = duration - base;
-            const delta = tile.id !== focused?.id && Math.abs(difference) >= SAME_WITHIN_MS ? STRINGS.delta(difference) : undefined;
-            const label = [
-              tile.name,
-              STRINGS.errors(tile.errors),
-              formatClock(duration),
-              delta && focused ? STRINGS.versus(delta, focused.name) : '',
-            ]
-              .filter(Boolean)
-              .join(', ');
-            return (
-              <li key={tile.id}>
-                <button
-                  type="button"
-                  className="compare-chip"
-                  data-tile={tile.colour}
-                  aria-current={tile.id === focused?.id || undefined}
-                  aria-label={label}
-                  onClick={() => onFocus(tile.id)}
-                >
-                  <span className="ct-swatch" aria-hidden="true" />
-                  <span className="compare-chip-name">{tile.name}</span>
-                  <span className="compare-chip-errors" aria-hidden="true">
-                    {tile.errors ? tile.errors : null}
-                  </span>
-                  <span className="compare-chip-clock" aria-hidden="true">
-                    {formatClock(duration)}
-                  </span>
-                  <span key={focused?.id} className="compare-chip-delta" aria-hidden="true">
-                    {delta}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      <HoverGlide container={track} itemSelector=".compare-chip" />
+      <span ref={pill} className="compare-pill" aria-hidden="true" />
+      <ul className="compare-summary" aria-label={STRINGS.list} data-testid="compare-summary" data-segments={tiles.length} style={columns}>
+        {tiles.map((tile) => {
+          const duration = tile.bundle.meta.duration;
+          const difference = duration - base;
+          const delta = tile.id !== focused?.id && Math.abs(difference) >= SAME_WITHIN_MS ? STRINGS.delta(difference) : undefined;
+          const label = [
+            tile.name,
+            STRINGS.errors(tile.errors),
+            formatClock(duration),
+            delta && focused ? STRINGS.versus(delta, focused.name) : '',
+          ]
+            .filter(Boolean)
+            .join(', ');
+          return (
+            <li key={tile.id}>
+              <button
+                type="button"
+                className="compare-chip"
+                data-tile={tile.colour}
+                aria-current={tile.id === focused?.id || undefined}
+                aria-label={label}
+                onClick={() => onFocus(tile.id)}
+              >
+                <span className="ct-swatch" aria-hidden="true" />
+                <span className="compare-chip-name">{tile.name}</span>
+                <span className="compare-chip-errors" aria-hidden="true">
+                  {tile.errors ? tile.errors : null}
+                </span>
+                <span className="compare-chip-clock" aria-hidden="true">
+                  {formatClock(duration)}
+                </span>
+                <span key={focused?.id} className="compare-chip-delta" aria-hidden="true">
+                  {delta}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       </div>
     </>
   );

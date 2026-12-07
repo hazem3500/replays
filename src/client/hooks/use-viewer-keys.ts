@@ -26,7 +26,7 @@ export interface ViewerKeyOptions {
 }
 
 /**
- * The run's keyboard grammar (shortcuts.ts): J/K steps, E errors, C the cause, [ ] chapters, 1 to 3 inspector tabs,
+ * The run's keyboard grammar (shortcuts.ts): J/K steps, E errors, 1 to 3 inspector tabs,
  * Space, speed, fullscreen and the sheet. Keys never fire while typing, in the editor's fields or inside a dialog.
  */
 export function useViewerKeys(options: ViewerKeyOptions) {
@@ -49,9 +49,6 @@ export function useViewerKeys(options: ViewerKeyOptions) {
       'seek-forward-long': () => seekBy(5000),
       'previous-step': actions.goToPreviousStep,
       'next-step': actions.goToNextStep,
-      'previous-chapter': actions.goToChapter && (() => actions.goToChapter?.(-1)),
-      'next-chapter': actions.goToChapter && (() => actions.goToChapter?.(1)),
-      cause: actions.goToCause,
       'next-error': actions.goToNextError,
       'previous-error': actions.goToPreviousError,
       'speed-up': () => onSpeedKey(stepSpeed(player, 1)),

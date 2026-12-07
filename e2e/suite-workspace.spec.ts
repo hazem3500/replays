@@ -36,15 +36,14 @@ test('a suite opens on its first failed run; J, Shift+J and Back move between ru
   const box = (await seek.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.4, box.y + box.height / 2);
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  // why: failed runs lead the list, so the next run after the failed run two is run one.
-  await page.keyboard.press('Shift+J');
+  await page.keyboard.press('Shift+K');
   await expect(page).toHaveURL(new RegExp(`/r/${one}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 1' })).toBeVisible();
-  // The inspector tab carries over; Single reopens the failed run at its failure (Grid/Spotlight keep the shared time).
+  // The inspector tab carries over; Single restarts the playhead (Grid/Spotlight keep the shared time).
   await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByTestId('playhead')).toHaveText('0:05.7');
+  await expect(page.getByTestId('playhead')).toHaveText('0:00.0');
 
-  await page.keyboard.press('Shift+K');
+  await page.keyboard.press('Shift+J');
   await expect(page).toHaveURL(new RegExp(`/r/${two}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 2' })).toBeVisible();
   await page.goBack();
@@ -106,7 +105,7 @@ test('at 390 px the sidebar becomes a run switcher in the topbar title', async (
   await expect
     .poll(async () => {
       const check = await selected.locator('[data-slot="dropdown-menu-radio-item-indicator"]').boundingBox();
-      const status = await selected.locator('.run-status-icon').boundingBox();
+      const status = await selected.locator('.status-dot').boundingBox();
       if (!check || !status) return Number.POSITIVE_INFINITY;
       const checkMid = check.y + check.height / 2;
       const statusMid = status.y + status.height / 2;
@@ -145,9 +144,8 @@ test('a comparison suite opens single and retains grid switching and layout hist
   await expect(tiles.locator('.ct-label')).toHaveCount(0);
   await page.getByTestId('layout-switch').getByRole('radio', { name: 'Grid', exact: true }).click();
   await expect(page.getByTestId('compare-stage')).toHaveAttribute('data-layout', 'grid');
-  // why: tiles follow the sidebar, where the failed run leads.
-  await expect(tiles.locator('.ct-name')).toHaveText(['Run 2', 'Run 1']);
-  await expect(page.getByTestId('compare-scope').getByRole('radio')).toHaveText(['Run 2', 'Run 1']);
+  await expect(tiles.locator('.ct-name')).toHaveText(['Run 1', 'Run 2']);
+  await expect(page.getByTestId('compare-scope').getByRole('radio')).toHaveText(['Run 1', 'Run 2']);
   await expect(page.locator('.ct-tile iframe')).toHaveCount(2);
   await page.locator('.ct-tile iframe').evaluateAll((frames) => {
     for (const frame of frames) frame.setAttribute('data-marked', '');
@@ -300,7 +298,7 @@ test('the redesigned sidebar keeps full suite headings and readable run identiti
   const heading = sidebar.getByRole('heading', { name: `Review ${suite}` });
   expect(await heading.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   await expect(sidebar.locator('.run-label')).toHaveText(['Before', 'After']);
-  await expect(sidebar.locator('.suite-sidebar-overview')).toContainText('All 2 passed');
+  await expect(sidebar.locator('.suite-sidebar-overview')).toContainText('2 runs');
   expect(
     await sidebar.locator('.suite-sidebar-overview').evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBeLessThanOrEqual(1);

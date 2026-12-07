@@ -49,20 +49,19 @@ import { parsePermalink, stepPermalink, timePermalink } from './permalink.ts';
 import { appPlaybackSpeed } from './viewer/playback-speeds.ts';
 import { type Playback, PlayerContext, ReplayController, usePlayer } from './player.ts';
 import { shortcutFor, shortcutLabel } from './shortcuts.ts';
-import { chapterTarget, nextStepIndex, previousStepIndex } from './timeline.ts';
-import { outline } from './viewer/story/outline.ts';
+import { nextStepIndex, previousStepIndex } from './timeline.ts';
 import { type InspectorTab, useViewer, type ViewerActions, ViewerContext } from './viewer/context.ts';
 import { useDownloadMenu } from './viewer/DownloadVideo.tsx';
 import { copyLinkItems, EditButton, ActionsBar } from './viewer/TopbarActions.tsx';
 // The caption's look is shared with exported videos (render page); the viewer must load it itself.
 import './step-caption.css';
-import { Inspector, type InspectorPeer, type JourneyTab, type MobilePanel } from './viewer/Inspector.tsx';
+import { Inspector, type InspectorPeer, type MobilePanel } from './viewer/Inspector.tsx';
 import type { InspectorColumn } from './viewer/SplitPanels.tsx';
 import { clampInspectorHeight } from './viewer/inspector-size.ts';
-import { MOBILE_QUERY, NARROW_STORY_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
+import { MOBILE_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
 import { ShortcutSheet } from './viewer/ShortcutSheet.tsx';
 import { savedStepsWidth, StepRail } from './viewer/StepRail.tsx';
-import { InspectorSplit, RailSplit, StepsButton } from './viewer/ViewerSplits.tsx';
+import { InspectorSplit, RailEdgeTab, RailSplit } from './viewer/ViewerSplits.tsx';
 import { usePageView } from './hooks/use-page-view.ts';
 import { useQuietPlaying } from './hooks/use-quiet-chrome.ts';
 import { useWindowKeydown } from './hooks/use-window-keydown.ts';
@@ -79,8 +78,6 @@ import { ResetViewItem, type ViewChoice, ViewMenuItems } from './views/ViewSwitc
 // oxlint-disable-next-line import/no-unassigned-import -- why: the viewer's layout tokens and seams load with the lazy viewer chunk.
 import './viewer/viewer-layout.css';
 import { activeStepIndex, FullscreenButton, PlayerStage, Transport } from './viewer/Transport.tsx';
-import { LandingNotice } from './viewer/LandingNotice.tsx';
-import { announce } from './lib/announce.ts';
 
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
 import {
@@ -99,10 +96,6 @@ import { SpeedHud, SkipIndicator } from './viewer/PlaybackNotices.tsx';
 import { setPageUrl } from './routing/navigate.ts';
 import { focusTests } from '../shared/run-focus.ts';
 import { focusSpots } from './viewer/focus-marks.ts';
-import { failureLanding } from './viewer/story/first-failure.ts';
-import { narrate } from './viewer/story/narrate.ts';
-import { copyStoryReport } from './viewer/story/bug-report.ts';
-import { StoryCard } from './viewer/StoryCard.tsx';
 
 // Beta (beta.malleable): the plugin workshop and prompts. Never requested with the flag off.
 const MalleableHost = lazy(() => import('./malleable/MalleableHost.tsx'));
@@ -222,7 +215,7 @@ export function Viewer({
   const defaults = performanceFocused && page.source !== 'url' ? { ...viewerDefaults, tab: 'performance' } : viewerDefaults;
   const frames = useMemo(() => frameBands(sourceBundle.performance?.frames, timeline), [sourceBundle, timeline]);
   const opened = useMemo(() => {
-    if (sharedPlayer) return { controller: sharedPlayer, step: undefined, resume: false, tab: undefined, landing: undefined };
+    if (sharedPlayer) return { controller: sharedPlayer, step: undefined, resume: false, tab: undefined };
     const controller = new ReplayController(bundle, effects ? { effects } : {});
     // Permalinks open paused at their moment.
     const target = parsePermalink(location.search, location.hash, bundle.steps.length);
@@ -231,11 +224,11 @@ export function Viewer({
     const at = handoff ? handoff.time : target.step === undefined ? target.time : bundle.steps[target.step]?.at;
     if (at !== undefined) controller.seek(at);
     // `openAt: 'first-error'` (a bug reproduction): just before the first error, on the tab that holds it. Permalinks win.
-    const landing = defaults.openAt === 'first-error' && at === undefined ? failureLanding(errors, defaults.leadMs) : undefined;
-    if (landing) controller.seek(landing.at);
+    const firstError = defaults.openAt === 'first-error' && at === undefined ? errors[0] : undefined;
+    if (firstError) controller.seek(Math.max(0, firstError.at - defaults.leadMs));
     controller.setSpeed(appPlaybackSpeed(defaults.speed ?? 1));
     const step = target.step === undefined ? undefined : { index: target.step, time: controller.getTime() };
-    return { controller, step, resume: Boolean(handoff), tab: landing?.failure.kind, landing };
+    return { controller, step, resume: Boolean(handoff), tab: firstError?.kind };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- effects only change with the bundle (EditedViewer remounts)
   }, [bundle, sharedPlayer]);
   const player: Playback = opened.controller;
@@ -285,9 +278,6 @@ export function Viewer({
   // why: stacked layouts keep Steps in the inspector, so even a hidden inspector must keep its tab row.
   const mobile = useMediaQuery(MOBILE_QUERY);
   const stacked = useMediaQuery(STACKED_QUERY);
-  const narrowStory = useMediaQuery(NARROW_STORY_QUERY);
-  // why: the story is for views that open on a failure (Standard, Debug, Support); a comparison has its own summary.
-  const showStory = defaults.openAt === 'first-error' && !sharedPlayer && !stage;
   const hidden = layout.hidden && !stacked;
   const collapsed = layout.collapsed || (layout.hidden && stacked);
   /** `persist: false` is a transient change for one action (a shortcut that needs the panel), not a preference. */
@@ -305,12 +295,12 @@ export function Viewer({
   useEffect(() => {
     collapsedRef.current = collapsed;
   }, [collapsed]);
-  // why: stacked layouts share one panel. It opens on the story (or Steps) until a diagnostics tab is chosen.
-  const [journeyTab, setJourneyTab] = useState<JourneyTab | undefined>(showStory ? 'story' : 'steps');
+  // why: stacked layouts share one panel, with Steps selected until a diagnostics tab is chosen.
+  const [stepsSelected, setStepsSelected] = useState(true);
   const setTab = useCallback(
     (next: InspectorTab, persist = true) => {
       storeTab(next, persist);
-      setJourneyTab(undefined);
+      setStepsSelected(false);
       onTabChange?.(next);
     },
     [onTabChange, storeTab],
@@ -319,13 +309,11 @@ export function Viewer({
     () =>
       stacked
         ? {
-            selected: journeyTab,
-            onSelect: setJourneyTab,
-            story: showStory,
-            phone: mobile,
+            stepsSelected,
+            onSelectSteps: () => setStepsSelected(true),
           }
         : undefined,
-    [stacked, journeyTab, showStory, mobile],
+    [stacked, stepsSelected],
   );
   // invariant: `auto` marks the failed request Network selects on its own; only a person's pick grows the panel.
   const [request, setRequest] = useState<{ id: string; auto: boolean }>();
@@ -423,9 +411,6 @@ export function Viewer({
       setPageUrl(stepPermalink(location.href, index));
     };
     const currentStep = () => (stepCursor.current?.time === player.getTime() ? stepCursor.current.index : undefined);
-    const narrated = narrate(bundle, errors);
-    const chapters = outline(narrated);
-    const story = sharedPlayer ? undefined : narrated;
     return {
       steps,
       errors,
@@ -441,18 +426,6 @@ export function Viewer({
         if (index >= 0) goToStep(index);
       },
       jumpToError,
-      goToCause: () => {
-        const cause = story?.cause;
-        if (!cause) return notify(errors.length ? 'No failure to trace in this replay' : 'No errors in this replay');
-        if (cause.step) goToStep(cause.step.index);
-        else jumpToError(cause.failure);
-      },
-      goToChapter: (direction: 1 | -1) => {
-        const starts = chapters.map((chapter) => chapter.start);
-        const at = chapterTarget(starts, player.getTime(), direction);
-        if (at === undefined) return announce(direction > 0 ? 'This is the last chapter' : 'This is the first chapter');
-        player.seek(at);
-      },
       goToNextError: () => {
         const error = nextError(errors, player.getTime());
         if (error) jumpToError(error);
@@ -463,13 +436,11 @@ export function Viewer({
         if (error) jumpToError(error);
         else notify(errors.length ? 'No earlier errors' : 'No errors in this replay');
       },
-      copyLink: (at = player.getTime()) => {
-        const url = timePermalink(location.href, at);
+      copyLink: () => {
+        const url = timePermalink(location.href, player.getTime());
         setPageUrl(url);
-        void copyText(url).then((copied) => notify(copied ? `Link to ${formatClock(at)} copied` : 'Could not copy the link'));
+        void copyText(url).then((copied) => notify(copied ? `Link to ${formatClock(player.getTime())} copied` : 'Could not copy the link'));
       },
-      chapters,
-      ...(story ? { story, copyBugReport: () => copyStoryReport(bundle, story, steps, notify) } : {}),
       switchFullscreen: () => {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void playerRegion.current?.requestFullscreen?.();
@@ -490,13 +461,11 @@ export function Viewer({
       performanceFocused,
       frames,
       ...(focus ? { focus, focusSpots: focusSpots(bundle, focus) } : {}),
-      ...(opened.landing ? { landing: opened.landing } : {}),
-      // invariant: only an unedited, unshared clock matches the recording's own times, which the hover preview and evidence band read.
+      // invariant: only an unedited, unshared clock matches the recording's own times, which the hover preview reads.
       ...(timeline || sharedPlayer ? {} : { source: bundle }),
     };
   }, [
     sharedPlayer,
-    opened.landing,
     focus,
     bundle,
     performanceFocused,
@@ -544,17 +513,6 @@ export function Viewer({
             },
           ]),
       ...pluginMenu.items,
-      // why: the phone tab row keeps the four tabs that fit; Performance opens from here instead of scrolling the row.
-      ...(mobile
-        ? [
-            {
-              label: 'Performance',
-              icon: <AnimatedIcon name="gauge" />,
-              onSelect: () => openFeaturePanel('performance'),
-              testId: 'open-performance',
-            },
-          ]
-        : []),
       ...(betaMalleable()
         ? [{ label: 'Plugin workshop', icon: <AnimatedIcon name="puzzle" />, onSelect: openWorkshop, testId: 'malleable-open' }]
         : []),
@@ -580,7 +538,7 @@ export function Viewer({
         section: 'after-settings',
       },
     ],
-    [actions.openShortcuts, deletion.requestDelete, hasKeyboard, inSuite, mobile, openFeaturePanel, pluginMenu.items, sharedPlayer],
+    [actions.openShortcuts, deletion.requestDelete, hasKeyboard, inSuite, pluginMenu.items, sharedPlayer],
   );
   // The run's own first source wins; a run opened in a suite without one shows the suite's subject, so every run
   // of a review carries the same chip.
@@ -701,7 +659,7 @@ export function Viewer({
         ref={shell}
         className="app-shell"
         data-mobile={mobile || undefined}
-        data-tab={stacked && journeyTab ? journeyTab : tab}
+        data-tab={stacked && stepsSelected ? 'steps' : tab}
         data-inspector-collapsed={collapsed || undefined}
         data-inspector-hidden={hidden || undefined}
         data-profile={profile?.id}
@@ -741,9 +699,6 @@ export function Viewer({
           {...(headerStatus ? { status: headerStatus } : {})}
           {...(suite ? { suite } : {})}
           leadingActions={headerActions}
-          {...(showRail && !stacked
-            ? { stepsToggle: <StepsButton open={!railCollapsed} onToggle={() => setRailCollapsed(!railCollapsed)} /> }
-            : {})}
           hasEdits={Boolean(edited)}
         />
         <div
@@ -752,7 +707,7 @@ export function Viewer({
           data-rail-collapsed={(railCollapsed && bundle.steps.length > 0) || undefined}
           style={stepsWidth ? ({ '--steps-width': `${stepsWidth}px` } as CSSProperties) : undefined}
         >
-          <section ref={playerRegion} className="player-region" aria-label="Replay" data-story={showStory || undefined}>
+          <section ref={playerRegion} className="player-region" aria-label="Replay">
             {headline}
             {defaults.headline.length ? (
               <Suspense fallback={null}>
@@ -772,12 +727,10 @@ export function Viewer({
               {effects?.captions.length && !editedCaptionsHidden ? <EditCaption captions={effects.captions} /> : null}
               {!effects?.captions.length && captions && bundle.steps.length > 0 && !stage ? <StepCaption /> : null}
               <SkipIndicator />
-              {stage ? null : <LandingNotice />}
               {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
               <FullscreenButton region={playerRegion} />
             </div>
             <Transport />
-            {showStory && !stacked ? <StoryCard layout={narrowStory ? 'compact' : 'column'} /> : null}
           </section>
           {showRail && !stacked ? (
             <>
@@ -789,6 +742,7 @@ export function Viewer({
                 onCollapsedChange={setRailCollapsed}
               />
               <StepRail />
+              {railCollapsed ? <RailEdgeTab onOpen={() => setRailCollapsed(false)} /> : null}
             </>
           ) : null}
         </div>
@@ -950,14 +904,11 @@ const ViewerHeader = memo(function ViewerHeader({
   titleMenu,
   titleFrom,
   leadingActions,
-  stepsToggle,
   hasEdits = false,
 }: {
   bundle: ReplayBundle;
   /** Before the built-in icon actions (a comparison's layout switch). */
   leadingActions?: ReactNode;
-  /** The labelled Steps toggle, last in the desktop bar, nearest the rail it opens. */
-  stepsToggle?: ReactNode;
   /** The replay has saved edits: a dot on the Edit button (the title shows "Edited …" as quiet text). */
   hasEdits?: boolean;
   /** Client plugins' settings, at the bottom of the More menu. */
@@ -1004,7 +955,6 @@ const ViewerHeader = memo(function ViewerHeader({
       menuSettings={menuSettings}
       menuTail={menuTail}
       leadingActions={leadingActions}
-      stepsToggle={stepsToggle}
       pluginActions={pluginActions}
       hasEdits={hasEdits}
     />

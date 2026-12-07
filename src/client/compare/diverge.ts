@@ -111,16 +111,13 @@ export function divergenceText(
   if (!divergence.index)
     return { lead: 'These are different tests', detail: 'They part from the first step, so there is no split to show.' };
   const step = stepNumberAt(steps, divergence.at);
-  // why: the banner names the step a person can see on the stage; the request or log line that differs goes in the detail.
+  // why: the line names the step a person can see on the stage; the request or log line that differs goes in the detail.
   const label = steps.filter((each) => !each.folded)[step - 1]?.label ?? divergence.focus?.text ?? divergence.other?.text ?? '';
   return {
     lead: label ? `Runs split at step ${step}, ${label}` : `Runs split at step ${step}`,
     detail: `${did(names.focus, divergence.focus)}. ${did(names.other, divergence.other)}.`,
   };
 }
-
-/** The banner for recordings that did the same thing throughout. */
-export const SAME_RUNS = { lead: 'No differences in steps or requests', detail: 'These runs did the same thing from start to end.' };
 
 const mismatchTimes = (mine: Keyed, theirs: Keyed) =>
   Array.from({ length: Math.max(mine.length, theirs.length) }, (_, index) => index)
@@ -151,18 +148,6 @@ export function nextDifference(times: readonly number[], time: number, epsilon =
 export function isOnlyDifference(times: readonly number[], time: number, epsilon = 10) {
   const [only] = times;
   return times.length === 1 && only !== undefined && Math.abs(only - time) <= epsilon;
-}
-
-/** Each run's unfolded steps side by side, row by row, with the row where they first part. */
-export function alignedSteps(focus: RecordingLike, other: RecordingLike, split: number | undefined) {
-  const mine = focus.steps.filter((step) => !step.folded);
-  const theirs = other.steps.filter((step) => !step.folded);
-  return Array.from({ length: Math.max(mine.length, theirs.length) }, (_, index) => ({
-    index,
-    focus: mine[index]?.label,
-    other: theirs[index]?.label,
-    state: split === undefined || index < split ? ('same' as const) : index === split ? ('split' as const) : ('after' as const),
-  }));
 }
 
 /** Across every other recording on the stage: the one that parts from the focused recording first, and where. */

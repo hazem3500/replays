@@ -78,7 +78,6 @@ test('capture a sample, upload it, and the viewer loads it', async ({ page }) =>
 
   // The coupon lookup answered 404: a console error and a failed request.
   await page.getByRole('slider', { name: 'Seek' }).press('End');
-  await page.getByTestId('console-tab').click();
   await expect(page.getByTestId('console-list')).toContainText('Coupon service answered 404');
   await page.getByTestId('network-tab').click();
   await expect(page.getByRole('row', { name: /GET \/api\/coupons\/SPRING10 404/ })).toBeVisible();

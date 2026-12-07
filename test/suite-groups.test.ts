@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { colouredByTarget, comparisonRuns, positionedRuns, type RecordedRun, runSections } from '../src/client/suite/runs.ts';
-import { assertReviewSuite, measureMsOf, type ReviewSuiteIndexRun } from '../src/shared/review-suite.ts';
+import { assertReviewSuite, measureMsOf } from '../src/shared/review-suite.ts';
 import {
   comparesRuns,
   displayOrder,
@@ -120,7 +120,7 @@ describe('headline', () => {
   });
 });
 
-const section = (sequence: number, group?: string, target?: string, status: ReviewSuiteIndexRun['status'] = 'passed') => ({
+const section = (sequence: number, group?: string, target?: string, status = 'passed') => ({
   ...row(sequence, group, target),
   label: `Run ${sequence}`,
   status,
@@ -230,22 +230,5 @@ describe('suite registration', () => {
     expect(() => assertReviewSuite(suite({ group: '' }))).toThrow('group');
     expect(() => assertReviewSuite(suite({ target: 'x'.repeat(41) }))).toThrow('target');
     expect(() => assertReviewSuite(suite({ measureMs: -1 }))).toThrow('measureMs');
-  });
-});
-
-describe('positionedRuns', () => {
-  it('lists failed runs first in an ungrouped suite, each side keeping its order', () => {
-    const listed = positionedRuns([
-      section(1),
-      section(2, undefined, undefined, 'failed'),
-      section(3),
-      section(4, undefined, undefined, 'failed'),
-    ]);
-    expect(listed.map((run) => [run.sequence, run.position])).toEqual([
-      [2, 0],
-      [4, 1],
-      [1, 2],
-      [3, 3],
-    ]);
   });
 });

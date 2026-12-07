@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  alignedSteps,
   differences,
   divergenceText,
   earliestDivergence,
@@ -138,11 +137,6 @@ describe('differences', () => {
     expect(isOnlyDifference([], 0)).toBe(false);
   });
 
-  it('aligns both runs step by step around the split', () => {
-    const rows = alignedSteps(run([step(100, 'One'), step(200, 'Two')]), run([step(100, 'One'), step(200, 'Else'), step(300, 'More')]), 1);
-    expect(rows.map((row) => row.state)).toEqual(['same', 'split', 'after']);
-    expect(rows[2]).toMatchObject({ focus: undefined, other: 'More' });
-  });
 });
 
 const replay = (id: string, capturedAt: string, errors: number, title = 'Checkout flow') => ({

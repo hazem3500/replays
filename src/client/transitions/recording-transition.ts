@@ -2,7 +2,7 @@ import type { animateView } from 'motion';
 
 import { createCompositorHero, type Picture, standIn } from './compositor-hero.ts';
 import { fanLag } from './fan-out.ts';
-import { heroGlide, heroLayers } from './hero-spring.ts';
+import { heroLayers, heroSpring } from './hero-spring.ts';
 import { cardPictures, namePicture, viewerPictures } from './shared-elements.ts';
 
 function recordingName(id: string) {
@@ -21,8 +21,8 @@ function setLayerOpacity(names: Set<string>, opacity: number[], duration: number
   }
 }
 
-/** The timing a paired picture's flight runs on: the browser's once Motion has retimed it, else the shared glide. */
-function flightTiming(names: readonly string[]): EffectTiming {
+/** The spring a paired picture's flight runs on, as the browser holds it once Motion has retimed it. */
+function springTiming(names: readonly string[]): EffectTiming | undefined {
   const groups = new Set(names.map((name) => `::view-transition-group(${name})`));
   for (const animation of document.getAnimations()) {
     if (animation.playState === 'finished' || animation.playState === 'idle') continue;
@@ -30,9 +30,7 @@ function flightTiming(names: readonly string[]): EffectTiming {
     if (!(effect instanceof KeyframeEffect) || !groups.has(effect.pseudoElement ?? '')) continue;
     return effect.getTiming();
   }
-  // why: Chrome sometimes starts no flight for a paired sheet (the Grid library's sheets got none), so it would sit still.
-  const { duration, ease } = heroGlide();
-  return { duration: duration * 1000, easing: `cubic-bezier(${ease.join(',')})` };
+  return undefined;
 }
 
 /** The deepest sheet the stack shows: the last of a card's pictures, which run front to back. */
@@ -41,7 +39,7 @@ const deepest = (pictures: Map<string, Element>) => [...pictures.values()].at(-1
 /**
  * A recording keeps one shared identity from its precise library depth to its own comparison tile.
  * invariant: a run past the sheets a stack shows (suite-stack.ts) still flies, from under the deepest shown sheet: it
- * leaves that sheet's box unseen beneath the stack and returns into it fading out, on the same timing as the rest.
+ * leaves that sheet's box unseen beneath the stack and returns into it fading out, on the same spring as the rest.
  */
 export function createRecordingTransition(card: HTMLElement | undefined, returning: boolean) {
   const library = cardPictures(card, !returning);
@@ -93,7 +91,7 @@ export function createRecordingTransition(card: HTMLElement | undefined, returni
         .add('[style*="view-transition-name: vt-page-sheet-"]')
         .group(false)
         .crop(true)
-        .layout(heroGlide())
+        .layout(heroSpring(returning))
         .old(fade.source.keyframes, fade.source.options)
         .new(fade.destination.keyframes, fade.destination.options)
         .exit({ opacity: [1, 0] }, { duration: 0.12 });
@@ -102,17 +100,17 @@ export function createRecordingTransition(card: HTMLElement | undefined, returni
       const flying = [...layers, ...extras].filter((layer) => paired.has(layer.name));
       const flights = flying.flatMap((layer) => [layer.hero.flight()].filter((flight) => flight !== undefined));
       const shape = { lag: fanLag(flights, returning), returning };
-      const timing = flightTiming(layers.filter((layer) => paired.has(layer.name)).map((layer) => layer.name));
       const unmatched = new Set<string>();
       for (const layer of layers) {
-        if (paired.has(layer.name)) layer.hero.prepare(shape, timing);
+        if (paired.has(layer.name)) layer.hero.prepare(shape);
         else unmatched.add(`::view-transition-old(${layer.name})`);
       }
       setLayerOpacity(unmatched, [1, 0], 120);
       // why: an extra is in one snapshot only; its group's opacity carries the whole fade, so its picture stays opaque.
+      const timing = springTiming(layers.filter((layer) => paired.has(layer.name)).map((layer) => layer.name));
       const opaque = new Set<string>();
       for (const layer of extras) {
-        if (!paired.has(layer.name)) continue;
+        if (!paired.has(layer.name) || !timing) continue;
         layer.hero.prepare(shape, timing);
         opaque.add(`::view-transition-${returning ? 'old' : 'new'}(${layer.name})`);
       }

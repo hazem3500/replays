@@ -5,15 +5,6 @@ import { useHighlightTargetSize } from '../hooks/use-highlight-target-size.ts';
 import { cssVars } from '../lib/css-vars.ts';
 import { usePlayer } from '../player.ts';
 import { barBox, type ScrubberMark, type ScrubberSegment } from './scrubber-marks.ts';
-import type { StoryChapter } from './story/outline.ts';
-import './scrubber-chapters.css';
-
-/** The least room (px) a chapter name takes, ellipsis included; a chapter with less keeps its tick only. */
-const CHAPTER_MIN_PX = 40;
-/** The widest a chapter name grows before it ends in an ellipsis. */
-const CHAPTER_MAX_PX = 140;
-/** Half the "Broke here" label plus a gap; matches BreakFlag's centred label. */
-const FLAG_LABEL_HALF = 68;
 
 function devicePixel(value: number) {
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
@@ -151,63 +142,4 @@ export function ErrorNotches({ marks }: { marks: ScrubberMark[] }) {
       style={{ left: `${devicePixel(mark.x - 1)}px` }}
     />
   ));
-}
-
-const UNNAMED_CHAPTER = 'The run';
-
-/**
- * The run's pages under the bars: a tick and a quiet name at each page change ("Checkout"), so the seek bar reads as
- * chapters. A run that names at least one page draws them; a name without room keeps only its tick.
- */
-export function ChapterLabels({
-  chapters,
-  width,
-  duration,
-  flagX,
-}: {
-  chapters: readonly StoryChapter[];
-  width: number;
-  duration: number;
-  /** Where the "Broke here" flag stands: a name never runs under its label. */
-  flagX?: number | undefined;
-}) {
-  // why: one page still names itself so the reserved row reads, but a run with no pages has nothing to name.
-  if (width <= 0 || duration <= 0 || !chapters.some((chapter) => chapter.name !== UNNAMED_CHAPTER)) return null;
-  const xs = chapters.map((chapter) => Math.min(width, Math.max(0, (chapter.start / duration) * width)));
-  return (
-    <div className="scrubber-chapters" aria-hidden="true" data-testid="scrubber-chapters">
-      {chapters.map((chapter, index) => {
-        const x = xs[index] ?? 0;
-        const next = xs[index + 1] ?? width;
-        const place = chapterNamePlace(x, next, flagX);
-        return (
-          <span
-            key={`${chapter.start}-${chapter.name}`}
-            className="scrubber-chapter"
-            data-failing={chapter.failing || undefined}
-            style={{ left: `${devicePixel(x)}px` }}
-          >
-            {place ? (
-              <span className="scrubber-chapter-name" style={{ translate: `${place.offset}px 0`, maxWidth: `${place.room}px` }}>
-                {chapter.name}
-              </span>
-            ) : null}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * Where a chapter's name goes, relative to its tick: right after the tick, or, when the "Broke here" label stands on
- * that spot, just past the label. Undefined when neither has room, so every chapter that can be named is.
- */
-export function chapterNamePlace(x: number, next: number, flagX: number | undefined) {
-  const fit = (offset: number, end: number) => {
-    const room = Math.min(CHAPTER_MAX_PX, end - x - offset - 6);
-    return room >= CHAPTER_MIN_PX ? { offset, room } : undefined;
-  };
-  if (flagX === undefined || flagX + FLAG_LABEL_HALF <= x || flagX >= next) return fit(0, next);
-  return fit(0, flagX - FLAG_LABEL_HALF) ?? fit(flagX + FLAG_LABEL_HALF - x, next);
 }

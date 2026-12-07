@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { createSuite, openPerformanceTab, openReplay, uniqueId, serveApp, useTheme, gotoHydrated } from './support.ts';
+import { createSuite, openReplay, uniqueId, serveApp, useTheme, gotoHydrated } from './support.ts';
 
 // axe-core over the main surfaces and overlays, in both colour schemes. Serious and critical violations fail
 // the test; moderate and minor ones are printed.
@@ -72,7 +72,7 @@ for (const theme of THEMES) {
 
     test('index: list, grid, filtered and the filter menu', async ({ page }) => {
       await gotoHydrated(page, `${server().origin}/`);
-      await expect(page.getByRole('link', { name: /^Demo / }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Demo shop/ })).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await audit(page, 'index');
       await page.getByRole('button', { name: 'Grid' }).click();
@@ -80,8 +80,7 @@ for (const theme of THEMES) {
       await audit(page, 'index, grid');
       await page.getByRole('button', { name: 'List' }).click();
       await gotoHydrated(page, `${server().origin}/?errors=1&tag=demo`);
-      // why: a copy another test uploads folds Demo shop into its history, so any failing row proves the filter.
-      await expect(page.getByRole('region', { name: 'Needs attention' }).getByRole('link').first()).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Demo shop/ })).toBeVisible();
       await audit(page, 'index, filtered');
       await page.getByRole('button', { name: /^Filter/ }).click();
       await expect(page.getByRole('dialog', { name: 'Filters' })).toBeVisible();
@@ -206,8 +205,7 @@ for (const theme of THEMES) {
       const page = await context.newPage();
       await useTheme(page, theme);
       await gotoHydrated(page, `${server().origin}/`);
-      // why: the feed is virtualized and failed suites lead it, so a phone shows only its first few rows.
-      await expect(page.getByRole('link', { name: /^Demo / }).first()).toBeVisible();
+      await expect(page.getByRole('link', { name: /^Demo shop/ })).toBeVisible();
       // The "+1" chip of the source line is 23x16 px on phones (src/client/index/SourceLine.tsx), under WCAG 2.2's
       // 24 px target: reported to the client owners, skipped here until it grows.
       await audit(page, 'phone index', { disable: ['target-size'] });
@@ -219,14 +217,11 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape');
 
       await openReplay(page, `${server().origin}/r/demo-shop`);
-      for (const tab of ['steps', 'console', 'network', 'context', 'comments']) {
+      for (const tab of ['steps', 'console', 'network', 'performance', 'context', 'comments']) {
         await page.getByTestId(`${tab}-tab`).click();
         await expect(page.getByTestId(`${tab}-tab`)).toHaveAttribute('aria-selected', 'true');
         await audit(page, `phone viewer, ${tab} tab`);
       }
-      await openPerformanceTab(page);
-      await expect(page.getByTestId('performance-events')).toBeVisible();
-      await audit(page, 'phone viewer, Performance from More');
       await context.close();
     });
 
@@ -236,7 +231,7 @@ for (const theme of THEMES) {
       const page = await context.newPage();
       await useTheme(page, theme);
       await openReplay(page, `${server().origin}/r/demo-shop`);
-      await openPerformanceTab(page);
+      await page.getByTestId('performance-tab').click();
       const list = page.getByTestId('performance-events');
       const first = list.locator('[data-performance-id] button[aria-expanded]').first();
       await expect(first).toBeVisible();
@@ -258,9 +253,6 @@ for (const theme of THEMES) {
 test("Tab skips the recorded page: header, the player's fullscreen button, then the transport", async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
   await page.getByRole('button', { name: 'More actions' }).focus();
-  // why: a failed run opens at its failure, and the notice's way back to the start sits on the player, above the transport.
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Play from start' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeFocused();
   await page.keyboard.press('Tab');
@@ -280,17 +272,16 @@ test("Tab skips the recorded page: header, the player's fullscreen button, then 
 test('the scrubber is not re-announced on every frame while playing', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
   const seek = page.getByRole('slider', { name: 'Seek' });
-  // why: the failed demo run opens 1.5 s before it broke.
-  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of \d+:\d{2}\.\d(, error)?$/);
+  await expect(seek).toHaveAttribute('aria-valuetext', '0:00.0 of 0:08.8');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(page.getByTestId('playhead')).not.toHaveText('0:05.7');
-  await expect(seek).toHaveAttribute('aria-valuetext', /^Step \d+ of \d+, .+, 0:05\.7 of \d+:\d{2}\.\d(, error)?$/);
+  await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
+  await expect(seek).toHaveAttribute('aria-valuetext', '0:00.0 of 0:08.8');
   // An explicit seek is announced once; pausing settles on the playhead.
   await page.keyboard.press('ArrowRight');
-  await expect(seek).toHaveAttribute('aria-valuetext', /, 0:\d{2}\.\d of \d+:\d{2}\.\d(, error)?$/);
+  await expect(seek).toHaveAttribute('aria-valuetext', /(^|, )0:\d{2}\.\d of 0:08\.8(, error)?$/);
   await page.getByRole('button', { name: 'Pause' }).click();
   const shown = await page.getByTestId('playhead').textContent();
-  await expect(seek).toHaveAttribute('aria-valuetext', new RegExp(`, ${shown?.replace('.', '\\.')} of \\d+:\\d{2}\\.\\d(, error)?$`));
+  await expect(seek).toHaveAttribute('aria-valuetext', new RegExp(`(^|, )${shown?.replace('.', '\\.')} of 0:08\\.8(, error)?$`));
 });
 
 test('menus open, move and close by keyboard and return to their trigger', async ({ page }) => {

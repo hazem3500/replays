@@ -30,7 +30,6 @@ import { ViewerSkeleton } from '../ViewerSkeleton.tsx';
 import { LoadingPlayContext } from '../ViewerLoadingParts.tsx';
 import { useLoadingPlayKeys, useWantedRun } from '../hooks/use-play-intent.ts';
 import { useRunPrefetch } from '../hooks/use-run-prefetch.ts';
-import { useRunSwipe } from '../hooks/use-run-swipe.ts';
 import { PlayIntent } from './play-intent.ts';
 import { useKeepSuite } from '../viewer/keep.ts';
 import type { SuiteDetails } from '../viewer/ReplayInfo.tsx';
@@ -56,9 +55,6 @@ import { GroupedRunList, deltaTone } from './GroupedRunList.tsx';
 import { isPerformanceFocused } from '../../shared/performance-focus.ts';
 import { pageProfiles } from '../profiles.ts';
 import { SuiteExpired } from './SuiteExpired.tsx';
-import { RunStatusIcon } from './RunStatusIcon.tsx';
-import { SuiteVerdict } from './SuiteVerdict.tsx';
-import { shipVerdict, verdictHeadline } from './verdict-words.ts';
 import { compareDefaults, isComparisonView, suiteViewLayout } from '../compare/defaults.ts';
 import { monograms, shortNames } from '../compare/tiles.ts';
 import { usePanelMotion } from '../hooks/use-panel-motion.ts';
@@ -299,11 +295,6 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [comparing, detailed, runs, select, target]);
 
-  useRunSwipe(narrow && !comparing, (step) => {
-    const next = neighbourReplayId(runs, target, step, detailed);
-    if (next) select(next, false);
-  });
-
   useRunPrefetch(
     runs.flatMap((item) => playableReplayId(item, detailed) ?? []),
     selected,
@@ -377,7 +368,6 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       className="suite-workspace"
       data-rail={collapsed || undefined}
       data-narrow={narrow || undefined}
-      data-comparing={comparing || undefined}
       style={!narrow && !collapsed ? { gridTemplateColumns: `${sidebarWidth}px 0 minmax(0, 1fr)` } : undefined}
     >
       {/* First in the page, ahead of the runs sidebar, so one Tab reaches it. */}
@@ -516,6 +506,7 @@ function SuiteSidebar({
 }) {
   const RailIcon = collapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon;
   const overall = suiteOverallStatus(runs);
+  const duration = runs.reduce((total, run) => total + (run.duration ?? 0), 0);
   const list = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const subject = subjectLink(suite);
@@ -566,14 +557,16 @@ function SuiteSidebar({
         </IconButton>
         {collapsed ? null : (
           <>
-            <SuiteVerdict
-              runs={runs}
-              overall={overall}
-              names={names}
-              tone={(run) => statusTone(run, detailed)}
-              playable={(run) => playableReplayId(run, detailed)}
-              onSelect={onSelect}
-            />
+            <p className="suite-sidebar-overview">
+              <span className="suite-sidebar-status">
+                <span className={`status-dot tone-${overall.toLowerCase()}`} aria-hidden="true" />
+                {overall}
+              </span>
+              <span className="suite-sidebar-count">{plural(runs.length, 'run')}</span>
+              <span className="suite-sidebar-duration" title="Total recording duration">
+                {formatClock(duration)} total
+              </span>
+            </p>
             {keep.kept ? (
               <p className="suite-sidebar-meta suite-kept" data-testid="suite-kept">
                 <PinIcon aria-hidden="true" />
@@ -617,8 +610,9 @@ function SuiteSidebar({
               const current = playable !== undefined && playable === selected;
               const colour = playable ? colours.get(playable) : undefined;
               const content = collapsed ? (
-                <span className="run-monogram" data-tone={tone} aria-hidden="true">
+                <span className="run-monogram" aria-hidden="true">
                   {marks[index]}
+                  <span className={`status-dot tone-${tone}`} />
                 </span>
               ) : (
                 <RunCopy
@@ -702,7 +696,6 @@ function RunCopy({
   return (
     <>
       <span className="run-swatch" aria-hidden="true" />
-      <RunStatusIcon tone={tone} />
       <span className="run-copy">
         <span className="run-label" title={run.label}>
           {name}
@@ -842,11 +835,12 @@ function RunMenuItems({
   selected: string | undefined;
   onSelect: (replayId: string | undefined) => void;
 }) {
-  const overall = suiteOverallStatus(runs);
+  const playable = runs.filter((run) => playableReplayId(run, detailed));
+  const index = playable.findIndex((run) => run.replayId === selected);
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel className="run-picker-verdict" data-tone={overall.toLowerCase()} data-testid="run-picker-verdict">
-        <strong>{verdictHeadline(runs, overall)}</strong> {shipVerdict(runs, overall)}
+      <DropdownMenuLabel>
+        Run {index + 1} of {playable.length}
       </DropdownMenuLabel>
       <DropdownMenuRadioGroup value={selected ?? ''} onValueChange={(value) => onSelect(String(value))}>
         {runSections(runs).map((section) => {
@@ -861,7 +855,7 @@ function RunMenuItems({
               <span className="run-seq">{sequenceLabel(run)}</span>
               <span className="run-picker-label">{run.label}</span>
               {isExpired(run, detailed) ? <span className="run-picker-expired">Expired</span> : null}
-              <RunStatusIcon tone={statusTone(run, detailed)} />
+              <span className={`status-dot tone-${statusTone(run, detailed)}`} aria-hidden="true" />
             </DropdownMenuRadioItem>
           ));
           return section.name === undefined ? (

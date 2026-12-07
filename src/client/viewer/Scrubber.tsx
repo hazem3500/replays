@@ -1,4 +1,3 @@
-import { BreakFlag } from './BreakFlag.tsx';
 import type { FocusSpot } from './focus-marks.ts';
 import { useRef, useState } from 'react';
 
@@ -17,20 +16,16 @@ import { resolveSlot } from '../plugins/registry.ts';
 import type { SlotDescriptor } from '../plugins/slots.ts';
 import { useViewer } from './context.ts';
 import { barBox, ERROR_NOTCH_GAP, notchX, scrubberMarks, scrubberSegments } from './scrubber-marks.ts';
-import { ScrubberEvidence, ScrubberKeyHints } from './scrubber/Evidence.tsx';
-import { ChapterLabels, ErrorNotches, FocusNotches, HighlightMarks, Segments } from './ScrubberParts.tsx';
-import type { StoryChapter } from './story/outline.ts';
+import { ErrorNotches, FocusNotches, HighlightMarks, Segments } from './ScrubberParts.tsx';
 import './scrubber.css';
-import './scrubber/story.css';
 
 export { HOVER_INTENT_MS } from './scrubber/engine.ts';
 /** The range thumb's centre travels from half its width to the width minus half its width; the bars match. */
 const INSET = 6;
 
 /**
- * The replay's story scrubber: chapter names above, one rounded bar per step (4 px tall at rest, 6 px under the
- * pointer, growing about the centre line), the network and error evidence below, and the keys that move around the
- * run under that. Past bars are full accent, the current one fills up to the playhead, future ones are neutral.
+ * The replay's scrubber: one rounded bar per step (4 px tall at rest, 6 px under the pointer, growing about the
+ * centre line). Past bars are full accent, the current one fills up to the playhead, future ones are neutral.
  * Under a mouse the hovered bar brightens and a bubble follows the pointer with a preview of that moment; resting on
  * a bar (hover intent) names its step ("0:01.9 · Type the email"). Hovering a request, console line or beat
  * elsewhere marks its moment here (linked-focus.ts). Errors are red notches on the bars.
@@ -44,7 +39,6 @@ const NO_STEPS: ReplayStep[] = [];
 const NO_ERRORS: ReplayError[] = [];
 const NO_HIGHLIGHTS: ProjectedHighlight[] = [];
 const NO_SPOTS: readonly FocusSpot[] = [];
-const NO_CHAPTERS: readonly StoryChapter[] = [];
 
 /**
  * The seek bar's built-in tracks as `viewer.scrubber.tracks` items, so a host's hide applies to them as to plugin tracks
@@ -52,11 +46,8 @@ const NO_CHAPTERS: readonly StoryChapter[] = [];
  * order only places plugin rows; a hidden steps track leaves one unbroken bar.
  */
 const BUILTIN_TRACKS: readonly SlotDescriptor<undefined, null>[] = [
-  { id: 'core:chapters', order: 50, render: () => null },
   { id: 'core:steps', order: 100, render: () => null },
   { id: 'core:errors', order: 200, render: () => null },
-  { id: 'core:heat', order: 250, render: () => null },
-  { id: 'core:network', order: 260, render: () => null },
   { id: 'core:highlights', order: 300, render: () => null },
 ];
 
@@ -65,7 +56,6 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
     highlights: allHighlights = NO_HIGHLIGHTS,
     tracks: viewTracks,
     focusSpots = NO_SPOTS,
-    chapters: storyChapters = NO_CHAPTERS,
     source,
   } = useViewer();
   // why: a host's slot configuration changes the registry snapshot; reading it re-renders the bar with it.
@@ -78,7 +68,6 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const steps = tracks.has('core:steps') ? allSteps : NO_STEPS;
   const errors = tracks.has('core:errors') ? allErrors : NO_ERRORS;
   const highlights = tracks.has('core:highlights') ? allHighlights : NO_HIGHLIGHTS;
-  const chapters = tracks.has('core:chapters') ? storyChapters : NO_CHAPTERS;
   const player = usePlayer();
   const root = useRef<HTMLDivElement>(null);
   useScrubberPresenceMotion(root);
@@ -112,7 +101,6 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   });
 
   return (
-    <div className="scrubber-story">
       <div ref={root} className="scrubber" data-slot={TRACKS_SLOT}>
         <div className="scrubber-rail" aria-hidden="true">
           <div className="scrubber-key-ring" />
@@ -121,15 +109,6 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
             <ErrorNotches marks={errorMarks} />
             <FocusNotches marks={focusMarks} />
           </div>
-        </div>
-        <ChapterLabels chapters={chapters} width={width} duration={player.duration} flagX={errorMarks[0]?.x} />
-        <div className="scrubber-evidence-rail">
-          <ScrubberEvidence
-            errorTimes={tracks.has('core:heat') && errors.length ? errors.map((error) => error.at) : undefined}
-            network={tracks.has('core:network') ? source?.network : undefined}
-            duration={player.duration}
-            width={width}
-          />
         </div>
         <input
           ref={input}
@@ -154,7 +133,6 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
         </div>
         <FeatureScrubberOverlays width={width} inset={INSET} />
         <PluginTimelineTracks width={width} inset={INSET} />
-        <BreakFlag mark={errorMarks[0]} width={width} inset={INSET} />
         <HighlightMarks
           marks={highlights}
           width={width}
@@ -178,7 +156,5 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
           </div>
         </div>
       </div>
-      <ScrubberKeyHints />
-    </div>
   );
 }

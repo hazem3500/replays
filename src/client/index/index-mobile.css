@@ -20,7 +20,7 @@
   .index-shell .index-head { padding-top: env(safe-area-inset-top, 0px); }
   .index-shell .index-head > .app-topbar { min-height: 52px; gap: 8px; padding-right: max(var(--gutter), env(safe-area-inset-right, 0px)) ; }
   .index-shell .index-identity { gap: 8px; }
-  .index-shell .index-title { font-size: var(--text-md); line-height: 22px; letter-spacing: -0.012em; }
+  .index-shell .index-title { font-size: 17px; line-height: 22px; letter-spacing: -0.012em; }
   .index-shell .index-identity .product-mark,
   .index-shell .index-identity .product-logo { width: 20px; height: 20px; }
   .index-shell .index-head .topbar-actions { gap: 0; margin-right: -10px; }
@@ -80,10 +80,10 @@
     text-wrap: pretty;
   }
   .index-shell .feed-meta { flex-wrap: wrap; gap: 4px 6px; font-size: var(--index-phone-meta); line-height: 18px; }
-  /* why: one meta line on a phone; the date stays and the host (the least useful fact at this width) goes. */
+  /* The time never cuts; only the host gives way (ellipsis). */
   .index-shell .feed-meta .feed-facts { min-width: 0; flex: 0 1 auto; display: flex; }
   .index-shell .feed-meta .feed-facts > * { flex: 0 0 auto; }
-  .index-shell .feed-meta .feed-facts > .feed-host { display: none; }
+  .index-shell .feed-meta .feed-facts > .feed-host { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
   /* A replay's meta is one line (wrapping would beat shrinking); suites keep wrapping for the run strip. */
   .index-shell .feed-session .feed-meta { flex-wrap: nowrap; }
   .index-shell .feed-session .feed-meta .source-lead-plain { flex: 0 0 auto; }

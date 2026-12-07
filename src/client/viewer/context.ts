@@ -6,9 +6,6 @@ import type { ReplayError } from '../issues.ts';
 import type { ProjectedHighlight } from '../../shared/highlights.ts';
 import type { FocusTests } from '../../shared/run-focus.ts';
 import type { FocusSpot } from './focus-marks.ts';
-import type { Landing } from './story/first-failure.ts';
-import type { Story } from './story/narrate.ts';
-import type { StoryChapter } from './story/outline.ts';
 import type { ThumbSource } from './scrubber/thumb.ts';
 
 export type BuiltinInspectorTab = 'console' | 'network' | 'waterfall' | 'performance' | 'context';
@@ -44,14 +41,7 @@ export interface ViewerActions {
   jumpToError: (error: ReplayError) => void;
   goToNextError: () => void;
   goToPreviousError: () => void;
-  /** Seeks to the step that broke the run (story/cause.ts), or its first failure; absent where there is no story. */
-  goToCause?: () => void;
-  /** Seeks to the start of the next or previous story chapter; absent where there is no story. */
-  goToChapter?: (direction: 1 | -1) => void;
-  /** Copies a link to `at` (default: the playhead). */
-  copyLink: (at?: number) => void;
-  /** Copies the story as a Markdown bug report; absent with no story. */
-  copyBugReport?: () => void;
+  copyLink: () => void;
   switchFullscreen: () => void;
   openShortcuts: () => void;
   notify: (message: string) => void;
@@ -82,13 +72,7 @@ export interface ViewerActions {
   focus?: FocusTests;
   /** Where the marked requests and console messages happen, for the seek bar. */
   focusSpots?: readonly FocusSpot[];
-  /** The run told as plain beats (story/narrate.ts); absent where the viewer shows no story (a comparison). */
-  story?: Story;
-  /** The run's chapters for the seek bar, comparisons included, so every timeline reads as the same story track. */
-  chapters?: readonly StoryChapter[];
-  /** Where the run opened for its first failure; absent when it opened anywhere else (start, permalink, editor). */
-  landing?: Landing;
-  /** The recording on the player's own clock, for the seek bar's hover preview and evidence band; absent when edits or a comparison retime it. */
+  /** The recording on the player's own clock, for the seek bar's hover preview; absent when edits or a comparison retime it. */
   source?: ThumbSource;
 }
 

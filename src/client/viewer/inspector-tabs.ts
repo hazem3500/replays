@@ -1,6 +1,5 @@
 import {
   BadgeInfoIcon,
-  BookOpenTextIcon,
   GaugeIcon,
   GlobeIcon,
   ListOrderedIcon,
@@ -17,7 +16,6 @@ import { stepsBadge, type TabBadge } from './tab-badges.ts';
 export const INSPECTOR_TABS_SLOT = 'viewer.inspector.tabs';
 
 const STRINGS = {
-  story: 'Story',
   steps: 'Steps',
   console: 'Console',
   network: 'Network',
@@ -57,8 +55,6 @@ export interface InspectorTabContext {
   stepCount: number;
   /** invariant: steps have one home at a time. With the steps rail on screen there is no Steps tab. */
   rail: boolean;
-  /** The run has a story to tell (it failed or opens on a failure). Phones show it as the first tab. */
-  story?: boolean;
   badges: Partial<Record<'console' | 'network' | 'performance', TabBadge | undefined>>;
   features?: readonly InspectorFeatureTab[];
   plugins?: readonly { key: string; label: string }[];
@@ -74,12 +70,6 @@ function withBadge(item: InspectorTabItem, badge: TabBadge | undefined): Inspect
 }
 
 export const CORE_INSPECTOR_TABS: readonly TabDescriptor[] = [
-  {
-    id: 'core:story',
-    order: 50,
-    when: ({ story, rail }) => Boolean(story) && !rail,
-    render: () => ({ id: 'story', slotId: 'core:story', label: STRINGS.story, Icon: BookOpenTextIcon, group: 'journey' }),
-  },
   {
     id: 'core:steps',
     order: 100,

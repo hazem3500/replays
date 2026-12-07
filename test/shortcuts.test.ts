@@ -19,9 +19,8 @@ describe('shortcutFor', () => {
     expect(shortcutFor(key('ArrowRight', { shiftKey: true }))).toBe('seek-forward-long');
     expect(shortcutFor(key('k'))).toBe('previous-step');
     expect(shortcutFor(key('j'))).toBe('next-step');
-    expect(shortcutFor(key('['))).toBe('previous-chapter');
-    expect(shortcutFor(key(']'))).toBe('next-chapter');
-    expect(shortcutFor(key('c'))).toBe('cause');
+    expect(shortcutFor(key('['))).toBeUndefined();
+    expect(shortcutFor(key('c'))).toBeUndefined();
     expect(shortcutFor(key('C', { shiftKey: true }))).toBe('switch-captions');
     expect(shortcutFor(key('n'))).toBe('next-difference');
     expect(shortcutFor(key('e'))).toBe('next-error');

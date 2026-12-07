@@ -84,9 +84,7 @@ export function viewerPaletteSections({
     run: () => openConsole(entry.at),
   }));
   const tools: PaletteItem[] = [
-    ...(actions.goToCause ? [{ id: 'cause', label: 'Go to the cause', detail: 'C', run: actions.goToCause }] : []),
     { id: 'copy-link', label: 'Copy link to this moment', run: () => actions.copyLink() },
-    ...(actions.copyBugReport ? [{ id: 'bug-report', label: 'Copy bug report', run: actions.copyBugReport }] : []),
     ...(download ? [{ id: 'download', label: 'Download video', run: download }] : []),
     { id: 'shortcuts', label: 'Show keyboard shortcuts', detail: '?', run: actions.openShortcuts },
   ];

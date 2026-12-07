@@ -8,7 +8,6 @@ import { Tabs, TabsContent, TabsIndicator, TabsList, TabsTrigger } from '@/compo
 
 import { useNarrowerThan } from '../hooks/use-narrower-than.ts';
 import { usePanelReveal } from '../hooks/use-panel-reveal.ts';
-import { useStorySheet } from '../hooks/use-story-sheet.ts';
 import { shortcutLabel } from '../shortcuts.ts';
 import type { InspectorTabItem } from './inspector-tabs.ts';
 import { badgeText } from './tab-badges.ts';
@@ -22,13 +21,12 @@ const STRINGS = {
   tabs: 'Replay diagnostics',
   expand: 'Expand panel',
   collapse: 'Collapse panel',
-  fullHeight: 'Full height',
   nextError: (label: string) => `${label} · next error ${shortcutLabel('next-error')}`,
 };
 
 /** The fold's key, for aria-keyshortcuts (the tooltip shows the configured label). */
 const FOLD_KEY = '\\';
-/** Below this width a desktop row shows icons alone (the name in a tooltip); phones keep labels and scroll the row. */
+/** Below this width the tabs show their icons alone; the name stays in a tooltip and for screen readers. */
 const ICON_TABS_BELOW = 480;
 const OPEN_PANEL = '.inspector-panel:not([data-ending-style]):not([hidden])';
 
@@ -104,7 +102,7 @@ function TabTrigger({ item, iconOnly, short }: { item: InspectorTabItem; iconOnl
             <span className="visually-hidden">{item.label}</span>
           </>
         ) : (
-          <span className="inspector-tab-label">{label}</span>
+          label
         )}
         <TabBadge item={item} />
       </TabsTrigger>
@@ -155,20 +153,6 @@ function FoldControl({ fold, compact }: { fold: DockFold; compact: boolean }) {
  * end. The host owns which tab is open. A tab click unfolds a folded dock; a quick run of switches swaps panels at
  * once instead of fading. `trailing` sits between the tabs and the fold (a comparison's scope switch).
  */
-// why: the grabber is the sheet's visible handle; a tap steps through the heights for anyone who cannot drag.
-function SheetGrabber({ full, onStep }: { full: boolean; onStep: () => void }) {
-  return (
-    <button
-      type="button"
-      className="sheet-grabber"
-      aria-label={STRINGS.fullHeight}
-      aria-pressed={full}
-      data-testid="sheet-grabber"
-      onClick={onStep}
-    />
-  );
-}
-
 export function InspectorDock({
   items,
   tab,
@@ -177,7 +161,6 @@ export function InspectorDock({
   compact = false,
   ready = true,
   trailing,
-  footer,
   children,
 }: {
   items: readonly InspectorTabItem[];
@@ -189,16 +172,12 @@ export function InspectorDock({
   /** Rows may render (the page transition has landed): the open panel's rows rise in once. */
   ready?: boolean;
   trailing?: ReactNode;
-  /** Pinned under the open panel, whichever tab is open (phones: the error stepper in the thumb zone). */
-  footer?: ReactNode;
   children: ReactNode;
 }) {
   const dock = useRef<HTMLElement>(null);
   const row = useRef<HTMLDivElement>(null);
-  const narrow = useNarrowerThan(row, ICON_TABS_BELOW);
-  const iconOnly = narrow && !compact;
+  const iconOnly = useNarrowerThan(row, ICON_TABS_BELOW);
   usePanelReveal(dock, { ready, panel: tab, skip: 'steps' });
-  const sheet = useStorySheet(dock, row, fold, compact);
 
   const select = (next: string) => {
     const section = dock.current;
@@ -218,12 +197,10 @@ export function InspectorDock({
       onValueChange={(next) => select(String(next))}
       className="inspector gap-0"
       data-collapsed={fold?.collapsed ? '' : undefined}
-      data-sheet={sheet.active ? (sheet.full ? 'full' : '') : undefined}
       render={<section ref={dock} aria-label={STRINGS.region} />}
     >
       <div ref={row} className="inspector-tabs" data-slot="viewer.inspector.tabs" data-icon-tabs={iconOnly || undefined}>
         <HoverGlide container={row} itemSelector=".inspector-tab" />
-        {sheet.active ? <SheetGrabber full={sheet.full} onStep={sheet.step} /> : null}
         <TabsList
           // why: Base UI keeps its keyboard order from first registration, so the list remounts when tabs come or go.
           key={items.map((item) => item.id).join(' ')}
@@ -249,7 +226,6 @@ export function InspectorDock({
         {fold ? <FoldControl fold={fold} compact={compact} /> : null}
       </div>
       <DockReady value={ready}>{children}</DockReady>
-      {footer}
     </Tabs>
   );
 }

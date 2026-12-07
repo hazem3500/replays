@@ -58,16 +58,11 @@ export function MotionFeedItem({
       {...(hover ? { whileHover: 'hover' } : {})}
       variants={{
         rest: { y: 0, scale: 1, transition: { duration: reduced ? 0 : 0.18, ease: EASE } },
-        press: { scale: 0.98, transition: { duration: 0.1, ease: EASE } },
+        press: { scale: view === 'grid' ? 0.985 : 0.995, transition: { duration: 0.18, ease: EASE } },
         hover: { y: view === 'grid' && !reduced ? -2 : 0, transition: { duration: reduced ? 0 : 0.22, ease: EASE } },
       }}
     >
-      <m.span
-        className="feed-hover"
-        aria-hidden="true"
-        variants={{ rest: { opacity: 0 }, hover: { opacity: 1 } }}
-        transition={{ duration: reduced ? 0 : 0.12, ease: EASE }}
-      />
+      <m.span className="feed-hover" aria-hidden="true" variants={{ rest: { opacity: 0 }, hover: { opacity: 1 } }} />
       <span className="feed-highlight" aria-hidden="true" />
       {children}
     </m.li>

@@ -63,20 +63,13 @@ export const COMPARE_VIEW = 'compare';
 
 /** The views core ships, in switcher order. */
 export const BUILT_IN_VIEWS: readonly ViewPreset[] = [
-  {
-    id: 'standard',
-    label: 'Standard',
-    order: 0,
-    openAt: 'first-error',
-    leadMs: 1500,
-    inspector: { tabs: ['console', 'network', 'performance'] },
-  },
+  { id: 'standard', label: 'Standard', order: 0, inspector: { tabs: ['console', 'network', 'performance'] } },
   {
     id: 'compare',
     label: 'Compare',
     order: 1,
     layout: 'grid',
-    inspector: { tabs: ['issues', 'console', 'network', 'performance'], scope: 'all' },
+    inspector: { tabs: ['issues', 'performance', 'network', 'console'], scope: 'all' },
     headline: ['core:compare-summary'],
   },
   {

@@ -10,7 +10,7 @@ html[data-page-transition^="motion-"]::view-transition-group(root) { animation: 
 html[data-page-transition="motion-page"] .ct-tile::after,
 html[data-frames-leaving] .ct-tile::after { opacity: 0; }
 html[data-page-transition^="motion-"]:not([data-page-hero])::view-transition-group(.page-hero) { animation: none; }
-/* why: a fixed snapshot canvas lets Motion move the hero through compositor transforms alone. */
+/* why: a fixed snapshot canvas lets Motion's spring move the hero through compositor transforms alone. */
 html[data-page-hero]::view-transition-group(.page-hero) {
   z-index: 2;
   width: var(--page-hero-width) !important;
@@ -42,12 +42,3 @@ html[data-page-hero]::view-transition-new(.page-hero) {
   width: var(--page-hero-new-width, 100%);
   height: var(--page-hero-new-height, 100%);
 }
-/* why: a mini timeline is far wider than tall; stretching its pictures keeps the morph a line, not a letterbox. */
-html[data-page-transition^="motion-"]::view-transition-old(vt-page-track),
-html[data-page-transition^="motion-"]::view-transition-new(vt-page-track),
-html[data-page-transition^="motion-"]::view-transition-old(vt-page-flag),
-html[data-page-transition^="motion-"]::view-transition-new(vt-page-flag) { width: 100%; height: 100%; object-fit: fill; }
-html[data-page-transition^="motion-"]::view-transition-group(vt-page-track),
-html[data-page-transition^="motion-"]::view-transition-group(vt-page-flag) { z-index: 3; }
-/* why: arriving in-app, the flag flew in from the row; popping it in again would show it twice. */
-html[data-navigated] .break-flag { animation: none; }

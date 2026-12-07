@@ -1,6 +1,5 @@
-import type { ReplayTimelineSummary } from '../../shared/replay.ts';
 import { writeSessionStorage } from '../storage.ts';
-import { OPEN_HINT_KEY, OPEN_STILL_VERSION, type OpenHint } from '../open-hint-data.ts';
+import { OPEN_HINT_KEY, OPEN_STILL_VERSION, type OpenHint } from '../ViewerSkeleton.tsx';
 import type { CardMatch } from './shared-elements.ts';
 
 /* why: what the clicked card knows about the page it opens: its poster (and so the recording's aspect), title and step
@@ -25,10 +24,6 @@ interface ListedReplay {
   steps: number;
   viewport?: { width: number; height: number } | undefined;
   sources?: readonly unknown[] | undefined;
-  consoleErrors?: number | undefined;
-  failedRequests?: number | undefined;
-  timeline?: ReplayTimelineSummary | undefined;
-  duration?: number | undefined;
 }
 const listed = new Map<string, ListedReplay>();
 
@@ -90,17 +85,6 @@ function loadedPoster(match: CardMatch | undefined) {
   return image?.complete && image.naturalWidth > 0 ? image : undefined;
 }
 
-function summaryFields(summary: Summary) {
-  if (!summary) return {};
-  return {
-    steps: summary.steps,
-    source: Boolean(summary.sources?.length),
-    failed: (summary.consoleErrors ?? 0) + (summary.failedRequests ?? 0) > 0,
-    // why: the loading scrubber draws the run's real bars and error mark, so the row's timeline lands on its shape.
-    ...(summary.timeline && summary.duration ? { timeline: { ...summary.timeline, duration: summary.duration } } : {}),
-  };
-}
-
 /**
  * Records what the opened card knows, for the page `pageId` (a replay, or a suite: the skeleton reads it back on any of
  * its addresses). `replayId` is the recording it opens on (a suite's run, when the address names one).
@@ -115,7 +99,7 @@ export function writeHint(pageId: string, replayId: string, match: CardMatch | u
   hint = {
     id: replayId,
     ...(match ? { title: match.link.textContent?.trim() ?? '' } : {}),
-    ...summaryFields(summary),
+    ...(summary ? { steps: summary.steps, source: Boolean(summary.sources?.length) } : {}),
     ...(strip?.runs ? { runs: Number(strip.runs), recordings: Number(strip.recordings) } : {}),
     ...viewportOf(summary, image),
     // why: the opening still (what rrweb paints first) when it is loaded, else the card's poster.

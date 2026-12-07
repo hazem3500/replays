@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { cloneBundle, openPerformanceTab, openReplay, postBundle, uniqueId, serveApp } from './support.ts';
+import { cloneBundle, openReplay, postBundle, uniqueId, serveApp } from './support.ts';
 
 const server = serveApp();
 
@@ -154,7 +154,7 @@ test.describe('Performance on a phone', () => {
     };
     await postBundle(page.request, server().origin, bundle);
     await openReplay(page, `${server().origin}/r/${id}`);
-    await openPerformanceTab(page);
+    await page.getByTestId('performance-tab').tap();
     const panel = page.getByTestId('performance-diagnostics');
     const events = page.getByTestId('performance-events');
     const buttons = events.locator('[data-performance-id] button[aria-expanded]');

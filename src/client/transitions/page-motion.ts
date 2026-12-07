@@ -3,14 +3,14 @@ import { type Page, pageOf, pageOfPublicPath } from '../routing/page-key.ts';
 import { preparePage } from '../routing/pages.ts';
 import { settleFocus, stopFocusHandOff } from './focus.ts';
 import { forgetHint, onCardIntent, writeHint } from './open-hint.ts';
-import { cardFor, cardPicture, holdStill, namePicture, nameStoryMarks, unnameAll, viewerPicture, viewerScope } from './shared-elements.ts';
+import { cardFor, cardPicture, holdStill, namePicture, unnameAll, viewerPicture } from './shared-elements.ts';
 import { motionView } from './motion-view.ts';
 import { currentTransition, follow, isTurn, nextTurn, supportsTransitions } from './state.ts';
 import { stopPictureWait, waitForPicture } from './wait-for-picture.ts';
 import { createCompositorHero, rememberInFlight } from './compositor-hero.ts';
 import { createRecordingTransition } from './recording-transition.ts';
 import { hideTileFrames, showTileFrames } from './frames.ts';
-import { heroGlide, heroLayers } from './hero-spring.ts';
+import { heroLayers, heroSpring } from './hero-spring.ts';
 
 /* why: page changes between the index and the viewer pages (a replay, its edit mode, a suite) stay in this document, so
  * the Query cache, the loaded viewer code and the index itself (kept mounted but hidden, routing/KeptIndex.tsx)
@@ -90,9 +90,6 @@ function dressedFlight(plan: Plan, commit: () => Promise<void>) {
   const before = plan.before();
   const recordings = createRecordingTransition(plan.card, plan.direction === 'to-index');
   if (!recordings.active) namePicture(before, 'vt-page-hero');
-  // why: the row's mini timeline and error mark become the scrubber and its Broke here flag (and back on Back).
-  const marksFrom = plan.direction === 'to-viewer' ? plan.card : plan.direction === 'to-index' ? viewerScope() : undefined;
-  const marks = !recordings.active && before !== undefined && nameStoryMarks(marksFrom);
   const hero = createCompositorHero(recordings.active ? undefined : before);
   const transition = motionView(
     async () => {
@@ -107,27 +104,24 @@ function dressedFlight(plan: Plan, commit: () => Promise<void>) {
         if (recordings.capture()) root.dataset.pageHero = plan.direction;
       } else if (!recordings.active && before && after) {
         namePicture(after, 'vt-page-hero');
-        if (marks) nameStoryMarks(plan.direction === 'to-viewer' ? viewerScope() : plan.card);
         root.dataset.pageHero = plan.direction;
         hero.capture(after);
       }
     },
     (view) => {
-      // invariant: the arriving page is opaque from its first frame, so the page left behind never shows through it.
-      view.old({ opacity: [1, 1] }).new({ opacity: [1, 1] });
+      view.old({ opacity: [1, 1] }).new({ opacity: [0, 1] });
       if (recordings.active) {
         recordings.configure(view);
         return;
       }
       if (!before) return;
-      if (marks) morphStoryMarks(view);
       const returning = plan.direction === 'to-index';
       const fade = heroLayers(returning);
       view
         .add('[style*="view-transition-name: vt-page-hero"]')
         .group(false)
         .crop(true)
-        .layout(heroGlide())
+        .layout(heroSpring(returning))
         .old(fade.source.keyframes, fade.source.options)
         .new(fade.destination.keyframes, fade.destination.options)
         .exit({ opacity: [1, 0] }, { duration: 0.12 })
@@ -267,19 +261,4 @@ export function installPageMotion(router: AppRouter) {
   });
 
   listenForInput();
-}
-
-const MARK_EASE = [0.23, 1, 0.32, 1] as const;
-
-/** The row's story marks travel into the scrubber and flag inside 180 ms, cross-fading on the way. */
-function morphStoryMarks(view: Parameters<Parameters<typeof motionView>[1]>[0]) {
-  for (const mark of ['vt-page-track', 'vt-page-flag']) {
-    view
-      .add(`[style*="view-transition-name: ${mark}"]`)
-      .layout({ duration: 0.18, ease: MARK_EASE })
-      .old({ opacity: [1, 0] }, { duration: 0.12 })
-      .new({ opacity: [0, 1] }, { duration: 0.18 })
-      .exit({ opacity: [1, 0] }, { duration: 0.12 })
-      .enter({ opacity: [0, 1] }, { duration: 0.18 });
-  }
 }

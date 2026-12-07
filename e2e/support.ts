@@ -95,23 +95,10 @@ export async function openReplay(page: Page, url: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
-/** Opens the steps rail the way a person does, from the toolbar's Steps button; it opens by itself at 1440 px and wider. */
+/** Opens the steps rail the way a person does, from its edge tab: the rail starts collapsed. */
 export async function openStepsRail(page: Page) {
-  const toggle = page.getByRole('button', { name: 'Steps', exact: true });
-  if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+  await page.getByRole('button', { name: 'Show steps' }).click();
   await expect(page.getByRole('complementary', { name: 'Steps' })).toBeVisible();
-}
-
-/**
- * Opens the Performance tab. why: a portrait phone's tab row keeps four tabs, so Performance opens from the More menu
- * there.
- */
-export async function openPerformanceTab(page: Page) {
-  const size = page.viewportSize();
-  if (size && size.width <= 720 && size.height > size.width) {
-    await page.locator('header').getByRole('button', { name: 'More actions' }).click();
-    await page.getByRole('menuitem', { name: 'Performance' }).click();
-  } else await page.getByTestId('performance-tab').click();
 }
 
 /** A fixed colour scheme from the first paint (the app stores the choice under THEME_KEY). */

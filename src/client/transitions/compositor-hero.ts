@@ -244,7 +244,7 @@ function geometry(morph: Morph, { lag, returning }: FlightShape) {
     const at = returning ? 1 - lag : lag;
     frames.push({ offset: at, transform: transformAt(morph, at, returning ? morph.after : morph.before) });
   }
-  // why: full size before the last segment, so the glide lands on position alone.
+  // why: the spring overshoots along the final segment; full size before it keeps the bounce in the position alone.
   frames.push({ offset: SIZE_SETTLED, transform: transformAt(morph, SIZE_SETTLED, morph.after) });
   return frames.sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0));
 }
@@ -252,7 +252,7 @@ function geometry(morph: Morph, { lag, returning }: FlightShape) {
 function retarget(effect: KeyframeEffect, morph: Morph, shape: FlightShape) {
   const frames = effect.getKeyframes();
   if (frames.some((frame) => 'width' in frame || 'height' in frame || 'transform' in frame)) {
-    // why: fixed-size snapshots move on the compositor while Motion retains its authored timing.
+    // why: fixed-size snapshots move on the compositor while Motion retains its authored spring timing.
     effect.setKeyframes(geometry(morph, shape));
     return;
   }
@@ -298,7 +298,7 @@ export function createCompositorHero(element: Element | null | undefined, name =
     flight() {
       return morph ? { from: morph.before.rect, to: morph.after.rect } : undefined;
     },
-    // why: a picture in only one snapshot gets no browser flight; given a sibling's timing, it flies on its own.
+    // why: a picture in only one snapshot gets no browser flight; given a sibling's spring timing, it flies on its own.
     prepare(shape: FlightShape = { lag: 0, returning: false }, timing?: EffectTiming) {
       if (!morph || owners.get(name)?.token !== token) return;
       const pseudoElement = `::view-transition-group(${name})`;

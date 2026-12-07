@@ -28,7 +28,7 @@
   --text-2xs: 11px;
   --text-xs: 12px;
   --text-sm: 14px;
-  --text-md: 16px;
+  --text-md: 15px;
   --text-lg: 20px;
   --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --sans: "Inter Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -70,8 +70,7 @@
   --surface-raised: #1a1e26;
   --surface-hover: #232832;
   --surface-pressed: #2c323d;
-  /* why: a lifted canvas, not near-black, so the letterbox reads as a stage rather than a hole beside the page. */
-  --canvas: #15181f;
+  --canvas: #08090c;
   /* Text: title (near-white) > secondary (source line, clearly dimmer) > tertiary (meta).
      Tertiary still clears 4.5:1 on every surface up to hover and on accent-soft. */
   --text: #eef0f5;
@@ -343,7 +342,7 @@ kbd:not([data-slot]) { min-width: 22px; padding: 1px 6px; border: 1px solid var(
 @keyframes play-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .play-spinner { animation: play-spin 2.4s linear infinite; } }
 .transport-readouts { grid-area: time; display: flex; align-items: center; gap: 8px; margin-left: 4px; }
-.scrubber-story { grid-area: scrub; }
+.scrubber { grid-area: scrub; }
 .playback-options { grid-area: options; }
 .captions-switch { grid-area: captions; }
 .transport svg, .app-topbar svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
@@ -521,7 +520,7 @@ svg.lucide.lucide { stroke-width: 2; }
 .inspector-resizer:focus-visible { box-shadow: none; }
 .inspector-resizer:focus-visible .inspector-resizer-grip { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ring); }
 .inspector { min-height: 0; display: flex; flex-direction: column; }
-.inspector-tabs { min-height: 36px; display: flex; align-items: stretch; padding: 0 6px; border-bottom: 1px solid var(--line); background: var(--surface-raised); }
+.inspector-tabs { min-height: 36px; display: flex; align-items: stretch; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--surface-raised); }
 .inspector-tablist.inspector-tablist { position: relative; height: auto; align-self: stretch; gap: 2px; padding: 0; }
 .inspector-tab.inspector-tab { height: 100%; flex: 0 0 auto; gap: 6px; padding: 0 10px; border: 0; border-radius: 0; color: var(--text-secondary); font-size: var(--text-sm); font-weight: 500; }
 .inspector-tab.inspector-tab[data-active] { color: var(--text); }
@@ -657,8 +656,7 @@ svg.lucide.lucide { stroke-width: 2; }
 .console-row code { display: block; overflow: hidden; color: var(--text); font-size: var(--text-xs); line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 /* While the scrubber is dragged its time bubble rises over the player's bottom edge: the caption steps up clear of it. */
 .player-region:has(.scrubber[data-scrubbing]) .step-caption:not([data-place="top"]) { transform: translateY(-28px); }
-.console-row.error td { background: color-mix(in srgb, var(--danger) 6%, transparent); }
-.console-row.error td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+.console-row.error td { background: var(--danger-tint); }
 .source { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The method is a small muted label in front of the path, not a column of capitals. */
@@ -707,24 +705,8 @@ svg.lucide.lucide { stroke-width: 2; }
 /* invariant: while loading only the back link answers; More and the theme wait for the viewer's own bar, so nothing opens a stand-in menu. */
 .sk-topbar .topbar-actions { pointer-events: none; }
 .sk-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
-.sk-scrub { display: flex; align-items: center; gap: var(--sk-gap, 4px); height: 28px; padding-inline: 6px; }
-.sk-segment { flex: 1; min-width: 0; height: 4px; border-radius: 2px; background: var(--line-strong); transform-origin: left center; }
-/* why: the loader is shaped like the scrubber it becomes; its bars draw in left to right, 30 ms apart, once. */
-@media (prefers-reduced-motion: no-preference) {
-  .sk-segment { animation: sk-segment-grow 360ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--sk-index, 0) * 30ms); }
-}
-@keyframes sk-segment-grow { from { transform: scaleX(0); opacity: 0; } }
-/* why: with the home row's timeline in hand, the loader draws the run's real steps and first break, so the bar it becomes is the bar you already saw. */
-.sk-scrub.sk-scrub-real { display: block; padding-inline: 0; }
-.sk-bar, .sk-error { position: absolute; left: calc(var(--inset) + (100% - 2 * var(--inset)) * var(--sk-left) / 100); }
-.sk-bar { top: calc(var(--center) - 2px); width: calc((100% - 2 * var(--inset)) * var(--sk-width) / 100); height: 4px; border-radius: 2px; background: var(--line-strong); transform-origin: left center; }
-.sk-error { top: calc(var(--center) - 4px); width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: var(--danger); }
-.sk-break { position: absolute; z-index: 3; bottom: calc(100% - var(--center)); left: calc(var(--inset) + (100% - 2 * var(--inset)) * var(--sk-left) / 100); width: 0; display: flex; flex-direction: column; align-items: center; }
-.sk-break .break-flag-label { cursor: default; pointer-events: none; }
-.sk-break .break-flag-label::after { content: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .sk-bar { animation: sk-segment-grow 360ms cubic-bezier(0.23, 1, 0.32, 1) both; animation-delay: calc(var(--sk-index, 0) * 20ms); }
-}
+.sk-scrub { display: flex; align-items: center; gap: 3px; height: 28px; padding-inline: 6px; }
+.sk-segment { flex: 1; height: 4px; border-radius: 2px; background: var(--line-strong); }
 .sk-steps { display: grid; align-content: start; gap: 2px; padding: 6px; }
 .sk-step { cursor: default; }
 .sk-step-icon { width: 14px; height: 14px; }
@@ -747,7 +729,7 @@ svg.lucide.lucide { stroke-width: 2; }
 .sk-tile { position: relative; width: calc((100cqw - (var(--sk-cols) - 1) * 8px) / var(--sk-cols)); height: calc((100cqh - (var(--sk-rows) - 1) * 8px) / var(--sk-rows)); border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .sk-tile-name { position: absolute; bottom: 0; left: 0; width: 64px; height: 18px; border-radius: 0 6px 0 0; }
 .suite-workspace:not([data-rail], [data-narrow]) .sk-tile-name { display: none; }
-@media (pointer: coarse) { .sk-scrub { height: 44px; } .sk-scrub.sk-scrub-real { margin-top: -6px; } }
+@media (pointer: coarse) { .sk-scrub { height: 44px; } }
 .sk-stage { container-type: size; display: grid; place-items: center; }
 .sk-frame { width: min(calc(100cqw - 24px), calc((100cqh - 24px) * var(--sk-ratio, 1.6))); aspect-ratio: var(--sk-ratio, 1.6); display: grid; place-items: center; }
 .sk-frame:has(.sk-poster) { overflow: hidden; }
@@ -755,19 +737,8 @@ svg.lucide.lucide { stroke-width: 2; }
    Transport.tsx), so the loading frame is the frame that arrives. */
 @container (max-width: 720px) { .sk-frame { width: min(100cqw, 100cqh * var(--sk-ratio, 1.6)); } }
 .sk-poster { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
-/* The stage while nothing is painted yet: the page's outline with its address bar, and a pointer waiting on it. */
-.sk-page { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 8px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-.sk-page-bar { position: absolute; inset: 0 0 auto; height: clamp(18px, 6%, 32px); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--text) 3%, transparent); }
-.sk-cursor { position: absolute; top: 46%; left: 44%; width: 18px; height: 18px; color: var(--text-tertiary); }
-/* why: one slow drift says "getting ready" without a spinner; reduced motion keeps the pointer still. */
-@media (prefers-reduced-motion: no-preference) {
-  .sk-cursor { animation: sk-cursor-drift 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
-}
-@keyframes sk-cursor-drift { to { translate: 28px 14px; } }
 .skeleton-divider { border-top: 1px solid var(--line); }
 .app-shell[data-mobile] .sk-tabs-phone { min-height: 52px; padding: 0 0 0 4px; border-top: 1px solid var(--line); }
-/* why: the loaded tab list has a 3px inset, so the loading row is as tall as the one that replaces it. */
-.app-shell[data-mobile] .sk-tabs-phone .inspector-tablist { padding-block: 3px; }
 /* After 1.2 s still loading: a thin accent line along the top bar's bottom edge; indeterminate (a short segment
    gliding across), or the downloaded share when the size is known. No spinners. */
 .sk-progress { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; overflow: hidden; opacity: 0; }
@@ -820,7 +791,7 @@ svg.lucide.lucide { stroke-width: 2; }
 .suite-kept svg { width: 12px; height: 12px; }
 .sha-button { padding: 0 3px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-family: var(--mono); font-size: var(--text-xs); cursor: copy; }
 .suite-run-list { position: relative; min-height: 0; flex: 1; display: grid; align-content: start; gap: 2px; padding: 8px 6px; overflow: auto; }
-.suite-run-item { position: relative; z-index: 1; width: 100%; min-height: 40px; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; gap: 8px; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: var(--text-xs); text-align: left; cursor: pointer; }
+.suite-run-item { position: relative; z-index: 1; width: 100%; min-height: 40px; display: grid; grid-template-columns: 8px minmax(0, 1fr); align-items: start; gap: 10px; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: var(--text-xs); text-align: left; cursor: pointer; }
 .suite-workspace[data-rail] .suite-run-item { grid-template-columns: 1fr; place-items: center; min-height: 40px; padding: 0; }
 /* The slim rail: one 28 px monogram per run, tinted in its tile colour, its status a ringed dot on the corner. The run
    in view is filled in its colour; the name lives in the tooltip and the accessible label. */
@@ -831,40 +802,22 @@ svg.lucide.lucide { stroke-width: 2; }
 .suite-workspace[data-rail] .suite-run-list > .sliding-highlight { background: transparent; box-shadow: none; }
 .suite-run-list > .sliding-highlight { right: 6px; left: 6px; border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--line); }
 /* A run's row leads with its colour swatch: the colour of its frame on the Compare stage (suite/runs.ts, recordedRuns). */
-.run-swatch { width: 8px; height: 8px; margin-top: 4.5px; justify-self: center; border-radius: 2px; background: var(--run-colour, transparent); }
-/* why: a row's result is a glyph (cross, tick, dashed ring) in the home run strip's colours, so it reads before the words. */
-.run-status-icon { width: 14px; height: 14px; margin-top: 1.5px; color: var(--text-tertiary); }
-.run-status-icon[data-tone="failed"] { color: var(--danger); }
-.run-status-icon[data-tone="partial"] { color: var(--warning); }
-.run-status-icon[data-tone="running"] { color: var(--accent); }
-.run-status-icon:is([data-tone="passed"], [data-tone="complete"]) { color: var(--success); }
-/* why: on the Compare stage a row leads with its frame colour instead, so sidebar and tile pair up. */
-.suite-workspace:not([data-comparing]) .suite-run-item > .run-swatch:has(+ .run-status-icon), .suite-workspace[data-comparing] .suite-run-item > .run-status-icon { display: none; }
-.run-picker-item .run-status-icon { flex: 0 0 14px; align-self: center; margin-top: 0; }
+.run-swatch { width: 8px; height: 8px; margin-top: 4.5px; border-radius: 2px; background: var(--run-colour, transparent); }
 .suite-run-item[aria-disabled="true"] .run-swatch { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.sk-run .run-swatch { width: 14px; height: 14px; margin-top: 1.5px; border-radius: 50%; background: var(--surface-hover); }
-/* why: rail squares read as results, in the same colours as the home run strip. */
-:is(.run-monogram, .run-swatch)[data-tone="failed"] { --run-colour: color-mix(in srgb, var(--danger) 85%, transparent); }
-:is(.run-monogram, .run-swatch)[data-tone="partial"] { --run-colour: var(--warning-fill); }
-:is(.run-monogram, .run-swatch)[data-tone="running"] { --run-colour: var(--accent); }
-:is(.run-monogram, .run-swatch):is([data-tone="passed"], [data-tone="complete"]) { --run-colour: var(--success); }
-:is(.run-monogram, .run-swatch)[data-tone="waiting"] { --run-colour: var(--text-tertiary); }
+.sk-run .run-swatch { background: var(--surface-hover); }
 .suite-run-list > .hover-glide { border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surface-hover) 40%, transparent); }
 .suite-run-item[aria-current="page"] { color: var(--text); }
 .suite-run-item[aria-disabled="true"] { color: var(--text-tertiary); cursor: default; }
 .run-seq { color: color-mix(in srgb, var(--run-colour, var(--text-tertiary)) 65%, var(--text-tertiary)); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
 .suite-run-item[aria-current="page"] .run-seq { color: var(--run-colour, var(--text-secondary)); }
 .suite-run-item[aria-current="page"] .run-label { font-weight: 600; }
-/* why: phones have no runs sidebar, so the suite's verdict opens the run switcher, worded as on desktop. */
-.run-picker-verdict.run-picker-verdict { display: grid; gap: 2px; max-width: 18rem; padding-block: 8px 10px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 400; line-height: 1.4; }
-.run-picker-verdict strong { color: var(--text); font-size: var(--text-sm); font-weight: 600; }
-.run-picker-verdict[data-tone="failed"] strong { color: var(--danger); }
 /* Phone title-menu run list: two-line titles; status stays beside the radio check (absolute right-2). */
 .run-picker-item.run-picker-item { align-items: flex-start; min-height: 48px; padding-block: 10px; padding-right: 40px; }
 .run-picker-item .run-seq { margin-top: 0.4em; }
 .run-picker-label { min-width: 0; flex: 1 1 auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; text-align: left; }
 .run-picker-expired { flex: 0 0 auto; align-self: center; color: var(--text-tertiary); }
-/* Absolute check defaults to the top of a flex-start row; keep it beside the centred status icon. */
+.run-picker-item .status-dot { align-self: center; }
+/* Absolute check defaults to the top of a flex-start row; keep it beside the centered status dot. */
 .run-picker-item [data-slot="dropdown-menu-radio-item-indicator"] { top: 50%; translate: 0 -50%; }
 .run-copy { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 8px; }
 .sk-run .run-copy { grid-template-columns: minmax(0, 1fr); }
@@ -932,7 +885,7 @@ svg.lucide.lucide { stroke-width: 2; }
 
 .index-filters-button svg { width: 16px; height: 16px; }
 .index-filters-button[data-popup-open] { background: var(--surface-hover); color: var(--text); }
-.index-filters-badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); box-shadow: 0 0 0 2px var(--surface-raised); color: var(--accent-contrast); font-size: var(--text-2xs); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 16px; text-align: center; }
+.index-filters-badge { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); box-shadow: 0 0 0 2px var(--surface-raised); color: var(--accent-contrast); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 16px; text-align: center; }
 .index-chips { display: flex; flex-wrap: wrap; column-gap: 6px; margin-block: -6px; }
 /* A 28 px pill inside a 40 px tall button: small to look at, finger-sized to hit. */
 .index-chip { max-width: 100%; height: 40px; display: inline-flex; align-items: center; padding: 0; border: 0; background: transparent; color: var(--text); font-size: var(--text-sm); white-space: nowrap; cursor: pointer; }
@@ -1021,7 +974,7 @@ svg.lucide.lucide { stroke-width: 2; }
   .suite-workspace { height: auto; min-height: 100dvh; overflow: visible; }
   .suite-viewer > .app-shell { height: auto; min-height: 100dvh; }
   .suite-sidebar { position: sticky; top: 0; height: 100dvh; align-self: start; }
-  .inspector-resizer, .inspector-split, .rail-split { display: none; }
+  .inspector-resizer, .inspector-split, .rail-split, .rail-edge-tab { display: none; }
   .inspector { border-top: 1px solid var(--line); }
   .table-scroll { max-height: 70vh; }
 }
@@ -1031,7 +984,8 @@ svg.lucide.lucide { stroke-width: 2; }
   .brand-name { display: none; }
   .session-title { padding-left: 10px; }
   .inspector-context { display: none; }
-  .inspector-tab.inspector-tab { font-size: var(--text-xs); }
+  .inspector-tabs { padding: 0 4px; }
+  .inspector-tab.inspector-tab { padding: 0 7px; font-size: var(--text-xs); }
   /* Responsive columns collapse to zero width instead of display: none, so the column grid keeps
      every row spanning the table. */
   .console-table th:nth-child(3), .console-row td:nth-child(3) { width: 0; padding: 0; overflow: hidden; visibility: hidden; white-space: nowrap; }
@@ -1057,17 +1011,11 @@ svg.lucide.lucide { stroke-width: 2; }
 .app-shell[data-mobile] .inspector { overflow: hidden; }
 .app-shell[data-mobile] .inspector { min-height: 0; border-top: 0; }
 .app-shell[data-mobile] .inspector-tabs { position: relative; z-index: 3; padding: 0 0 0 4px; border-top: 1px solid var(--line); }
-.app-shell[data-mobile] .inspector-tablist.inspector-tablist { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
-/* why: a fade at the strip's right edge says more tabs are a swipe away; it lifts once the strip reaches its end. */
-.app-shell[data-mobile] .inspector-tablist.inspector-tablist { --strip-fade: 28px; mask-image: linear-gradient(to right, #000 calc(100% - var(--strip-fade)), transparent); }
-@supports (animation-timeline: scroll()) {
-  @keyframes strip-fade-out { to { --strip-fade: 0px; } }
-  @property --strip-fade { syntax: "<length>"; inherits: false; initial-value: 28px; }
-  .app-shell[data-mobile] .inspector-tablist.inspector-tablist { animation: strip-fade-out linear both; animation-timeline: scroll(self inline); animation-range: calc(100% - 40px) 100%; }
-}
-.app-shell[data-mobile] .inspector-tab.inspector-tab { min-height: 44px; padding: 0 12px; font-size: var(--text-sm); }
-/* Phones: every tab keeps its text label and the strip scrolls sideways; the first label sits on the 16 px gutter. */
-.app-shell[data-mobile] .inspector-tab.inspector-tab { min-width: 44px; justify-content: center; }
+.app-shell[data-mobile] .inspector-tablist { min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+.app-shell[data-mobile] .inspector-tab.inspector-tab { min-height: 44px; padding: 0 9px; font-size: var(--text-sm); }
+/* Every tab stays a 40 px target; the narrowest phones (360 px) trade side padding for it. */
+.app-shell[data-mobile] .inspector-tab.inspector-tab { min-width: 40px; justify-content: center; }
+@media (max-width: 380px) { .app-shell[data-mobile] .inspector-tab.inspector-tab { padding: 0 6px; } }
 .app-shell[data-mobile] .inspector-panel { min-height: 0; overflow: hidden; }
 .app-shell[data-mobile] .table-scroll { max-height: none; overscroll-behavior: contain; }
 .app-shell[data-mobile] .timeline, .app-shell[data-mobile] .timeline-wrap { min-height: 0; flex: 1; max-height: none; overscroll-behavior: contain; }
@@ -1094,46 +1042,13 @@ svg.lucide.lucide { stroke-width: 2; }
   .panel-expand { display: none; }
 }
 
-/* why: portrait phones show the inspector as a bottom sheet (hooks/use-story-sheet.ts): 132 px peek, half, 92%. The player
-   keeps the room above peek or half, so its scrubber never hides; full height lays the sheet over the player. */
-.app-shell[data-mobile]:has(> .inspector[data-sheet]) { position: relative; grid-template-rows: auto minmax(0, 1fr) calc(50% - env(safe-area-inset-bottom, 0px) / 2); }
-.app-shell[data-mobile][data-inspector-collapsed]:has(> .inspector[data-sheet]) { grid-template-rows: auto minmax(0, 1fr) calc(132px - env(safe-area-inset-bottom, 0px)); }
-.app-shell[data-mobile]:has(> .inspector[data-sheet]) .workspace { grid-row: 2; display: flex; flex-direction: column; }
-.app-shell[data-mobile]:has(> .inspector[data-sheet]) :is(.player-region, .stage-wrap) { min-height: 0; flex: 1; }
-.app-shell[data-mobile]:has(> .inspector[data-sheet]) .player-stage { min-height: 0; flex: 1; aspect-ratio: auto; max-height: none; }
-.app-shell[data-mobile] > .inspector[data-sheet] { position: absolute; z-index: 20; inset-inline: 0; bottom: 0; height: 50%; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom, 0px); border-radius: 14px 14px 0 0; background: var(--surface); box-shadow: 0 -1px 0 var(--line), 0 -8px 24px rgb(0 0 0 / 0.12); }
-.app-shell[data-mobile] > .inspector[data-sheet][data-collapsed] { height: 132px; }
-/* invariant: a docked composer or error stepper owns the bottom safe area (comment-composer.css), so the sheet steps aside. */
-.app-shell[data-mobile] > .inspector[data-sheet]:is(:has(.error-stepper), :not([data-collapsed]):has(.comment-composer)) { padding-bottom: 0; }
-/* why: the peek strip shows the top of the thread; writing a comment starts from half height. */
-.app-shell[data-mobile] > .inspector[data-sheet][data-collapsed] .comment-composer { display: none; }
-.app-shell[data-mobile] > .inspector[data-sheet="full"] { height: 92%; }
-.app-shell[data-mobile] > .inspector[data-sheet][data-dragging] { user-select: none; }
-.app-shell[data-mobile] > .inspector[data-sheet] .inspector-tabs { padding-top: 16px; border-top: 0; touch-action: pan-x; }
-/* why: at peek the panel still shows the top of the story, under the tab row, instead of folding away. */
-.app-shell[data-mobile][data-inspector-collapsed] > .inspector[data-sheet] .inspector-panel { display: flex; visibility: visible; }
-.sheet-grabber { position: absolute; z-index: 4; top: 0; left: 50%; width: 72px; height: 24px; margin-left: -36px; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: grab; touch-action: none; }
-.sheet-grabber::before { content: ""; position: absolute; top: 7px; left: 18px; width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); transition: background-color 150ms ease; }
-.sheet-grabber:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); outline: none; }
-/* why: under a finger the grabber is a full 44 px target that straddles the sheet's edge, so the tab row and the panel
-   below keep their room. The 72 px strip above the edge sits over the empty middle of the player controls. */
-@media (pointer: coarse) {
-  .app-shell[data-mobile] > .inspector[data-sheet] { overflow: visible; }
-  .app-shell[data-mobile] > .inspector[data-sheet] .inspector-tabs { border-radius: 14px 14px 0 0; }
-  .sheet-grabber { top: -22px; height: 44px; }
-  .sheet-grabber::before { top: 29px; }
-}
-@media (hover: hover) { .sheet-grabber:hover::before { background: var(--text-tertiary); } }
-
-/* Compact topbar (phones): back · title · chip · actions. Every target is a 44 px box, a full fingertip. */
-.topbar-compact { min-height: 52px; gap: 2px; padding: 4px; }
+/* Compact topbar (phones): back · title · chip · actions. Every target is 40 px (tailwind.css). */
+.topbar-compact { min-height: 48px; gap: 2px; padding: 4px; }
 .topbar-compact .topbar-title { font-size: var(--text-sm); }
-/* why: a phone shows the run's whole name on two lines rather than cutting it after a few words. */
-.topbar-compact .topbar-title-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }
 /* Safe areas: a landscape notch or rounded corner never clips the back arrow or "More". */
 .topbar-compact { padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); padding-top: max(4px, env(safe-area-inset-top)); }
-/* The source chip is its brand mark only (a 44 px target); the kind and label stay in its accessible name. */
-.topbar-compact .topbar-source-chip { width: 44px; height: 44px; justify-content: center; margin-left: 0; padding: 0; border: 0; border-radius: var(--radius); }
+/* The source chip is its brand mark only (a 40 px target); the kind and label stay in its accessible name. */
+.topbar-compact .topbar-source-chip { width: 40px; height: 40px; justify-content: center; margin-left: 0; padding: 0; border: 0; border-radius: var(--radius); }
 .topbar-compact .topbar-source-chip > span, .topbar-compact .topbar-source-chip > svg:last-child { display: none; }
 .topbar-compact .topbar-source-chip > svg:first-child { width: 16px; height: 16px; }
 /* why: the status row shrinks first (the edit text truncates) but never below its dot, a chevron and the source mark. */
@@ -1307,7 +1222,6 @@ a.menu-link, a.menu-link:hover { color: inherit; text-decoration: none; }
 .compare-picker-row { display: grid; gap: 2px; width: 100%; padding: 8px 6px; border: 0; background: transparent; font: inherit; text-align: start; cursor: pointer; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
 .compare-picker-row:hover, .compare-picker-row:focus-visible { background: var(--surface-hover); outline: none; }
 .compare-picker-row:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
-.compare-picker-row[data-suggested] { box-shadow: inset 2px 0 0 var(--success); background: color-mix(in srgb, var(--success) 8%, transparent); }
 .compare-picker-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compare-picker-meta, .compare-picker-note { color: var(--text-tertiary); font-size: var(--text-xs); }
 

@@ -31,7 +31,7 @@ test('read-only host plays saved trims and effects and offers no route into edit
   await expect(page.getByTestId('editor')).toHaveCount(0);
   await expect(page.getByTestId('edit-replay')).toHaveCount(0);
   await expect(page.getByTestId('edited-chip')).toContainText('Edited');
-  await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /0:0\d\.\d/);
+  await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /of 0:04/);
   await expect(page.getByText('Saved before writes disabled')).toBeVisible();
   await page.getByTestId('edited-chip').click();
   await expect(page.getByTestId('open-editor')).toHaveCount(0);

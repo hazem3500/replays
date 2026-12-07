@@ -72,7 +72,7 @@ export const StepRail = memo(function StepRail() {
   const shown = steps.filter((step) => !step.folded);
   const position = steps.slice(0, active + 1).filter((step) => !step.folded).length;
   return (
-    <aside id="steps-rail" className="timeline-panel" aria-label="Steps">
+    <aside className="timeline-panel" aria-label="Steps">
       <div className="section-heading">
         <h2>Steps</h2>
         <span className="section-count" data-testid="step-count">

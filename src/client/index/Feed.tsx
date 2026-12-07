@@ -23,14 +23,11 @@ import { useHydrated } from '../hooks/use-hydrated.ts';
 import { useReplayDeletion } from '../hooks/use-replay-deletion.tsx';
 import { useRowMenu } from '../hooks/use-row-menu.ts';
 import { PeopleStack } from './People.tsx';
-import { SuiteRunVerdict } from './SuiteRunVerdict.tsx';
-import { verdictHeadline } from '../suite/verdict-words.ts';
 import { displayTitle } from '../display-title.ts';
 import { SourceLead, sourceText } from './SourceLine.tsx';
 import { IndexColumns } from './PluginSlots.tsx';
 import { Poster } from './Poster.tsx';
-import { HealthStrip } from './HealthStrip.tsx';
-import { FirstErrorLine, MiniTimeline } from './MiniTimeline.tsx';
+import { errorHeadline } from './first-error.ts';
 import { previewHandlers, usePreviewActive } from './preview.ts';
 import { type SuiteCycle, useSuiteCycle } from './suite-cycle.ts';
 import { SHOWN_SHEETS, stackLayers } from './suite-stack.ts';
@@ -154,11 +151,10 @@ function Relative({ at, narrow }: { at: string; narrow?: boolean }) {
 }
 
 /** The right-hand column on wide list rows: the time over a muted host, fixed width, so it aligns across rows. */
-function RowColumns({ at, host, replay, failed }: { at: string; host: string; replay: ReplaySummary | undefined; failed: boolean }) {
+function RowColumns({ at, host }: { at: string; host: string }) {
   // Repeats the row's accessible name, so it's hidden from AT.
   return (
     <div className="feed-cols" aria-hidden="true">
-      {replay ? <MiniTimeline summary={replay} failed={failed} /> : <span />}
       <span className="feed-when">
         <Relative at={at} />
         {host ? <span className="feed-when-host">{host}</span> : null}
@@ -243,7 +239,12 @@ function SessionItem({
           <RowMenu title={summary.title} actions={replayRowActions(summary.id)} menu={menu} onDelete={deletion.requestDelete} />
           {deletion.dialog}
         </div>
-        <FirstErrorLine summary={summary} />
+        {summary.firstError ? (
+          <p className="feed-failure" title={summary.firstError.message}>
+            <span className="feed-failure-dot" aria-hidden="true" />
+            <span className="feed-failure-text">{errorHeadline(summary.firstError)}</span>
+          </p>
+        ) : null}
         <div className="feed-meta">
           <SourceLead sources={summary.sources} origin={summary.source} />
           <PeopleStack people={summary.people} />
@@ -264,7 +265,7 @@ function SessionItem({
         <IndexColumns summary={summary} />
         {history ? <LibraryHistory history={history} status={errorTotal(summary) ? 'Errors recorded' : 'No errors recorded'} /> : null}
       </div>
-      {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} replay={summary} failed /> : null}
+      {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} /> : null}
     </MotionFeedItem>
   );
 }
@@ -283,32 +284,6 @@ function runLength(run: ReviewSuiteIndexRun) {
  * outline. The whole strip is one target (24 px, 40 px on touch: segments 10 px apart could never each be one)
  * that opens a small menu of the runs, each a link with its status and length; more than eight end in "+N".
  */
-function RunMenuItem({ run, suiteId }: { run: ReviewSuiteIndexRun; suiteId: string }) {
-  const status = runStatus(run);
-  const sequence = String(run.sequence).padStart(2, '0');
-  const playable = playableReplayId(run, true);
-  const errors = run.replay ? errorTotal(run.replay) : 0;
-  const length = run.replay ? formatClock(run.replay.duration) : '';
-  const name = `${sequence} ${run.label}, ${status.label}${errors ? `, ${plural(errors, 'error')}` : ''}${length ? `, ${length}` : ''}`;
-  // why: the segment says how it went (as on the card); the order is the runs' own, so no sequence column.
-  const content = (
-    <>
-      <span className="run-seg" data-tone={status.tone} data-muted={playable ? undefined : ''} aria-hidden="true" />
-      <span className="run-menu-label">{run.label}</span>
-      <DropdownMenuShortcut className="run-menu-meta">{length || status.label}</DropdownMenuShortcut>
-    </>
-  );
-  return playable ? (
-    <DropdownMenuItem className="run-menu-item" aria-label={name} render={<a href={replayInSuiteHref(playable, suiteId)} />}>
-      {content}
-    </DropdownMenuItem>
-  ) : (
-    <DropdownMenuItem className="run-menu-item" aria-label={name} disabled>
-      {content}
-    </DropdownMenuItem>
-  );
-}
-
 function RunStrip({
   suite,
   runs,
@@ -327,16 +302,14 @@ function RunStrip({
   const strip = useRef<HTMLButtonElement>(null);
   useRunStripMotion(strip);
   const { segments, more } = runStrip(runs, runLength, compact ? { maxPx: 64, minPx: 8 } : {});
-  const counts = new Map<string, number>();
-  for (const run of runs) counts.set(runStatus(run).label, (counts.get(runStatus(run).label) ?? 0) + 1);
-  const breakdown = [...counts].map(([label, count]) => `${count} ${label.toLowerCase()}`).join(', ');
-  const summary = `${plural(runs.length, 'run')}: ${breakdown}`;
+  const failed = runs.filter((run) => run.status === 'failed').length;
+  const summary = `${plural(runs.length, 'run')}${failed ? `, ${failed} failed` : ''}`;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         ref={strip}
         className={cn('run-strip', className)}
-        aria-label={`Runs of ${suite.title}, ${summary}`}
+        aria-label={`Runs of ${suite.title}: ${summary}`}
         data-runs={runs.length}
         data-recordings={runs.filter((run) => playableReplayId(run, true)).length}
       >
@@ -347,7 +320,6 @@ function RunStrip({
             data-tone={runStatus(run).tone}
             data-muted={playableReplayId(run, true) ? undefined : ''}
             data-active={run.id === activeId || undefined}
-            title={[`Run ${run.sequence}`, runStatus(run).label, ...(run.replay ? [formatClock(run.replay.duration)] : [])].join(' · ')}
             style={{ width }}
           />
         ))}
@@ -356,9 +328,36 @@ function RunStrip({
       <DropdownMenuContent align="end" className="run-menu w-auto min-w-56 p-1" aria-label={`Runs of ${suite.title}`}>
         {[...runs]
           .sort((a, b) => a.sequence - b.sequence)
-          .map((run) => (
-            <RunMenuItem key={run.id} run={run} suiteId={suite.id} />
-          ))}
+          .map((run) => {
+            const status = runStatus(run);
+            const sequence = String(run.sequence).padStart(2, '0');
+            const playable = playableReplayId(run, true);
+            const errors = run.replay ? errorTotal(run.replay) : 0;
+            const length = run.replay ? formatClock(run.replay.duration) : '';
+            const name = `${sequence} ${run.label}, ${status.label}${errors ? `, ${plural(errors, 'error')}` : ''}${length ? `, ${length}` : ''}`;
+            // The segment says how it went (as on the card); the order is the runs' own, so no sequence column.
+            const content = (
+              <>
+                <span className="run-seg" data-tone={status.tone} data-muted={playable ? undefined : ''} aria-hidden="true" />
+                <span className="run-menu-label">{run.label}</span>
+                <DropdownMenuShortcut className="run-menu-meta">{length || status.label}</DropdownMenuShortcut>
+              </>
+            );
+            return playable ? (
+              <DropdownMenuItem
+                key={run.id}
+                className="run-menu-item"
+                aria-label={name}
+                render={<a href={replayInSuiteHref(playable, suite.id)} />}
+              >
+                {content}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem key={run.id} className="run-menu-item" aria-label={name} disabled>
+                {content}
+              </DropdownMenuItem>
+            );
+          })}
         <DropdownMenuSeparator />
         <DropdownMenuItem className="run-menu-item run-menu-all" render={<a href={suiteHref(suite.id)} />}>
           Open suite
@@ -384,7 +383,6 @@ function SuiteItem({
   const status = SUITE_STATUS[entry.status];
   const count = suite.runDetails.length;
   const front = suitePosterRun(suite.runDetails);
-  const broke = suite.runDetails.find((run) => run.status === 'failed' && run.replay?.firstError)?.replay;
   const sources = suite.subject ? [suite.subject] : undefined;
   const playing = usePreviewActive(`suite:${suite.id}`);
   // While its preview plays, the card cycles through the suite's runs (suite-cycle.ts).
@@ -396,13 +394,14 @@ function SuiteItem({
   const host = poster?.replay?.host ?? entry.hosts[0] ?? '';
   // Opening a card mid-cycle opens the suite at the run on screen.
   const href = cycle.cycling && cycle.step > 0 && shownId ? replayInSuiteHref(shownId, suite.id) : suiteHref(suite.id);
+  const failed = suite.runDetails.filter((run) => run.status === 'failed').length;
   const menu = useRowMenu();
   const recordings = suite.runDetails.filter((run) => playableReplayId(run, true)).length;
   const name = [
     suite.title,
     'Review suite',
     plural(count, 'run'),
-    verdictHeadline(suite.runDetails, entry.status),
+    failed ? `${failed} failed` : status.label,
     suite.subject ? sourceText(suite.subject) : '',
     formatRelative(suite.createdAt),
   ]
@@ -419,15 +418,13 @@ function SuiteItem({
   // Size column next to "N runs" (wide lists). Only one of the two is ever displayed.
   const strip = (className?: string) =>
     entry.runs.length > 0 ? (
-      <SuiteRunVerdict runs={suite.runDetails} status={entry.status}>
-        <RunStrip
-          suite={suite}
-          runs={entry.runs}
-          compact={view === 'grid'}
-          {...(cycle.cycling && poster ? { activeId: poster.id } : {})}
-          {...(className ? { className } : {})}
-        />
-      </SuiteRunVerdict>
+      <RunStrip
+        suite={suite}
+        runs={entry.runs}
+        compact={view === 'grid'}
+        {...(cycle.cycling && poster ? { activeId: poster.id } : {})}
+        {...(className ? { className } : {})}
+      />
     ) : (
       <span className={cn('run-strip-note', className)}>No runs yet</span>
     );
@@ -490,7 +487,6 @@ function SuiteItem({
             </a>
             <RowMenu title={suite.title} actions={suiteRowActions(href, suite.id, recordings)} menu={menu} />
           </div>
-          {broke ? <FirstErrorLine summary={broke} /> : null}
           <div className="feed-meta">
             <span className="source-lead source-lead-plain suite-kind">
               <LayersIcon className="source-mark" aria-hidden="true" />
@@ -512,7 +508,7 @@ function SuiteItem({
           ) : null}
         </div>
         {/* The same trailing column as replays: the time over a muted host. */}
-        {view === 'list' ? <RowColumns at={suite.createdAt} host={host} replay={broke ?? poster?.replay} failed={Boolean(broke)} /> : null}
+        {view === 'list' ? <RowColumns at={suite.createdAt} host={host} /> : null}
       </div>
     </MotionFeedItem>
   );
@@ -635,7 +631,6 @@ export function Feed({ entries, view, grouped, query }: { entries: FeedEntry[]; 
   return (
     <FeedMotion>
       <GroupedContext.Provider value={FEED_CONTEXTS[calendar][grouped ? 'grouped' : 'flat']}>
-        {grouped && !query ? <HealthStrip entries={entries} /> : null}
         <FeedList
           entries={entries}
           view={view}
@@ -659,5 +654,21 @@ export function Feed({ entries, view, grouped, query }: { entries: FeedEntry[]; 
         />
       </GroupedContext.Provider>
     </FeedMotion>
+  );
+}
+
+export function FeedSkeleton({ view }: { view: FeedView }) {
+  return (
+    <ul className="feed-list feed-skeleton" data-view={view} aria-hidden="true">
+      {[0, 1, 2, 3, 4, 5].map((row) => (
+        <li key={row} className="feed-item" data-view={view}>
+          <span className={`poster poster-${view === 'grid' ? 'card' : 'row'}`} />
+          <div className="feed-body">
+            <span className="skeleton" style={{ width: `${70 - row * 6}%` }} />
+            <span className="skeleton skeleton-thin" style={{ width: '40%' }} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

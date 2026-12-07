@@ -42,7 +42,7 @@ describe('viewDefaults', () => {
 
   it('keeps a profile’s legacy defaults out of a view the person switched to', () => {
     const defaults = viewDefaults(resolveView(VIEWS, { requested: 'standard', replayProfile: triage, recordings: 1 }));
-    expect([defaults.openAt, defaults.captions]).toEqual(['first-error', false]);
+    expect([defaults.openAt, defaults.captions]).toEqual(['start', false]);
   });
 
   it('applies a profile’s legacy defaults on Standard when the profile names no view', () => {
@@ -89,22 +89,6 @@ describe('inspector tabs in a view', () => {
       'network',
       'performance',
       'plugin:acme:build',
-    ]);
-  });
-
-  it('leads with the story, then the steps, whatever the view lists', () => {
-    expect(
-      orderTabs([...row, { id: 'story' }], ['comments'])
-        .map((tab) => tab.id)
-        .slice(0, 3),
-    ).toEqual(['story', 'steps', 'comments']);
-  });
-
-  it('leads with the story even when the view lists no order', () => {
-    expect(orderTabs([{ id: 'console' }, { id: 'steps' }, { id: 'story' }], []).map((tab) => tab.id)).toEqual([
-      'story',
-      'steps',
-      'console',
     ]);
   });
 

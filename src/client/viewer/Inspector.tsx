@@ -8,7 +8,6 @@ import { type InspectorTab, useViewer } from './context.ts';
 import { PluginContexts, PluginMount, usePluginContexts, usePluginSnapshot } from '../plugins/PluginUi.tsx';
 import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
 import { StepList } from './StepRail.tsx';
-import { StoryCard } from './StoryCard.tsx';
 import { ContextPanel } from './ContextPanel.tsx';
 import { activeFeatures, useFeatureBadges } from '../plugins/features.tsx';
 import { useContextSchema } from './context-schema.ts';
@@ -27,7 +26,6 @@ import { panelOf, panelTabId, panelTabs } from './panels/model.ts';
 import { inspectorTabItems } from './inspector-tabs.ts';
 import { consoleBadge, withFocus } from './tab-badges.ts';
 import { MIN_INSPECTOR_HEIGHT, maxInspectorHeight } from './inspector-size.ts';
-import { ErrorStepper } from './ErrorStepper.tsx';
 import { availableTab, orderTabs } from '../views/resolve.ts';
 import { STANDARD_VIEW, viewSettingKey } from '../views/settings.ts';
 export { edgeVelocity } from './TrackList.tsx';
@@ -63,9 +61,6 @@ export function initialPanelHeight(size: PanelSize, fallback: number) {
   const saved = Number(readStorage(size.storageKey));
   return clampPanelHeight(Number.isFinite(saved) && saved > 0 ? saved : fallback, size);
 }
-
-// why: the composer owns the bottom edge on Comments, and Performance needs that height for its list on a phone.
-const OWN_BOTTOM_EDGE: ReadonlySet<string> = new Set(['comments', 'performance']);
 
 /**
  * The split-view grabber on a bottom panel's top edge (the diagnostics panel's, and the editor's timeline dock):
@@ -143,16 +138,10 @@ export interface InspectorPeer {
   bundle: ReplayBundle;
 }
 
-export type JourneyTab = 'story' | 'steps';
-
 export interface MobilePanel {
-  /** The Story or Steps tab is showing (they sit in front of the diagnostics tabs on phones); undefined once a diagnostics tab is picked. */
-  selected: JourneyTab | undefined;
-  onSelect: (tab: JourneyTab) => void;
-  /** The run has a story card, shown as the phone's first tab. */
-  story: boolean;
-  /** A phone: the tab row keeps Story, Steps, Console and Network so they fit; Performance opens from More. */
-  phone?: boolean;
+  /** The Steps tab is showing (it sits in front of the diagnostics tabs on phones). */
+  stepsSelected: boolean;
+  onSelectSteps: () => void;
 }
 
 const NO_ORDER: readonly string[] = [];
@@ -236,7 +225,6 @@ export const Inspector = memo(function Inspector({
     {
       stepCount: bundle.steps.length,
       rail: !mobile,
-      story: Boolean(mobile?.story),
       badges: {
         console: withFocus(
           consoleBadge(consoleTrack.entries),
@@ -257,18 +245,13 @@ export const Inspector = memo(function Inspector({
     },
     resolveSlot,
   );
-  const all = orderTabs(resolved, order);
-  // why: a phone's tab row drops Performance so the rest fit, yet its panel still opens from the More menu.
-  const items = mobile?.phone ? all.filter((item) => item.id !== 'performance') : all;
+  const items = orderTabs(resolved, order);
   const split = (panel: SplitPanelName) =>
     compare?.columns ? (
       <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, runSummary, expandedRequest }} />
     ) : null;
   const stepsTab = items.some((item) => item.id === 'steps');
-  const storyTab = items.some((item) => item.id === 'story');
-  const journey = mobile?.selected;
-  const current =
-    journey && items.some((item) => item.id === journey) ? journey : availableTab(all, tab === 'waterfall' ? 'network' : tab, order);
+  const current = stepsTab && mobile?.stepsSelected ? 'steps' : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
 
   return (
     <SharedFilterScope active={Boolean(compare?.columns)}>
@@ -276,20 +259,14 @@ export const Inspector = memo(function Inspector({
         items={items}
         tab={current}
         onTabChange={(next) => {
-          if (next === 'steps' || next === 'story') mobile?.onSelect(next);
+          if (next === 'steps') mobile?.onSelectSteps();
           else setTab(next as InspectorTab);
         }}
         fold={collapse}
         compact={Boolean(mobile)}
         ready={filled}
         trailing={compare?.scope}
-        footer={mobile && !OWN_BOTTOM_EDGE.has(current) ? <ErrorStepper /> : null}
       >
-        {storyTab ? (
-          <DockPanel value="story">
-            <StoryCard layout="panel" />
-          </DockPanel>
-        ) : null}
         {stepsTab ? (
           <DockPanel value="steps">
             <StepList />

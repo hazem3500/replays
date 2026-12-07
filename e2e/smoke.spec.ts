@@ -74,9 +74,8 @@ test.describe('viewer', () => {
     await openReplay(page, viewer());
     await expect(page).toHaveTitle('Demo shop: checkout with a bad coupon · replays');
     await expect(page.getByTestId('step-timeline').locator('[data-step-index]')).toHaveCount(18);
-    // why: a failed run opens 1.5 s before its first error (0:07.2), inside step 12.
-    await expect(page.getByTestId('step-count').locator('.visually-hidden')).toHaveText('Step 12 of 18');
-    await expect(playhead(page)).toHaveText('0:05.7');
+    await expect(page.getByTestId('step-count').locator('.visually-hidden')).toHaveText('Step 1 of 18');
+    await expect(playhead(page)).toHaveText('0:00.0');
     await expect(page.frameLocator('.player-host iframe').getByText('Pinecone Goods').first()).toBeVisible();
   });
 
@@ -122,10 +121,9 @@ test.describe('viewer', () => {
 
   test('the diagnostics tabs show console, network, performance and context', async ({ page }) => {
     await openReplay(page, viewer());
-    // why: a failed run opens on the tab that holds its first error, the coupon request.
-    await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('slider', { name: 'Seek' }).press('End');
-    await page.getByTestId('console-tab').click();
+
+    await expect(page.getByTestId('console-tab')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('console-list')).toContainText('Coupon service answered 404');
 
     await page.getByTestId('network-tab').click();
@@ -169,13 +167,12 @@ test.describe('viewer', () => {
   test('copy link copies the plain link, and its menu a time or step permalink', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openReplay(page, viewer());
-    await page.getByRole('slider', { name: 'Seek' }).press('Home');
     await page.getByRole('slider', { name: 'Seek' }).press('ArrowRight');
     await expect(playhead(page)).toHaveText('0:01.0');
     const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
-    await page.getByTestId('copy-link').click();
+    await page.getByRole('button', { name: 'Copy link' }).click();
     await expect.poll(clipboard).toBe(viewer());
-    await page.getByTestId('copy-link').click({ button: 'right' });
+    await page.getByRole('button', { name: 'Copy link' }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Copy link at 0:01.0' }).click();
     await expect.poll(clipboard).toBe(viewer('demo-shop', '?t=1.0'));
   });
@@ -183,7 +180,6 @@ test.describe('viewer', () => {
   test('keyboard shortcuts move through steps, tabs and speed', async ({ page }) => {
     await openReplay(page, viewer());
     const body = page.locator('body');
-    await page.getByRole('slider', { name: 'Seek' }).press('Home');
     await body.press('j');
     await expect(playhead(page)).toHaveText('0:00.8');
     await body.press('j');
