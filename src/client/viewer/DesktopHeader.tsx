@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, useRef, useState } from 'react';
 
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
-import type { ReplayBundle } from '../../shared/replay.ts';
+import { isVideoReplay, type ReplayBundle } from '../../shared/replay.ts';
 import { editingEnabled } from '../config.ts';
 import { Topbar, type TopbarMenuItem } from '../Topbar.tsx';
 import { DownloadVideoButton } from './DownloadVideo.tsx';
@@ -21,6 +21,7 @@ type HeaderProps = Omit<ComponentProps<typeof Topbar>, 'actions' | 'menuItems'> 
 export function DesktopHeader({ bundle, suite, menuItems, leadingActions, pluginActions, hasEdits, ...props }: HeaderProps) {
   const [details, setDetails] = useState(false);
   const menuAnchor = useRef<HTMLButtonElement>(null);
+  const video = isVideoReplay(bundle);
   const detailsItem: TopbarMenuItem = {
     label: 'Replay details',
     icon: <AnimatedIcon name="info" />,
@@ -39,9 +40,10 @@ export function DesktopHeader({ bundle, suite, menuItems, leadingActions, plugin
           <ActionsBar
             actions={{
               'core:compare': leadingActions,
-              'core:edit': editingEnabled() ? <EditButton id={bundle.meta.id} hasEdits={hasEdits} /> : null,
+              // why: a video plays straight through, so cuts and speed changes cannot move its picture; editing waits for that.
+              'core:edit': editingEnabled() && !video ? <EditButton id={bundle.meta.id} hasEdits={hasEdits} /> : null,
               'core:link': <CopyLinkButton suiteHref={suite?.href} />,
-              'core:download': <DownloadVideoButton meta={bundle.meta} />,
+              'core:download': <DownloadVideoButton meta={bundle.meta} exportable={!video} />,
             }}
             plugins={pluginActions}
           />

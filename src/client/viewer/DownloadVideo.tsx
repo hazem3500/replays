@@ -61,7 +61,7 @@ function useStoredVideo(meta: ReplayMeta) {
 }
 
 /** The render job and stored-MP4 state behind both download forms (the icon button and the phone's "More" items). */
-function useVideoDownload(meta: ReplayMeta) {
+function useVideoDownload(meta: ReplayMeta, { exportable = true }: DownloadOptions = {}) {
   const { notify, captions: captionsOn, steps, editsVersion, editCaptions } = useViewer();
   const { speed, skipInactive } = usePlayerState();
   // The export follows the player: its speed, skip inactive, and step captions (when there are steps to caption); it
@@ -74,7 +74,19 @@ function useVideoDownload(meta: ReplayMeta) {
   };
   const stored = useStoredVideo(meta);
   const render = useVideoRender(apiUrl(`replays/${encodeURIComponent(meta.id)}/render`), meta.id, notify, variant);
-  return { ...render, stored, variant, active: isActive(render.state), canRender: render.availability === 'available' };
+  return {
+    ...render,
+    stored,
+    variant,
+    exportable,
+    active: isActive(render.state),
+    canRender: exportable && render.availability === 'available',
+  };
+}
+
+interface DownloadOptions {
+  /** False when the server cannot render this replay into an MP4 (a video replay: its stored MP4 is the download). */
+  exportable?: boolean;
 }
 
 type VideoDownload = ReturnType<typeof useVideoDownload>;
@@ -154,13 +166,14 @@ function DownloadProgress({ download, children }: { download: VideoDownload; chi
 let lastResolvedAvailability = false;
 
 /** Whether the render probe is still out, and the availability to assume meanwhile: this replay's last, else the last seen. */
-function useSteadyAvailability({ availability, canRender }: { availability: string; canRender: boolean }) {
-  const pending = availability === 'unknown';
-  const [lastAvailable, setLastAvailable] = useState(() => canRender || lastResolvedAvailability);
+function useSteadyAvailability({ availability, canRender, exportable }: { availability: string; canRender: boolean; exportable: boolean }) {
+  // why: a replay the server never renders says nothing about the next one's render, and has no probe to wait on.
+  const pending = exportable && availability === 'unknown';
+  const [lastAvailable, setLastAvailable] = useState(() => exportable && (canRender || lastResolvedAvailability));
   if (!pending && lastAvailable !== canRender) setLastAvailable(canRender);
   useEffect(() => {
-    if (!pending) lastResolvedAvailability = canRender;
-  }, [pending, canRender]);
+    if (!pending && exportable) lastResolvedAvailability = canRender;
+  }, [pending, canRender, exportable]);
   return { pending, lastAvailable };
 }
 
@@ -168,9 +181,9 @@ function useSteadyAvailability({ availability, canRender }: { availability: stri
  * Downloads live in the topbar's "More" menu. Returns
  * the menu items and the progress anchor, which sits at the end of the bar's actions, under "More".
  */
-export function useDownloadMenu(meta: ReplayMeta): { items: TopbarMenuItem[]; progress: ReactNode } {
+export function useDownloadMenu(meta: ReplayMeta, options: DownloadOptions = {}): { items: TopbarMenuItem[]; progress: ReactNode } {
   const formats = usePluginExports();
-  const download = useVideoDownload(meta);
+  const download = useVideoDownload(meta, options);
   const { stored, canRender, active, variant, start } = download;
   const items: TopbarMenuItem[] = [];
   const { pending, lastAvailable } = useSteadyAvailability(download);
@@ -211,9 +224,9 @@ export function useDownloadMenu(meta: ReplayMeta): { items: TopbarMenuItem[]; pr
  * Every hook runs on every render and the early return comes after them, so
  * the availability probe resolving never changes the hook order.
  */
-export function DownloadVideoButton({ meta }: { meta: ReplayMeta }) {
+export function DownloadVideoButton({ meta, exportable = true }: { meta: ReplayMeta } & DownloadOptions) {
   const formats = usePluginExports();
-  const download = useVideoDownload(meta);
+  const download = useVideoDownload(meta, { exportable });
   const { stored, canRender, active, variant, start } = download;
   const saveBundle = useBundleDownload(meta);
 
@@ -223,7 +236,7 @@ export function DownloadVideoButton({ meta }: { meta: ReplayMeta }) {
   if (((!stored && !canRender && !(pending && lastAvailable)) || !showCore) && !hasPlugins) return null;
 
   const exportText = exportLabel('Export video', variant);
-  const idleLabel = !stored && !canRender ? 'Download replay' : exportLabel('Download video', variant);
+  const idleLabel = idleLabelOf(Boolean(stored), canRender, variant);
   const label = active ? 'Rendering video…' : idleLabel;
   const hint = (
     <>
@@ -280,6 +293,12 @@ export function DownloadVideoButton({ meta }: { meta: ReplayMeta }) {
     );
 
   return <DownloadProgress download={download}>{trigger}</DownloadProgress>;
+}
+
+/** why: the player's speed and captions describe a render only; a stored MP4 downloads as it was recorded. */
+function idleLabelOf(stored: boolean, canRender: boolean, variant: VideoDownload['variant']) {
+  if (canRender) return exportLabel('Download video', variant);
+  return stored ? 'Download video' : 'Download replay';
 }
 
 function FormatItems({

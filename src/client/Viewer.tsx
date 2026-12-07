@@ -22,7 +22,7 @@ import {
 } from '../shared/edits.ts';
 import { projectHighlights } from '../shared/highlights.ts';
 import type { PlaybackEffects } from '../shared/effects.ts';
-import { formatClock, type ReplayBundle } from '../shared/replay.ts';
+import { formatClock, isVideoReplay, type ReplayBundle } from '../shared/replay.ts';
 import { editingEnabled } from './config.ts';
 import { FeatureProviders } from './plugins/features.tsx';
 import { EditCaption } from './edit-caption.tsx';
@@ -45,7 +45,7 @@ import { PluginContexts, usePluginContexts, usePluginMenu } from './plugins/Plug
 import { collectErrors, nextError, previousError, type ReplayError } from './issues.ts';
 import { parsePermalink, stepPermalink, timePermalink } from './permalink.ts';
 import { APP_PLAYBACK_SPEEDS, appPlaybackSpeed } from './viewer/playback-speeds.ts';
-import { type Playback, PlayerContext, ReplayController, usePlayer } from './player.ts';
+import { type Playback, PlayerContext, playerOptions, ReplayController, usePlayer } from './player.ts';
 import { shortcutFor, shortcutLabel } from './shortcuts.ts';
 import { nextStepIndex, previousStepIndex } from './timeline.ts';
 import { type InspectorTab, useViewer, type ViewerActions, ViewerContext } from './viewer/context.ts';
@@ -211,7 +211,7 @@ export function Viewer({
   const frames = useMemo(() => frameBands(sourceBundle.performance?.frames, timeline), [sourceBundle, timeline]);
   const opened = useMemo(() => {
     if (sharedPlayer) return { controller: sharedPlayer, step: undefined, resume: false, tab: undefined };
-    const controller = new ReplayController(bundle, effects ? { effects } : {});
+    const controller = new ReplayController(bundle, playerOptions(bundle, effects));
     // Permalinks open paused at their moment.
     const target = parsePermalink(location.search, location.hash, bundle.steps.length);
     // Back from edit mode (Done): resume at the editor's playhead, on this (edited) timeline, and play.
@@ -963,7 +963,7 @@ function PhoneHeader({
   titleMenu?: ReactNode;
   titleFrom?: string;
 }) {
-  const download = useDownloadMenu(bundle.meta);
+  const download = useDownloadMenu(bundle.meta, { exportable: !isVideoReplay(bundle) });
   const player = usePlayer();
   const { steps } = useViewer();
   const [details, setDetails] = useState(false);
@@ -985,7 +985,8 @@ function PhoneHeader({
             <ActionsBar
               actions={{
                 'core:compare': leadingActions,
-                'core:edit': editingEnabled() ? <EditButton id={bundle.meta.id} hasEdits={hasEdits} /> : null,
+                // why: a video plays straight through, so cuts and speed changes cannot move its picture; editing waits for that.
+                'core:edit': editingEnabled() && !isVideoReplay(bundle) ? <EditButton id={bundle.meta.id} hasEdits={hasEdits} /> : null,
               }}
             />
             {download.progress}
@@ -1091,7 +1092,8 @@ export function EditedViewer({ edits, ...props }: Parameters<typeof Viewer>[0] &
   // why: a rename only relabels steps, so it never remounts the player or rebuilds the bundle: playback goes on under it.
   const structural = stored ? withoutStepNames(editListOf(stored)) : undefined;
   const contentKey = editsVersion(structural);
-  const hasEdits = Boolean(structural && !isEmptyEdits(structural));
+  // why: a video plays straight through, so its edits (saved through the API) cannot change what is shown.
+  const hasEdits = Boolean(structural && !isEmptyEdits(structural)) && !isVideoReplay(bundle);
   const shown = useMemo(
     () => (structural && hasEdits && !original ? applyEdits(bundle, structural) : undefined),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- why: `contentKey` is the content of `structural`
