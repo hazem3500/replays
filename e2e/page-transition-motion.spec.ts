@@ -21,7 +21,7 @@ async function replayLibrary(page: Page, base: string) {
   await page.getByRole('group', { name: 'Layout', exact: true }).getByRole('button', { name: 'Grid', exact: true }).click();
   const card = page.locator(`.feed-list [data-entry-id="session:${REPLAY}"]`).first();
   await expect(card.locator('.poster > img').first()).toHaveJSProperty('complete', true);
-  await page.evaluate(recordTransitionFrames, {});
+  await recordTransitionFrames(page);
   return card.locator('a.row-target');
 }
 
@@ -33,7 +33,7 @@ const server = serveApp(() => ({ REPLAYS_SSR: '1', ...compareSuiteEnv() }));
 
 test('suite sheets stay opaque while their pictures crossfade into the tiles', async ({ page }) => {
   const { link } = await suiteLibrary(page, server().origin);
-  await page.evaluate(recordTransitionFrames, {});
+  await recordTransitionFrames(page);
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
@@ -49,7 +49,7 @@ test('suite sheets stay opaque while their pictures crossfade back into the stac
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
-  await page.evaluate(recordTransitionFrames, {});
+  await recordTransitionFrames(page);
   await page.mouse.move(0, 0);
   await page.goBack();
   await expect(link).toBeVisible();
@@ -63,7 +63,7 @@ test('suite sheets stay opaque while their pictures crossfade back into the stac
 
 test('suite sheets separate steadily once they leave the stack', async ({ page }) => {
   const { link } = await suiteLibrary(page, server().origin);
-  await page.evaluate(recordTransitionFrames, { sweep: 12 });
+  await recordTransitionFrames(page, { sweep: 12 });
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);
@@ -83,7 +83,7 @@ test('suite sheets separate steadily once they leave the stack', async ({ page }
 
 test('suite sheets land exactly on their tiles', async ({ page }) => {
   const { link } = await suiteLibrary(page, server().origin);
-  await page.evaluate(recordTransitionFrames, { sweep: 1 });
+  await recordTransitionFrames(page, { sweep: 1 });
   await link.click();
   await expect(page.locator('.ct-tile iframe')).toHaveCount(4);
   await landed(page);

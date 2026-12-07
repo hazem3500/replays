@@ -29,9 +29,16 @@ export interface TransitionFrames {
   sweep?: LayerFrame[][];
 }
 
+/** Reads the flying pictures of the running view transition. */
+interface LayerReader {
+  now: () => LayerFrame[];
+  flights: () => Animation[];
+}
+
 declare global {
   interface Window {
     transitionFrames?: TransitionFrames[];
+    transitionLayers?: LayerReader;
   }
 }
 
@@ -43,8 +50,8 @@ export async function routePosters(page: Page, replayPrefix: string) {
   await page.route(`**/api/replays/${replayPrefix}*/poster?*`, (route) => route.fulfill({ contentType: 'image/svg+xml', body: POSTER }));
 }
 
-/** Records every frame of every view transition the page starts: each shared picture's geometry and layer opacity. */
-export function recordTransitionFrames(options: { sweep?: number }) {
+/** Puts the reader of each shared picture's geometry and layer opacity on the page, for the frame recorder. */
+function installLayerReader() {
   const root = document.documentElement;
   const pictureLayer = /^::view-transition-group\((vt-page-[^)]+)\)$/;
   const scalePattern = /scale\(([^,)]+)/;
@@ -100,6 +107,14 @@ export function recordTransitionFrames(options: { sweep?: number }) {
   };
   const flights = () =>
     document.getAnimations().filter(({ effect }) => effect instanceof KeyframeEffect && pictureLayer.test(effect.pseudoElement ?? ''));
+  window.transitionLayers = { now: layersNow, flights };
+}
+
+/** Records every frame of every view transition the page starts, using the reader `installLayerReader` put on the page. */
+function recordEachTransition(options: { sweep?: number }) {
+  const reader = window.transitionLayers;
+  if (!reader) throw new Error('install the layer reader first');
+  const { now: layersNow, flights } = reader;
   window.transitionFrames = [];
   const start = document.startViewTransition.bind(document);
   document.startViewTransition = (update) => {
@@ -153,6 +168,12 @@ export function recordTransitionFrames(options: { sweep?: number }) {
     });
     return transition;
   };
+}
+
+/** Records every frame of every view transition the page starts: each shared picture's geometry and layer opacity. */
+export async function recordTransitionFrames(page: Page, options: { sweep?: number } = {}) {
+  await page.evaluate(installLayerReader);
+  await page.evaluate(recordEachTransition, options);
 }
 
 export const transitionFrames = (page: Page) => page.evaluate(() => window.transitionFrames ?? []);
