@@ -27,6 +27,7 @@ import { StatusLabel } from '@/components/ui/status-label.tsx';
 import { editingEnabled } from './config.ts';
 import { FeatureProviders } from './plugins/features.tsx';
 import { EditCaption } from './edit-caption.tsx';
+import { hasOverviewContent } from './viewer/overview/has-content.ts';
 import { StepCaption } from './viewer/StepCaption.tsx';
 import type { LoadedEdits } from './edits.ts';
 import { useStepRenamer } from './hooks/use-step-renamer.ts';
@@ -214,9 +215,7 @@ export function Viewer({
     overview: column.focused ? overview : (suite?.overviews?.[column.id] ?? column.bundle.overview),
     summary: suite?.summaries?.[column.id],
   }));
-  const hasOverview = Boolean(
-    overview || runSummary || suite?.suiteSummary || overviewColumns?.some((column) => column.overview || column.summary),
-  );
+  const hasOverview = hasOverviewContent([overview, runSummary, suite?.suiteSummary], overviewColumns);
   const runFocus = suite?.comparedFocus ?? suite?.runFocus;
   const focus = useMemo(() => (runFocus?.length ? focusTests(runFocus) : undefined), [runFocus]);
   const performanceFocused = isPerformanceFocused({

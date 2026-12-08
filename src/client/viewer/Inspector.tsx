@@ -6,6 +6,7 @@ import { usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { type InspectorTab, useViewer } from './context.ts';
 import type { OverviewSpec } from '../../shared/overview.ts';
+import { hasOverviewContent } from './overview/has-content.ts';
 import { OverviewForRecording } from './overview/OverviewPanel.tsx';
 import { PluginContexts, PluginMount, usePluginContexts, usePluginSnapshot } from '../plugins/PluginUi.tsx';
 import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
@@ -231,7 +232,7 @@ export const Inspector = memo(function Inspector({
   const contextSections = usePluginContextSections();
   const resolved = inspectorTabItems(
     {
-      overview: Boolean(overview || runSummary || suiteSummary || compare?.columns?.some((column) => column.overview || column.summary)),
+      overview: hasOverviewContent([overview, runSummary, suiteSummary], compare?.columns),
       stepCount: bundle.steps.length,
       rail: !mobile,
       badges: {

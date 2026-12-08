@@ -143,8 +143,11 @@ function focusOf(value: unknown, where: string): FocusMarker[] | undefined {
 
 function overviewOf(value: unknown, where: string): OverviewSpec | undefined {
   if (value === undefined) return undefined;
-  scoped(where, () => assertOverview(value, 'overview'));
-  return redactOverview(value as OverviewSpec);
+  const spec = scoped(where, () => {
+    assertOverview(value, 'overview');
+    return value;
+  });
+  return redactOverview(spec);
 }
 
 function runOf(value: unknown, index: number): SuitePlanRun {

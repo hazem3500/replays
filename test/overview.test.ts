@@ -75,7 +75,7 @@ describe('overview specs', () => {
       ],
     });
     const [note, stat] = spec.blocks;
-    expect(note).toMatchObject({ text: expect.not.stringContaining('ada@example.com') });
+    expect(JSON.stringify(note)).not.toContain('ada@example.com');
     expect(JSON.stringify(note)).not.toContain('token=abc');
     expect(stat).toMatchObject({ count: 'network:GET api/current?x' });
   });
