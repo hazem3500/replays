@@ -109,7 +109,7 @@ describe('panel model', () => {
     const a = { ...replay(), panels: { version: 1 as const, items: [panel] } };
     const b = replay();
     expect(panelTabs([b, a])).toEqual([{ id: 'local-store', title: 'Local store' }]);
-    const items = inspectorTabItems({ stepCount: 0, rail: true, badges: {}, panels: panelTabs([a, b]) });
+    const items = inspectorTabItems({ stepCount: 0, rail: true, overview: false, badges: {}, panels: panelTabs([a, b]) });
     expect(items.find((item) => item.id === 'panel:local-store')).toMatchObject({ label: 'Local store', group: 'more' });
   });
 });

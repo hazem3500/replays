@@ -24,6 +24,7 @@ import {
   textArgument,
   UsageError,
   focusArgument,
+  overviewArgument,
   type Cell,
 } from './cli-io.ts';
 import { connect, replayUrl, suiteUrl } from './connection.ts';
@@ -220,7 +221,7 @@ async function runAdd(argv: string[], env: NodeJS.ProcessEnv) {
   const { positionals, values, lists, booleans } = parse(argv, {
     command: 'run add',
     positionals: 1,
-    values: ['run', 'title', 'status', 'summary', 'focus', 'group', 'target', 'measure'],
+    values: ['run', 'title', 'status', 'summary', 'focus', 'overview', 'group', 'target', 'measure'],
   });
   const suite = suiteId(positionals[0]);
   const id = runId(need(values, 'run', 'run add'));
@@ -230,7 +231,16 @@ async function runAdd(argv: string[], env: NodeJS.ProcessEnv) {
   const { server, api } = await connect(values);
   const summary = await textArgument(values.summary, '--summary');
   const focus = await focusArgument(lists.focus);
-  const { run } = await addRun(api, suite, { id, title, status: status(values.status) ?? 'running', summary, focus, ...grouping });
+  const overview = await overviewArgument(values.overview);
+  const { run } = await addRun(api, suite, {
+    id,
+    title,
+    status: status(values.status) ?? 'running',
+    summary,
+    focus,
+    overview,
+    ...grouping,
+  });
   const link = suiteUrl(server, suite);
   if (booleans.has('json'))
     return printJson({
@@ -244,6 +254,7 @@ async function runAdd(argv: string[], env: NodeJS.ProcessEnv) {
         ...(run.target ? { target: run.target } : {}),
         ...(run.measure ? { measure: run.measure } : {}),
         ...(run.focus?.length ? { focus: run.focus } : {}),
+        ...(run.overview ? { overview: true } : {}),
       },
       url: link,
     });
@@ -254,18 +265,19 @@ async function runSet(argv: string[], env: NodeJS.ProcessEnv) {
   const { positionals, values, lists, booleans } = parse(argv, {
     command: 'run set',
     positionals: 2,
-    values: ['status', 'summary', 'focus', 'group', 'target', 'measure'],
+    values: ['status', 'summary', 'focus', 'overview', 'group', 'target', 'measure'],
   });
   const suite = suiteId(positionals[0]);
   const id = runId(positionals[1]);
   const target = status(values.status);
   const summary = await textArgument(values.summary, '--summary');
   const focus = await focusArgument(lists.focus);
+  const overview = await overviewArgument(values.overview);
   const grouping = groupingFlags(values);
-  if (!target && !summary && !focus && !Object.values(grouping).some(Boolean))
-    throw new UsageError('suite run set needs --status passed|failed, --summary, --focus, --group, --target or --measure');
+  if (!target && !summary && !focus && !overview && !Object.values(grouping).some(Boolean))
+    throw new UsageError('suite run set needs --status passed|failed, --summary, --focus, --overview, --group, --target or --measure');
   const { server, api } = await connect(values);
-  const { run } = await updateRun(api, suite, { id, status: target, summary, focus, ...grouping });
+  const { run } = await updateRun(api, suite, { id, status: target, summary, focus, overview, ...grouping });
   const link = suiteUrl(server, suite);
   if (booleans.has('json'))
     return printJson({
@@ -278,6 +290,7 @@ async function runSet(argv: string[], env: NodeJS.ProcessEnv) {
         ...(run.target ? { target: run.target } : {}),
         ...(run.measure ? { measure: run.measure } : {}),
         ...(run.focus?.length ? { focus: run.focus } : {}),
+        ...(run.overview ? { overview: true } : {}),
       },
       url: link,
     });

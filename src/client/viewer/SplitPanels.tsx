@@ -1,4 +1,14 @@
-import { type ContextType, Fragment, type ReactNode, type RefObject, use, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ContextType,
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { EditTimeline } from '../../shared/edits.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
@@ -18,6 +28,8 @@ import { NetworkPanel } from './network/NetworkPanel.tsx';
 import { buildPerformance } from './performance.ts';
 import { vitalsOf } from './performance/model.ts';
 import { PerformancePanel } from './performance/PerformancePanel.tsx';
+import type { OverviewSpec } from '../../shared/overview.ts';
+import { OverviewForRecording } from './overview/OverviewPanel.tsx';
 import { PanelForRecording } from './panels/AppPanel.tsx';
 import { panelIdOfTab, panelOf, panelTabs } from './panels/model.ts';
 
@@ -29,15 +41,19 @@ export interface InspectorColumn {
   label: string;
   bundle: ReplayBundle;
   focused: boolean;
+  /** The overview spec this recording carries (its run's, else its bundle's); none means no Overview for it. */
+  overview?: OverviewSpec | undefined;
+  /** The summary of this recording's suite run, shown first in its Overview. */
+  summary?: string | undefined;
 }
 
-export type SplitPanelName = 'console' | 'network' | 'performance' | 'context' | `panel:${string}`;
+export type SplitPanelName = 'overview' | 'console' | 'network' | 'performance' | 'context' | `panel:${string}`;
 
-/** What only the focused recording has: its unedited source, its edits, the suite run's summary, the open request. */
+/** What only the focused recording has: its unedited source, its edits, the suite's review summary, the open request. */
 export interface FocusedExtras {
   sourceBundle: ReplayBundle;
   timeline: EditTimeline | undefined;
-  runSummary: string | undefined;
+  suiteSummary: string | undefined;
   expandedRequest: string | undefined;
 }
 
@@ -180,6 +196,29 @@ export function SplitPanel({
   );
 }
 
+/** One recording's Overview; only the focused column leads with the suite's review summary. */
+function OverviewColumn({
+  column,
+  rows,
+  suiteSummary,
+}: {
+  column: InspectorColumn;
+  rows: ComponentProps<typeof OverviewForRecording>['rows'];
+  suiteSummary: string | undefined;
+}) {
+  const { bundle, focused } = column;
+  return (
+    <OverviewForRecording
+      bundle={bundle}
+      rows={rows}
+      summary={column.summary}
+      suiteSummary={focused ? suiteSummary : undefined}
+      focused={focused}
+      spec={column.overview}
+    />
+  );
+}
+
 function ColumnBody({
   panel,
   column,
@@ -212,14 +251,12 @@ function ColumnBody({
   }
   // why: the compared runs' markers apply to every column, so a baseline marks what the other run points at.
   const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
+  if (panel === 'overview') return <OverviewColumn column={column} rows={requests} suiteSummary={extras.suiteSummary} />;
   if (panel === 'console')
     return (
       <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} focusChip={Boolean(focus?.has.console)} />
     );
-  if (panel === 'context')
-    return (
-      <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={focused ? extras.runSummary : undefined} />
-    );
+  if (panel === 'context') return <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} />;
   if (panel === 'network')
     return (
       <NetworkPanel

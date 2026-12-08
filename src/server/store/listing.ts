@@ -115,7 +115,22 @@ export class Listing {
     const runs = suite.runs.toSorted((a, b) => a.sequence - b.sequence);
     const runDetails = await Promise.all(
       runs.map(
-        async ({ id, sequence, label, status, startedAt, finishedAt, replayId, summary, focus, group, target, measure, measureMs }) => {
+        async ({
+          id,
+          sequence,
+          label,
+          status,
+          startedAt,
+          finishedAt,
+          replayId,
+          summary,
+          focus,
+          overview,
+          group,
+          target,
+          measure,
+          measureMs,
+        }) => {
           const replay = replayId ? await replayOf(replayId) : undefined;
           return {
             id,
@@ -126,6 +141,7 @@ export class Listing {
             ...(finishedAt ? { finishedAt } : {}),
             ...(summary ? { summary } : {}),
             ...(focus?.length ? { focus } : {}),
+            ...(overview ? { overview } : {}),
             ...(group ? { group } : {}),
             ...(target ? { target } : {}),
             ...(measure ? { measure } : {}),

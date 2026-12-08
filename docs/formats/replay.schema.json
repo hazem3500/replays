@@ -228,6 +228,12 @@
         }
       }
     },
+    "overview": {
+      "description": "The story the Overview tab tells; without one there is no Overview tab (blocks of stat, beats and note). Optional; the format is in overview.md. Source of truth: src/shared/overview.ts.",
+      "type": "object",
+      "required": ["version", "blocks"],
+      "properties": { "version": { "const": 1 }, "blocks": { "type": "array", "maxItems": 12 } }
+    },
     "panels": {
       "description": "App panels the host app reported through window.__REPLAYS_PANELS__ (up to 8, 256 KiB). Optional; the format is in panels.md. Source of truth: src/shared/panels.ts.",
       "type": "object",

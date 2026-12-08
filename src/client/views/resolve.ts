@@ -135,7 +135,8 @@ export function writeViewSearch(search: string, id: string, fallback: string) {
 export function orderTabs<T extends { id: string }>(items: readonly T[], order: readonly string[]): T[] {
   if (!order.length) return [...items];
   const rank = (item: T) => {
-    if (item.id === 'steps') return -1;
+    if (item.id === 'steps') return -2;
+    if (item.id === 'overview') return -1;
     const index = order.indexOf(item.id);
     return index < 0 ? order.length : index;
   };

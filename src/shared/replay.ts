@@ -5,6 +5,7 @@ import { type ReplayPerfSummary, summarizePerformanceTrack } from './frame-timin
 import type { ReplayCaptured, ReplayNetworkBody } from './network-bodies.ts';
 import { type AliasedProfile, isProfileId, profileOf, readAliased } from './profiles.ts';
 import { assertReplayPeople, minimalPeople, type ReplayPerson, type ReplayPersonSummary } from './people.ts';
+import { assertOverview, type OverviewSpec } from './overview.ts';
 import { assertReplayPanels, type ReplayPanels } from './panels.ts';
 import type { KeepRecord } from './retention.ts';
 import { assertVideoTracks, type ReplayVideoTrack } from './video-tracks.ts';
@@ -188,6 +189,8 @@ export interface ReplayBundle {
   context?: ReplayContext;
   /** Optional app panels: state the app chose to expose (see src/shared/panels.ts). */
   panels?: ReplayPanels;
+  /** Optional Overview tab story the author attached (see src/shared/overview.ts); absent, the replay has no Overview tab. */
+  overview?: OverviewSpec;
   /** Optional runner correlation for an explicitly registered review suite run. */
   suiteRun?: { suiteId: string; runId: string };
 }
@@ -276,6 +279,7 @@ export function assertReplayBundle(value: unknown): asserts value is ReplayBundl
   if (replay.meta.captured !== undefined) assertCaptured(replay.meta.captured, 'replay.meta.captured');
   if (replay.context !== undefined) assertReplayContext(replay.context);
   if (replay.panels !== undefined) assertReplayPanels(replay.panels);
+  if (replay.overview !== undefined) assertOverview(replay.overview, 'replay.overview');
   if (replay.suiteRun !== undefined) {
     const suiteRun = replay.suiteRun;
     if (!suiteRun || typeof suiteRun !== 'object') throw new Error('replay.suiteRun is invalid');

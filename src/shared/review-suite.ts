@@ -10,6 +10,7 @@ import {
 } from './people.ts';
 import { isProfileId } from './profiles.ts';
 import { assertReplayId, type ReplayBundle, type ReplaySummary } from './replay.ts';
+import { assertOverview, type OverviewSpec } from './overview.ts';
 import { assertFocus, type FocusMarker } from './run-focus.ts';
 
 export type ReviewRunStatus = 'running' | 'passed' | 'failed' | 'partial';
@@ -48,6 +49,8 @@ export interface ReviewSuiteRun {
   summary?: string;
   /** What to look at in the recording (src/shared/run-focus.ts): the viewer accents the matching rows. */
   focus?: FocusMarker[];
+  /** The story the Overview tab tells (src/shared/overview.ts); absent, the run has no Overview tab. */
+  overview?: OverviewSpec;
   /** The flow this run exercises (plan `group`): a section of the suite, compared by target when `comparesRuns` holds. */
   group?: string;
   /** What it ran against (a build or variant); runs with the same group and target are samples. */
@@ -115,6 +118,7 @@ export interface ReviewSuiteIndexRun extends Pick<
   | 'replayId'
   | 'summary'
   | 'focus'
+  | 'overview'
   | 'group'
   | 'target'
   | 'measure'
@@ -237,6 +241,7 @@ export function assertReviewSuite(value: unknown): asserts value is ReviewSuite 
       'finishedAt',
       'summary',
       'focus',
+      'overview',
       'group',
       'target',
       'measure',
@@ -273,6 +278,7 @@ export function assertReviewSuite(value: unknown): asserts value is ReviewSuite 
     if (run.context !== undefined) assertReplayContext(run.context);
     if (run.summary !== undefined) assertSummary(run.summary, `${name}.summary`);
     if (run.focus !== undefined) assertFocus(run.focus, `${name}.focus`);
+    if (run.overview !== undefined) assertOverview(run.overview, `${name}.overview`);
     assertGrouping(run, name);
   }
 }
@@ -309,6 +315,8 @@ export interface ReviewRunRegistration {
   summary?: string;
   /** Not identity: registering again replaces it (absent keeps the stored one, an empty list clears it). */
   focus?: FocusMarker[];
+  /** Like `focus`: registering again replaces it. */
+  overview?: OverviewSpec;
   group?: string;
   target?: string;
   measure?: string;
@@ -346,6 +354,7 @@ export function assertReviewRunRegistration(value: unknown, runId: string): asse
     'finishedAt',
     'summary',
     'focus',
+    'overview',
     'group',
     'target',
     'measure',

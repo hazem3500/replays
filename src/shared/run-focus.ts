@@ -100,6 +100,15 @@ export function focusPattern(match: string): (text: string) => boolean {
 
 const METHOD = /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/i;
 
+/** A network pattern as a row test: an optional leading HTTP method, then `focusPattern` on the URL. */
+export function networkMatcher(match: string): (request: { method: string; url: string }) => boolean {
+  const trimmed = match.trim();
+  const method = METHOD.exec(trimmed);
+  const test = focusPattern(method ? trimmed.slice(method[0].length) : trimmed);
+  const verb = method?.[1]?.toUpperCase();
+  return (request) => (!verb || request.method.toUpperCase() === verb) && test(request.url);
+}
+
 /** One test per panel, built once per marker list: `test` answers the first marker a row matches. */
 export interface FocusTests {
   network: (request: { method: string; url: string }) => FocusMarker | undefined;
@@ -111,15 +120,7 @@ export interface FocusTests {
 
 export function focusTests(markers: readonly FocusMarker[] = []): FocusTests {
   const of = (panel: FocusPanel) => markers.filter((marker) => marker.panel === panel);
-  const network = of('network').map((marker) => {
-    const method = METHOD.exec(marker.match.trim());
-    const test = focusPattern(method ? marker.match.trim().slice(method[0].length) : marker.match);
-    const verb = method?.[1]?.toUpperCase();
-    return {
-      marker,
-      test: (request: { method: string; url: string }) => (!verb || request.method.toUpperCase() === verb) && test(request.url),
-    };
-  });
+  const network = of('network').map((marker) => ({ marker, test: networkMatcher(marker.match) }));
   const text = (panel: FocusPanel) => of(panel).map((marker) => ({ marker, test: focusPattern(marker.match) }));
   const consoleTests = text('console');
   const performanceTests = text('performance');

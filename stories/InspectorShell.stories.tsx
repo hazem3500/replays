@@ -15,6 +15,7 @@ const items = (rail: boolean) =>
   inspectorTabItems({
     stepCount: 6,
     rail,
+    overview: true,
     badges: {
       console: { value: 2, failures: 1, label: '2 entries, 1 error' },
       network: { value: 8, failures: 1, label: '8 requests, 1 failed' },

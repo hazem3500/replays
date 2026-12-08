@@ -7,6 +7,7 @@ validator for sizes and the privacy pass), and `test/formats.test.ts` keeps them
 | Schema | Document |
 | --- | --- |
 | [`replay.schema.json`](replay.schema.json) | The replay bundle (`replay.json`) |
+| [`overview.md`](overview.md) | The optional `overview` spec (the Overview tab's story; plan and bundle field) |
 | [`panels.md`](panels.md) | The optional `panels` block of the replay bundle (app panels; its schema is inside `replay.schema.json`) |
 | [`context.schema.json`](context.schema.json) | `replay.context` |
 | [`replay-summary.schema.json`](replay-summary.schema.json) | `<id>/meta.json` and each `GET /api/replays` item, including the poster's ThumbHash |

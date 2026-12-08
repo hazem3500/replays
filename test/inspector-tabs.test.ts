@@ -9,6 +9,7 @@ import type { ReplayConsoleEntry } from '../src/shared/replay.ts';
 const context = (overrides: Partial<InspectorTabContext> = {}): InspectorTabContext => ({
   stepCount: 4,
   rail: true,
+  overview: true,
   badges: {},
   ...overrides,
 });
@@ -18,11 +19,15 @@ const log = (level: ReplayConsoleEntry['level']): ReplayConsoleEntry => ({ at: 0
 
 describe('inspector tab row', () => {
   it('gives steps no tab while the steps rail is on screen', () => {
-    expect(ids(inspectorTabItems(context({ rail: true })))).toEqual(['console', 'network', 'performance', 'context']);
+    expect(ids(inspectorTabItems(context({ rail: true })))).toEqual(['overview', 'console', 'network', 'performance', 'context']);
   });
 
-  it('puts steps first when there is no rail to hold them', () => {
-    expect(ids(inspectorTabItems(context({ rail: false })))[0]).toBe('steps');
+  it('has no overview tab for a recording without an authored spec', () => {
+    expect(ids(inspectorTabItems(context({ overview: false })))).not.toContain('overview');
+  });
+
+  it('puts the overview first and steps right after it when there is no rail to hold them', () => {
+    expect(ids(inspectorTabItems(context({ rail: false }))).slice(0, 2)).toEqual(['overview', 'steps']);
   });
 
   it('shows no steps tab for a replay without steps, even on phones', () => {
@@ -33,7 +38,7 @@ describe('inspector tab row', () => {
     const registry = new ViewerRegistry();
     registry.configureSlot('viewer.inspector.tabs', { order: ['core:network'], hide: ['core:performance'] });
     const resolve: TabResolver = (name, builtins, input) => registry.resolveSlot(name, builtins, input);
-    expect(ids(inspectorTabItems(context(), resolve))).toEqual(['network', 'console', 'context']);
+    expect(ids(inspectorTabItems(context(), resolve))).toEqual(['network', 'overview', 'console', 'context']);
   });
 
   it('places plugin tabs after the built-in feature tabs', () => {

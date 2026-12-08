@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "blocks": [
+    { "type": "note", "text": "Two windows share one live item. B starts it, edits it, stops it and resumes it; A should follow without polling." },
+    { "type": "stat", "label": "api/current", "count": "network:GET api/current", "good": "zero" },
+    { "type": "stat", "label": "Live updates", "count": "console:live update" },
+    { "type": "stat", "label": "Errors", "count": "console:error", "good": "zero" },
+    {
+      "type": "beats",
+      "beats": [
+        { "at": 0, "title": "Both windows open", "note": "A and B load the same workspace.", "chips": [{ "match": "network:*", "label": "# requests" }] },
+        { "step": 1, "title": "B starts it", "chips": [{ "match": "network:POST api/items", "label": "# start" }] },
+        { "step": 2, "title": "B edits the description", "chips": [{ "match": "console:live update", "label": "# live updates" }] },
+        { "step": 3, "title": "B stops it", "chips": [{ "match": "network:failed", "label": "# failed", "tone": "danger" }] },
+        { "step": 4, "title": "B resumes it" },
+        { "step": 5, "title": "B switches to another entry", "note": "A is polling api/current again if the counter moves.", "chips": [{ "match": "network:GET api/current", "label": "# polls", "tone": "danger" }] }
+      ]
+    }
+  ]
+}
