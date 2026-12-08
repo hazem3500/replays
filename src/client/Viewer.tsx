@@ -198,7 +198,7 @@ export function Viewer({
   const comparisonContext = Boolean(stage && (comparing?.length ?? 0) > 1);
   const page = usePageView({ replay: bundle, suiteProfile, recordings: comparing?.length ?? 1, comparison: comparisonContext });
   const viewerDefaults = viewDefaults(page);
-  const runFocus = suite?.runFocus;
+  const runFocus = suite?.comparedFocus ?? suite?.runFocus;
   const focus = useMemo(() => (runFocus?.length ? focusTests(runFocus) : undefined), [runFocus]);
   const performanceFocused = isPerformanceFocused({
     view: page.view.id,

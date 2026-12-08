@@ -53,6 +53,7 @@ import {
 import { groupRuns, isGrouped, runHeadline } from '../../shared/suite-groups.ts';
 import { GroupedRunList, deltaTone } from './GroupedRunList.tsx';
 import { isPerformanceFocused } from '../../shared/performance-focus.ts';
+import { mergeFocus } from '../../shared/run-focus.ts';
 import { pageProfiles } from '../profiles.ts';
 import { SuiteExpired } from './SuiteExpired.tsx';
 import { compareDefaults, isComparisonView, suiteViewLayout } from '../compare/defaults.ts';
@@ -206,6 +207,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   const playable = colouredByTarget(recordedRuns(runs, detailed), runs, baseline);
   // why: a run of a comparison group is compared only with its own flow's other targets, never with every run of the suite.
   const stageRuns = comparisonRuns(playable, runs, selected, baseline, detailed);
+  const stageIds = stageRuns.map((run) => run.replayId).join(',');
   const view = usePageView({ replay: bundle, suiteProfile: suite?.profile, recordings: 1 });
   const performanceFocused = isPerformanceFocused({
     view: view.view.id,
@@ -316,14 +318,17 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     const run = runs.find((item) => item.replayId === selected);
     const runSummary = run?.summary;
     const runFocus = run?.focus;
+    // why: every compared run's markers apply to every side, so the baseline marks and counts what the PR run points at.
+    const compared = comparing ? mergeFocus(runs.filter((item) => item.replayId && stageIds.split(',').includes(item.replayId)).map((item) => item.focus)) : [];
     return {
       title: suite.title,
       href: suiteHref(id),
       ...(subject ? { subject } : {}),
       ...(runSummary ? { runSummary } : {}),
       ...(runFocus?.length ? { runFocus } : {}),
+      ...(compared.length ? { comparedFocus: compared } : {}),
     };
-  }, [id, suite, runs, selected]);
+  }, [id, suite, runs, selected, comparing, stageIds]);
   const keep = useKeepSuite(id);
   // Phones: no sidebar; the title is the run switcher (tap "Run 1 of 2 · label ⌄").
   const runMenu = useMemo(
