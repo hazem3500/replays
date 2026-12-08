@@ -120,19 +120,27 @@ function assertChip(value: unknown, where: string) {
   if (value.tone !== undefined && !oneOf(['danger'])(value.tone)) throw new Error(`${where}.tone must be danger`);
 }
 
+const isTime = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= MAX_TIME;
+
+function assertBeatPlace(value: Record<string, unknown>, where: string) {
+  if (value.at === undefined && value.step === undefined) throw new Error(`${where} needs an at time or a step index`);
+  if (value.at !== undefined && !isTime(value.at)) throw new Error(`${where}.at must be milliseconds from the first event`);
+  if (value.step !== undefined && !wholeNumber(0, 100_000)(value.step)) throw new Error(`${where}.step must be a step index`);
+}
+
+function assertChips(value: unknown, where: string) {
+  if (!Array.isArray(value) || value.length > OVERVIEW_LIMITS.chips)
+    throw new Error(`${where} must list at most ${OVERVIEW_LIMITS.chips} chips`);
+  for (const [index, chip] of value.entries()) assertChip(chip, `${where}[${index}]`);
+}
+
 function assertBeat(value: unknown, where: string) {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
   assertKnownKeys(value, new Set(['at', 'step', 'title', 'note', 'chips']), where);
   assertText(value.title, `${where}.title`, OVERVIEW_LIMITS.title);
   if (value.note !== undefined) assertText(value.note, `${where}.note`, OVERVIEW_LIMITS.text);
-  if (value.at === undefined && value.step === undefined) throw new Error(`${where} needs an at time or a step index`);
-  if (value.at !== undefined && !(typeof value.at === 'number' && Number.isFinite(value.at) && value.at >= 0 && value.at <= MAX_TIME))
-    throw new Error(`${where}.at must be milliseconds from the first event`);
-  if (value.step !== undefined && !wholeNumber(0, 100_000)(value.step)) throw new Error(`${where}.step must be a step index`);
-  if (value.chips === undefined) return;
-  if (!Array.isArray(value.chips) || value.chips.length > OVERVIEW_LIMITS.chips)
-    throw new Error(`${where}.chips must list at most ${OVERVIEW_LIMITS.chips} chips`);
-  for (const [index, chip] of value.chips.entries()) assertChip(chip, `${where}.chips[${index}]`);
+  assertBeatPlace(value, where);
+  if (value.chips !== undefined) assertChips(value.chips, `${where}.chips`);
 }
 
 function assertBlock(value: unknown, where: string) {
@@ -151,7 +159,7 @@ function assertBlock(value: unknown, where: string) {
   } else {
     assertKnownKeys(value, new Set(['type', 'text', 'from']), where);
     assertText(value.text, `${where}.text`, OVERVIEW_LIMITS.text);
-    if (value.from !== undefined && !(typeof value.from === 'number' && value.from >= 0 && value.from <= MAX_TIME))
+    if (value.from !== undefined && !isTime(value.from))
       throw new Error(`${where}.from must be milliseconds from the first event`);
   }
 }

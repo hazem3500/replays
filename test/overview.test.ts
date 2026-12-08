@@ -6,13 +6,24 @@ import { describe, expect, it } from 'vitest';
 
 import { currentBeat, matchTimes, type OverviewData, resolveOverview, statTone } from '../src/client/viewer/overview/resolve.ts';
 import { withRun } from '../src/server/store/suite-changes.ts';
-import { assertOverview, OVERVIEW_LIMITS, type OverviewSpec, parseOverviewMatch, redactOverview } from '../src/shared/overview.ts';
+import {
+  assertOverview,
+  OVERVIEW_LIMITS,
+  type OverviewChip,
+  type OverviewSpec,
+  parseOverviewMatch,
+  redactOverview,
+} from '../src/shared/overview.ts';
 import type { ReviewSuite } from '../src/shared/review-suite.ts';
 import { overviewArgument } from '../src/suite/cli-io.ts';
 import { parsePlan } from '../src/suite/plan.ts';
 
-const fixture = async () =>
-  JSON.parse(await readFile(join(import.meta.dirname, '../sample/overview-live-sync.json'), 'utf8')) as OverviewSpec;
+const fixture = async (): Promise<OverviewSpec> => {
+  const text = await readFile(join(import.meta.dirname, '../sample/overview-live-sync.json'), 'utf8');
+  const parsed: unknown = JSON.parse(text);
+  assertOverview(parsed);
+  return parsed;
+};
 const accepted = (value: unknown) => {
   try {
     assertOverview(value);
@@ -50,14 +61,9 @@ describe('overview specs', () => {
     expect(accepted({ version: 1, blocks: many })).toContain('blocks');
     const tooMany = beats(...Array.from({ length: OVERVIEW_LIMITS.beats + 1 }, () => ({ at: 0, title: 'x' })));
     expect(accepted(tooMany)).toContain('beats');
-    const bulky = {
-      version: 1,
-      blocks: Array.from(
-        { length: 12 },
-        () => beats(...Array.from({ length: 60 }, () => ({ at: 0, title: 'x'.repeat(80), note: 'y'.repeat(240) }))).blocks[0],
-      ),
-    };
-    expect(accepted(bulky)).toContain('KiB');
+    const fat = { at: 0, title: 'x'.repeat(80), note: 'y'.repeat(240) };
+    const fatBlock = beats(...Array.from({ length: 60 }, () => fat)).blocks[0];
+    expect(accepted({ version: 1, blocks: Array.from({ length: 12 }, () => fatBlock) })).toContain('KiB');
   });
 
   it('strips emails, tokens and query strings from the text people read, and leaves matchers alone', () => {
@@ -75,16 +81,18 @@ describe('overview specs', () => {
   });
 });
 
+const matcherData: OverviewData = {
+  steps: [step(0, 'a'), { ...step(500, 'folded'), folded: true }, { at: 900, kind: 'stop', label: 'end' }, step(1000, 'b')],
+  requests: [
+    request(100, 'GET', 'https://api.test/api/current'),
+    request(200, 'POST', 'https://api.test/api/items'),
+    request(300, 'GET', 'https://api.test/api/current', true),
+  ],
+  console: [log(150, 'error', 'boom'), log(250, 'info', 'live update received'), log(350, 'warn', 'Live Update late')],
+};
+
 describe('overview matchers', () => {
-  const data: OverviewData = {
-    steps: [step(0, 'a'), { ...step(500, 'folded'), folded: true }, { at: 900, kind: 'stop', label: 'end' }, step(1000, 'b')],
-    requests: [
-      request(100, 'GET', 'https://api.test/api/current'),
-      request(200, 'POST', 'https://api.test/api/items'),
-      request(300, 'GET', 'https://api.test/api/current', true),
-    ],
-    console: [log(150, 'error', 'boom'), log(250, 'info', 'live update received'), log(350, 'warn', 'Live Update late')],
-  };
+  const data = matcherData;
 
   it('finds each kind of row, with methods, wildcards, levels and failures', () => {
     expect(matchTimes('steps', data)).toEqual([0, 1000]);
@@ -102,82 +110,89 @@ describe('overview matchers', () => {
   });
 });
 
-describe('resolved overview', () => {
-  const data: OverviewData = {
-    steps: [step(0, 'open'), step(2000, 'start'), step(5000, 'stop')],
-    requests: [
-      request(1000, 'GET', 'https://api.test/a'),
-      request(2500, 'GET', 'https://api.test/api/current'),
-      request(2600, 'GET', 'https://api.test/api/current', true),
-    ],
-    console: [log(5100, 'error', 'late')],
-  };
+const storyData: OverviewData = {
+  steps: [step(0, 'open'), step(2000, 'start'), step(5000, 'stop')],
+  requests: [
+    request(1000, 'GET', 'https://api.test/a'),
+    request(2500, 'GET', 'https://api.test/api/current'),
+    request(2600, 'GET', 'https://api.test/api/current', true),
+  ],
+  console: [log(5100, 'error', 'late')],
+};
+
+const beatsOf = (spec: OverviewSpec, data: OverviewData) => {
+  const [block] = resolveOverview(spec, data);
+  if (block?.type !== 'beats') throw new Error('expected beats');
+  return block.beats;
+};
+
+describe('resolved beats', () => {
+  const data = storyData;
+  const counts: OverviewChip[] = [
+    { match: 'network:*', label: '# request(s)' },
+    { match: 'network:failed', label: '# failed', tone: 'danger' },
+  ];
 
   it('counts a chip only inside its beat, from the beat to the next one', () => {
-    const spec: OverviewSpec = {
-      version: 1,
-      blocks: [
-        {
-          type: 'beats',
-          beats: [
-            {
-              at: 0,
-              title: 'Open',
-              chips: [
-                { match: 'network:*', label: '# request(s)' },
-                { match: 'network:failed', label: '# failed', tone: 'danger' },
-              ],
-            },
-            {
-              step: 1,
-              title: 'Start',
-              chips: [
-                { match: 'network:*', label: '# request(s)' },
-                { match: 'network:failed', label: '# failed', tone: 'danger' },
-              ],
-            },
-            { step: 2, title: 'Stop', chips: [{ match: 'console:error' }] },
-          ],
-        },
-      ],
-    };
-    const [block] = resolveOverview(spec, data);
-    if (block?.type !== 'beats') throw new Error('expected beats');
-    expect(block.beats.map((beat) => beat.from)).toEqual([0, 2000, 5000]);
-    expect(block.beats[0]?.chips).toEqual([{ text: '1 request' }]);
-    expect(block.beats[1]?.chips).toEqual([{ text: '2 requests' }, { text: '1 failed', tone: 'danger' }]);
-    expect(block.beats[2]?.chips).toEqual([{ text: '1 error' }]);
-    expect(block.beats[1]).toMatchObject({ step: 1 });
+    const list = beatsOf(
+      {
+        version: 1,
+        blocks: [
+          {
+            type: 'beats',
+            beats: [
+              { at: 0, title: 'Open', chips: counts },
+              { step: 1, title: 'Start', chips: counts },
+              { step: 2, title: 'Stop', chips: [{ match: 'console:error' }] },
+            ],
+          },
+        ],
+      },
+      data,
+    );
+    expect(list.map((beat) => beat.from)).toEqual([0, 2000, 5000]);
+    expect(list[0]?.chips).toEqual([{ text: '1 request' }]);
+    expect(list[1]?.chips).toEqual([{ text: '2 requests' }, { text: '1 failed', tone: 'danger' }]);
+    expect(list[2]?.chips).toEqual([{ text: '1 error' }]);
+    expect(list[1]).toMatchObject({ step: 1 });
   });
 
   it('puts a beat at its step time and drops one whose step does not exist', () => {
-    const spec = {
-      version: 1,
-      blocks: [
-        {
-          type: 'beats',
-          beats: [
-            { step: 9, title: 'Gone' },
-            { step: 2, title: 'Stop' },
-            { at: 100, title: 'Early' },
-          ],
-        },
-      ],
-    } as OverviewSpec;
-    const [block] = resolveOverview(spec, data);
-    if (block?.type !== 'beats') throw new Error('expected beats');
-    expect(block.beats.map((beat) => beat.title)).toEqual(['Early', 'Stop']);
+    const list = beatsOf(
+      {
+        version: 1,
+        blocks: [
+          {
+            type: 'beats',
+            beats: [
+              { step: 9, title: 'Gone' },
+              { step: 2, title: 'Stop' },
+              { at: 100, title: 'Early' },
+            ],
+          },
+        ],
+      },
+      data,
+    );
+    expect(list.map((beat) => beat.title)).toEqual(['Early', 'Stop']);
+  });
+
+  it('gives every beat its own key even when beats share a start time', () => {
+    const list = beatsOf({ version: 1, blocks: [{ type: 'beats', beats: [{ at: 5, title: 'A' }, { at: 5, title: 'A' }] }] }, data);
+    expect(new Set(list.map((beat) => beat.id)).size).toBe(2);
   });
 
   it('highlights the last beat that has started, and the final one at the end', () => {
-    const list = [{ from: 0 }, { from: 2000 }, { from: 5000 }].map((beat) => ({ ...beat, title: '', chips: [] }));
+    const list = [0, 2000, 5000].map((from) => ({ id: String(from), from, title: '', chips: [] }));
     expect(currentBeat(list, 0, 8000)).toBe(0);
     expect(currentBeat(list, 1999, 8000)).toBe(0);
     expect(currentBeat(list, 2000, 8000)).toBe(1);
     expect(currentBeat(list, 8000, 8000)).toBe(2);
     expect(currentBeat([], 0, 8000)).toBe(-1);
   });
+});
 
+describe('resolved stats and the live-sync example', () => {
   it('keeps stat times so the panel counts only up to the playhead, and a note waits for its time', () => {
     const [stat, note] = resolveOverview(
       {
@@ -187,7 +202,7 @@ describe('resolved overview', () => {
           { type: 'note', text: 'Later', from: 3000 },
         ],
       },
-      data,
+      storyData,
     );
     expect(stat).toMatchObject({ type: 'stat', ats: [2500, 2600] });
     expect(note).toMatchObject({ type: 'note', from: 3000 });
@@ -229,7 +244,7 @@ describe('overview from the CLI, plans and stored runs', () => {
   const base = { id: 'r', label: 'R', sequence: 1, startedAt: '2026-11-12T10:00:00.000Z', status: 'running' as const };
 
   it('reads @file JSON, and none clears', async () => {
-    expect(await overviewArgument(undefined)).toBeUndefined();
+    expect(await overviewArgument('')).toBeUndefined();
     expect(await overviewArgument('none')).toEqual({ version: 1, blocks: [] });
     const dir = await mkdtemp(join(tmpdir(), 'overview-'));
     const file = join(dir, 'spec.json');

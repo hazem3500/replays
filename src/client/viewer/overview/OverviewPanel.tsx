@@ -54,8 +54,7 @@ function Beats({
     <ol className="ov-beats">
       {beats.map((beat, index) => (
         <li
-          // oxlint-disable-next-line react/no-array-index-key -- why: beats can share a start time; position is the identity.
-          key={index}
+          key={beat.id}
           className="ov-beat"
           data-current={index === current || undefined}
           data-future={index > current || undefined}
@@ -91,6 +90,33 @@ function groupBlocks(blocks: readonly ResolvedBlock[]) {
     else groups.push([block]);
   }
   return groups;
+}
+
+function Group({
+  group,
+  duration,
+  scroller,
+  seek,
+}: {
+  group: readonly ResolvedBlock[];
+  duration: number;
+  scroller: RefObject<HTMLElement | null>;
+  seek: Seek;
+}) {
+  const stats = group.filter((block) => block.type === 'stat');
+  if (stats.length > 0)
+    return (
+      <dl className="ov-stats">
+        {stats.map((block) => (
+          <Stat key={block.id} block={block} />
+        ))}
+      </dl>
+    );
+  return group.map((block) => {
+    if (block.type === 'beats') return <Beats key={block.id} beats={block.beats} duration={duration} scroller={scroller} seek={seek} />;
+    if (block.type === 'note') return <Note key={block.id} block={block} />;
+    return null;
+  });
 }
 
 /**
@@ -138,24 +164,9 @@ export function OverviewForRecording({
     <div className="ov" ref={panel} aria-label={STRINGS.label} data-testid="overview-panel">
       {suiteSummary ? <ReviewSummary summary={suiteSummary} heading={STRINGS.review} testId="overview-suite-summary" /> : null}
       {summary ? <ReviewSummary summary={summary} heading={STRINGS.run} testId="overview-run-summary" /> : null}
-      {groups.map((group, index) =>
-        group[0]?.type === 'stat' ? (
-          // oxlint-disable-next-line react/no-array-index-key -- why: blocks have no identity beyond their position.
-          <dl key={index} className="ov-stats">
-            {group.map((block, at) => (block.type === 'stat' ? <Stat key={at} block={block} /> : null))}
-          </dl>
-        ) : (
-          group.map((block) =>
-            block.type === 'beats' ? (
-              // oxlint-disable-next-line react/no-array-index-key -- why: blocks have no identity beyond their position.
-              <Beats key={index} beats={block.beats} duration={player.duration} scroller={panel} seek={seek} />
-            ) : block.type === 'note' ? (
-              // oxlint-disable-next-line react/no-array-index-key -- why: blocks have no identity beyond their position.
-              <Note key={index} block={block} />
-            ) : null,
-          )
-        ),
-      )}
+      {groups.map((group) => (
+        <Group key={group[0]?.id} group={group} duration={player.duration} scroller={panel} seek={seek} />
+      ))}
       {empty ? <p className="ov-empty">{STRINGS.empty}</p> : null}
     </div>
   );

@@ -1,4 +1,4 @@
-import { type OverviewSpec, parseOverviewMatch } from '../../../shared/overview.ts';
+import { type OverviewSource, type OverviewSpec, parseOverviewMatch } from '../../../shared/overview.ts';
 import type { ReplayStep } from '../../../shared/replay.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 
@@ -30,6 +30,8 @@ export interface ResolvedChip {
 
 /** One moment of the story, ready to draw; `step` is set when it is one of the recording's steps. */
 export interface ResolvedBeat {
+  /** Stable for the beat's place in its block, so the list can key rows without using an index. */
+  id: string;
   from: number;
   title: string;
   note?: string;
@@ -37,12 +39,19 @@ export interface ResolvedBeat {
   chips: readonly ResolvedChip[];
 }
 
-export type ResolvedBlock =
+export type ResolvedBlock = { id: string } & (
   | { type: 'stat'; label: string; ats: readonly number[]; good?: 'zero' | 'nonzero' }
   | { type: 'beats'; beats: readonly ResolvedBeat[] }
-  | { type: 'note'; text: string; from: number };
+  | { type: 'note'; text: string; from: number }
+);
 
 export const isStoryStep = (step: ReplayStep) => !step.folded && step.kind !== 'stop';
+
+function sourceTimes(source: OverviewSource, data: OverviewData): number[] {
+  if (source.kind === 'steps') return data.steps.filter(isStoryStep).map((step) => step.at);
+  if (source.kind === 'network') return data.requests.filter((request) => source.test(request)).map((request) => request.at);
+  return data.console.filter((entry) => source.test(entry)).map((entry) => entry.at);
+}
 
 /** Ascending times of everything `match` finds (an invalid matcher finds nothing). */
 export function matchTimes(match: string, data: OverviewData): number[] {
@@ -52,12 +61,7 @@ export function matchTimes(match: string, data: OverviewData): number[] {
   } catch {
     return [];
   }
-  const times =
-    source.kind === 'steps'
-      ? data.steps.filter(isStoryStep).map((step) => step.at)
-      : source.kind === 'network'
-        ? data.requests.filter((request) => source.test(request)).map((request) => request.at)
-        : data.console.filter((entry) => source.test(entry)).map((entry) => entry.at);
+  const times = sourceTimes(source, data);
   return times.sort((a, b) => a - b);
 }
 
@@ -69,7 +73,11 @@ export function chipText(count: number, label: string | undefined, match: string
   return label.replaceAll('#', String(count)).replaceAll('(s)', count === 1 ? '' : 's');
 }
 
-function resolveBeats(beats: Extract<OverviewSpec['blocks'][number], { type: 'beats' }>['beats'], data: OverviewData): ResolvedBeat[] {
+function resolveBeats(
+  blockId: string,
+  beats: Extract<OverviewSpec['blocks'][number], { type: 'beats' }>['beats'],
+  data: OverviewData,
+): ResolvedBeat[] {
   const placed = beats.flatMap((beat) => {
     const from = beat.at ?? (beat.step === undefined ? undefined : data.steps[beat.step]?.at);
     return from === undefined ? [] : [{ beat, from }];
@@ -82,6 +90,7 @@ function resolveBeats(beats: Extract<OverviewSpec['blocks'][number], { type: 'be
       return count ? [{ text: chipText(count, chip.label, chip.match), ...(chip.tone ? { tone: chip.tone } : {}) }] : [];
     });
     return {
+      id: `${blockId}-${index}`,
       from,
       title: beat.title,
       chips,
@@ -93,11 +102,12 @@ function resolveBeats(beats: Extract<OverviewSpec['blocks'][number], { type: 'be
 
 /** The spec's blocks with every matcher already run, so the panel only reads counts at the playhead. */
 export function resolveOverview(spec: OverviewSpec, data: OverviewData): ResolvedBlock[] {
-  return spec.blocks.map((block): ResolvedBlock => {
+  return spec.blocks.map((block, position): ResolvedBlock => {
+    const id = `block-${position}`;
     if (block.type === 'stat')
-      return { type: 'stat', label: block.label, ats: matchTimes(block.count, data), ...(block.good ? { good: block.good } : {}) };
-    if (block.type === 'note') return { type: 'note', text: block.text, from: block.from ?? 0 };
-    return { type: 'beats', beats: resolveBeats(block.beats, data) };
+      return { id, type: 'stat', label: block.label, ats: matchTimes(block.count, data), ...(block.good ? { good: block.good } : {}) };
+    if (block.type === 'note') return { id, type: 'note', text: block.text, from: block.from ?? 0 };
+    return { id, type: 'beats', beats: resolveBeats(id, block.beats, data) };
   });
 }
 
