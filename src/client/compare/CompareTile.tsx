@@ -8,6 +8,7 @@ import type { ReplayBundle } from '../../shared/replay.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { Hint } from '@/components/icon-button.tsx';
 import { useViewerPresenceMotion } from '../hooks/use-viewer-presence-motion.ts';
+import { PlayerContext } from '../player.ts';
 import { useClockState } from '../hooks/use-clock.ts';
 import { useTilePlayer } from '../hooks/use-tile-player.ts';
 import { useTileCoverMotion } from '../hooks/use-tile-cover-motion.ts';
@@ -188,7 +189,7 @@ function TileActions({
   useViewerPresenceMotion(actions, 'compare');
   const spotlightLabel = spotlit ? TILE_STRINGS.grid : TILE_STRINGS.spotlight;
   // why: the link carries the moment it is opened at, not the moment it was rendered at.
-  const here = () => formatSeconds(Math.min(session.clock.getTime(), tile.bundle?.meta.duration ?? 0));
+  const here = () => formatSeconds(Math.min(session.clock.ownTime(tile.id), tile.bundle?.meta.duration ?? 0));
   return (
     <div ref={actions} className="ct-actions" role="toolbar" aria-label={tile.label}>
       {alone ? null : (
@@ -282,9 +283,13 @@ function TilePicture({
       <div className="ct-host player-host" inert />
       <img ref={cover} className="ct-cover" src={poster} alt="" aria-hidden="true" />
       {captions && shown.length > 0 && !editCaptions ? (
-        <StepCaption
-          {...(caption ? {} : { recording: { steps: bundle.steps, duration: controller.duration, pointer: controller.pointerTrack() } })}
-        />
+        caption ? (
+          <StepCaption />
+        ) : (
+          <PlayerContext.Provider value={session.playerFor({ id, bundle })}>
+            <StepCaption recording={{ steps: bundle.steps, duration: controller.duration, pointer: controller.pointerTrack() }} />
+          </PlayerContext.Provider>
+        )
       ) : null}
     </div>
   );

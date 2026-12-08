@@ -12,7 +12,7 @@ describe('failureCopy', () => {
       failure: 'sign-in',
       kind: 'sign-in',
       title: 'Sign in to edit this replay',
-      cause: 'Use your @toggl.com Google account.',
+      cause: 'Sign in with your work Google account.',
       details: undefined,
     });
     expect(failureCopy('replay', new SignInError()).title).toBe('Sign in to view this replay');

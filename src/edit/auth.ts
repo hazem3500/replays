@@ -18,7 +18,7 @@ export interface TargetOptions {
   /** Sign in interactively when no saved sign-in exists (a terminal, and not --json). */
   interactive: boolean;
   /**
-   * A wrapper that attaches its own credentials (the Toggl wrapper's IAP headers) names the one server it approves; a
+   * A wrapper that attaches its own credentials (a host wrapper's proxy headers) names the one server it approves; a
    * target on any other server is refused, as `trustedUploadUrl` does for uploads.
    */
   trustedServerUrl?: string;

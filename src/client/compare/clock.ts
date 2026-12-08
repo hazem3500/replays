@@ -1,4 +1,5 @@
 import type { Speed } from '../player.ts';
+import type { Alignment, TileTime } from './step-align.ts';
 
 /** How much work a tile may cost: `live` plays, `thumb` is re-seeked at a low rate, `off` is left alone. */
 export type Fidelity = 'live' | 'thumb' | 'off';
@@ -37,6 +38,8 @@ interface Tile {
   player: ClockPlayer;
   syncedAt: number;
   scrubbing: boolean;
+  /** Waiting at a step boundary for slower runs (aligned timelines only). */
+  holding: boolean;
 }
 
 export const LIVE_RECONCILE_MS = 250;
@@ -85,6 +88,7 @@ export class SharedClock {
   private scrubbing = false;
   private pendingTime: number | undefined;
   private scope: string | undefined;
+  private alignment: Alignment | undefined;
   private snapshot: ClockSnapshot = { status: 'paused', speed: 1, duration: 0, ended: new Set() };
 
   constructor(clock: FrameClock = browserClock) {
@@ -112,7 +116,7 @@ export class SharedClock {
   readonly add = (id: string, player: ClockPlayer) => {
     if (this.tiles.get(id)?.player === player) return;
     this.tiles.get(id)?.player.pause();
-    this.tiles.set(id, { player, syncedAt: -Infinity, scrubbing: false });
+    this.tiles.set(id, { player, syncedAt: -Infinity, scrubbing: false, holding: false });
     player.setSkipInactive(false);
     player.setSpeed(this.snapshot.speed);
     this.publish(true);
@@ -144,6 +148,21 @@ export class SharedClock {
     this.scope = id;
     this.publish(true);
   };
+
+  /** Runs line up by the steps they share; undefined puts every recording on plain shared time. */
+  readonly setAlignment = (alignment: Alignment | undefined) => {
+    if (this.alignment === alignment) return;
+    this.alignment = alignment;
+    this.publish(true);
+  };
+
+  /** A recording's own time at the current shared time; the same as shared time when nothing is aligned. */
+  readonly ownTime = (id: string) => this.tileTime(id, this.time).time;
+
+  /** The shared moment a recording is at its own `time`; its own time when nothing is aligned. */
+  readonly sharedTime = (id: string, time: number) => this.activeAlignment()?.sharedTime(id, time) ?? time;
+
+  readonly isAligned = () => this.activeAlignment() !== undefined;
 
   readonly getFidelity = (id: string): Fidelity => this.fidelity.get(id) ?? 'off';
 
@@ -228,7 +247,21 @@ export class SharedClock {
     this.anchorNow = this.clock.now();
   }
 
+  /** One recording alone on the timeline (Single) is never held up by the others. */
+  private activeAlignment() {
+    return this.scope === undefined ? this.alignment : undefined;
+  }
+
+  private tileTime(id: string, shared: number): TileTime {
+    const alignment = this.activeAlignment();
+    if (alignment?.has(id)) return alignment.tileTime(id, shared);
+    const duration = this.tiles.get(id)?.player.duration ?? 0;
+    return { time: clamp(shared, duration), holding: false };
+  }
+
   private longest() {
+    const aligned = this.activeAlignment();
+    if (aligned) return aligned.total;
     const alone = this.scope === undefined ? undefined : this.tiles.get(this.scope);
     if (alone) return alone.player.duration;
     let duration = 0;
@@ -238,7 +271,7 @@ export class SharedClock {
 
   private endedAt(time: number) {
     const ended = new Set<string>();
-    for (const [id, tile] of this.tiles) if (time >= tile.player.duration) ended.add(id);
+    for (const [id, tile] of this.tiles) if (this.tileTime(id, time).time >= tile.player.duration) ended.add(id);
     return ended;
   }
 
@@ -265,11 +298,22 @@ export class SharedClock {
   private sync(force: boolean) {
     const now = this.clock.now();
     if (!force && now - this.reconciledAt < LIVE_RECONCILE_MS) {
-      for (const id of this.tiles.keys()) if (this.getFidelity(id) === 'thumb') this.syncTile(id, false);
+      for (const id of this.tiles.keys()) this.syncCheap(id);
       return;
     }
     this.reconciledAt = now;
     for (const id of this.tiles.keys()) this.syncTile(id, force);
+  }
+
+  /** Between reconciles: thumbnails on their own interval, live players only where a hold begins or ends. */
+  private syncCheap(id: string) {
+    const fidelity = this.getFidelity(id);
+    if (fidelity === 'thumb') return this.syncTile(id, false);
+    const tile = this.tiles.get(id);
+    if (!tile || fidelity !== 'live') return;
+    const { holding } = this.tileTime(id, this.time);
+    if (holding === tile.holding) return;
+    this.syncTile(id, true);
   }
 
   private syncTile(id: string, force: boolean) {
@@ -277,7 +321,7 @@ export class SharedClock {
     const fidelity = this.getFidelity(id);
     if (!tile || fidelity === 'off') return;
     if (fidelity === 'thumb') this.syncThumb(id, force);
-    else this.syncLive(tile.player, force);
+    else this.syncLive(id, tile, force);
   }
 
   /** A thumbnail stays paused and is re-seeked at most once a second, or every THUMB_SCRUB_INTERVAL_MS mid-scrub. */
@@ -285,7 +329,7 @@ export class SharedClock {
     const tile = this.tiles.get(id);
     if (!tile) return;
     const { player } = tile;
-    const target = clamp(this.time, player.duration);
+    const target = this.tileTime(id, this.time).time;
     const behind = Math.abs(player.getTime() - target) > 1;
     const now = this.clock.now();
     const interval = this.scrubbing ? THUMB_SCRUB_INTERVAL_MS : THUMB_INTERVAL_MS;
@@ -309,9 +353,11 @@ export class SharedClock {
   }
 
   /** A live player plays while the clock does and its recording lasts, re-seeked when it drifts. */
-  private syncLive(player: ClockPlayer, force: boolean) {
-    const target = clamp(this.time, player.duration);
-    const shouldPlay = this.snapshot.status === 'playing' && this.time < player.duration;
+  private syncLive(id: string, tile: Tile, force: boolean) {
+    const { player } = tile;
+    const { time: target, holding } = this.tileTime(id, this.time);
+    tile.holding = holding;
+    const shouldPlay = this.snapshot.status === 'playing' && !holding && target < player.duration;
     const playing = player.getState().status === 'playing';
     if (!shouldPlay && playing) player.pause();
     if (force || Math.abs(player.getTime() - target) > LIVE_DRIFT_MS) player.seek(target);
