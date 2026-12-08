@@ -30,7 +30,7 @@ describe('startServer', () => {
       env: await baseEnv(),
       port: 0,
       config: { dir: process.cwd(), file: { name: 'Programmatic' }, plugins: [] },
-      plugins: [definePlugin({ name: 'extra', setup: (api) => api.sourceProvider({ id: 'tick', label: 'T', resolve: () => undefined }) })],
+      plugins: [definePlugin({ name: 'extra', setup: (api) => api.sourceProvider({ id: 'tick', label: 'T', resolve: () => {} }) })],
       ...quiet,
     });
     running.push(server);

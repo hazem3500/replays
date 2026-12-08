@@ -219,7 +219,7 @@ export function ReplayIndex({
   useIndexPersistence(hydrated);
   const linked = Object.fromEntries(
     (hydrated ? (me?.people?.handles ?? []) : [])
-      .flatMap((handle) => {
+      .flatMap((handle): [string, string][] => {
         const value = storedLinked[handle.id];
         return isHandleValue(value) && handleAccepted(handle, value) ? [[handle.id, value]] : [];
       })
@@ -379,7 +379,7 @@ export function ReplayIndex({
   const changeSort = (next: Sort) => feedTransition(() => setSort(next));
   const changeRange = (next: LibraryRange) => switchTab(() => setRange(next));
   const changeKind = (next: IndexKind | undefined) => feedTransition(() => setKind(next));
-  const changeProfile = (next: string | undefined) => switchTab(() => setProfile(next));
+  const changeProfile = (next?: string) => switchTab(() => setProfile(next));
   const probing = useRef(false);
   const rememberTab = (choice: TabChoice) => {
     probing.current = false;
@@ -392,7 +392,7 @@ export function ReplayIndex({
       setForMe(next === FOR_YOU);
     });
   };
-  const update = <K extends keyof ReplayFilters>(key: K, value: ReplayFilters[K] | undefined) =>
+  const update = <K extends keyof ReplayFilters>(key: K, value?: ReplayFilters[K]) =>
     feedTransition(() => setFilters((current) => withFilter(current, key, value)));
   /** A plugin filter's `x-*` param (registerIndexFilter); undefined or '' removes it. */
   const setParam = (param: string, value: string | undefined) =>
@@ -506,13 +506,13 @@ export function ReplayIndex({
     if (searchText) {
       const onClearSearch = () => {
         setQuery('');
-        update('q', undefined);
+        update('q');
       };
       return { kind: 'search', query: searchText, narrowing, onClearSearch, onSearchEverything: searchEverything };
     }
     if (!filtered && first?.emptyLibrary) return undefined;
     if (!filtered) return { kind: 'recent', range: rangeLabel(range) };
-    if (profileInfo && !tokens.length) return { kind: 'profile', profile: profileInfo, onShowAll: () => changeProfile(undefined) };
+    if (profileInfo && !tokens.length) return { kind: 'profile', profile: profileInfo, onShowAll: () => changeProfile() };
     return tokens.length ? { kind: 'filtered', active: narrowing, onClearFilters: clear } : { kind: 'recent', range: rangeLabel(range) };
   };
   const empty = emptyView();

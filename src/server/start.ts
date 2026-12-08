@@ -124,7 +124,7 @@ export async function startServer(options: StartOptions = {}): Promise<RunningSe
   } catch (error) {
     failed = true;
     // why: the caller has no handle on failure, so all releases are awaited and the original startup error preserved.
-    await close().catch(() => undefined);
+    await close().catch(() => null);
     throw error;
   }
 }
@@ -333,7 +333,7 @@ async function startPages(
   api: (request: IncomingMessage, response: ServerResponse) => Promise<void>,
   log: (message: string) => void,
 ) {
-  if (/^(0|false|off)$/i.test(env.REPLAYS_SSR ?? '')) return undefined;
+  if (/^(0|false|off)$/i.test(env.REPLAYS_SSR ?? '')) return;
   const entry = resolve(root, 'dist/start/server/server.js');
   if (
     !(await access(entry).then(
@@ -342,7 +342,7 @@ async function startPages(
     ))
   ) {
     log('server-rendered pages off: no Start build (dist/start); serving the single-page app');
-    return undefined;
+    return;
   }
   try {
     const { loadStartRenderer } = await import('./pages/start.ts');
@@ -351,6 +351,6 @@ async function startPages(
     return { renderer, clientDir: resolve(root, 'dist/start/client') };
   } catch (error) {
     log(`server-rendered pages off (${String(error)}); serving the single-page app`);
-    return undefined;
+    return;
   }
 }
