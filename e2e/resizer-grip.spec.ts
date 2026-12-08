@@ -83,13 +83,20 @@ test('a press straight after reaching the seam anchors the dock resizer grip at 
 const settled = (locator: Locator) =>
   locator.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
 
-for (const [width, theme] of [[1280, 'light'], [1101, 'dark'], [960, 'light']] as const) {
+for (const [width, theme] of [
+  [1280, 'light'],
+  [1101, 'dark'],
+  [960, 'light'],
+] as const) {
   test(`at ${width} px (${theme}) each resizer grip sits centred on its active line, on whole pixels`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await useTheme(page, theme);
     await openReplay(page, `${origin()}/r/demo-shop`);
     await openStepsRail(page);
-    for (const [testId, across] of [['inspector-resizer', 'y'], ['steps-resizer', 'x']] as const) {
+    for (const [testId, across] of [
+      ['inspector-resizer', 'y'],
+      ['steps-resizer', 'x'],
+    ] as const) {
       const seam = page.getByTestId(testId);
       const line = seam.locator('.splitter-line');
       const grip = seam.locator('.splitter-grip');
