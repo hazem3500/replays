@@ -14,6 +14,7 @@ import { FailureShell } from '../routing/states.tsx';
 import { ViewerSkeleton } from '../ViewerSkeleton.tsx';
 import { useCompareSession } from '../hooks/use-compare-session.ts';
 import { useWindowKeydown } from '../hooks/use-window-keydown.ts';
+import { readSideBySide, writeSideBySide } from '../views/settings.ts';
 import { CompareStage } from './CompareStage.tsx';
 import type { TileCommands } from './CompareTile.tsx';
 import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
@@ -124,6 +125,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
   const mobile = useMediaQuery(MOBILE_QUERY);
   const ready = tiles.filter(isLoaded);
   const split = splitsPanels({ wide: useMediaQuery(SPLIT_PANELS_QUERY), layout, count: ready.length });
+  const [sideBySide, setSideBySide] = useState(readSideBySide);
   const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: tiles.length });
   const peers = ready
     .filter((tile) => tile.id !== focused.id)
@@ -187,10 +189,29 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
             compare.page?.menu
           )
         }
-        inspectorScope={mobile ? undefined : <ScopeSwitch tiles={tiles} focus={focused.id} onFocus={onFocus} />}
+        inspectorScope={
+          mobile ? undefined : (
+            <ScopeSwitch
+              tiles={tiles}
+              focus={focused.id}
+              onFocus={onFocus}
+              sideBySide={
+                split
+                  ? {
+                      on: sideBySide,
+                      onChange: (on) => {
+                        writeSideBySide(on);
+                        setSideBySide(on);
+                      },
+                    }
+                  : undefined
+              }
+            />
+          )
+        }
         inspectorPeers={peers}
         inspectorColumns={
-          split
+          split && sideBySide
             ? ready.map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle, focused: id === focused.id }))
             : undefined
         }

@@ -1,6 +1,8 @@
 import { usePanelSearchMotion } from '../../hooks/use-panel-search-motion.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
-import { type KeyboardEvent as ReactKeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, useRef } from 'react';
+
+import { usePanelSearch } from '../carried-filters.ts';
 
 import type { LevelFilter } from './model.ts';
 
@@ -50,13 +52,12 @@ export function ConsoleToolbar({
   /** Keeps Focus on show at 0: another compared run has markers this one does not match. */
   focusChip?: boolean;
 }) {
-  // why: a search carried over from the previous run shows its field at once, without the opening motion or focus.
-  const [search, setSearch] = useState<'closed' | 'opened' | 'restored'>(text ? 'restored' : 'closed');
-  const searching = search !== 'closed';
+  const search = usePanelSearch('console', text);
+  const searching = search.state !== 'closed';
   const trigger = useRef<HTMLButtonElement>(null);
   const closeSearch = () => {
     onText('');
-    setSearch('closed');
+    search.close();
     requestAnimationFrame(() => trigger.current?.focus());
   };
   return (
@@ -89,7 +90,7 @@ export function ConsoleToolbar({
         </span>
       )}
       {searching ? (
-        <SearchField text={text} onText={onText} onClose={closeSearch} restored={search === 'restored'} />
+        <SearchField text={text} onText={onText} onClose={closeSearch} restored={search.state === 'restored'} />
       ) : (
         <button
           ref={trigger}
@@ -98,7 +99,7 @@ export function ConsoleToolbar({
           aria-label={STRINGS.search}
           data-active={text ? '' : undefined}
           data-testid="console-search-toggle"
-          onClick={() => setSearch('opened')}
+          onClick={search.open}
           onKeyDown={keepKeys}
         >
           <AnimatedIcon name="search" />

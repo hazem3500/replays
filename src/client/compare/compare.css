@@ -592,6 +592,42 @@
   margin-left: 0;
 }
 
+.ct-side-by-side {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+
+.ct-side-by-side svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ct-side-by-side:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.ct-side-by-side[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.ct-side-by-side:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
 .ct-scope-label {
   flex: none;
   color: var(--text-tertiary);

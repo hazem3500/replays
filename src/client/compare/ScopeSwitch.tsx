@@ -1,4 +1,4 @@
-import { ChevronDownIcon } from 'lucide-react';
+import { ChevronDownIcon, Columns2Icon } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 
 import {
@@ -15,6 +15,8 @@ const SCOPE_STRINGS = {
   showing: 'Showing',
   group: 'Recording the panels show',
   choose: (name: string) => `Showing ${name}. Choose another recording`,
+  sideBySide: 'Side by side',
+  sideBySideHint: 'Show every recording in its own column',
 } as const;
 
 /** More than this many recordings, or names longer than this together, and the segments become one menu. */
@@ -28,11 +30,35 @@ const ARROW_STEPS: Partial<Record<string, number>> = { ArrowRight: 1, ArrowLeft:
  * by name. A few short names are a segmented control; more become one menu. Switching never touches the stage's
  * layout or players; clicking a tile does the same.
  */
-export function ScopeSwitch({ tiles, focus, onFocus }: { tiles: readonly CompareTile[]; focus: string; onFocus: (id: string) => void }) {
+export function ScopeSwitch({
+  tiles,
+  focus,
+  onFocus,
+  sideBySide,
+}: {
+  tiles: readonly CompareTile[];
+  focus: string;
+  onFocus: (id: string) => void;
+  /** Where the panels can split into a column per recording: whether they do. Off, they show the recording picked here. */
+  sideBySide?: { on: boolean; onChange: (on: boolean) => void } | undefined;
+}) {
   const characters = tiles.reduce((total, tile) => total + tile.name.length, 0);
   const segmented = tiles.length <= SEGMENTS_MAX && characters <= SEGMENT_CHARACTERS_MAX;
   return (
     <div className="ct-scope" data-testid="compare-scope">
+      {sideBySide ? (
+        <button
+          type="button"
+          className="ct-side-by-side"
+          aria-label={SCOPE_STRINGS.sideBySide}
+          title={SCOPE_STRINGS.sideBySideHint}
+          aria-pressed={sideBySide.on}
+          data-testid="compare-side-by-side"
+          onClick={() => sideBySide.onChange(!sideBySide.on)}
+        >
+          <Columns2Icon aria-hidden="true" />
+        </button>
+      ) : null}
       <span className="ct-scope-label" aria-hidden="true">
         {SCOPE_STRINGS.showing}
       </span>

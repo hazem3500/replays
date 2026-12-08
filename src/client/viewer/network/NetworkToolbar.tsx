@@ -1,6 +1,6 @@
 import { usePanelSearchMotion } from '../../hooks/use-panel-search-motion.ts';
 import { ChartColumnIcon } from 'lucide-react';
-import { type KeyboardEvent as ReactKeyboardEvent, useRef, useState } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, useRef } from 'react';
 
 import { formatClock } from '../../../shared/replay.ts';
 import {
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx';
 
+import { usePanelSearch } from '../carried-filters.ts';
 import { toggleRibbonCollapsed, useRibbonCollapsed } from '../ribbon-collapse.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { type NetworkFilter, REQUEST_TYPES, type RequestType, type StatusFilter } from './model.ts';
@@ -78,15 +79,8 @@ export function NetworkToolbar({
   /** Keeps Focus on show at 0: another compared run has markers this one does not match. */
   focusChip?: boolean;
 }) {
-  // why: a search carried over from the previous run shows its field at once, without the opening motion or focus.
-  const [search, setSearch] = useState<'closed' | 'opened' | 'restored'>(filter.text ? 'restored' : 'closed');
-  const searching = search !== 'closed';
-  const trigger = useRef<HTMLButtonElement>(null);
-  const closeSearch = () => {
-    onFilter({ ...filter, text: '' });
-    setSearch('closed');
-    requestAnimationFrame(() => trigger.current?.focus());
-  };
+  const search = usePanelSearch('network', filter.text);
+  const searching = search.state !== 'closed';
   return (
     <div className="np-toolbar" data-testid="network-toolbar" data-searching={searching || undefined}>
       <StatusChips counts={counts} value={filter.status} onChange={(status) => onFilter({ ...filter, status })} focusChip={focusChip} />
@@ -110,27 +104,7 @@ export function NetworkToolbar({
       )}
       <TypeMenu types={types} value={filter.type} onChange={(type) => onFilter({ ...filter, type })} />
       <TimelineButton />
-      {searching ? (
-        <SearchField
-          text={filter.text}
-          onText={(text) => onFilter({ ...filter, text })}
-          onClose={closeSearch}
-          restored={search === 'restored'}
-        />
-      ) : (
-        <button
-          ref={trigger}
-          type="button"
-          className="np-icon"
-          aria-label={STRINGS.search}
-          data-active={filter.text ? '' : undefined}
-          data-testid="network-search-toggle"
-          onClick={() => setSearch('opened')}
-          onKeyDown={keepKeys}
-        >
-          <AnimatedIcon name="search" />
-        </button>
-      )}
+      <NetworkSearch search={search} text={filter.text} onText={(text) => onFilter({ ...filter, text })} />
     </div>
   );
 }
@@ -152,6 +126,39 @@ function TimelineButton() {
       onKeyDown={keepKeys}
     >
       <ChartColumnIcon aria-hidden="true" />
+    </button>
+  );
+}
+
+/** The search button, or the open field in its place; Escape or its close button clears the search. */
+export function NetworkSearch({
+  search,
+  text,
+  onText,
+}: {
+  search: ReturnType<typeof usePanelSearch>;
+  text: string;
+  onText: (text: string) => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    onText('');
+    search.close();
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
+  if (search.state !== 'closed') return <SearchField text={text} onText={onText} onClose={close} restored={search.state === 'restored'} />;
+  return (
+    <button
+      ref={trigger}
+      type="button"
+      className="np-icon"
+      aria-label={STRINGS.search}
+      data-active={text ? '' : undefined}
+      data-testid="network-search-toggle"
+      onClick={search.open}
+      onKeyDown={keepKeys}
+    >
+      <AnimatedIcon name="search" />
     </button>
   );
 }
