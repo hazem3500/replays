@@ -281,9 +281,7 @@ describe('side by side toggle', () => {
       { id: 'b', name: 'PR build', bundle: undefined },
     ]);
     act(() =>
-      root.render(
-        <ScopeSwitch tiles={tiles} focus="a" onFocus={() => {}} sideBySide={{ on: true, onChange: (on) => changes.push(on) }} />,
-      ),
+      root.render(<ScopeSwitch tiles={tiles} focus="a" onFocus={() => {}} sideBySide={{ on: true, onChange: (on) => changes.push(on) }} />),
     );
     const toggle = host.querySelector<HTMLButtonElement>('[data-testid="compare-side-by-side"]');
     expect(toggle?.getAttribute('aria-pressed')).toBe('true');
