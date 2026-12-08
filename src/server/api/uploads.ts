@@ -1,5 +1,5 @@
 import type { ReplayContext, ReplaySourceInput } from '../../shared/context.ts';
-import { REPLAY_FORMAT_VERSION, type ReplayBundle } from '../../shared/replay.ts';
+import { isVideoReplay, REPLAY_FORMAT_VERSION, type ReplayBundle } from '../../shared/replay.ts';
 import { publicPath } from '../base-path.ts';
 import { readJsonUpload } from '../http/body.ts';
 import { json, REVALIDATE } from '../http/respond.ts';
@@ -112,7 +112,8 @@ function uploadHandler(services: ApiServices) {
     }
     await store.save(bundle);
     if (bundle.suiteRun) await store.attachReplay(bundle.suiteRun.suiteId, bundle.suiteRun.runId, bundle);
-    requestListMedia(deployment, bundle.meta.id);
+    // why: posters and previews are rendered from rrweb; a video replay has none, so its jobs could only fail.
+    if (!isVideoReplay(bundle)) requestListMedia(deployment, bundle.meta.id);
     void store.pruneSoon();
     await runAfterUpload(registry, bundle, user, hooks, publicPath(`/r/${bundle.meta.id}`, base));
     return json(201, receipt(bundle), { cacheControl: REVALIDATE });

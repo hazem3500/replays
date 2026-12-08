@@ -33,6 +33,11 @@ function withoutMeta(field: string) {
   return { ...value, meta: Object.fromEntries(Object.entries(value.meta).filter(([key]) => key !== field)) };
 }
 
+function videoReplay() {
+  const value = replay('video-replay');
+  return { ...value, events: [], meta: { ...value.meta, eventCount: 0, videoFile: 'session.mp4' } };
+}
+
 function trackingPlugin(calls: string[]) {
   return (api: PluginApi) => {
     api.prepareUpload(({ body }) => {
@@ -145,6 +150,24 @@ describe('upload envelope', () => {
     const { post, store } = await start(invalidBeforeUploadPlugin);
     expect((await post(replay())).status).toBe(400);
     expect(await store.list()).toEqual([]);
+  });
+
+  it('stores a video replay', async () => {
+    const { post, store } = await start();
+    expect((await post(videoReplay())).status).toBe(201);
+    expect((await store.list()).map((summary) => summary.id)).toEqual(['video-replay']);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['names no video', { videoFile: undefined }],
+    ['names an empty video', { videoFile: '' }],
+    ['has no length', { duration: 0 }],
+  ])('refuses an empty recording that %s before any upload hook runs', async (_name, meta) => {
+    const calls: string[] = [];
+    const { post, store } = await start(trackingPlugin(calls));
+    const value = videoReplay();
+    expect((await post({ ...value, meta: { ...value.meta, ...meta } })).status).toBe(400);
+    expect([calls, await store.list()]).toEqual([[], []]);
   });
 
   it('retains valid uploads and the existing source translation hook', async () => {

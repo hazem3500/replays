@@ -15,12 +15,14 @@ export interface ReplayProviderProps {
   playback?: Playback;
   /** Optional playback-only effects; capture privacy and the stored recording remain unchanged. */
   effects?: PlaybackEffects;
+  /** URL of the MP4 a video replay (`isVideoReplay`) plays; required for one unless `playback` is given. */
+  video?: string;
   children: ReactNode;
 }
 
 /** Composes a recording's independently placed stage, controls and diagnostic UI without the application shell. */
-export function ReplayProvider({ bundle, playback: external, effects, children }: ReplayProviderProps) {
-  const playback = useComposedPlayback(bundle, external, effects);
+export function ReplayProvider({ bundle, playback: external, effects, video, children }: ReplayProviderProps) {
+  const playback = useComposedPlayback(bundle, external, effects, video);
   const value = useReplayCompositionValue(bundle, playback);
   return <ReplayCompositionContext value={value}>{children}</ReplayCompositionContext>;
 }

@@ -101,6 +101,18 @@ describe('composable replay clocks', () => {
     expect(present(two.querySelector('select')).value).toBe('1');
   });
 
+  it("drives a caller's video replay controller when the provider is given no video", async () => {
+    const video: ReplayBundle = {
+      ...recording('video'),
+      events: [],
+      meta: { ...recording('video').meta, eventCount: 0, videoFile: 'session.mp4' },
+    };
+    const playback = new ReplayController(video, { video: 'blob:video' });
+    await settle(() => root.render(consumer(video, playback)));
+    await settle(() => playback.seek(1200));
+    expect(host.querySelector('[data-time]')?.textContent).toBe('1200');
+  });
+
   it('replaces an owned recording without retaining the old recording playhead or duration', async () => {
     const first = recording('first');
     await settle(() => root.render(consumer(first)));

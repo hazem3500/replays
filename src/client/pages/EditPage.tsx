@@ -6,9 +6,10 @@ import { editsQuery } from '../edits.ts';
 import { useDocumentTitle } from '../hooks/use-document-title.ts';
 import { usePageCode } from '../hooks/use-page-code.ts';
 import { replayQuery } from '../queries.ts';
+import { isVideoReplay } from '../../shared/replay.ts';
 import { replayHref } from '../routing/links.ts';
 import { editorPage } from '../routing/pages.ts';
-import { FailureShell } from '../routing/states.tsx';
+import { FailureShell, StateShell } from '../routing/states.tsx';
 import { SignInError, useSignInRedirect } from '../sign-in.tsx';
 import { EditorSkeleton, LoadingSwap } from '../ViewerSkeleton.tsx';
 
@@ -22,6 +23,18 @@ function EditFailure({ id, error }: { id: string; error: Error }) {
   return <FailureShell thing="replay" verb="edit" failure={error} back={{ label: 'Back to the replay', href: replayHref(id) }} />;
 }
 
+/** why: a video plays straight through, so the editor's cuts and speed changes could never move its picture. */
+function VideoNotEditable({ id }: { id: string }) {
+  return (
+    <StateShell
+      kind="empty"
+      title="Video replays can't be edited yet"
+      cause="Cuts and speed changes only apply to recorded pages. Watch this one in the viewer."
+      actions={{ primary: { label: 'Back to the replay', href: replayHref(id), testId: 'back-to-replay' } }}
+    />
+  );
+}
+
 /** Edit mode: the original bundle and the freshest saved edits (always refetched, so a save is never made blind). */
 export function EditPage({ id }: { id: string }) {
   const { data: bundle, error: failure } = useQuery(replayQuery(id));
@@ -32,6 +45,7 @@ export function EditPage({ id }: { id: string }) {
   const signingIn = useSignInRedirect(error);
   if (signingIn) return <EditorSkeleton id={id} />;
   if (error) return <EditFailure id={id} error={error} />;
+  if (bundle && isVideoReplay(bundle)) return <VideoNotEditable id={id} />;
   // why: fresh edits only: a cached copy could be older than someone else's save.
   const loaded = edits.data && !edits.isFetching ? edits.data : undefined;
   const skeleton = <EditorSkeleton id={id} meta={bundle?.meta} edits={edits.data?.stored} steps={bundle?.steps} />;
