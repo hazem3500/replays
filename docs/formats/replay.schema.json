@@ -14,7 +14,21 @@
           "events": { "maxItems": 0 }
         }
       },
-      "then": { "properties": { "meta": { "properties": { "duration": { "exclusiveMinimum": 0 } } } } },
+      "then": { "properties": { "meta": { "properties": { "duration": { "exclusiveMinimum": 0 } } } } }
+    },
+    {
+      "if": {
+        "anyOf": [
+          { "properties": { "meta": { "required": ["videos"], "properties": { "videos": { "minItems": 1 } } } } },
+          {
+            "properties": {
+              "meta": { "required": ["videoFile"], "properties": { "videoFile": { "type": "string", "minLength": 1 } } },
+              "events": { "maxItems": 0 }
+            }
+          }
+        ]
+      },
+      "then": { "properties": { "events": { "minItems": 0 } } },
       "else": { "properties": { "events": { "minItems": 2 } } }
     }
   ],
@@ -43,6 +57,30 @@
         "videoFile": {
           "description": "The capture's MP4, uploaded next to the bundle (`PUT /api/replays/<id>/video`). With empty `events` it is the picture the viewer plays. Source of truth: isVideoReplay in src/shared/replay.ts.",
           "type": "string"
+        },
+        "videos": {
+          "description": "Recordings that play in sync with the tab replay, such as the whole desktop or a phone. Each is stored as `video-<id>.mp4` next to replay.json and uploaded with `PUT /api/replays/<id>/videos/<track id>`. Source of truth: src/shared/video-tracks.ts.",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "kind", "offset"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+              "kind": { "enum": ["desktop", "mobile", "tab", "other"] },
+              "offset": {
+                "description": "Milliseconds on the replay clock (0 is the first rrweb event) of the video's first frame; negative when the video started earlier.",
+                "type": "number",
+                "minimum": -86400000,
+                "maximum": 86400000
+              },
+              "duration": { "description": "Length of the video in milliseconds.", "type": "number", "exclusiveMinimum": 0 },
+              "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+              "height": { "type": "integer", "minimum": 1, "maximum": 16384 }
+            }
+          }
         },
         "source": { "enum": ["agent", "human"] },
         "profile": {
@@ -132,7 +170,7 @@
       }
     },
     "events": {
-      "description": "rrweb events (https://github.com/rrweb-io/rrweb). Opaque to this format: at least two, each with a numeric `timestamp`; empty for a video replay (`meta.videoFile` set, `meta.duration` above 0).",
+      "description": "rrweb events (https://github.com/rrweb-io/rrweb). Opaque to this format: at least two, each with a numeric `timestamp`. Empty only for a video replay (`meta.videoFile` set and `meta.duration` above 0) or a video-only replay (`meta.videos` lists at least one track).",
       "type": "array",
       "items": { "type": "object", "required": ["timestamp"], "properties": { "timestamp": { "type": "number" } } }
     },

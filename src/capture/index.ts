@@ -26,6 +26,7 @@ export type {
   ReplaySummary,
 } from '../shared/replay.ts';
 export { assertReplayBundle, summarizeReplay } from '../shared/replay.ts';
+export type { ReplayVideoTrack, ReplayVideoTrackKind } from '../shared/video-tracks.ts';
 export {
   normalizeServerUrl,
   normalizeUploadUrl,

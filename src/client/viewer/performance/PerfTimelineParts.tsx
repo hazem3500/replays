@@ -93,6 +93,27 @@ export function LaneGutter({ lanes, frames = [] }: { lanes: readonly GutterLane[
   );
 }
 
+/** At narrow widths the gutter keeps only icons; this line under the lanes names them. */
+export function LaneLegend({ lanes, frames = [] }: { lanes: readonly GutterLane[]; frames?: readonly FrameBand[] }) {
+  const named: { id: GutterId; label: string }[] = [
+    ...lanes,
+    ...(frames.length ? [{ id: 'fps' as const, label: TIMELINE_STRINGS.frameRate }] : []),
+  ];
+  return (
+    <ul className="pt-legend" aria-hidden="true">
+      {named.map(({ id, label }) => {
+        const Icon = ICONS[id];
+        return (
+          <li key={id}>
+            <Icon aria-hidden="true" />
+            {label}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** The clock labels along the top and the gridlines behind the lanes, on the same ticks. */
 export function TimeAxis({ span, width, hint = TIMELINE_STRINGS.hint }: { span: number; width: number; hint?: string }) {
   const ticks = niceTicks(span, width < NARROW_PX ? NARROW_TICKS : MAX_TICKS);

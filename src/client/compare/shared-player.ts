@@ -64,7 +64,7 @@ export class SharedPlayer implements Playback {
 
   setZoomSuspended() {}
 
-  readonly highlightTarget = (selector: string, at: number) => this.focused.highlightTarget(selector, at);
+  readonly highlightTarget = (selector: string, at: number, tone?: 'danger') => this.focused.highlightTarget(selector, at, tone);
   readonly clearTarget = () => this.focused.clearTarget();
 
   readonly play = () => this.clock.play();

@@ -15,11 +15,11 @@ import { assertFocus, type FocusMarker } from './run-focus.ts';
 export type ReviewRunStatus = 'running' | 'passed' | 'failed' | 'partial';
 export type SuiteOverallStatus = 'Waiting' | 'Running' | 'Failed' | 'Partial' | 'Complete';
 
-/** A suite with no runs yet is waiting, not complete. */
+/** A suite with no runs yet is waiting, not complete; once any run failed it is failed, even while others still run. */
 export function suiteOverallStatus(runs: Array<Pick<ReviewSuiteRun, 'status' | 'replayId'>>): SuiteOverallStatus {
   if (runs.length === 0) return 'Waiting';
-  if (runs.some((run) => run.status === 'running')) return 'Running';
   if (runs.some((run) => run.status === 'failed')) return 'Failed';
+  if (runs.some((run) => run.status === 'running')) return 'Running';
   if (runs.some((run) => run.status === 'partial' || !run.replayId)) return 'Partial';
   return 'Complete';
 }

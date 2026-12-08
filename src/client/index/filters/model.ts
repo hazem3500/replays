@@ -2,7 +2,7 @@ import { compileHandlePattern } from '../../../shared/people.ts';
 import type { ReplayFilters, ReplaySource } from '../../../shared/replay.ts';
 import { resolveSlot, type Snapshot } from '../../plugins/registry.ts';
 import type { SlotDescriptor } from '../../plugins/slots.ts';
-import { DEFAULT_LIBRARY_RANGE, type LibraryRange, rangeLabel } from '../library-range.ts';
+import { DEFAULT_LIBRARY_RANGE, isDefaultRange, type LibraryRange, rangeLabel } from '../library-range.ts';
 import type { IndexKind } from '../../ReplayIndex.tsx';
 
 /* why: the filters are data first. One ordered list of rows (`index.filters`, built-ins as `core:*`, plugin filters
@@ -99,7 +99,7 @@ export function activeFilters({
   showEmpty,
 }: Pick<FilterState, 'filters' | 'kind' | 'forMe' | 'range' | 'showEmpty'>) {
   return (
-    [filters.host, filters.tag, filters.source, kind, filters.errors, forMe, range && range.kind !== 'week', showEmpty].filter(Boolean)
+    [filters.host, filters.tag, filters.source, kind, filters.errors, forMe, range && !isDefaultRange(range), showEmpty].filter(Boolean)
       .length + Object.keys(filters.params ?? {}).length
   );
 }
@@ -304,7 +304,7 @@ export interface FilterToken {
 
 function libraryFilterTokens(state: FilterState): FilterToken[] {
   const tokens: FilterToken[] = [];
-  if (state.range && state.setRange && state.range.kind !== 'week') {
+  if (state.range && state.setRange && !isDefaultRange(state.range)) {
     const value = rangeLabel(state.range);
     tokens.push({
       id: 'core:date',

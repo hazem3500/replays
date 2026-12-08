@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core';
 import { buildHumanBundle } from '../src/capture/import.ts';
 
 const root = resolve(import.meta.dirname, '..');
-const pageUrl = 'https://demo.example/checkout';
+const pageUrl = 'https://demo.example/signup';
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Demo signup</title>
 <style>

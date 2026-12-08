@@ -11,10 +11,15 @@ export interface ReplayFilesContext {
   inferable: boolean;
 }
 
-function parseReplayPath(path: string): { id: string; video: boolean } | undefined {
-  const match = /^\/api\/replays\/([a-z0-9][a-z0-9-]{0,79})(\/video)?$/.exec(path);
+type ReplayPath = { id: string; file: 'bundle' } | { id: string; file: 'video' } | { id: string; file: 'track'; track: string };
+
+function parseReplayPath(path: string): ReplayPath | undefined {
+  const match = /^\/api\/replays\/([a-z0-9][a-z0-9-]{0,79})(?:\/(video)|\/videos\/([a-z0-9][a-z0-9-]{0,39}))?$/.exec(path);
   const id = match?.[1];
-  return id === undefined ? undefined : { id, video: match?.[2] !== undefined };
+  if (id === undefined) return undefined;
+  if (match?.[2]) return { id, file: 'video' };
+  if (match?.[3]) return { id, file: 'track', track: match[3] };
+  return { id, file: 'bundle' };
 }
 
 /**
@@ -57,7 +62,19 @@ async function serveVideo(request: IncomingMessage, response: ServerResponse, id
     send(response, 404, 'video not found');
 }
 
-/** `GET /api/replays/<id>` (the bundle) and `GET|HEAD /api/replays/<id>/video`; false for any other request. */
+/** why: the viewer streams tracks into <video>, which seeks with byte ranges; uploads are immutable, so they cache for a day. */
+async function serveVideoTrack(
+  request: IncomingMessage,
+  response: ServerResponse,
+  file: { id: string; track: string },
+  store: ReplayStore,
+) {
+  const { id, track } = file;
+  if (!(await serveObject(request, response, store.storage, store.videoKey(id, track), IMMUTABLE_PRIVATE, { ranges: true })))
+    send(response, 404, 'video track not found');
+}
+
+/** `GET /api/replays/<id>` (the bundle), `GET|HEAD /api/replays/<id>/video` and `/videos/<track>`; false for any other request. */
 export async function handleReplayFiles(
   request: IncomingMessage,
   response: ServerResponse,
@@ -66,12 +83,13 @@ export async function handleReplayFiles(
 ): Promise<boolean> {
   const replay = parseReplayPath(path);
   if (!replay) return false;
-  if (!replay.video && request.method === 'GET') {
+  if (replay.file === 'bundle' && request.method === 'GET') {
     await serveBundle(request, response, replay.id, context);
     return true;
   }
-  if (replay.video && (request.method === 'GET' || request.method === 'HEAD')) {
-    await serveVideo(request, response, replay.id, context.store);
+  if (replay.file !== 'bundle' && (request.method === 'GET' || request.method === 'HEAD')) {
+    if (replay.file === 'track') await serveVideoTrack(request, response, replay, context.store);
+    else await serveVideo(request, response, replay.id, context.store);
     return true;
   }
   return false;

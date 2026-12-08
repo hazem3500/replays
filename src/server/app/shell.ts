@@ -93,7 +93,8 @@ export async function serveShell(
   page: ShellRequest,
   context: ShellContext,
 ): Promise<void> {
-  if (context.devIndexHtml && wantsPage(request)) {
+  // why: the render page is its own Vite entry, so dev hands it to Vite; serving the app shell there leaves posters blank.
+  if (context.devIndexHtml && wantsPage(request) && page.path !== '/render.html') {
     const html = await context.devIndexHtml(`${publicPath(page.path, context.defaultBase)}${page.raw.search}`);
     restrictFrames(response, context);
     await sendGenerated(request, response, context.indexPage(html, page.base), HTML);

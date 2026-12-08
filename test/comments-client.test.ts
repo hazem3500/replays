@@ -34,10 +34,9 @@ describe('comment permalinks', () => {
 });
 
 describe('the comment shortcut', () => {
-  it('is M, because C and Shift C already open Console and the captions', () => {
+  it('is M, and Shift C stays the captions toggle', () => {
     expect(shortcutFor(key('m'))).toBe('add-comment');
     expect(shortcutFor(key('M', { shiftKey: true }))).toBe('add-comment');
-    expect(shortcutFor(key('c'))).toBe('console-tab');
     expect(shortcutFor(key('C', { shiftKey: true }))).toBe('switch-captions');
     expect(shortcutLabel('add-comment')).toBe('M');
   });

@@ -6,6 +6,7 @@ import type { ReplayError } from '../issues.ts';
 import type { ProjectedHighlight } from '../../shared/highlights.ts';
 import type { FocusTests } from '../../shared/run-focus.ts';
 import type { FocusSpot } from './focus-marks.ts';
+import type { ThumbSource } from './scrubber/thumb.ts';
 
 export type BuiltinInspectorTab = 'console' | 'network' | 'waterfall' | 'performance' | 'context';
 /** A tab a client plugin registered: `plugin:<plugin>:<id>` (src/client/plugins/). */
@@ -32,7 +33,8 @@ export interface ViewerActions {
   steps: ReplayStep[];
   errors: ReplayError[];
   setTab: (tab: InspectorTab) => void;
-  setExpandedRequest: (id: string | undefined) => void;
+  /** `auto` is the selection Network makes on its own when it opens on a failure. */
+  setExpandedRequest: (id: string | undefined, auto?: boolean) => void;
   goToStep: (index: number) => void;
   goToNextStep: () => void;
   goToPreviousStep: () => void;
@@ -70,6 +72,8 @@ export interface ViewerActions {
   focus?: FocusTests;
   /** Where the marked requests and console messages happen, for the seek bar. */
   focusSpots?: readonly FocusSpot[];
+  /** The recording on the player's own clock, for the seek bar's hover preview; absent when edits or a comparison retime it. */
+  source?: ThumbSource;
 }
 
 export const ViewerContext = createContext<ViewerActions | null>(null);

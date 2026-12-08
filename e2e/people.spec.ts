@@ -123,5 +123,56 @@ test('For me keeps the rows I am on (by email, then by a linked GitHub handle) a
   await page.reload();
   await expect(row(byHandle)).toBeVisible();
   await expect(row(other)).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const storageKey = Object.keys(localStorage).find((key) => key.endsWith('-linked-handles'))!;
+    localStorage.setItem(storageKey, JSON.stringify({ github: 'Ada-L', obsolete: 'old-value' }));
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await gotoHydrated(page, `${base()}/?date=week`);
+  await expect(row(byHandle).getByTestId('people-stack')).toHaveAccessibleName(/\(you\)/);
+  await expect(row(other)).toBeVisible();
+  expect(errors).toEqual([]);
   await context.close();
+});
+
+test('a returning browser reads saved For me rows after the server-rendered library hydrates', async ({ browser, request }) => {
+  const title = 'Saved For me recording';
+  const id = await upload(request, title, [{ role: 'mentioned', email: 'ada@example.com' }]);
+  const { context, page } = await asAda(browser);
+  const url = `${base()}/?for=me&date=all`;
+  const row = page.locator(`[data-entry-id="session:${id}"]`);
+  try {
+    await gotoHydrated(page, url);
+    await expect(row).toBeVisible();
+    await expect
+      .poll(async () => {
+        const { origins } = await context.storageState({ indexedDB: true });
+        const state = origins.find(({ origin }) => origin === base());
+        return JSON.stringify(state && 'indexedDB' in state ? state.indexedDB : null);
+      })
+      .toContain(id);
+
+    await page.addInitScript(() => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+        if (this.transaction.db.name === 'replays-cache' && this.name === 'queries' && key === 'index') {
+          document.documentElement.dataset.indexCacheRead = document.querySelector('.index-shell[data-index-hydrated]') ? 'ready' : 'early';
+        }
+        return get.call(this, key);
+      };
+    });
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const response = await gotoHydrated(page, url);
+    const html = await response?.text();
+    expect(html).toContain('data-rendered');
+    expect(html).not.toContain(title);
+    await expect(page.locator('html')).toHaveAttribute('data-index-cache-read', 'ready');
+    await expect(row).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
 });

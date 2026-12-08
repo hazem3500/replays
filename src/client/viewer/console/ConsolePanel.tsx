@@ -38,7 +38,16 @@ function emptyCopy(total: number, human: boolean) {
  * The Console tab: level chips that filter and summarise, every message in time order (identical runs folded with a
  * count), and the selected message whole, beside the list or, on a narrow panel, in its place.
  */
-export function ConsolePanel({ entries, human }: { entries: readonly ReplayConsoleEntry[]; human: boolean }) {
+export function ConsolePanel({
+  entries,
+  human,
+  focusChip = false,
+}: {
+  entries: readonly ReplayConsoleEntry[];
+  human: boolean;
+  /** A comparison column: Focus shows even at 0, because another compared run has markers. */
+  focusChip?: boolean | undefined;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
   const [chosen, setLevel] = useCarriedFilter('consoleLevel', 'all');
@@ -48,7 +57,7 @@ export function ConsolePanel({ entries, human }: { entries: readonly ReplayConso
   const rows = useMemo(() => groupRepeats(entries, focus), [entries, focus]);
   const counts = levelCounts(rows);
   // why: Focus carried over from a run that marked messages shows every message on a run that marks none.
-  const level = chosen === 'focus' && counts.focus === 0 ? 'all' : chosen;
+  const level = chosen === 'focus' && counts.focus === 0 && !focusChip ? 'all' : chosen;
   const shown = filterRows(rows, level, text);
   const open = selected ? rows.find((row) => row.id === selected) : undefined;
   const copy = emptyCopy(rows.length, human);
@@ -76,7 +85,15 @@ export function ConsolePanel({ entries, human }: { entries: readonly ReplayConso
   );
   return (
     <div ref={panel} className="np cp" data-stacked={stacked || undefined}>
-      <ConsoleToolbar counts={counts} level={level} text={text} shown={levelCounts(shown).all} onLevel={setLevel} onText={setText} />
+      <ConsoleToolbar
+        counts={counts}
+        level={level}
+        text={text}
+        shown={levelCounts(shown).all}
+        onLevel={setLevel}
+        onText={setText}
+        focusChip={focusChip}
+      />
       <div className="np-body">
         <div className="np-list" hidden={(stacked && open !== undefined) || undefined}>
           <ConsoleList rows={shown} selected={selected} onSelect={setSelected} empty={empty} />

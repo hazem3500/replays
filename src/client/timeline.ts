@@ -130,3 +130,17 @@ export function activeStepIndex(steps: ReadonlyArray<{ at: number; folded?: true
         steps.findLastIndex((step) => step.at <= horizon && !step.folded),
       );
 }
+
+/**
+ * What the seek slider announces: "Step 13 of 18, Type a coupon code, 0:06.1 of 0:12.0", with ", error" on the step where
+ * the run first broke. Before the first step, or with no steps, only the time.
+ */
+export function seekText(steps: ReadonlyArray<{ at: number; label: string }>, ms: number, duration: number, errorAt?: number) {
+  const ats = steps.map((step) => step.at);
+  const index = countAtOrBefore(ats, ms);
+  const step = steps[index - 1];
+  if (!step) return positionText(ms, duration);
+  const label = step.label.trim();
+  const broke = errorAt !== undefined && countAtOrBefore(ats, errorAt) === index ? ', error' : '';
+  return `Step ${index} of ${steps.length}, ${label ? `${label}, ` : ''}${positionText(ms, duration)}${broke}`;
+}

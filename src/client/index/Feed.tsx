@@ -659,7 +659,6 @@ export function FeedSkeleton({ view }: { view: FeedView }) {
           <div className="feed-body">
             <span className="skeleton" style={{ width: `${70 - row * 6}%` }} />
             <span className="skeleton skeleton-thin" style={{ width: '40%' }} />
-            <span className="skeleton mini-timeline-skeleton" />
           </div>
         </li>
       ))}

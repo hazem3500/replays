@@ -86,6 +86,30 @@ test('inspecting a tile scopes the title, inspector and URL to it', async ({ pag
   await expect(page).not.toHaveURL(/focus=/);
 });
 
+test('changing compare focus closes the same positional request in the newly focused recording', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const source = (await (await page.request.get(`${origin()}/api/replays/demo-shop`)).json()) as { network: unknown };
+  await page.route('**/api/replays/human-demo', async (route) => {
+    const response = await route.fetch();
+    const bundle = (await response.json()) as Record<string, unknown>;
+    await route.fulfill({ response, json: { ...bundle, network: source.network } });
+  });
+  await openReplay(page, compareUrl());
+  await page.getByRole('tab', { name: /Network/ }).click();
+  const columns = page.getByTestId('split-network').getByTestId('split-column');
+  const first = columns.nth(0).locator('[data-request-id="request-1"]');
+  const second = columns.nth(1).locator('[data-request-id="request-1"]');
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await expect(second).toHaveAttribute('aria-expanded', 'false');
+  await first.click();
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  const other = await titleOf(page, 'human-demo');
+  await page.getByRole('button', { name: `Show ${other} in the panels` }).click();
+  await expect(page).toHaveURL(/focus=human-demo/);
+  await expect(second).toHaveAttribute('aria-expanded', 'false');
+  await expect(columns.nth(1).getByTestId('request-detail')).toHaveCount(0);
+});
+
 test('layouts glide the same players: Grid, Spotlight and Single never remount a tile', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -140,9 +164,9 @@ test('reduced motion switches comparison layouts immediately without replacing p
 test('the shared transport plays every recording from one clock', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, compareUrl());
-  await page.keyboard.press('k');
+  await page.keyboard.press('Space');
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  await page.keyboard.press('k');
+  await page.keyboard.press('Space');
   const paused = await page.getByTestId('playhead').textContent();
   await page.waitForTimeout(300);
   await expect(page.getByTestId('playhead')).toHaveText(paused ?? '');

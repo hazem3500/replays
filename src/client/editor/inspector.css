@@ -18,7 +18,7 @@
   .inspector-header { display: grid; gap: 2px; padding: 0 4px 12px; }
   .inspector-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
   .inspector-title { display: grid; gap: 2px; min-width: 0; }
-  .inspector-header h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 20px; }
+  .inspector-header h2 { margin: 0; font-size: var(--text-md); font-weight: 600; line-height: 20px; }
   .inspector-header-action { flex: none; margin: -2px -6px 0 0; }
   .inspector-subtitle { min-height: 16px; margin: 0; color: var(--inspector-muted); font-variant-numeric: tabular-nums; }
   .inspector-back.inspector-back { justify-self: start; gap: 2px; margin: 0 0 4px -8px; padding-left: 4px; color: var(--inspector-muted); }

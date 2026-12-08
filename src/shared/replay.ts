@@ -7,6 +7,7 @@ import { type AliasedProfile, isProfileId, profileOf, readAliased } from './prof
 import { assertReplayPeople, minimalPeople, type ReplayPerson, type ReplayPersonSummary } from './people.ts';
 import { assertReplayPanels, type ReplayPanels } from './panels.ts';
 import type { KeepRecord } from './retention.ts';
+import { assertVideoTracks, type ReplayVideoTrack } from './video-tracks.ts';
 
 export type ConsoleLevel = 'debug' | 'info' | 'log' | 'warn' | 'error';
 
@@ -147,6 +148,8 @@ export interface ReplayMeta {
   formatVersion?: number;
   /** The capture's MP4, uploaded next to the bundle. With no rrweb events it is the picture the viewer plays (isVideoReplay). */
   videoFile?: string;
+  /** Recordings that play in sync with the tab replay (src/shared/video-tracks.ts); with no events they are the whole replay. */
+  videos?: ReplayVideoTrack[];
   /** Absent means 'agent'. */
   source?: ReplaySource;
   /** Free-form labels for filtering (`smoke`, `checkout`); lower-case, bounded. */
@@ -214,19 +217,26 @@ export function assertReplayId(id: string) {
 
 /**
  * A recording whose picture is its video (`meta.videoFile`) because there is no page to record: a native app, a
- * simulator, a desktop. Its `events` are empty and every track's `at` counts from the video's first frame.
+ * simulator, a desktop. Its `events` are empty and every track's `at` counts from the video's first frame. A bundle
+ * that lists `meta.videos` is a video-only replay of tracks instead (src/shared/video-tracks.ts), which has its own clock.
  */
 export function isVideoReplay(bundle: Pick<ReplayBundle, 'events' | 'meta'>) {
-  return bundle.events.length === 0 && typeof bundle.meta.videoFile === 'string' && bundle.meta.videoFile.length > 0;
+  return (
+    bundle.events.length === 0 &&
+    !bundle.meta.videos?.length &&
+    typeof bundle.meta.videoFile === 'string' &&
+    bundle.meta.videoFile.length > 0
+  );
 }
 
 /**
- * invariant: a bundle has a picture to play, an rrweb recording or a video with a length. An rrweb bundle's `videoFile`
- * stays unchecked, as it always was: there it only names a download.
+ * invariant: a bundle has a picture to play, an rrweb recording, video tracks (their clock stands in for the events) or
+ * a video with a length. An rrweb bundle's `videoFile` stays unchecked, as it always was: there it only names a download.
  */
 function assertPicture(replay: Partial<ReplayBundle> & Pick<ReplayBundle, 'meta'>) {
   if (!Array.isArray(replay.events)) throw new Error('replay.events must contain an rrweb recording');
   if (replay.events.length >= 2) return;
+  if (replay.events.length === 0 && replay.meta.videos?.length) return;
   if (!isVideoReplay({ events: replay.events, meta: replay.meta })) throw new Error('replay.events must contain an rrweb recording');
   if (!(Number(replay.meta.duration) > 0)) throw new Error('a video replay needs a positive meta.duration');
 }
@@ -237,6 +247,7 @@ export function assertReplayBundle(value: unknown): asserts value is ReplayBundl
   if (!replay.meta || typeof replay.meta !== 'object') throw new Error('replay.meta is required');
   assertReplayId(String(replay.meta.id ?? ''));
   if (typeof replay.meta.title !== 'string') throw new Error('replay.meta.title must be a string');
+  if (replay.meta.videos !== undefined) assertVideoTracks(replay.meta.videos);
   assertPicture({ ...replay, meta: replay.meta });
   if (!Array.isArray(replay.steps) || !Array.isArray(replay.console) || !Array.isArray(replay.network)) {
     throw new Error('replay tracks must be arrays');

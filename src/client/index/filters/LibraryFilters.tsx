@@ -7,13 +7,13 @@ import { SwitchRow } from './FilterRows.tsx';
 import type { FilterState } from './model.ts';
 
 export function LibraryFilters({ range, setRange, showEmpty, setShowEmpty }: FilterState) {
-  const [custom, openCustom] = useState(false);
-  const [from, setFrom] = useState(range?.kind === 'custom' ? range.from : '');
-  const [to, setTo] = useState(range?.kind === 'custom' ? range.to : '');
+  const [editingRange, setEditingRange] = useState<LibraryRange>();
+  const editRange = (next?: LibraryRange) => setEditingRange(next);
   if (!range || !setRange || !setShowEmpty) return null;
-  const dates = customRange(from, to);
+  // why: an unapplied draft belongs to this selection, so resetting the range closes it even if the preset stays the same.
+  const custom = range.kind === 'custom' || editingRange === range;
   const selectRange = (kind: string) => {
-    openCustom(kind === 'custom');
+    editRange(kind === 'custom' ? range : undefined);
     if (kind === 'today' || kind === 'week' || kind === 'month' || kind === 'all') setRange({ kind });
   };
   return (
@@ -27,15 +27,21 @@ export function LibraryFilters({ range, setRange, showEmpty, setShowEmpty }: Fil
           value={custom ? 'custom' : range.kind}
           onChange={(event) => selectRange(event.currentTarget.value)}
         >
+          <option value="all">Any time</option>
           <option value="today">Today</option>
           <option value="week">Last 7 days</option>
           <option value="month">Last 30 days</option>
           <option value="custom">Custom dates</option>
-          <option value="all">Any time</option>
         </select>
       </label>
-      {custom || range.kind === 'custom' ? (
-        <CustomDates from={from} to={to} setFrom={setFrom} setTo={setTo} dates={dates} apply={setRange} />
+      {custom ? (
+        <CustomDates
+          range={range}
+          apply={(next) => {
+            editRange();
+            setRange(next);
+          }}
+        />
       ) : null}
       <SwitchRow
         filter={{ key: 'empty', label: 'Show empty captures', checked: showEmpty ?? false, icon: 'plugin', onChange: setShowEmpty }}
@@ -45,21 +51,10 @@ export function LibraryFilters({ range, setRange, showEmpty, setShowEmpty }: Fil
   );
 }
 
-function CustomDates({
-  from,
-  to,
-  setFrom,
-  setTo,
-  dates,
-  apply,
-}: {
-  from: string;
-  to: string;
-  setFrom: (value: string) => void;
-  setTo: (value: string) => void;
-  dates: LibraryRange | undefined;
-  apply: (range: LibraryRange) => void;
-}) {
+function CustomDates({ range, apply }: { range: LibraryRange; apply: (range: LibraryRange) => void }) {
+  const [from, setFrom] = useState(range.kind === 'custom' ? range.from : '');
+  const [to, setTo] = useState(range.kind === 'custom' ? range.to : '');
+  const dates = customRange(from, to);
   return (
     <form
       className="grid gap-1 px-2 pb-2"

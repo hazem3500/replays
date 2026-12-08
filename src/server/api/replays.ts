@@ -10,6 +10,9 @@ import { listLibraryPage } from './library.ts';
 import type { ApiServices } from './services.ts';
 
 export const REPLAY_ID = /[a-z0-9][a-z0-9-]{0,79}/;
+const VIDEO_TRACK_ID = /[a-z0-9][a-z0-9-]{0,39}/;
+/** why: a desktop recording at 15 fps runs far longer than a tab's session.mp4 before it reaches this size. */
+const MAX_VIDEO_TRACK_BYTES = 200 * 1024 * 1024;
 
 export function replayFilters(params: URLSearchParams): ReplayFilters {
   const filters: ReplayFilters = {};
@@ -27,7 +30,7 @@ export function replayFilters(params: URLSearchParams): ReplayFilters {
   return filters;
 }
 
-/** The replay list (`GET /api/replays`) and a replay's MP4 upload (`PUT /api/replays/<id>/video`). */
+/** The replay list (`GET /api/replays`), a replay's MP4 upload (`PUT /api/replays/<id>/video`) and its video tracks (`PUT /api/replays/<id>/videos/<track>`). */
 export function replayRoutes(services: ApiServices) {
   const { deployment, registry } = services;
   const roles = registry.people?.value.roles;
@@ -63,6 +66,21 @@ export function replayRoutes(services: ApiServices) {
         trace({ 'http.request.body.size': video.byteLength });
         await deployment.store.saveVideo(params.id, video);
         return json(201, { id: params.id });
+      },
+    }),
+    defineRoute({
+      method: 'PUT',
+      path: '/api/replays/:id/videos/:track',
+      params: { id: REPLAY_ID, track: VIDEO_TRACK_ID },
+      async handler({ request, params, trace }) {
+        // invariant: only tracks the bundle declares in meta.videos are stored, so nothing unlisted is kept.
+        const bundle = await deployment.store.load(params.id);
+        if (!bundle?.meta.videos?.some((video) => video.id === params.track))
+          return text(404, 'upload a replay that lists this video track first');
+        const video = await readBytes(request, MAX_VIDEO_TRACK_BYTES);
+        trace({ 'http.request.body.size': video.byteLength, 'replay.video_track': params.track });
+        await deployment.store.saveVideo(params.id, video, params.track);
+        return json(201, { id: params.id, track: params.track });
       },
     }),
   ];

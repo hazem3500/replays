@@ -124,7 +124,8 @@ const diff = await compareStores({ from: new FsStorage('/backup'), to: target })
 ## Retention
 
 `RETENTION_DAYS` (default 30, `0` = never) counts from the *server's* upload time, never the client-supplied capture
-time. A sweep runs at start, every six hours and (throttled) after uploads, and logs one line:
+time. A sweep runs right after start (in the background: the server listens first, after one listing proves the store
+is reachable), every six hours and (throttled) after uploads, and logs one line:
 `retention sweep: removed N of M replays and K of L suites in T ms` — alert on that line going missing. **Kept**
 replays and suites, replays attached to a kept suite, and the committed samples never expire. The app is the only
 deleter; do not add a bucket lifecycle rule.

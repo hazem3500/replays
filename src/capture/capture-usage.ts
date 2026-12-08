@@ -33,6 +33,12 @@ export const CAPTURE_USAGE = `Usage: replays capture --url <https-url> --output 
   --driver <name>          playwright (default) or agent-browser
   --viewport <WxH>         default 1440x900
   --video                  also write session.mp4 (playwright driver needs ffmpeg)
+  --desktop                also record the whole screen as a "Desktop" video that plays beside the replay
+                           (Linux: a private virtual display, Xvfb, openbox, xdotool and ffmpeg; headed).
+                           The video is a plain screen recording: --privacy masking does not apply to it
+  --desktop-size <WxH>     the virtual screen for --desktop; default 1600x900, windows tiled in columns
+  --window <url>           with --desktop, open another page in its own window beside the recorded one
+                           (repeatable, up to 3); it shows in the desktop video, not in the replay
   --tag <tag>              label for filtering; repeatable
   --profile <id>           why it was recorded: one of the server's profiles (GET /api/config lists them);
                            its capture defaults apply under the flags here. --purpose is its deprecated name

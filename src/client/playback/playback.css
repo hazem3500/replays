@@ -9,3 +9,5 @@
 [data-replays-playback] .target-outline[data-visible] { opacity: 1; }
 [data-replays-playback] .replayer-video { display: block; object-fit: contain; }
 [data-replays-playback] .replayer-video-error { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 16px; text-align: center; font: 13px/1.4 system-ui, sans-serif; color: #fff; background: rgb(0 0 0 / 0.72); }
+/* The failing step's target: danger, 6 px clear of the element, radius 6. */
+[data-replays-playback] .target-outline[data-tone="danger"] { padding: calc(6px / var(--player-scale, 1)); margin: calc(-8px / var(--player-scale, 1)) 0 0 calc(-8px / var(--player-scale, 1)); border-color: var(--danger, #d93036); border-radius: calc(6px / var(--player-scale, 1)); background: color-mix(in srgb, var(--danger, #d93036) 8%, transparent); }

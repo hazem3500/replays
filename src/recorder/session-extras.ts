@@ -35,10 +35,10 @@ export function finishSessionExtras(bundle: ReplayBundle, session: Session): Rep
   const relative = <T extends { at: number }>(entry: T): T => ({ ...entry, at: Math.max(0, entry.at - origin) });
   const items = new Map<string, PanelsChunk[number]>();
   mergePanelsChunk(items, session.panels.take());
-  const found = finishPanels(items.values(), origin);
+  const found = finishPanels(items.values(), origin, redactPanels);
   return {
     ...bundle,
-    ...(found ? { panels: redactPanels(found) } : {}),
+    ...(found ? { panels: found } : {}),
     ...(track
       ? {
           performance: {

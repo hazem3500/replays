@@ -4,8 +4,10 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { deferred } from '../src/client/lib/deferred.ts';
 import { definePlugin } from '../src/plugin/index.ts';
 import { type RunningServer, startServer } from '../src/server/start.ts';
+import { MemoryStorage } from '../src/server/storage/index.ts';
 
 const running: RunningServer[] = [];
 afterEach(async () => {
@@ -16,13 +18,19 @@ afterEach(async () => {
 const quiet = { application: false as const, log: () => {} };
 const baseEnv = async () => ({ DATA_DIR: await mkdtemp(join(tmpdir(), 'replays-start-')), POSTERS_DISABLED: '1', RENDER_DISABLED: '1' });
 
+const backend = (id: string, create: () => MemoryStorage) => ({
+  dir: process.cwd(),
+  file: {},
+  plugins: [definePlugin({ name: id, setup: (api) => api.storage({ id, create }) })],
+});
+
 describe('startServer', () => {
   it('starts on a free port with a config object and plugins, and closes cleanly', async () => {
     const server = await startServer({
       env: await baseEnv(),
       port: 0,
       config: { dir: process.cwd(), file: { name: 'Programmatic' }, plugins: [] },
-      plugins: [definePlugin({ name: 'extra', setup: (api) => api.sourceProvider({ id: 'tick', label: 'T', resolve: () => undefined }) })],
+      plugins: [definePlugin({ name: 'extra', setup: (api) => api.sourceProvider({ id: 'tick', label: 'T', resolve: () => {} }) })],
       ...quiet,
     });
     running.push(server);
@@ -54,6 +62,38 @@ describe('startServer', () => {
     const missing = await startServer({ env: await baseEnv(), sampleDir: join(empty, 'nope'), port: 0, ...quiet });
     running.push(missing);
     expect(await (await fetch(`${missing.origin}/api/replays`)).json()).toEqual([]);
+  });
+
+  it('listens before the first retention sweep finishes, and still refuses a store it cannot reach', async () => {
+    const sweeping = deferred();
+    const sweepStarted = deferred();
+    const slow = new MemoryStorage();
+    const list = slow.list.bind(slow);
+    slow.list = async (options) => {
+      if (!options?.prefix) {
+        sweepStarted.resolve();
+        await sweeping.promise;
+      }
+      return list(options);
+    };
+    const server = await startServer({
+      env: { ...(await baseEnv()), STORAGE: 'slow' },
+      port: 0,
+      config: backend('slow', () => slow),
+      ...quiet,
+    });
+    running.push(server);
+    expect(await (await fetch(`${server.origin}/healthz`)).text()).toBe('ok');
+    await sweepStarted.promise;
+    sweeping.resolve();
+
+    const unreachable = new MemoryStorage();
+    unreachable.list = async () => {
+      throw new Error('bucket denied');
+    };
+    await expect(
+      startServer({ env: { ...(await baseEnv()), STORAGE: 'denied' }, port: 0, config: backend('denied', () => unreachable), ...quiet }),
+    ).rejects.toThrow(/storage or retention setup failed: bucket denied/);
   });
 
   it('rejects, without listening, when the configuration is wrong', async () => {

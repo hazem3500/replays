@@ -8,7 +8,7 @@ import { useRibbonCollapsed } from '../ribbon-collapse.ts';
 import type { RibbonRange } from '../TimeRibbon.tsx';
 import { FpsPlot } from './FpsPlot.tsx';
 import type { FrameBand } from './frames.ts';
-import { Crosshair, LaneGutter, LaneRows, Playhead, RangeAndLit, TIMELINE_STRINGS, TimeAxis } from './PerfTimelineParts.tsx';
+import { Crosshair, LaneGutter, LaneLegend, LaneRows, Playhead, RangeAndLit, TIMELINE_STRINGS, TimeAxis } from './PerfTimelineParts.tsx';
 import type { Lane, LaneMark } from './timeline-model.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the timeline reuses the ribbon's playhead, veil and range styles, loaded with the lazy inspector.
 import '../time-ribbon.css';
@@ -77,6 +77,7 @@ function TimelinePlot({ duration, lanes, frames, range, onRange, lit, onLight, o
           <Playhead span={span} plot={plot} collapsed={false} />
         </div>
       </div>
+      <LaneLegend lanes={lanes} frames={frames} />
     </div>
   );
 }

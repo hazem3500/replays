@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Toaster } from '@/components/ui/sonner.tsx';
 import { TooltipProvider } from '@/components/ui/tooltip.tsx';
 
+import { CommandPalette } from '../components/CommandPalette.tsx';
 import { rootSearchSchema } from '../../shared/schemas/search.ts';
 import type { Deployment } from '../deployment.ts';
 import { useHydrated } from '../hooks/use-hydrated.ts';
@@ -51,6 +52,7 @@ function Root() {
         <KeptIndex />
         <Outlet />
         <Toaster />
+        <CommandPalette />
       </TooltipProvider>
     </ThemeContext.Provider>
   );

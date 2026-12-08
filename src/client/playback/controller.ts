@@ -217,11 +217,12 @@ export class ReplayController {
   private readonly targetOutline = new TargetOutline();
 
   /** Outlines a selector only when its recorded document is on screen. */
-  readonly highlightTarget = (selector: string, at: number) =>
+  readonly highlightTarget = (selector: string, at: number, tone?: 'danger') =>
     this.targetOutline.show(
       this.replayer instanceof Replayer ? this.replayer : undefined,
       selector,
       this.snapshotSegment(at) === this.snapshotSegment(this.time),
+      tone,
     );
 
   /** Which full snapshot (rrweb type 2: a new document) is on screen at `time`. */

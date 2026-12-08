@@ -277,7 +277,11 @@ The server keeps ordinary input values only when all of these hold; otherwise it
 
 Password and hidden inputs are masked on the server in every case, and typing into a field the recording never showed is
 masked too. URL, header, credential and body redaction and the host's `redaction` rules (text rules and mask selectors
-included) apply unchanged. The import route, `replays migrate` and the capture CLI never keep visible inputs.
+included) apply unchanged. The import route (`POST /api/replays/import`) and `replays migrate` never keep visible inputs.
+
+For validation recordings on seeded test accounts, the CLI writes the claim on request: `replays capture --privacy visible`
+and `replays import --visible-inputs`. Their bundles keep ordinary typed values when uploaded with `--upload` (or
+`replays upload`) as a signed-in staff upload to a host with `keepVisibleInputs`; everywhere else they are masked as usual.
 
 ## Customer choices on upload
 
@@ -349,6 +353,7 @@ interface CaptureDriver {
   readonly name: string;
   launch(options: { viewport; harPath; videoPath? }): Promise<CdpLike>; // browser on about:blank + a CDP connection to the page
   open(url): Promise<void>;
+  openWindow?(url): Promise<void>; // --window: another page in its own window, seen only in the desktop video
   step(step: RawStep): Promise<void>;
   wait(ms): Promise<void>;
   finish(): Promise<void>;   // write the HAR (and video)
@@ -358,6 +363,10 @@ interface CaptureDriver {
 
 The recorder itself (`RecorderSession`) only needs a `CdpLike { send, on, off }`, which a Playwright `CDPSession`
 satisfies, so a driver is mostly "launch a browser and run the steps". Pass yours to `capture(args, driver)`.
+
+With `--desktop`, `launch` also gets `window: true` and an `env` naming the private display: the driver opens a real
+browser window there, sized by the window manager rather than an emulated viewport. Only a driver with `openWindow`
+takes `--window`.
 
 ### Capture pacing
 

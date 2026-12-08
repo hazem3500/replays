@@ -1,6 +1,6 @@
 /* Performance tab (PerformancePanel.tsx): the vitals bar, an optional ribbon, the moments and their detail. It shares
    network.css's panel frame (.np, .np-body, .np-detail) so both tabs read as one family. */
-.pp { --pp-edge: 14px; --pp-end: 14px; --pp-gap: 8px; container: performance / inline-size; }
+.pp { --pp-edge: 16px; --pp-end: 16px; --pp-gap: 8px; container: performance / inline-size; }
 /* The tab's grid: one left gutter (names of lanes and stat groups) then the plot and the stat cells at the same x. */
 .pp-lead, .pp-vitals, .pt { --pp-gutter: 128px; }
 /* The stats: one grid in three groups, no boxes. Each stat is a label, a large value and a thin meter of its thresholds. */
@@ -104,6 +104,8 @@ button.pp-stat:hover { box-shadow: 0 0 0 4px var(--surface-hover); }
   .pp .pp-lead p { flex: 1 1 calc(100% - 16px); }
   .pp .pp-lead .pp-lead-jump { margin: 0 0 0 8px; }
   .pp .pp-lead .pp-lead-jump + .pp-timeline-toggle, .pp .pp-lead p + .pp-timeline-toggle { margin-left: auto; }
+  /* why: at the panel's edge the toggle's 44 px hit area would reach past it and widen the panel. */
+  .pp .pp-lead .pp-timeline-toggle { margin-right: 0; }
   .pp .pp-vitals:not([data-details]) > ul { row-gap: 4px; }
   /* why: on its own line the note needs no divider, and it lines up with the stats above it. */
   .pp .pp-vitals:not([data-details]) > ul > li:not(:has(> .pp-group-note)) + li:has(> .pp-group-note) { flex-basis: 100%; padding-left: 0; border-left: 0; }
@@ -111,6 +113,8 @@ button.pp-stat:hover { box-shadow: 0 0 0 4px var(--surface-hover); }
   /* invariant: the moment button covers both lines, so the whole row is one 48 px target; only the time seeks. */
   .pp-row:not(.pp-head) .pp-moment { grid-area: 1 / 1 / 3 / -1; align-self: stretch; margin: -5px calc(-1 * var(--pp-end)) -5px calc(-1 * var(--pp-edge)); }
   .pp-row:not(.pp-head) .pp-moment button { height: 100%; align-items: flex-start; padding: 7px var(--pp-end) 0 var(--pp-edge); border-radius: 0; }
+  /* why: the dot sits on the centre of the name's first line, not at the top of the wrapped block. */
+  .pp-row:not(.pp-head) .pp-moment .pp-dot { margin-top: calc((1lh - 7px) / 2); }
   .pp-row:not(.pp-head) > :not(.pp-moment) { z-index: 1; pointer-events: none; }
   .pp-row:not(.pp-head) .seek-time { pointer-events: auto; }
   .pp-row:not(.pp-head) .pp-took { grid-area: took; align-self: start; }
