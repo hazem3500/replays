@@ -87,7 +87,10 @@ describe('focus markers across compared runs', () => {
     host.remove();
   });
   const pr = [{ panel: 'network' as const, match: 'GET /sources' }];
-  const baseline = [{ panel: 'network' as const, match: 'GET /sources' }, { panel: 'console' as const, match: 'boom' }];
+  const baseline = [
+    { panel: 'network' as const, match: 'GET /sources' },
+    { panel: 'console' as const, match: 'boom' },
+  ];
   const row = { id: 'n1', entry: { method: 'GET', url: 'https://x.test/api/sources' } } as never;
 
   it('merges every run markers once, so the baseline marks what the PR run points at', () => {
@@ -105,7 +108,14 @@ describe('focus markers across compared runs', () => {
       act(() =>
         root.render(
           <>
-            <NetworkToolbar counts={counts} types={[]} filter={{ status: 'all', type: 'all', text: '' }} shown={1} onFilter={() => {}} focusChip={chip} />
+            <NetworkToolbar
+              counts={counts}
+              types={[]}
+              filter={{ status: 'all', type: 'all', text: '' }}
+              shown={1}
+              onFilter={() => {}}
+              focusChip={chip}
+            />
             <ConsoleToolbar counts={levels} level="all" text="" shown={1} onLevel={() => {}} onText={() => {}} focusChip={chip} />
           </>,
         ),
