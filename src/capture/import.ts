@@ -1,7 +1,8 @@
 // Imports a plain rrweb recording made by a person (rrweb record() snippet,
 // the rrweb browser extension, or another tool's export) as a replay.
 // Run with `replays import --rrweb <events.json> --title "..."`. Optional: --url, --id,
-// --tag <tag> and --person role:email[:handle=value] (both repeatable), --profile <id>, --output, --upload-url, --header-file.
+// --tag <tag> and --person role:email[:handle=value] (both repeatable), --profile <id>, --visible-inputs, --output,
+// --upload-url, --header-file.
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
@@ -26,6 +27,8 @@ export async function importRecording(args: {
   purpose?: string;
   /** `role:email[:handle=value]` values of repeatable --person flags. */
   person?: string[];
+  /** Keep ordinary input values for a validation recording; see `HumanImportOptions.visibleInputs`. */
+  visibleInputs?: boolean;
   output?: string;
   uploadUrl?: string;
   headerFile?: string;
@@ -45,6 +48,7 @@ export async function importRecording(args: {
     ...(args.tags?.length ? { tags: args.tags } : {}),
     ...(profile ? { profile } : {}),
     ...(people.length ? { people } : {}),
+    ...(args.visibleInputs ? { visibleInputs: true } : {}),
   });
   const output = resolve(args.output ?? join('.data', bundle.meta.id));
   await prepareOutputDirectory(output);
@@ -63,7 +67,7 @@ export async function importRecording(args: {
 /** `replays import …` */
 export async function runImportCli(argv: string[]) {
   try {
-    const { values, lists, booleans } = flagMap(argv, new Set(['upload', 'login']));
+    const { values, lists, booleans } = flagMap(argv, new Set(['upload', 'login', 'visible-inputs']));
     if (booleans.has('login') && !booleans.has('upload') && !values['upload-url'])
       throw new Error('--login requires --upload or --upload-url');
     if (!values.rrweb) throw new Error('--rrweb <events.json> is required');
@@ -77,6 +81,7 @@ export async function runImportCli(argv: string[]) {
       ...(lists.tag ? { tags: lists.tag } : {}),
       ...(profile ? { profile } : {}),
       ...(lists.person ? { person: lists.person } : {}),
+      ...(booleans.has('visible-inputs') ? { visibleInputs: true } : {}),
       ...(values.output ? { output: values.output } : {}),
       ...(values['upload-url'] ? { uploadUrl: values['upload-url'] } : {}),
       ...(values['header-file'] ? { headerFile: values['header-file'] } : {}),

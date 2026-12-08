@@ -158,6 +158,30 @@ describe('retention and keep in the store', () => {
     expect((await store.prune(pruneAt)).toSorted()).toEqual(['kept-suite-run', 'suite:kept-suite']);
   });
 
+  it('reads only the upload-age files the listing has, several replays at a time', async () => {
+    const store = await openStore(30);
+    for (const id of ['one', 'two', 'three', 'four']) await store.save(captured(id, 1));
+    const migrated = await uploadedMs(store, 'one');
+    await store.storage.write('one/upload-age.json', JSON.stringify({ version: 1, uploadedMs: migrated - 10 * DAY }));
+    const storage = store.storage;
+    const reads: string[] = [];
+    let inFlight = 0;
+    let most = 0;
+    const read = storage.read.bind(storage);
+    storage.read = async (key) => {
+      reads.push(key);
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      inFlight -= 1;
+      return read(key);
+    };
+    const cold = new ReplayStore(storage, join(await mkdtemp(join(tmpdir(), 'replays-retention-')), 'sample'), 30);
+    expect((await cold.prune(migrated + 25 * DAY)).toSorted()).toEqual(['one']);
+    expect(reads.filter((key) => key.endsWith('upload-age.json'))).toEqual(['one/upload-age.json']);
+    expect(most).toBeGreaterThan(1);
+  });
+
   it('logs one summary line per sweep', async () => {
     const store = await openStore(30);
     await store.save(captured('swept', 1));

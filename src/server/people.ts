@@ -9,6 +9,7 @@ import {
   HANDLE_ID,
   isHandleValue,
   isPersonEmail,
+  MAX_LINKED_HANDLES,
   type PersonIdentity,
   type ReplayPerson,
   type ReplayPersonSummary,
@@ -28,12 +29,12 @@ const log = (plugin: string, what: string, error: unknown) =>
 
 /** An absolute https URL without credentials, at most 2048 characters; anything else is undefined. */
 export function httpsUrl(value: unknown) {
-  if (typeof value !== 'string' || value.length > 2048) return undefined;
+  if (typeof value !== 'string' || value.length > 2048) return;
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined;
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -91,7 +92,7 @@ export function decoratePeople(
       return httpsUrl(run());
     } catch (error) {
       log(owned.plugin, `people.${what}`, error);
-      return undefined;
+      return;
     }
   };
   return people.map((person) => {
@@ -123,8 +124,6 @@ export function decorateSuite<T extends ReviewSuiteSummary & Partial<Pick<Review
   };
 }
 
-export const MAX_LINKED_HANDLES = 8;
-
 /**
  * `?for=me`: the signed-in email, the handles the server verified (`identity.handles`) and the handles the person linked, sent as `handle.<id>=value`. Each value must
  * match the deployment's pattern (or, without `api.people` handles, the generic shape); an unknown or invalid one is a
@@ -146,6 +145,18 @@ export function forMeQuery(registry: PluginRegistry, params: URLSearchParams, id
       throw httpError(400, `${key} is not a valid ${handle?.label ?? 'handle'}`);
     handles[id] = value;
   }
+  return withLinkedHandles(identity, handles);
+}
+
+/** Badge counts accept browser-linked handles without letting an obsolete setting reject the library. */
+export function identityForLibraryCounts(registry: PluginRegistry, params: URLSearchParams, identity: Identity): PersonIdentity {
+  const handles = Object.fromEntries(
+    [...params].flatMap(([key, value]) => (key.startsWith('handle.') ? [[key.slice('handle.'.length), value.trim()]] : [])),
+  );
+  return withLinkedHandles(identity, verifiedHandles(registry, handles));
+}
+
+function withLinkedHandles(identity: Identity, handles: Record<string, string>): PersonIdentity {
   // invariant: a handle the server vouches for replaces the browser's claim for the same account.
   return { ...(identity.email ? { email: identity.email } : {}), handles: { ...handles, ...identity.handles } };
 }
@@ -153,7 +164,7 @@ export function forMeQuery(registry: PluginRegistry, params: URLSearchParams, id
 /** What `GET /api/me` says about people: the roles in priority order and the handles a person can link. */
 export function peopleConfig(registry: PluginRegistry) {
   const options = registry.people?.value;
-  if (!options) return undefined;
+  if (!options) return;
   return {
     ...(options.roles ? { roles: [...options.roles] } : {}),
     handles: (options.handles ?? []).map(({ id, label, pattern }) => ({ id, label, pattern })),

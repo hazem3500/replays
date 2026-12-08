@@ -245,7 +245,7 @@ export interface EditedBundle {
 }
 
 /**
- * The bundle as the edits say it plays: events, steps, console, network and performance entries moved to the edited
+ * The bundle as the edits say it plays: events, steps, console, network, performance entries and app panels moved to the edited
  * timeline (trimmed and cut stretches collapse to one instant, so the page state after a cut is exactly the
  * original's) and rows inside removed stretches dropped. Pure; the input bundle is not changed. Viewer, editor
  * preview and the video export all use it, so they agree to the millisecond.
@@ -276,6 +276,16 @@ export function applyEdits(source: ReplayBundle, edits: ReplayEdits | undefined)
   };
   if (bundle.performance) {
     edited.performance = { ...bundle.performance, entries: mapEntries<ReplayPerformanceEntry>(bundle.performance.entries, timeline) };
+  }
+  if (bundle.panels) {
+    edited.panels = {
+      ...bundle.panels,
+      items: bundle.panels.items.map((panel) => ({
+        ...panel,
+        observedFrom: Math.round(timeline.toEdited(panel.observedFrom)),
+        ...(panel.events ? { events: mapEntries(panel.events, timeline) } : {}),
+      })),
+    };
   }
   return { bundle: edited, timeline, stepIndices: indices, effects: playbackEffects(edits, timeline, events) };
 }

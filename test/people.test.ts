@@ -368,6 +368,18 @@ describe('people through the app', () => {
     expect((await send('GET', '/api/replays?for=me&handle.gitlab=ada')).status).toBe(400);
   });
 
+  it('keeps library counts available with stale linked handles', async () => {
+    const { send } = await start();
+    expect((await send('POST', '/api/replays', withPeople('example', [{ role: 'reviewer', handles: { github: 'ada' } }]))).status).toBe(
+      201,
+    );
+    const query = '/api/replays?library=1&handle.stale=old&handle.github=ada';
+    const all = await send('GET', query);
+    expect(all.status).toBe(200);
+    expect(await all.json()).toMatchObject({ counts: { all: 1, 'for-you': 1 } });
+    expect((await send('GET', `${query}&for=me`)).status).toBe(400);
+  });
+
   it("a resolver's verified handles count as the viewer's own: in For me and GET /api/me, and win over a linked claim", async () => {
     const directory = definePlugin({
       name: 'directory',
