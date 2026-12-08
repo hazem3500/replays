@@ -53,12 +53,7 @@ function Beats({
   return (
     <ol className="ov-beats">
       {beats.map((beat, index) => (
-        <li
-          key={beat.id}
-          className="ov-beat"
-          data-current={index === current || undefined}
-          data-future={index > current || undefined}
-        >
+        <li key={beat.id} className="ov-beat" data-current={index === current || undefined} data-future={index > current || undefined}>
           <button type="button" aria-label={STRINGS.seek(beat.title, beat.from)} onClick={() => seek(beat.step, beat.from)}>
             <time>{formatClock(beat.from)}</time>
             <span className="ov-body">

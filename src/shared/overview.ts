@@ -159,8 +159,7 @@ function assertBlock(value: unknown, where: string) {
   } else {
     assertKnownKeys(value, new Set(['type', 'text', 'from']), where);
     assertText(value.text, `${where}.text`, OVERVIEW_LIMITS.text);
-    if (value.from !== undefined && !isTime(value.from))
-      throw new Error(`${where}.from must be milliseconds from the first event`);
+    if (value.from !== undefined && !isTime(value.from)) throw new Error(`${where}.from must be milliseconds from the first event`);
   }
 }
 

@@ -178,7 +178,21 @@ describe('resolved beats', () => {
   });
 
   it('gives every beat its own key even when beats share a start time', () => {
-    const list = beatsOf({ version: 1, blocks: [{ type: 'beats', beats: [{ at: 5, title: 'A' }, { at: 5, title: 'A' }] }] }, data);
+    const list = beatsOf(
+      {
+        version: 1,
+        blocks: [
+          {
+            type: 'beats',
+            beats: [
+              { at: 5, title: 'A' },
+              { at: 5, title: 'A' },
+            ],
+          },
+        ],
+      },
+      data,
+    );
     expect(new Set(list.map((beat) => beat.id)).size).toBe(2);
   });
 
