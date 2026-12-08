@@ -95,7 +95,7 @@ const CASES = [
 ] as const;
 
 describe('normalizeSteps', () => {
-  it('turns a recorded Toggl Focus session into compact steps, keeping their times', () => {
+  it('turns a recorded app session into compact steps, keeping their times', () => {
     expect(
       normalizeSteps(RECORDED)
         .filter((step) => !step.folded)

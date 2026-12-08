@@ -21,7 +21,7 @@ const PAGE_SCRIPT = String.raw`(function () {
   function say(message) { status.textContent = message; }
   var opener = window.opener;
   if (!opener || opener.closed) {
-    say('You are signed in to Toggl Replays. Close this window, go back to the app and choose Retry.');
+    say('You are signed in to Replays. Close this window, go back to the app and choose Retry.');
     return;
   }
   function allowed(origin) {
@@ -54,7 +54,7 @@ const PAGE_SCRIPT = String.raw`(function () {
     }).then(function (response) {
       if (!response.ok) {
         reply(origin, { id: id, ok: false, status: response.status });
-        finish('Toggl Replays could not take the recording. You can close this window.');
+        finish('Replays could not take the recording. You can close this window.');
         return;
       }
       return response.json().then(function (body) {
@@ -63,7 +63,7 @@ const PAGE_SCRIPT = String.raw`(function () {
       });
     }).catch(function () {
       reply(origin, { id: id, ok: false, status: 0 });
-      finish('Could not reach Toggl Replays. You can close this window.');
+      finish('Could not reach Replays. You can close this window.');
     });
   });
   opener.postMessage({ channel: CHANNEL, version: VERSION, type: 'ready' }, '*');
@@ -77,7 +77,7 @@ export function renderHandoffPage(allowlist: HandoffAllowlist, nonce: string): s
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Upload to Toggl Replays</title>
+<title>Upload to Replays</title>
 <style nonce="${nonce}">
 :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }

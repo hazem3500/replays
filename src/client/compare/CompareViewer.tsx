@@ -113,13 +113,15 @@ function OpenOnItsOwnItem({ name, onSelect }: { name: string; onSelect: () => vo
 function linkedTime(focused: LoadedTile, time: number | undefined) {
   const { steps } = focused.bundle;
   const { step } = parsePermalink('', location.hash, steps.length);
-  return step === undefined ? time : steps[step]?.at;
+  if (step === undefined) return time === undefined ? undefined : { at: time, own: false };
+  const at = steps[step]?.at;
+  return at === undefined ? undefined : { at, own: true };
 }
 
 function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewerProps; tiles: CompareTile[]; focused: LoadedTile }) {
   const { layout, onFocus, onLayout } = compare;
-  const [initialTime] = useState(() => linkedTime(focused, compare.time));
-  const session = useCompareSession(tiles, focused.id, initialTime, layout === 'single');
+  const [initial] = useState(() => linkedTime(focused, compare.time));
+  const session = useCompareSession(tiles, focused.id, initial, layout === 'single');
   const mobile = useMediaQuery(MOBILE_QUERY);
   const ready = tiles.filter(isLoaded);
   const split = splitsPanels({ wide: useMediaQuery(SPLIT_PANELS_QUERY), layout, count: ready.length });
@@ -139,10 +141,10 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
     if (document.querySelector('[role="dialog"]')) return;
     const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
     if (action === 'next-difference') {
-      const at = nextDifference(differenceTimes, session.clock.getTime());
+      const at = nextDifference(differenceTimes, session.player.getTime());
       if (at === undefined) return;
       event.preventDefault();
-      if (isOnlyDifference(differenceTimes, session.clock.getTime())) notify(ONLY_DIFFERENCE);
+      if (isOnlyDifference(differenceTimes, session.player.getTime())) notify(ONLY_DIFFERENCE);
       else session.player.seek(at);
       return;
     }
@@ -179,7 +181,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
               {compare.page?.menu}
               <OpenOnItsOwnItem
                 name={focused.name}
-                onSelect={() => window.open(compare.href(focused.id, formatSeconds(session.clock.getTime())), '_blank', 'noopener')}
+                onSelect={() => window.open(compare.href(focused.id, formatSeconds(session.player.getTime())), '_blank', 'noopener')}
               />
               <LayoutMenuItems value={layout} onChange={onLayout} />
             </>

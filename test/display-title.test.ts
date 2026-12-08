@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import { displayTitle, sourceShortLabel } from '../src/client/display-title.ts';
 
-const pr = { provider: 'github', label: 'toggl/toggl_focus_fe#7893' };
+const pr = { provider: 'github', label: 'acme/acme_web_app#123' };
 
 describe('displayTitle', () => {
   it('drops the kind, the matching repo#PR and the commit prefix', () => {
-    const title = 'Design review · toggl/toggl_focus_fe#7893 · feat(timer): add sidebar timer card behind timer_sidebar_card';
+    const title = 'Design review · acme/acme_web_app#123 · feat(timer): add sidebar timer card behind timer_sidebar_card';
     expect(displayTitle({ title, sources: [pr] })).toBe('Add sidebar timer card behind timer_sidebar_card');
   });
 
   it('handles a walkthrough with a bare fix prefix', () => {
-    expect(displayTitle({ title: 'Walkthrough · toggl/toggl_focus_fe#7893 · fix: stop the timer', sources: [pr] })).toBe('Stop the timer');
+    expect(displayTitle({ title: 'Walkthrough · acme/acme_web_app#123 · fix: stop the timer', sources: [pr] })).toBe('Stop the timer');
   });
 
   it('keeps titles without a known prefix', () => {
@@ -20,14 +20,14 @@ describe('displayTitle', () => {
   });
 
   it('keeps titles whose repo is not a source', () => {
-    const title = 'Design review · toggl/other#1 · feat: x';
+    const title = 'Design review · acme/other#1 · feat: x';
     expect(displayTitle({ title, sources: [pr] })).toBe(title);
   });
 });
 
 describe('sourceShortLabel', () => {
-  it('uses the repo name without owner or toggl_ prefix', () => {
-    expect(sourceShortLabel(pr)).toBe('focus_fe#7893');
+  it('uses the repo name without the owner or an owner-named prefix', () => {
+    expect(sourceShortLabel(pr)).toBe('web_app#123');
     expect(sourceShortLabel({ provider: 'github', label: 'acme/api#12' })).toBe('api#12');
   });
 

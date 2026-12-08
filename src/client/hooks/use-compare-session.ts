@@ -7,14 +7,15 @@ import type { CompareTile } from '../compare/tiles.ts';
 export function useCompareSession(
   tiles: readonly CompareTile[],
   focus: string,
-  initialTime: number | undefined,
+  /** Where a shared link opens: shared time, or (`own`) a moment on the focused run's own clock such as a `#step-n`. */
+  initial: { at: number; own: boolean } | undefined,
   /** Single layout: the focused run's own length is the timeline and switching runs restarts the playhead (Grid/Spotlight keep the shared time). */
   single = false,
 ) {
   const [session] = useState(() => {
     const created = new CompareSession(tiles, focus);
     if (single) created.clock.setScope(focus);
-    if (initialTime) created.clock.seekWhenReady(initialTime);
+    if (initial?.at) created.clock.seekWhenReady(initial.own ? created.clock.sharedTime(focus, initial.at) : initial.at);
     return created;
   });
   const previousFocus = useRef(focus);

@@ -12,7 +12,7 @@ export const indexEmptyStrings = {
   deniedTitle: 'You don’t have access to these replays',
   deniedBody: 'Sign in to this server, or ask its owner for access.',
   signInTitle: 'Sign in to see these replays',
-  signInBody: 'Use your @toggl.com Google account.',
+  signInBody: 'Sign in with your work Google account.',
   signIn: 'Sign in',
   offlineTitle: 'Offline',
   offlineBody: 'Showing saved results from your last visit.',

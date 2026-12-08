@@ -42,7 +42,7 @@ export type HandoffEvent = { data: unknown; origin: string; source: unknown };
 export type HandoffWindow = { closed: boolean; postMessage: (message: unknown, targetOrigin: string) => void; close: () => void };
 
 export type HandoffUploadOptions = {
-  /** Toggl Replays, without a trailing slash. */
+  /** Replays, without a trailing slash. */
   replaysUrl: string;
   /** The bundle as the JSON text `POST /api/replays` takes. */
   payload: string;
@@ -128,7 +128,7 @@ export function handoffUpload(options: HandoffUploadOptions): Promise<IssueRepor
     const arm = (ms: number) => {
       clearTimeout(deadline);
       deadline = setTimeout(
-        () => fail('timeout', sent ? 'Toggl Replays did not answer in time.' : 'The Replays window did not get ready in time.'),
+        () => fail('timeout', sent ? 'Replays did not answer in time.' : 'The Replays window did not get ready in time.'),
         ms,
       );
     };
@@ -152,7 +152,7 @@ export function handoffUpload(options: HandoffUploadOptions): Promise<IssueRepor
       const receipt = parseHandoffMessage(event.data);
       if (receipt?.type !== 'receipt' || receipt.id !== id) return;
       if (!receipt.ok) {
-        fail('rejected', `Toggl Replays refused the upload (${String(receipt.status)}).`, receipt.status);
+        fail('rejected', `Replays refused the upload (${String(receipt.status)}).`, receipt.status);
         return;
       }
       const path = receipt.url ?? `/r/${encodeURIComponent(receipt.replayId)}`;

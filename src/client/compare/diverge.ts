@@ -51,10 +51,11 @@ function pathOf(url: string): string {
   }
 }
 
+/** What makes two steps the same step across runs: the kind and the label with run-specific values taken out. */
+export const stepKey = (step: ReplayStep) => `${step.kind} ${normalise(step.label)}`;
+
 const stepMoments = (steps: readonly ReplayStep[]) =>
-  steps
-    .filter((step) => !step.folded)
-    .map((step) => ({ moment: { at: step.at, text: step.label }, key: `${step.kind} ${normalise(step.label)}` }));
+  steps.filter((step) => !step.folded).map((step) => ({ moment: { at: step.at, text: step.label }, key: stepKey(step) }));
 
 // why: the status stays exact (a 200 and a 422 are the difference that matters); the path loses its ids.
 const requestMoments = (network: readonly ReplayNetworkEntry[]) =>
