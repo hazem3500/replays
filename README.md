@@ -148,7 +148,8 @@ A selector in a step acts on its first visible match. Test one before recording 
 `pnpm capture` run the TypeScript sources directly. The package is **not published**; see
 [docs/releasing.md](docs/releasing.md).
 
-Other commands: `replays import --rrweb events.json --title "…"` (a plain rrweb recording made by a person),
+Other commands: `replays import --rrweb events.json --title "…" [--visible-inputs]` (a plain rrweb recording made by a person;
+`--visible-inputs` keeps typed text for a validation recording on a test account),
 `replays upload replay.json`, `replays login|status|logout`, and `replays serve`.
 
 ### Connect the CLI to a server
