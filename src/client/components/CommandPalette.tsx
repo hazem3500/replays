@@ -6,7 +6,6 @@ import { SurfaceMotion } from '@/components/ui/surface-motion.tsx';
 
 import { useCommandPalette } from '../hooks/use-command-palette.ts';
 import { filterPalette, type PaletteItem, paletteSections, setPaletteOpen } from '../palette/store.ts';
-import './command-palette.css';
 
 /**
  * ⌘K / Ctrl K from anywhere on a wide screen: one field over the rows the current page offers (steps, errors,
@@ -54,7 +53,7 @@ function PaletteBody() {
     setActive(next);
     list.current?.querySelector(`#${CSS.escape(optionId(next))}`)?.scrollIntoView({ block: 'nearest' });
   };
-  // The flat row index each section starts at, so a row's option id matches its place in `rows`.
+  // invariant: the flat row index each section starts at, so a row's option id matches its place in `rows`.
   const firsts = sections.map((_, at) => sections.slice(0, at).reduce((total, section) => total + section.items.length, 0));
   return (
     <>
@@ -98,6 +97,7 @@ function PaletteBody() {
                   key={item.id}
                   id={optionId(at)}
                   role="option"
+                  tabIndex={-1}
                   aria-selected={at === current}
                   className="command-palette-row"
                   onPointerMove={() => setActive(at)}

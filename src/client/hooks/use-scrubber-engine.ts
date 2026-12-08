@@ -1,6 +1,7 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
 
-import { type ScrubberEngineInput, startScrubberEngine } from '../viewer/scrubber/engine.ts';
+import type { ScrubberEngineInput } from '../viewer/scrubber/engine-types.ts';
+import { startScrubberEngine } from '../viewer/scrubber/engine.ts';
 
 /**
  * Runs the scrubber's interaction engine against its rendered elements, rebuilt only when its inputs change. Returns
@@ -58,9 +59,9 @@ export function useScrubberEngine(
       annotation: annotation.current,
     });
   }, [root, range, player, steps, segments, errorMarks, width, inset, source]);
-  /** A highlight marker starts a possible drag on the bar. */
+  // why: a highlight marker starts a possible drag on the bar.
   const beginAnnotation = (event: PointerEvent) => annotation.current.begin?.(event);
-  /** True once when the click that ends a marker drag should not select the marker. */
+  // invariant: true once when the click that ends a marker drag should not select the marker.
   const consumeDragClick = () => {
     const ignore = annotation.current.ignoreClick;
     annotation.current.ignoreClick = false;

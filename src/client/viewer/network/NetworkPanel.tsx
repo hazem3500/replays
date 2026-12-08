@@ -84,7 +84,7 @@ export function NetworkPanel({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
-  useFailedRequestOnOpen(panel, rows, selected, onSelect, SIDE_DETAIL_MIN_WIDTH);
+  useFailedRequestOnOpen({ panel, rows, selected, onSelect, sideWidth: SIDE_DETAIL_MIN_WIDTH });
   const panelWidth = useElementWidth(panel, SIDE_DETAIL_MIN_WIDTH);
   const [detailWidth, setDetailWidth] = useState(400);
   const [chosen, setFilter] = useCarriedFilter('network', NO_FILTER, withoutRange);

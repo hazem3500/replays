@@ -6,13 +6,19 @@ import { type RefObject, useEffect, useRef } from 'react';
  * why: a panel narrower than `sideWidth` shows the detail in place of the list, so there it only scrolls the failed row
  * into view and keeps the list on screen.
  */
-export function useFailedRequestOnOpen(
-  panel: RefObject<HTMLElement | null>,
-  rows: readonly { id: string; failed: boolean }[],
-  selected: string | undefined,
-  onSelect: (id?: string, auto?: boolean) => void,
-  sideWidth: number,
-) {
+export function useFailedRequestOnOpen({
+  panel,
+  rows,
+  selected,
+  onSelect,
+  sideWidth,
+}: {
+  panel: RefObject<HTMLElement | null>;
+  rows: readonly { id: string; failed: boolean }[];
+  selected: string | undefined;
+  onSelect: (id?: string, auto?: boolean) => void;
+  sideWidth: number;
+}) {
   const done = useRef(false);
   useEffect(() => {
     if (done.current || !rows.length) return;

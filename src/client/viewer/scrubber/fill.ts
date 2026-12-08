@@ -22,15 +22,11 @@ export interface FillInput {
   dragging: () => boolean;
 }
 
-/**
- * The played fill (one scaleX per bar) and the knob, written straight to the DOM. Discrete seeks glide from wherever the
- * fill is drawn; a new seek retargets the running glide, so key repeat never stacks animations.
- */
-export function createFill(input: FillInput) {
-  const { element: root, bars, knob: knobEl, player, segments, width, reducedMotion, dragging } = input;
+function createPainter(input: FillInput) {
+  const { knob: knobEl, player, segments, width } = input;
   const duration = player.duration;
   const toX = (time: number) => (duration > 0 ? Math.min(1, Math.max(0, time / duration)) : 0) * width;
-  const fillEls = [...bars.querySelectorAll<HTMLElement>('.scrubber-segment')].map((bar) => bar.querySelector<HTMLElement>(':scope > *'));
+  const fillEls = [...input.bars.querySelectorAll<HTMLElement>('.scrubber-segment')].map((bar) => bar.querySelector<HTMLElement>(':scope > *'));
   const boxes = segments.map((segment, index) => barBox(segment, index, segments.length, duration, width));
   const fills = fillEls.map(() => -1);
   // why: the fills and knob show `drawn`, which trails the playhead only while a seek glides.
@@ -53,6 +49,33 @@ export function createFill(input: FillInput) {
     }
     knobEl.style.transform = `translate3d(${knobX(time)}px, 0, 0)`;
   };
+  return { toX, knobX, draw, drawn: () => drawn };
+}
+
+function createSeeking(element: HTMLElement) {
+  const root = element;
+  let linger = 0;
+  return {
+    seeking() {
+      root.dataset.seeking = '';
+      window.clearTimeout(linger);
+      linger = window.setTimeout(() => {
+        delete root.dataset.seeking;
+      }, KNOB_LINGER_MS);
+    },
+    destroy: () => window.clearTimeout(linger),
+  };
+}
+
+/**
+ * The played fill (one scaleX per bar) and the knob, written straight to the DOM. Discrete seeks glide from wherever the
+ * fill is drawn; a new seek retargets the running glide, so key repeat never stacks animations.
+ */
+export function createFill(input: FillInput) {
+  const { element: root, player, width, reducedMotion, dragging } = input;
+  const { toX, knobX, draw, drawn } = createPainter(input);
+  const linger = createSeeking(root);
+  const { seeking } = linger;
   const glide = { frame: 0, start: 0, from: 0, ms: SEEK_GLIDE_MS };
   let seekFrom: number | null = null;
   const glideStep = () => {
@@ -74,14 +97,6 @@ export function createFill(input: FillInput) {
     cancelAnimationFrame(glide.frame);
     glide.frame = 0;
   };
-  let linger = 0;
-  const seeking = () => {
-    root.dataset.seeking = '';
-    window.clearTimeout(linger);
-    linger = window.setTimeout(() => {
-      delete root.dataset.seeking;
-    }, KNOB_LINGER_MS);
-  };
   const startGlide = (from: number, ms: number) => {
     glide.from = from;
     glide.start = -1;
@@ -96,7 +111,7 @@ export function createFill(input: FillInput) {
     onDiscreteSeek() {
       seeking();
       const goal = player.getTime();
-      const from = glide.frame ? drawn : (seekFrom ?? drawn);
+      const from = glide.frame ? drawn() : (seekFrom ?? drawn());
       if (dragging() || reducedMotion.matches || Math.abs(toX(goal) - toX(from)) < 1) {
         stopGlide();
         draw(goal);
@@ -108,7 +123,7 @@ export function createFill(input: FillInput) {
       if (glide.frame) return;
       // why: a seek notifies time listeners before seek listeners, so remember where the fill was for this task.
       if (seekFrom === null) {
-        seekFrom = drawn;
+        seekFrom = drawn();
         queueMicrotask(() => {
           seekFrom = null;
         });
@@ -133,7 +148,7 @@ export function createFill(input: FillInput) {
     },
     destroy() {
       stopGlide();
-      window.clearTimeout(linger);
+      linger.destroy();
     },
   };
 }

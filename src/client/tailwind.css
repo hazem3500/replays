@@ -40,6 +40,7 @@
 @import "./settings/settings.css";
 @import "./settings/cli.css";
 @import "./settings/data-storage.css";
+@import "./components/command-palette.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

@@ -68,12 +68,12 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
       kind = nextKind;
       if (measure) size = anchor.offsetWidth;
     },
-    /** Re-reads the bubble's width after something other than `write` changed it (the thumbnail appearing). */
+    // why: the thumbnail appearing changes the bubble's width without a `write`.
     remeasure() {
       size = anchor.offsetWidth;
       place(x);
     },
-    /** Moves the bubble's centre to `next`: eased while it is already showing, at once otherwise. */
+    // why: eased while the bubble is already showing, at once otherwise.
     show(next: number, instant = false) {
       target = next;
       if (!shown || instant || reducedMotion.matches) {

@@ -75,11 +75,11 @@ export function createHoverThumb(element: HTMLElement, source: ThumbSource) {
     drawnOnce = true;
   };
   return {
-    /** False once the preview gave up (too heavy, too slow, or nothing to draw). */
+    // invariant: false once the preview gave up (too heavy, too slow, or nothing to draw).
     get available() {
       return !off;
     },
-    /** Asks for the moment at `time`; the draw lands on the next frame, with the latest time asked for. */
+    // why: the draw lands on the next frame, with the latest time asked for.
     request(time: number) {
       if (off) return false;
       wanted = time;

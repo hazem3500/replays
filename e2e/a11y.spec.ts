@@ -272,10 +272,10 @@ test("Tab skips the recorded page: header, the player's fullscreen button, then 
 test('the scrubber is not re-announced on every frame while playing', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
   const seek = page.getByRole('slider', { name: 'Seek' });
-  await expect(seek).toHaveAttribute('aria-valuetext', '0:00.0 of 0:08.8');
+  await expect(seek).toHaveAttribute('aria-valuetext', 'Step 1 of 18, Open 127.0.0.1, 0:00.0 of 0:08.8');
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  await expect(seek).toHaveAttribute('aria-valuetext', '0:00.0 of 0:08.8');
+  await expect(seek).toHaveAttribute('aria-valuetext', 'Step 1 of 18, Open 127.0.0.1, 0:00.0 of 0:08.8');
   // An explicit seek is announced once; pausing settles on the playhead.
   await page.keyboard.press('ArrowRight');
   await expect(seek).toHaveAttribute('aria-valuetext', /(^|, )0:\d{2}\.\d of 0:08\.8(, error)?$/);

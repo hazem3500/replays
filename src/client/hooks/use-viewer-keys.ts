@@ -37,7 +37,7 @@ export function useViewerKeys(options: ViewerKeyOptions) {
     if (!action) return;
     const seekBy = (delta: number) => player.seek(player.getTime() + delta);
     const openTab = (tab: 'console' | 'network' | 'performance') => {
-      // Tab keys land in the panel: unfold it first, for this action only.
+      // why: tab keys land in the panel, so it unfolds first, for this action only.
       if (collapsed.current) setCollapsed(false, false);
       actions.setTab(tab);
     };

@@ -1,4 +1,4 @@
-import { apiUrl } from '../../api/fetch.ts';
+import { postReplayBundle } from '../../data/sample.ts';
 import { navigate } from '../../routing/navigate.ts';
 import { replayHref } from '../../routing/links.ts';
 
@@ -8,12 +8,8 @@ import { replayHref } from '../../routing/links.ts';
  */
 export async function openSampleReplay() {
   const { default: bundle } = await import('../../../../sample/demo-shop.json');
-  const response = await fetch(apiUrl('replays'), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(bundle),
-  });
+  const { ok, status } = await postReplayBundle(bundle);
   // invariant: 409 means the sample is already here, which still opens it.
-  if (!response.ok && response.status !== 409) throw new Error(`Sample upload failed (${response.status})`);
+  if (!ok && status !== 409) throw new Error(`Sample upload failed (${status})`);
   navigate(replayHref(bundle.meta.id));
 }

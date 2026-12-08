@@ -8,15 +8,13 @@ export function distinctNames(names: readonly string[]): string[] {
   const shortest = Math.min(...words.map((list) => list.length));
   let shared = 0;
   while (shared < shortest - 1 && words.every((list) => list[shared] === words[0]?.[shared])) shared += 1;
-  return words.map(
-    (list, index) =>
-      (shared
-        ? list
-            .slice(shared)
-            .join(' ')
-            .replace(/^[\s,·:|/-]+/, '')
-        : names[index]) ||
-      names[index] ||
-      '',
-  );
+  return words.map((list, index) => {
+    const full = names[index] ?? '';
+    if (!shared) return full;
+    const tail = list
+      .slice(shared)
+      .join(' ')
+      .replace(/^[\s,·:|/-]+/, '');
+    return tail === '' ? full : tail;
+  });
 }

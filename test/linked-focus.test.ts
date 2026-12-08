@@ -9,9 +9,9 @@ import {
   subscribeLinkedFocus,
 } from '../src/client/viewer/linked-focus.ts';
 
-afterEach(() => setLinkedFocus(null));
-
 describe('linked focus', () => {
+  afterEach(() => setLinkedFocus(null));
+
   it('notifies once per distinct focus', () => {
     let calls = 0;
     const off = subscribeLinkedFocus(() => calls++);
