@@ -360,9 +360,9 @@ describe('upload receipts', () => {
 
   it('serves an endpoint at a prefixed path under a host base path', async () => {
     const { post } = await start((api) => api.uploadEndpoint({ path: '/backoffice/api/customer-recordings' }), {
-      basePath: '/toggl-replays',
+      basePath: '/acme-replays',
     });
-    expect((await post(replay(), {}, '/toggl-replays/backoffice/api/customer-recordings')).status).toBe(201);
+    expect((await post(replay(), {}, '/acme-replays/backoffice/api/customer-recordings')).status).toBe(201);
   });
 });
 

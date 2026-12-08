@@ -6,8 +6,8 @@ import { replay } from './fixtures.ts';
 
 describe('stepName', () => {
   it('drops the host and query from an Open step and leaves other steps alone', () => {
-    expect(stepName('Open https://focus.toggl.space/reports/summary?x=1')).toBe('Open /reports/summary');
-    expect(stepName('Open https://focus.toggl.space')).toBe('Open /');
+    expect(stepName('Open https://app.example.com/reports/summary?x=1')).toBe('Open /reports/summary');
+    expect(stepName('Open https://app.example.com')).toBe('Open /');
     expect(stepName('Clicked “Save”')).toBe('Clicked “Save”');
     expect(stepName('Open the cart')).toBe('Open the cart');
   });

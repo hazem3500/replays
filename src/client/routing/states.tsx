@@ -75,7 +75,7 @@ export const STRINGS = {
   tryAgain: 'Try again',
   signIn: 'Sign in',
   signInTitle: (verb: string, thing: string) => `Sign in to ${verb} this ${thing}`,
-  signInCause: 'Use your @toggl.com Google account.',
+  signInCause: 'Sign in with your work Google account.',
   noAccessTitle: (thing: string) => `You don’t have access to this ${thing}`,
   noAccessCause: 'Ask the person who shared it to give you access, or sign in with a different account.',
   notFound: (thing: string) => `This ${thing} isn’t here`,
