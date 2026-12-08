@@ -104,16 +104,23 @@ export interface HumanImportOptions {
   purpose?: string;
   /** `meta.people` (`--person`, `?person=`); validated by assertReplayBundle. */
   people?: ReplayPerson[];
+  /**
+   * Keep ordinary input, textarea and select values and claim them (`meta.captured.inputs: 'visible'`), for a validation
+   * recording on a seeded test account. Password and hidden inputs stay masked, and a server keeps the values only under
+   * its `keepVisibleInputs` rule for a staff upload.
+   */
+  visibleInputs?: boolean;
 }
 
 /**
  * Builds a valid v1 bundle with source 'human' and empty agent/console/network tracks:
- * sorts events, sanitizes every URL field, masks input/textarea/select values.
+ * sorts events, sanitizes every URL field, masks input/textarea/select values (all but password and hidden ones are
+ * kept with `visibleInputs`).
  */
 export function buildHumanBundle(input: unknown, options: HumanImportOptions): ReplayBundle {
   const title = options.title.trim();
   if (!title) throw new Error('--title is required');
-  const events = maskCapturedInputs(sanitizeUrlFields(parseRrwebExport(input)));
+  const events = maskCapturedInputs(sanitizeUrlFields(parseRrwebExport(input)), { keepVisible: options.visibleInputs === true });
   const info = describeRecording(events);
   const startUrl = options.url ?? info.startUrl;
   if (!startUrl) throw new Error('the recording has no Meta event (type 4) with an href; pass --url (or the url query parameter)');
@@ -136,6 +143,9 @@ export function buildHumanBundle(input: unknown, options: HumanImportOptions): R
       ...(options.tags?.length ? { tags: options.tags } : {}),
       ...(profile ? { profile } : {}),
       ...(options.people?.length ? { people: options.people } : {}),
+      ...(options.visibleInputs
+        ? { captured: { console: false, network: 'off' as const, performance: false, video: false, inputs: 'visible' as const } }
+        : {}),
     },
     events,
     steps: [],

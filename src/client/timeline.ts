@@ -50,6 +50,28 @@ export function fitViewport(box: { width: number; height: number }, viewport: { 
   };
 }
 
+/** How much of a page's height a compare tile may cut off its bottom before the page shrinks to fit instead. */
+export const FILL_MAX_CROP = 0.3;
+
+/**
+ * A compare tile's recording: as wide as the tile, top-aligned, so the page fills its frame; a page taller than the
+ * tile loses its bottom, up to `maxCrop` of its height, before it shrinks to fit instead.
+ */
+export function fillViewport(
+  box: { width: number; height: number },
+  viewport: { width: number; height: number },
+  maxCrop = FILL_MAX_CROP,
+): Fit {
+  if (viewport.width <= 0 || viewport.height <= 0 || box.width <= 0 || box.height <= 0) return { scale: 0, x: 0, y: 0 };
+  const scale = Math.min(box.width / viewport.width, box.height / (viewport.height * (1 - maxCrop)));
+  const height = viewport.height * scale;
+  return {
+    scale,
+    x: Math.round((box.width - viewport.width * scale) / 2),
+    y: height >= box.height ? 0 : Math.round((box.height - height) / 2),
+  };
+}
+
 /** `[` within this long after a step starts goes to the step before it, like a media player's "previous". */
 const STEP_EPSILON = 50;
 
@@ -107,4 +129,18 @@ export function activeStepIndex(steps: ReadonlyArray<{ at: number; folded?: true
         0,
         steps.findLastIndex((step) => step.at <= horizon && !step.folded),
       );
+}
+
+/**
+ * What the seek slider announces: "Step 13 of 18, Type a coupon code, 0:06.1 of 0:12.0", with ", error" on the step where
+ * the run first broke. Before the first step, or with no steps, only the time.
+ */
+export function seekText(steps: ReadonlyArray<{ at: number; label: string }>, ms: number, duration: number, errorAt?: number) {
+  const ats = steps.map((step) => step.at);
+  const index = countAtOrBefore(ats, ms);
+  const step = steps[index - 1];
+  if (!step) return positionText(ms, duration);
+  const label = step.label.trim();
+  const broke = errorAt !== undefined && countAtOrBefore(ats, errorAt) === index ? ', error' : '';
+  return `Step ${index} of ${steps.length}, ${label ? `${label}, ` : ''}${positionText(ms, duration)}${broke}`;
 }

@@ -4,20 +4,22 @@ import type { Fidelity } from '../compare/clock.ts';
 import type { CompareSession } from '../compare/session.ts';
 import type { ReplayController } from '../player.ts';
 import { exportCaptionScale } from '../step-caption.ts';
-import { fitViewport } from '../timeline.ts';
+import { fillViewport, fitViewport } from '../timeline.ts';
 import { waitForReplayPaint } from './replay-first-paint.ts';
 import { afterPageTransition, pageTransitionRunning } from '../transitions/state.ts';
 
 function fitTile(box: HTMLElement, root: HTMLElement, controller: ReplayController) {
   const viewport = controller.getViewport();
   if (!(viewport.width > 0 && viewport.height > 0)) return;
-  const rect = fitViewport({ width: box.clientWidth, height: box.clientHeight }, viewport);
+  const size = { width: box.clientWidth, height: box.clientHeight };
+  // why: the single layout is the plain viewer's stage, which shows the whole page; tiles side by side fill their frames.
+  const rect = box.closest('[data-role="single"]') ? fitViewport(size, viewport) : fillViewport(size, viewport);
   root.style.width = `${viewport.width}px`;
   root.style.height = `${viewport.height}px`;
   root.style.transform = `translate(${rect.x}px, ${rect.y}px) scale(${rect.scale})`;
   root.style.setProperty('--player-scale', String(rect.scale));
   const width = viewport.width * rect.scale;
-  const height = viewport.height * rect.scale;
+  const height = Math.min(viewport.height * rect.scale, box.clientHeight - rect.y);
   box.style.setProperty('--frame-x', `${rect.x}px`);
   box.style.setProperty('--frame-y', `${rect.y}px`);
   box.style.setProperty('--frame-w', `${width}px`);

@@ -5,7 +5,7 @@ import type { ReplayBundle } from '../../shared/replay.ts';
 import type { Identity } from '../auth/types.ts';
 import { MAX_REPLAY_BYTES } from './upload-checks.ts';
 
-const VIDEO_PATH = /^\/api\/replays\/[a-z0-9][a-z0-9-]{0,79}\/video$/;
+const VIDEO_PATH = /^\/api\/replays\/[a-z0-9][a-z0-9-]{0,79}\/(?:video|videos\/[a-z0-9][a-z0-9-]{0,39})$/;
 
 /** The registered upload endpoint at a canonical path, if any. */
 export function uploadEndpointAt(registry: PluginRegistry, path: string): UploadEndpoint | undefined {

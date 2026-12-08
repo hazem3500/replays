@@ -166,7 +166,7 @@ describe('request context', () => {
   });
 
   it('badges the tab with the total, in danger ink when anything failed, and not at all when empty', () => {
-    expect(networkBadge(buildNetworkRows(busy()))).toEqual({ value: 6, tone: 'danger', label: '6 requests, 2 failed' });
+    expect(networkBadge(buildNetworkRows(busy()))).toEqual({ value: 6, failures: 2, label: '6 requests, 2 failed' });
     expect(networkBadge([])).toBeUndefined();
   });
 });

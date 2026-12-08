@@ -22,7 +22,7 @@ import { currentPreviewEnvironment, previewsAllowed } from './preview.ts';
  */
 
 /** Matches POSTER_VERSION on the server: a new poster moment busts week-long cached posters. */
-const POSTER_VERSION = 2;
+const POSTER_VERSION = 3;
 
 const MAX_RETRIES = 6;
 let postersOff = false;

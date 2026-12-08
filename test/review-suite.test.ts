@@ -97,6 +97,7 @@ describe('review suites', () => {
     expect(suiteOverallStatus([])).toBe('Waiting');
     expect(suiteOverallStatus([{ status: 'running' }])).toBe('Running');
     expect(suiteOverallStatus([{ status: 'failed', replayId: 'run' }])).toBe('Failed');
+    expect(suiteOverallStatus([{ status: 'failed', replayId: 'run' }, { status: 'running' }])).toBe('Failed');
     expect(suiteOverallStatus([{ status: 'passed' }])).toBe('Partial');
     expect(suiteOverallStatus([{ status: 'passed', replayId: 'run' }])).toBe('Complete');
   });

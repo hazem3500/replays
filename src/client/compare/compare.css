@@ -81,6 +81,7 @@
 
 .ct-tile {
   --frame: 1.5px;
+  --frame-colour: var(--line-strong);
 
   position: absolute;
   top: 0;
@@ -90,15 +91,16 @@
   background: var(--surface);
 }
 
-/* The tile's frame in its run colour, the same colour as its swatch in the runs sidebar, scope and headline; above the
-   recorded page and the corner tag, so the tag reads as part of the frame. */
+/* The tile's frame: one neutral line of the same weight on every tile, brighter on the tile in focus, so colour stays
+   with identity (the swatch in the caption row) and thickness never changes the layout. Above the recorded page and the
+   caption row, so the row reads as part of the frame. */
 .ct-tile::after {
   content: "";
   position: absolute;
   z-index: 3;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 var(--frame) var(--tile);
+  box-shadow: inset 0 0 0 var(--frame) var(--frame-colour);
   pointer-events: none;
   transition:
     box-shadow var(--motion-fast) var(--ease-out),
@@ -108,7 +110,7 @@
 /* invariant: the keyboard ring sits inside the colour frame with a gap of surface, so neither hides the other. */
 .ct-tile:has(> .ct-hit:focus-visible)::after {
   box-shadow:
-    inset 0 0 0 var(--frame) var(--tile),
+    inset 0 0 0 var(--frame) var(--frame-colour),
     inset 0 0 0 calc(var(--frame) + 2px) var(--surface),
     inset 0 0 0 calc(var(--frame) + 4px) var(--ring);
 }
@@ -132,7 +134,7 @@
 }
 
 .ct-tile[data-focused] {
-  --frame: 2.5px;
+  --frame-colour: var(--text-secondary);
 }
 
 .ct-picture {
@@ -192,61 +194,38 @@
   box-shadow: inset 0 0 0 2px var(--ring);
 }
 
-/* The name: a small floating pill in the frame's own colour, top left, that appears only while the tile is wanted (a
-   pointer resting on it or the keyboard inside it), so at rest the recording shows nothing but its frame. */
+/* The caption row (CompareTile.tsx): a slim strip above the picture with the recording's swatch and name on the left
+   and the tile actions on the right, so every tile says which run it is and nothing covers the recorded page. */
+.ct-tile {
+  --ct-caption: 32px;
+}
+
+.ct-tile[data-captioned] .ct-picture,
+.ct-tile[data-captioned] > .ct-pending {
+  top: var(--ct-caption);
+}
+
 .ct-label {
   position: absolute;
   z-index: 2;
-  top: 8px;
-  left: 8px;
-  display: inline-flex;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--ct-caption);
+  display: flex;
   align-items: center;
-  max-width: calc(100% - 96px);
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--tile);
-  color: var(--tile-ink);
+  padding: 0 88px 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-secondary);
   font-size: var(--text-2xs);
   font-weight: 500;
   line-height: 16px;
   pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--motion-fast) var(--ease-out),
-    visibility 0s linear var(--motion-fast);
 }
 
-/* why: the pill is the colour, so the identity's swatch would repeat it. */
-.ct-label .ct-swatch {
-  display: none;
-}
-
-@media (hover: hover) {
-  .ct-tile:hover .ct-label {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity var(--motion-fast) var(--ease-out);
-  }
-}
-
-.ct-tile:focus-within .ct-label {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity var(--motion-fast) var(--ease-out);
-}
-
-.ct-tile[data-role="single"] .ct-label {
-  top: 20px;
-  left: 20px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ct-label,
-  .ct-tile:hover .ct-label,
-  .ct-tile:focus-within .ct-label {
-    transition: none;
-  }
+.ct-tile[data-focused] .ct-label {
+  color: var(--text);
 }
 
 /* A recording's identity (Identity.tsx): one colour, as a small rounded square, before its name. */
@@ -274,26 +253,20 @@
 
 
 .ct-ended {
-  position: absolute;
-  z-index: 2;
-  top: 8px;
-  left: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
-  box-shadow: 0 0 0 1px var(--line);
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-  pointer-events: none;
+  flex: none;
+  margin-left: 6px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+  color: var(--text-tertiary);
 }
 
 .ct-actions {
   position: absolute;
   z-index: 4;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 6px;
   display: flex;
-  gap: 4px;
+  gap: 2px;
   opacity: 0;
 }
 
@@ -311,19 +284,19 @@
 .ct-action {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
-  box-shadow: 0 0 0 1px var(--line);
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
   transition: color var(--motion-fast) var(--ease-out);
 }
 
 .ct-action:hover {
+  background: var(--surface-hover);
   color: var(--text);
 }
 
@@ -333,8 +306,8 @@
 }
 
 .ct-action svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 /* Phones: one full-width tile at a time, swiped; the one in view is the focus. */
@@ -369,7 +342,7 @@
 }
 
 /* why: on a phone the switch above the stage names the recording; nothing sits on the recorded page itself. */
-.ct-area[data-layout="carousel"] :is(.ct-label, .ct-ended, .ct-actions) {
+.ct-area[data-layout="carousel"] .ct-actions {
   display: none;
 }
 
@@ -524,8 +497,12 @@
   }
 
   .ct-action {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .ct-actions {
+    top: 2px;
   }
 }
 
@@ -635,8 +612,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
-  max-width: 18ch;
+  flex: none;
   height: 24px;
   padding: 0 9px;
   border: 0;
@@ -682,17 +658,16 @@
   opacity: 0.5;
 }
 
-/* Every tile's step caption (CompareTile.tsx) clears the tile's name tag at the bottom-left. It keeps the export's
-   size relative to its tile's frame, so a small tile does not carry a caption larger than its page; the 9 px floor
-   (the single player keeps 12) still reads beside several tiles. */
+/* Every tile's step caption (CompareTile.tsx) keeps the export's size relative to its tile's frame, so a small tile does
+   not carry a caption larger than its page; the 9 px floor (the single player keeps 12) still reads beside several
+   tiles. The name and actions sit in the caption row above the picture, so nothing here has to clear them. */
 .ct-picture .step-caption {
   --caption-min: 9px;
-  bottom: max(calc(var(--frame-bottom, 0px) + max(8px, var(--caption-inset))), 26px);
+  bottom: calc(var(--frame-bottom, 0px) + max(8px, var(--caption-inset)));
 }
 
-/* A tile's caption at the top clears the name pill and the tile actions in its top corners (8 px in, ~24 px tall). */
 .ct-picture .step-caption[data-place="top"] {
-  top: max(calc(var(--frame-y, 0px) + max(8px, var(--caption-inset))), 36px);
+  top: calc(var(--frame-y, 0px) + max(8px, var(--caption-inset)));
   bottom: auto;
 }
 
@@ -708,11 +683,18 @@
    segments (the run colour lives only in its swatch); the others stay quieter, and deltas stay neutral, since longer
    is not a failure. */
 .headline-compare { --strip-move: 200ms cubic-bezier(0.22, 1, 0.36, 1); flex: 1 1 100%; container-type: inline-size; }
-.compare-summary-track { position: relative; flex: 1 1 100%; min-width: 0; padding: 2px; border: 1px solid var(--line); border-radius: calc(var(--radius) + 2px); background: var(--surface); }
-.compare-pill { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 0.12); opacity: 0; pointer-events: none; }
+.compare-summary-track { position: relative; flex: 1 1 100%; min-width: 0; padding: 2px; border-radius: calc(var(--radius) + 2px); }
+.headline-compare { flex-wrap: wrap; }
+/* why: where the runs part reads as one plain line above the strip, never a banner. */
+.compare-split { flex: 1 1 100%; min-width: 0; margin: 0 2px 4px; overflow: hidden; color: var(--text-secondary); font-size: var(--text-sm); line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+/* why: a folded steps rail leaves its tab on the right edge (top 12 px, about 24 px wide); the strip ends before it. */
+@media (min-width: 841px) and (min-height: 561px) { .workspace[data-rail-collapsed] .headline-compare { padding-right: 28px; } }
+.compare-pill { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12); opacity: 0; pointer-events: none; }
 .compare-summary { width: 100%; display: grid; grid-template-columns: repeat(var(--segments, 2), minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
 .compare-chip { position: relative; z-index: 1; width: 100%; height: 28px; display: grid; grid-template-columns: 8px minmax(0, 1fr) 4ch 6ch 6.5ch; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xs); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
 .compare-chip[aria-current] { color: var(--text); }
+/* Every segment has the same hairline card; the one in focus sits on the raised pill, which carries its own edge. */
+.compare-chip:not([aria-current]) { box-shadow: inset 0 0 0 1px var(--line); }
 .compare-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .compare-chip-name { min-width: 0; overflow: hidden; color: var(--text-secondary); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; transition: color var(--strip-move); }
 .compare-chip[aria-current] .compare-chip-name { color: var(--text); }

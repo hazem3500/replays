@@ -85,13 +85,19 @@ export function SplitPanel({
       style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
       data-testid={`split-${panel}`}
     >
-      {columns.map((column) => (
+      {columns.map((column, index) => (
         <section key={column.id} className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
           <header className="split-column-head">
             <Identity tile={column} />
           </header>
           <div className="split-column-body">
-            <ColumnBody panel={panel} column={column} others={columns.filter((other) => other.id !== column.id)} extras={extras} />
+            <ColumnBody
+              panel={panel}
+              column={column}
+              others={columns.filter((other) => other.id !== column.id)}
+              extras={extras}
+              lead={index === 0}
+            />
           </div>
         </section>
       ))}
@@ -104,11 +110,14 @@ function ColumnBody({
   column,
   others,
   extras,
+  lead,
 }: {
   panel: SplitPanelName;
   column: InspectorColumn;
   others: readonly InspectorColumn[];
   extras: FocusedExtras;
+  /** The first column, which carries the shared filters for every column. */
+  lead: boolean;
 }) {
   const { setExpandedRequest, setTab, focus } = useViewer();
   const { duration } = usePlayer();
@@ -126,8 +135,12 @@ function ColumnBody({
     const title = panelTabs([bundle, ...others.map((other) => other.bundle)]).find((item) => item.id === appPanelId)?.title ?? appPanelId;
     return <PanelForRecording panel={panelOf(bundle, appPanelId)} title={title} />;
   }
-  const requests = focused ? markFocus(buildNetworkRows(source, timeline), focus) : buildNetworkRows(source);
-  if (panel === 'console') return <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} />;
+  // why: the compared runs' markers apply to every column, so a baseline marks what the other run points at.
+  const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
+  if (panel === 'console')
+    return (
+      <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} focusChip={Boolean(focus?.has.console)} />
+    );
   if (panel === 'context')
     return (
       <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={focused ? extras.runSummary : undefined} />
@@ -143,6 +156,8 @@ function ColumnBody({
         onSelect={focused ? setExpandedRequest : setOwnRequest}
         peers={others.map((other) => ({ ...other, rows: buildNetworkRows(other.bundle) }))}
         captured={source.meta.captured}
+        controls={lead}
+        focusChip={Boolean(focus?.has.network)}
       />
     );
   const model = buildPerformance(source, timeline);

@@ -38,6 +38,8 @@ export interface SuiteDetails {
   runSummary?: string;
   /** What the selected run's author marked to look at (src/shared/run-focus.ts). */
   runFocus?: readonly FocusMarker[];
+  /** While runs are compared: the markers of every compared run, which apply to every side. */
+  comparedFocus?: readonly FocusMarker[];
 }
 
 function splitUrl(url: string) {

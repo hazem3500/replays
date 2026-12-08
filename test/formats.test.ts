@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { EMPTY_COMMENTS } from '../src/shared/comments.ts';
 import { assertReplayPeople } from '../src/shared/people.ts';
+import { assertReplayBundle } from '../src/shared/replay.ts';
 import { parseManifest, parsePluginFile, starterPlugin } from '../src/shared/malleable.ts';
 import { UserPluginStore } from '../src/server/malleable-store.ts';
 import { MemoryStorage } from '../src/server/storage/memory.ts';
@@ -172,6 +173,16 @@ describe('docs/formats', () => {
       expect(() => assertReplayPeople(bad)).toThrow('replay.meta.people[0]');
       expect(check(withPeople(bad)).ok).toBe(false);
     }
+  });
+
+  it('meta.videos: a video-only replay validates, an empty recording without videos does not', async () => {
+    const check = await validator('replay');
+    const desktop = { id: 'desktop', label: 'Desktop', kind: 'desktop', offset: -250, duration: 4000, width: 2560, height: 1080 };
+    const videoOnly = { ...replay(), meta: { ...replay().meta, videos: [desktop] }, events: [] };
+    assertReplayBundle(videoOnly);
+    expect(check(videoOnly).errors).toBe('No errors');
+    expect(check({ ...replay(), events: [] }).ok).toBe(false);
+    expect(check({ ...videoOnly, meta: { ...videoOnly.meta, videos: [{ ...desktop, id: '../x' }] } }).ok).toBe(false);
   });
 
   it('comments the app writes validate', async () => {

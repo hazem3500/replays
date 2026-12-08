@@ -37,6 +37,8 @@ import { isPacingWait, pacingClock, pacingWaitLabel, type PacingSpan } from './p
 import { waitForManualStop, type ManualStopOptions, type ManualStopReason } from './manual.ts';
 import { DEFAULT_MAX_DURATION_MS, MAX_DURATION_CEILING_MS } from '../recorder/recorder-limits.ts';
 import type { RecorderPrivacyMode } from '../recorder/types.ts';
+import { desktopCapture, type DesktopOptions, parseDesktopFlags, tiledViewport } from './desktop.ts';
+import { videoTrackFile } from '../shared/video-tracks.ts';
 
 export type { RawStep } from './drivers/types.ts';
 export { createPullGate, normalizeConsole, normalizePerformance } from './session.ts';
@@ -101,6 +103,8 @@ export interface CaptureArgs extends CapturePacingOptions {
   compressWaits?: boolean;
   /** A manual recording: the person drives the browser and `steps` is empty; it ends at `maxDurationMs` at the latest. */
   manual?: { maxDurationMs: number };
+  /** Record the whole virtual screen beside the tab (`--desktop`) as the replay's `desktop` video track. */
+  desktop?: DesktopOptions;
 }
 
 /** What a manual recording listens to and tells the person; tests swap each for a fake. */
@@ -110,7 +114,17 @@ export interface ManualHooks extends Pick<ManualStopOptions, 'stdin' | 'signals'
   onStopped?: (reason: ManualStopReason) => void;
 }
 
-const BOOLEAN_FLAGS = new Set(['video', 'headed', 'manual', 'upload', 'login', 'performance', 'no-performance', 'compress-waits']);
+const BOOLEAN_FLAGS = new Set([
+  'video',
+  'headed',
+  'manual',
+  'upload',
+  'login',
+  'performance',
+  'no-performance',
+  'compress-waits',
+  'desktop',
+]);
 
 export { CAPTURE_USAGE };
 
@@ -215,6 +229,9 @@ export async function parseArgs(argv = process.argv.slice(2)): Promise<CaptureAr
   if (booleans.has('compress-waits') && video)
     throw new Error('--compress-waits cannot be combined with --video; the video keeps real time');
   const state = values.state ? await readStateFile(values.state) : undefined;
+  const desktop = parseDesktopFlags({ values, lists, booleans });
+  const ownViewport =
+    values.viewport === undefined ? (own?.viewport ?? (desktop && tiledViewport(desktop.size, desktop.windows.length + 1))) : undefined;
   const args = {
     url: values.url,
     output: resolve(values.output ?? id),
@@ -222,9 +239,10 @@ export async function parseArgs(argv = process.argv.slice(2)): Promise<CaptureAr
     steps: await readSteps(values.steps),
     stepPauseMs: pause,
     video,
-    headed: booleans.has('headed'),
+    headed: booleans.has('headed') || desktop !== undefined,
     driver,
-    viewport: values.viewport === undefined && own?.viewport ? own.viewport : parseViewport(values.viewport),
+    viewport: ownViewport ?? parseViewport(values.viewport),
+    ...(desktop ? { desktop } : {}),
     ...(state ? { state } : {}),
     ...(privacy ? { privacy } : {}),
     ...(lists.hide?.length ? { hide: lists.hide } : {}),
@@ -296,7 +314,9 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
   const stepEnds: Array<{ label: string; epoch: number }> = [];
   let session: RecorderSession | undefined;
   let release: (() => void) | undefined;
+  let desktop: Awaited<ReturnType<typeof desktopCapture>> | undefined;
   try {
+    if (args.desktop) desktop = await desktopCapture(args.desktop, scratch, process.env);
     const wantsBodies = args.network === 'bodies';
     const bodiesRecorded = wantsBodies && driver.recordsBodies === true;
     if (wantsBodies && !bodiesRecorded)
@@ -310,6 +330,7 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
       ...(args.state ? { state: args.state } : {}),
       ...(bodiesRecorded ? { bodies: true } : {}),
       ...(args.video ? { videoPath: rawVideoPath } : {}),
+      ...(desktop ? { window: true, env: desktop.env } : {}),
     });
     session = await RecorderSession.start(cdp, {
       ...(args.redaction ? { redaction: args.redaction } : {}),
@@ -317,6 +338,7 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
       ...(args.privacy ? { privacy: args.privacy } : {}),
       ...(args.hide?.length ? { hide: args.hide } : {}),
     });
+    await desktop?.begin(driver);
 
     rawSteps.push({
       at: 0,
@@ -372,6 +394,7 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
     if (stoppedBy !== 'closed') await driver.wait(900);
     const tracks = await session.stop(Date.now());
     session = undefined;
+    const videos = desktop ? [await desktop.stop(tracks.origin)] : undefined;
     await driver.finish();
 
     const har: unknown = JSON.parse(await readFile(harPath, 'utf8'));
@@ -410,9 +433,11 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
       ...(args.suiteRun ? { suiteRun: args.suiteRun } : {}),
       pacingSpans,
     });
+    if (videos) bundle.meta.videos = videos;
     const replayPath = join(args.output, 'replay.json');
     await writeFile(replayPath, `${JSON.stringify(bundle)}\n`, { flag: 'wx' });
     if (args.video) await copyFile(rawVideoPath, join(args.output, 'session.mp4'), constants.COPYFILE_EXCL);
+    await desktop?.save(args.output);
     const uploaded =
       args.upload || args.uploadUrl
         ? await uploadConfigured(bundle, args.output, {
@@ -430,6 +455,7 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
       performanceCount: bundle.performance?.entries.length ?? 0,
       duration: bundle.meta.duration,
       video: args.video ? join(args.output, 'session.mp4') : undefined,
+      ...(videos ? { videos: videos.map((track) => join(args.output, videoTrackFile(track.id))) } : {}),
       ...(shots.length ? { shots } : {}),
       // why: a labelled step's completion on the recording's clock, before the pause that follows it (the suite's `measure`).
       ...(stepEnds.length
@@ -444,6 +470,7 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
     release?.();
     session?.dispose();
     await driver.close().catch(() => undefined);
+    await desktop?.close();
     await rm(scratch, { recursive: true, force: true });
   }
 }
@@ -496,6 +523,7 @@ export async function runCaptureCli(argv: string[], env: NodeJS.ProcessEnv = {})
             : `${result.networkMode} (${result.networkRequested} was requested but this driver cannot record it)`,
         ],
         ...(result.video ? ([['Video', result.video]] as Array<[string, string]>) : []),
+        ...(result.videos ? ([['Desktop', result.videos.join(', ')]] as Array<[string, string]>) : []),
         ...(result.shots ? ([['Shots', `${result.shots.length} in ${join(args.output, 'shots')}`]] as Array<[string, string]>) : []),
       ];
       const receipt = result.upload ? `\n\n${uploadSummary(out, result.upload)}` : '';

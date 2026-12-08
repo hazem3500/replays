@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-import { boxOf, openReplay, origin } from './support.ts';
+import { boxOf, openReplay, openStepsRail, origin, useTheme } from './support.ts';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -79,3 +79,41 @@ test('a press straight after reaching the seam anchors the dock resizer grip at 
   expect(Math.abs((await centreX(grip)) - 400)).toBeLessThanOrEqual(1);
   await page.mouse.up();
 });
+
+const settled = (locator: Locator) =>
+  locator.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+
+for (const [width, theme] of [
+  [1280, 'light'],
+  [1101, 'dark'],
+  [960, 'light'],
+] as const) {
+  test(`at ${width} px (${theme}) each resizer grip sits centred on its active line, on whole pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await useTheme(page, theme);
+    await openReplay(page, `${origin()}/r/demo-shop`);
+    await openStepsRail(page);
+    for (const [testId, across] of [
+      ['inspector-resizer', 'y'],
+      ['steps-resizer', 'x'],
+    ] as const) {
+      const seam = page.getByTestId(testId);
+      const line = seam.locator('.splitter-line');
+      const grip = seam.locator('.splitter-grip');
+      // why: a key press first makes the programmatic focus count as keyboard focus (:focus-visible).
+      await page.keyboard.press('Shift');
+      await seam.focus();
+      await expect(grip).toHaveCSS('opacity', '1');
+      await settled(line);
+      await settled(grip);
+      const size = across === 'y' ? 'height' : 'width';
+      const [seamBox, lineBox, gripBox] = await Promise.all([boxOf(seam), boxOf(line), boxOf(grip)]);
+      const centre = (box: typeof seamBox) => box[across] + box[size] / 2;
+      expect(Math.abs(centre(gripBox) - centre(lineBox)), `${testId} grip centre`).toBeLessThanOrEqual(1);
+      // invariant: both edges land on whole pixels from the seam, so neither is snapped half a pixel to one side.
+      for (const edge of [lineBox[across] - seamBox[across], gripBox[across] - seamBox[across]]) {
+        expect(Math.abs(edge - Math.round(edge)), `${testId} edge ${edge}`).toBeLessThan(0.01);
+      }
+    }
+  });
+}

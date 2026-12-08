@@ -115,18 +115,18 @@
     box-shadow: none;
   }
 
-  /* Errors: 2 px red notches on the bars (red is allowed here, as small marks on a timeline), above the
-     fill and below the knob, growing with the bars. Hidden at rest; they fade in just after the bars start
-     to grow (hover, keyboard, drag) and stay while Console / Network is open, where errors are being read. */
+  /* Errors: 3 px red notches standing a little proud of the bars (red is allowed here, as small marks on a
+     timeline), above the fill and below the knob, cut out by a hairline of the surface so they read on a filled bar
+     too. Always shown: a failure is the first thing to find on the track. */
   .error-notch {
     position: absolute;
     z-index: 1;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    border-radius: 1px;
+    top: -2px;
+    bottom: -2px;
+    width: 3px;
+    border-radius: 1.5px;
     background: var(--danger);
-    opacity: 0;
+    box-shadow: 0 0 0 1px var(--surface);
   }
 
   /* Focus: the suite run's marked requests and messages, accent notches that stay visible (they are why the run
@@ -165,12 +165,6 @@
     .scrubber-highlight-band { }
     .scrubber-highlight-glyph { }
   }
-  .app-shell[data-tab="console"] .error-notch,
-  .app-shell[data-tab="network"] .error-notch,
-  .scrubber:has(input:focus-visible) .error-notch,
-  .scrubber[data-scrubbing] .error-notch {
-    opacity: 1;
-  }
 
   /* The knob: a small accent disc on the current bar, cut out by a ring of the surface colour; it comes
      with the pointer (or the keyboard) and leaves with it. */
@@ -199,8 +193,7 @@
     box-shadow:
       0 0 0 2px var(--surface-raised),
       0 1px 3px 2px rgb(0 0 0 / 0.14);
-    opacity: 0;
-    transform: scale(0.4);
+    transform: scale(0.7);
     /* Leaving is calm (it lingers after a seek, then fades); arriving is quick (below). */
   }
 
@@ -306,9 +299,6 @@
   @media (hover: hover) and (pointer: fine) {
     .scrubber:hover .scrubber-bars {
       transform: none;
-    }
-    .scrubber:hover .error-notch {
-      opacity: 1;
     }
     .scrubber:hover .scrubber-knob-visual {
       opacity: 1;

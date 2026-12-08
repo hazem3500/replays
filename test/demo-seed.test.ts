@@ -166,7 +166,7 @@ describe('local demo seed', () => {
 
     const result = await refreshDemoSeed(sampleDir, dataDir);
     expect(result.updated).toHaveLength(10);
-    expect(JSON.parse(await readFile(uploadedPath, 'utf8')).meta.title).toBe('Signup · masked form');
+    expect(JSON.parse(await readFile(uploadedPath, 'utf8')).meta.title).toBe('Signup: join the field notes');
     expect(await readFile(unrelated, 'utf8')).toBe('{"customer":"keep"}\n');
   });
 

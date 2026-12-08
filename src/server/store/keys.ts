@@ -1,8 +1,9 @@
 import type { PosterMoment } from '../../shared/profiles.ts';
 import { assertReplayId } from '../../shared/replay.ts';
+import { videoTrackFile } from '../../shared/video-tracks.ts';
 
 /** Bump when the poster moment or format changes (the client's poster URL carries it too). */
-export const POSTER_VERSION = 2;
+export const POSTER_VERSION = 3;
 /** Bump when the opening still's moment or format changes (the client's URL carries it too). */
 export const OPEN_STILL_VERSION = 2;
 /** Bump when the preview's speed, cap or encoding changes. */
@@ -43,8 +44,8 @@ export const overridesKey = (id: string): string => replayFile(id, 'overrides.js
 export const contextKey = (id: string): string => replayFile(id, 'context.json');
 /** A soft delete: present while the replay is in the trash. */
 export const trashKey = (id: string): string => replayFile(id, 'trash.json');
-/** The rendered session video. */
-export const videoKey = (id: string): string => replayFile(id, 'session.mp4');
+/** The rendered session video, or a video track's recording (`meta.videos`) when `track` is set. */
+export const videoKey = (id: string, track?: string): string => replayFile(id, track === undefined ? 'session.mp4' : videoTrackFile(track));
 /** A committed sample, relative to the sample directory. */
 export const sampleKey = (id: string): string => `${assertReplayId(id)}.json`;
 /** A review suite. */

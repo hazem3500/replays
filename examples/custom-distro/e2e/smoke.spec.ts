@@ -225,7 +225,7 @@ test.describe('context adapter, source provider, hooks, custom tab, action and p
     await expect(button.locator('img')).toHaveAttribute('src', /^data:image\/svg\+xml/);
     await button.click();
     await expect(page.getByText('Back at 0:00')).toBeVisible();
-    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /^0:00\.0 of /);
+    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /(?:^|, )0:00\.0 of /);
     await page.getByRole('button', { name: 'More actions' }).click();
     await expect(page.getByRole('menu').getByTestId('plugin-action:acme-distro:jump-start')).toHaveCount(0);
   });
@@ -239,7 +239,7 @@ test.describe('context adapter, source provider, hooks, custom tab, action and p
     await expect(markers.first()).toHaveAccessibleName(/^Console problems: .+, at 0:07\.\d$/);
     // The two share a moment, so the later-drawn one is on top.
     await markers.last().click();
-    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /^0:07\.\d of /);
+    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /(?:^|, )0:07\.\d of /);
   });
 
   test('a plugin exports JSON through the Download menu without MP4 rendering', async ({ page }) => {
@@ -389,7 +389,13 @@ test.describe('index slots: summary fields, a server filter, and a column, filte
       [production, 'production'],
     ] as const) {
       const response = await request.post(`${origin}${BASE}/api/replays`, {
-        data: { ...original, meta: { ...original.meta, id, title: `Index ${environment}`, capturedAt: new Date().toISOString() } },
+        /* why: the library folds runs that link the same pull request into one row, and these checks need a row per
+           environment, so the copies drop the sample's links. */
+        data: {
+          ...original,
+          meta: { ...original.meta, id, title: `Index ${environment}`, capturedAt: new Date().toISOString() },
+          context: { ...original.context, sources: [] },
+        },
         headers: { 'x-acme-environment': environment },
       });
       expect(response.status(), await response.text()).toBe(201);

@@ -88,10 +88,10 @@ test('inspecting a tile scopes the title, inspector and URL to it', async ({ pag
 
 test('changing compare focus closes the same positional request in the newly focused recording', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const source = await (await page.request.get(`${origin()}/api/replays/demo-shop`)).json();
+  const source = (await (await page.request.get(`${origin()}/api/replays/demo-shop`)).json()) as { network: unknown };
   await page.route('**/api/replays/human-demo', async (route) => {
     const response = await route.fetch();
-    const bundle = await response.json();
+    const bundle = (await response.json()) as Record<string, unknown>;
     await route.fulfill({ response, json: { ...bundle, network: source.network } });
   });
   await openReplay(page, compareUrl());
@@ -116,6 +116,8 @@ test('layouts glide the same players: Grid, Spotlight and Single never remount a
   await openReplay(page, compareUrl());
   await markPlayers(page);
   const stage = page.getByTestId('compare-stage');
+  // why: the headline strip above the stage loads in its own chunk and can land after the players, moving the stage down.
+  await expect(page.getByTestId('compare-summary')).toBeVisible();
   await expect(stage).not.toHaveAttribute('data-resizing');
   const before = await stage.boundingBox();
   await stage.evaluate((element) => {
@@ -162,9 +164,9 @@ test('reduced motion switches comparison layouts immediately without replacing p
 test('the shared transport plays every recording from one clock', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, compareUrl());
-  await page.keyboard.press('k');
+  await page.keyboard.press('Space');
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  await page.keyboard.press('k');
+  await page.keyboard.press('Space');
   const paused = await page.getByTestId('playhead').textContent();
   await page.waitForTimeout(300);
   await expect(page.getByTestId('playhead')).toHaveText(paused ?? '');

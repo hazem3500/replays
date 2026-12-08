@@ -60,7 +60,7 @@ test('clicking the track seeks to that point', async ({ page }) => {
       return Number(minutes) * 60 + Number(seconds);
     })
     .toBeGreaterThan(3.5);
-  await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /^0:0[3-5]\.\d of /);
+  await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /(^|, )0:0[3-5]\.\d of /);
 });
 
 test('keyboard seeks without a hover bubble, but names a step it lands on', async ({ page }) => {
@@ -68,12 +68,13 @@ test('keyboard seeks without a hover bubble, but names a step it lands on', asyn
   await page.mouse.move(5, 5);
   const slider = page.getByRole('slider', { name: 'Seek' });
   await slider.focus();
+  await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByTestId('playhead')).toHaveText('0:01.0');
-  await expect(slider).toHaveAttribute('aria-valuetext', /^0:01\.0 of /);
+  await expect(slider).toHaveAttribute('aria-valuetext', /(^|, )0:01\.0 of /);
   await expect(bubble(page)).toHaveAttribute('data-visible', 'false');
-  // `]` lands exactly on the next step: the bubble names it and the polite region announces it.
-  await page.keyboard.press(']');
+  // `J` lands exactly on the next step: the bubble names it and the polite region announces it.
+  await page.keyboard.press('j');
   await expect(bubble(page)).toHaveAttribute('data-visible', 'true');
   await expect(bubble(page)).toHaveAttribute('data-kind', 'step');
   await expect(label(page)).not.toBeEmpty();
@@ -105,30 +106,19 @@ test('a touch drag scrubs without scrolling the page and shows the time above th
   await context.close();
 });
 
-test('the error notch shows on hover and with the Console and Network tabs, and the bubble names it', async ({ page }) => {
-  const { seek, y } = await open(page);
-  await page.getByTestId('performance-tab').click();
-  await page.mouse.move(5, 5);
+test('the error notch stays visible on every tab, and the bubble names it', async ({ page }) => {
+  await open(page);
   const notch = page.getByTestId('error-marker');
   await expect(notch).toHaveCount(1);
-  await expect(notch).toHaveCSS('opacity', '0');
-  // Under the pointer it shows; it hides again when the pointer leaves.
-  await page.mouse.move(seek.x + seek.width / 2, y);
-  await expect(notch).toHaveCSS('opacity', '1');
-  await page.mouse.move(5, 5);
-  await expect(notch).toHaveCSS('opacity', '0');
-  // The Console and Network tabs keep the notch on.
-  await page.getByTestId('network-tab').click();
-  await page.mouse.move(5, 5);
-  await expect(notch).toHaveCSS('opacity', '1');
-  await page.getByTestId('console-tab').click();
-  await expect(notch).toHaveCSS('opacity', '1');
-  await page.getByTestId('performance-tab').click();
-  await page.mouse.move(5, 5);
-  await expect(notch).toHaveCSS('opacity', '0');
+  for (const tab of ['performance-tab', 'network-tab', 'console-tab']) {
+    await page.getByTestId(tab).click();
+    await page.mouse.move(5, 5);
+    await expect(notch).toHaveCSS('opacity', '1');
+  }
   // Resting on the notch names the error.
+  // why: an opened request grows the panel, so the bar sits where the last tab left it, not where it opened.
   const mark = (await notch.boundingBox())!;
-  await page.mouse.move(mark.x + mark.width / 2, y, { steps: 4 });
+  await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2, { steps: 4 });
   await expect(bubble(page)).toHaveAttribute('data-kind', 'error');
   await expect(label(page)).toContainText(/2 errors .*\/api\/coupons\/SPRING10 failed \(404/);
 });

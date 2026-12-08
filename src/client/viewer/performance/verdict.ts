@@ -40,7 +40,7 @@ const byWorst = (moments: readonly Moment[]) => moments.toSorted((a, b) => b.sev
 /** why: a headline about a cluster names its worst moment, so the button and the words point at the same place. */
 function jumpTo(moments: readonly Moment[]): VerdictJump | undefined {
   const target = byWorst(moments)[0]?.at;
-  return target === undefined ? undefined : { label: `Jump to ${clockLabel(target)}`, at: target, ids: moments.map((moment) => moment.id) };
+  return target === undefined ? undefined : { label: `Jump ${clockLabel(target)}`, at: target, ids: moments.map((moment) => moment.id) };
 }
 
 function interactionHeadline(moments: readonly Moment[], requests: readonly NetworkRow[]) {
@@ -98,7 +98,7 @@ function describeLoading(worst: Vital) {
   const label = worst.id === 'lcp' ? 'largest paint' : 'first paint';
   return {
     headline: `Slow to load: the ${label} came late`,
-    ...(worst.at === undefined ? {} : { jump: { label: `Jump to ${clockLabel(worst.at)}`, at: worst.at, ids: [] } }),
+    ...(worst.at === undefined ? {} : { jump: { label: `Jump ${clockLabel(worst.at)}`, at: worst.at, ids: [] } }),
   };
 }
 
@@ -109,7 +109,7 @@ function framesHeadline(frames: readonly FrameBand[]) {
 
 function describeChoppy(slowest: FrameBand) {
   const at = (slowest.at + slowest.end) / 2;
-  return { headline: `Choppy around ${clockLabel(at)}: the frame rate dropped`, jump: { label: `Jump to ${clockLabel(at)}`, at, ids: [] } };
+  return { headline: `Choppy around ${clockLabel(at)}: the frame rate dropped`, jump: { label: `Jump ${clockLabel(at)}`, at, ids: [] } };
 }
 
 function shiftHeadline(shifts: readonly LayoutShift[]) {
@@ -120,7 +120,7 @@ function shiftHeadline(shifts: readonly LayoutShift[]) {
 function describeShift(biggest: LayoutShift) {
   return {
     headline: `The layout jumped around ${clockLabel(biggest.at)}`,
-    jump: { label: `Jump to ${clockLabel(biggest.at)}`, at: biggest.at, ids: [] },
+    jump: { label: `Jump ${clockLabel(biggest.at)}`, at: biggest.at, ids: [] },
   };
 }
 
