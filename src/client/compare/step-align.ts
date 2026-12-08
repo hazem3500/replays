@@ -39,16 +39,18 @@ const unfolded = (steps: readonly ReplayStep[]) => steps.filter((step) => !step.
 
 /** Index pairs of the longest in-order run of equal keys. */
 function commonSequence(a: readonly string[], b: readonly string[]): Array<[number, number]> {
-  const table = Array.from({ length: a.length + 1 }, () => Array.from({ length: b.length + 1 }, () => 0));
+  const width = b.length + 1;
+  const table = Array.from({ length: (a.length + 1) * width }, () => 0);
+  const at = (i: number, j: number) => table[i * width + j] ?? 0;
   for (let i = a.length - 1; i >= 0; i -= 1)
     for (let j = b.length - 1; j >= 0; j -= 1)
-      table[i]![j] = a[i] === b[j] ? table[i + 1]![j + 1]! + 1 : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
+      table[i * width + j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
   const pairs: Array<[number, number]> = [];
   let i = 0;
   let j = 0;
   while (i < a.length && j < b.length) {
     if (a[i] === b[j]) pairs.push([i++, j++]);
-    else if (table[i + 1]![j]! >= table[i]![j + 1]!) i += 1;
+    else if (at(i + 1, j) >= at(i, j + 1)) i += 1;
     else j += 1;
   }
   return pairs;
@@ -61,16 +63,16 @@ function anchors(inputs: readonly AlignInput[]) {
   const referenceKeys = reference.map(stepKey);
   const matches = others.map((steps) => new Map(commonSequence(referenceKeys, steps.map(stepKey))));
   const rows: ReplayStep[][] = [];
-  reference.forEach((step, index) => {
+  for (const [index, step] of reference.entries()) {
     const row = [step];
     for (const [position, match] of matches.entries()) {
       const found = match.get(index);
       const other = found === undefined ? undefined : others[position]?.[found];
-      if (!other) return;
+      if (!other) break;
       row.push(other);
     }
-    rows.push(row);
-  });
+    if (row.length === matches.length + 1) rows.push(row);
+  }
   return rows;
 }
 
