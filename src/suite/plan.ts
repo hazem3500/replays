@@ -179,9 +179,11 @@ function runOf(value: unknown, index: number): SuitePlanRun {
   };
 }
 
+type OptionalRunField = 'expect' | 'summary' | 'focus' | 'overview' | 'group' | 'target' | 'measure';
+
 /** The run's optional fields, each present only when it carries something. */
-function optionalRunFields(fields: Pick<SuitePlanRun, 'expect' | 'summary' | 'focus' | 'overview' | 'group' | 'target' | 'measure'>) {
-  const { expect, summary, focus, overview, group, target, measure } = fields;
+function optionalRunFields(parts: { [K in OptionalRunField]?: SuitePlanRun[K] | undefined }) {
+  const { expect, summary, focus, overview, group, target, measure } = parts;
   return {
     ...(expect ? { expect } : {}),
     ...(summary ? { summary } : {}),
