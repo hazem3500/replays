@@ -11,6 +11,7 @@ import { focusTests, mergeFocus } from '../src/shared/run-focus.ts';
 import { CarriedFilters, createFilterCarry, useCarriedFilter } from '@/viewer/carried-filters.ts';
 import { SharedFilterScope, columnPixels, gridColumns, resizeColumns } from '@/viewer/SplitPanels.tsx';
 import { ScopeSwitch } from '@/compare/ScopeSwitch.tsx';
+import { compareTiles } from '@/compare/tiles.ts';
 import { readSideBySide, readSplitWidths, writeSideBySide, writeSplitWidths } from '@/views/settings.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -169,8 +170,9 @@ function SearchColumn({ name }: { name: string }) {
 
 const column = (name: string) => host.querySelector<HTMLElement>(`[data-testid="column-${name}"]`);
 const field = (name: string) => column(name)?.querySelector<HTMLInputElement>('input[type="search"]') ?? null;
-const type = (input: HTMLInputElement, value: string) =>
+const type = (input: HTMLInputElement | null, value: string) =>
   act(() => {
+    if (!input) return;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     setter?.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -210,7 +212,7 @@ describe('one search across split columns', () => {
     expect(field('b')).not.toBeNull();
     expect(document.activeElement).toBe(field('a'));
 
-    type(field('a') as HTMLInputElement, 'boom');
+    type(field('a'), 'boom');
     expect(field('b')?.value).toBe('boom');
     expect(column('a')?.querySelector('.np-shown')?.textContent).toBe('2 messages');
     expect(column('b')?.querySelector('.np-shown')?.textContent).toBe('1 message');
@@ -219,7 +221,8 @@ describe('one search across split columns', () => {
   it('closes and clears everywhere on Escape from any column', () => {
     render(true);
     act(() => column('a')?.querySelector<HTMLElement>('[data-testid="console-search-toggle"]')?.click());
-    type(field('b') as HTMLInputElement, 'cart');
+    expect(field('b')).not.toBeNull();
+    type(field('b'), 'cart');
     act(() => field('b')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect([field('a'), field('b')]).toEqual([null, null]);
     expect(column('a')?.querySelector('.np-shown')).toBeNull();
@@ -273,13 +276,13 @@ describe('side by side toggle', () => {
 
   it('is a pressed button that flips the choice', () => {
     const changes: boolean[] = [];
-    const tiles = [
-      { id: 'a', name: 'main' },
-      { id: 'b', name: 'PR build' },
-    ];
+    const tiles = compareTiles([
+      { id: 'a', name: 'main', bundle: undefined },
+      { id: 'b', name: 'PR build', bundle: undefined },
+    ]);
     act(() =>
       root.render(
-        <ScopeSwitch tiles={tiles as never} focus="a" onFocus={() => {}} sideBySide={{ on: true, onChange: (on) => changes.push(on) }} />,
+        <ScopeSwitch tiles={tiles} focus="a" onFocus={() => {}} sideBySide={{ on: true, onChange: (on) => changes.push(on) }} />,
       ),
     );
     const toggle = host.querySelector<HTMLButtonElement>('[data-testid="compare-side-by-side"]');
