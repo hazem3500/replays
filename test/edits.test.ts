@@ -273,7 +273,14 @@ describe('applyEdits', () => {
       ...bundle(),
       panels: {
         version: 1,
-        items: [{ id: 'store', title: 'Store', observedFrom: 500, events: [500, 2000, 4000, 6000, 9500].map((at) => ({ at, label: `at ${at}` })) }],
+        items: [
+          {
+            id: 'store',
+            title: 'Store',
+            observedFrom: 500,
+            events: [500, 2000, 4000, 6000, 9500].map((at) => ({ at, label: `at ${at}` })),
+          },
+        ],
       },
     };
     const { bundle: edited } = applyEdits(original, list);
