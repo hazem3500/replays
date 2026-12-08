@@ -7,6 +7,7 @@ import { type AliasedProfile, isProfileId, profileOf, readAliased } from './prof
 import { assertReplayPeople, minimalPeople, type ReplayPerson, type ReplayPersonSummary } from './people.ts';
 import { assertReplayPanels, type ReplayPanels } from './panels.ts';
 import type { KeepRecord } from './retention.ts';
+import { assertVideoTracks, type ReplayVideoTrack } from './video-tracks.ts';
 
 export type ConsoleLevel = 'debug' | 'info' | 'log' | 'warn' | 'error';
 
@@ -146,6 +147,8 @@ export interface ReplayMeta {
   /** The bundle format the producer wrote (REPLAY_FORMAT_VERSION). Absent on bundles from before it existed. */
   formatVersion?: number;
   videoFile?: string;
+  /** Recordings that play in sync with the tab replay (src/shared/video-tracks.ts); with no events they are the whole replay. */
+  videos?: ReplayVideoTrack[];
   /** Absent means 'agent'. */
   source?: ReplaySource;
   /** Free-form labels for filtering (`smoke`, `checkout`); lower-case, bounded. */
@@ -217,7 +220,9 @@ export function assertReplayBundle(value: unknown): asserts value is ReplayBundl
   if (!replay.meta || typeof replay.meta !== 'object') throw new Error('replay.meta is required');
   assertReplayId(String(replay.meta.id ?? ''));
   if (typeof replay.meta.title !== 'string') throw new Error('replay.meta.title must be a string');
-  if (!Array.isArray(replay.events) || replay.events.length < 2) {
+  if (replay.meta.videos !== undefined) assertVideoTracks(replay.meta.videos);
+  const videoOnly = replay.meta.videos !== undefined && replay.meta.videos.length > 0 && replay.events?.length === 0;
+  if (!Array.isArray(replay.events) || (replay.events.length < 2 && !videoOnly)) {
     throw new Error('replay.events must contain an rrweb recording');
   }
   if (!Array.isArray(replay.steps) || !Array.isArray(replay.console) || !Array.isArray(replay.network)) {

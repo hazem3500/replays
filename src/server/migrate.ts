@@ -231,7 +231,8 @@ async function migrateUnit(unit: Unit, source: ObjectStorage, target: ObjectStor
     if (
       unit.kind === 'replay' &&
       ((main?.translated && media.test(name)) ||
-        (name === 'session.mp4' && (options.sourceVideo !== 'copy-if-unchanged' || main?.translated)))
+        ((name === 'session.mp4' || /^video-[a-z0-9][a-z0-9-]*\.mp4$/.test(name)) &&
+          (options.sourceVideo !== 'copy-if-unchanged' || main?.translated)))
     )
       continue;
     if (object.key === (unit.main && uploadAgeKey(unit.main.key))) continue;
