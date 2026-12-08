@@ -1,4 +1,4 @@
-import { createContext, use, useState } from 'react';
+import { createContext, use, useId, useState } from 'react';
 
 import type { LevelFilter } from './console/model.ts';
 import type { NetworkFilter } from './network/model.ts';
@@ -28,9 +28,22 @@ export function createFilterCarry(): FilterCarry {
 
 const same = <T>(value: T): T => value;
 
+/** A panel's search field: which panel it belongs to, so split columns open and close one search together. */
+export type SearchKey = 'network' | 'console';
+
+/** Closed, opened by this column (it takes focus and plays the opening motion), or shown because it is already open. */
+export type SearchState = 'closed' | 'opened' | 'restored';
+
 /** Split compare columns: their panels read and write one set of filters instead of one each. */
 export const SharedFilters = createContext<
-  { values: { [K in keyof CarriedFilterValues]?: CarriedFilterValues[K] | undefined }; write: FilterCarry['write'] } | undefined
+  | {
+      values: { [K in keyof CarriedFilterValues]?: CarriedFilterValues[K] | undefined };
+      write: FilterCarry['write'];
+      /** Per panel, the column that opened its search, or null once it closes. */
+      searches: Partial<Record<SearchKey, string | null>>;
+      openSearch: (key: SearchKey, by: string | null) => void;
+    }
+  | undefined
 >(undefined);
 
 /** Absent outside a suite: a lone replay's filters live and end with its panels. */
@@ -55,4 +68,20 @@ export function useCarriedFilter<K extends keyof CarriedFilterValues>(
     store?.write(key, carry(next));
   };
   return [value, update] as const;
+}
+
+/**
+ * Whether a panel's search field shows. In split compare columns it is one search: opening or closing it in any column
+ * does so in every column, and only the column that opened it takes focus. `text` is the panel's search text, so a
+ * search carried over from the previous run shows its field at once.
+ */
+export function usePanelSearch(key: SearchKey, text: string) {
+  const shared = use(SharedFilters);
+  const column = useId();
+  const [own, setOwn] = useState<SearchState>(text ? 'restored' : 'closed');
+  if (!shared) return { state: own, open: () => setOwn('opened'), close: () => setOwn('closed') };
+  const by = shared.searches[key];
+  const shown = by === undefined ? Boolean(text) : by !== null;
+  const state: SearchState = !shown ? 'closed' : by === column ? 'opened' : 'restored';
+  return { state, open: () => shared.openSearch(key, column), close: () => shared.openSearch(key, null) };
 }
