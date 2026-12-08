@@ -146,8 +146,7 @@ export function NetworkSearch({
     search.close();
     requestAnimationFrame(() => trigger.current?.focus());
   };
-  if (search.state !== 'closed')
-    return <SearchField text={text} onText={onText} onClose={close} restored={search.state === 'restored'} />;
+  if (search.state !== 'closed') return <SearchField text={text} onText={onText} onClose={close} restored={search.state === 'restored'} />;
   return (
     <button
       ref={trigger}

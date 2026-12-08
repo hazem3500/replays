@@ -188,7 +188,11 @@ const render = (active: boolean) =>
 describe('one search across split columns', () => {
   beforeEach(() => {
     // why: the field's opening animation needs a real layout engine; reduced motion skips it.
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
@@ -275,12 +279,7 @@ describe('side by side toggle', () => {
     ];
     act(() =>
       root.render(
-        <ScopeSwitch
-          tiles={tiles as never}
-          focus="a"
-          onFocus={() => {}}
-          sideBySide={{ on: true, onChange: (on) => changes.push(on) }}
-        />,
+        <ScopeSwitch tiles={tiles as never} focus="a" onFocus={() => {}} sideBySide={{ on: true, onChange: (on) => changes.push(on) }} />,
       ),
     );
     const toggle = host.querySelector<HTMLButtonElement>('[data-testid="compare-side-by-side"]');
