@@ -77,6 +77,20 @@ function RunUnavailable({ message }: { message: string }) {
 }
 
 /** Run rows from `runDetails` when present, else from the plain runs (no per-run error counts then). */
+/** What `pick` finds on the runs whose recording is shown, by replay id. */
+function byShownReplay<T>(
+  runs: readonly WorkspaceRun[],
+  shown: ReadonlySet<string | undefined>,
+  pick: (run: WorkspaceRun) => T | undefined,
+) {
+  const found: Record<string, T> = {};
+  for (const run of runs) {
+    const value = pick(run);
+    if (value && run.replayId && shown.has(run.replayId)) found[run.replayId] = value;
+  }
+  return found;
+}
+
 function workspaceRuns(suite: SuiteWithRuns | undefined): WorkspaceRun[] {
   if (!suite) return [];
   const recordings = new Map(suite.runs.map((run) => [run.id, run.recording?.duration]));
@@ -325,20 +339,9 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       ? mergeFocus(runs.filter((item) => item.replayId && stageIds.split(',').includes(item.replayId)).map((item) => item.focus))
       : [];
     // why: only the selected and compared runs' specs travel, since each can be a few KiB and the rest are never drawn.
-    const overviews = Object.fromEntries(
-      runs.flatMap((item) =>
-        item.overview && item.replayId && (item.replayId === selected || (comparing && stageIds.split(',').includes(item.replayId)))
-          ? [[item.replayId, item.overview] as const]
-          : [],
-      ),
-    );
-    const summaries = Object.fromEntries(
-      runs.flatMap((item) =>
-        item.summary && item.replayId && (item.replayId === selected || (comparing && stageIds.split(',').includes(item.replayId)))
-          ? [[item.replayId, item.summary] as const]
-          : [],
-      ),
-    );
+    const shown = new Set(comparing ? [selected, ...stageIds.split(',')] : [selected]);
+    const overviews = byShownReplay(runs, shown, (item) => item.overview);
+    const summaries = byShownReplay(runs, shown, (item) => item.summary);
     return {
       title: suite.title,
       href: suiteHref(id),

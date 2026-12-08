@@ -1,4 +1,14 @@
-import { type ContextType, Fragment, type ReactNode, type RefObject, use, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ContextType,
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { EditTimeline } from '../../shared/edits.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
@@ -186,6 +196,29 @@ export function SplitPanel({
   );
 }
 
+/** One recording's Overview; only the focused column leads with the suite's review summary. */
+function OverviewColumn({
+  column,
+  rows,
+  suiteSummary,
+}: {
+  column: InspectorColumn;
+  rows: ComponentProps<typeof OverviewForRecording>['rows'];
+  suiteSummary: string | undefined;
+}) {
+  const { bundle, focused } = column;
+  return (
+    <OverviewForRecording
+      bundle={bundle}
+      rows={rows}
+      summary={column.summary}
+      suiteSummary={focused ? suiteSummary : undefined}
+      focused={focused}
+      spec={column.overview}
+    />
+  );
+}
+
 function ColumnBody({
   panel,
   column,
@@ -220,14 +253,7 @@ function ColumnBody({
   const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
   if (panel === 'overview')
     return (
-      <OverviewForRecording
-        bundle={bundle}
-        rows={requests}
-        summary={column.summary}
-        suiteSummary={focused ? extras.suiteSummary : undefined}
-        focused={focused}
-        spec={column.overview}
-      />
+      <OverviewColumn column={column} rows={requests} suiteSummary={extras.suiteSummary} />
     );
   if (panel === 'console')
     return (

@@ -75,13 +75,20 @@ export function withRun(suite: ReviewSuite, runId: string, input: ReviewRunRegis
     ...(existing ? grouping(existing) : {}),
     ...rest,
     ...(summary ? { summary } : {}),
-    ...(focus?.length ? { focus } : {}),
-    ...(overview?.blocks.length ? { overview } : {}),
+    ...storedLists(focus, overview),
     ...(existing?.replayId ? { replayId: existing.replayId, recording: existing.recording } : {}),
   };
   return {
     ...suite,
     runs: existing ? suite.runs.map((item) => (item.id === runId ? run : item)) : [...suite.runs, run],
+  };
+}
+
+/** The focus markers and the overview a run keeps; an empty one is never stored. */
+function storedLists(focus: ReviewSuiteRun['focus'], overview: ReviewSuiteRun['overview']) {
+  return {
+    ...(focus?.length ? { focus } : {}),
+    ...(overview?.blocks.length ? { overview } : {}),
   };
 }
 

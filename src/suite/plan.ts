@@ -175,6 +175,14 @@ function runOf(value: unknown, index: number): SuitePlanRun {
     url,
     steps,
     viewport: raw.viewport === undefined ? DEFAULT_VIEWPORT : parseViewport(raw.viewport, `${where}.viewport`),
+    ...optionalRunFields({ expect, summary, focus, overview, group, target, measure }),
+  };
+}
+
+/** The run's optional fields, each present only when it carries something. */
+function optionalRunFields(fields: Pick<SuitePlanRun, 'expect' | 'summary' | 'focus' | 'overview' | 'group' | 'target' | 'measure'>) {
+  const { expect, summary, focus, overview, group, target, measure } = fields;
+  return {
     ...(expect ? { expect } : {}),
     ...(summary ? { summary } : {}),
     ...(focus?.length ? { focus } : {}),
