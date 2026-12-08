@@ -54,7 +54,7 @@ test('performance leads with verdicts, ranks slow moments worst first, and opens
   await expect(rows.first()).toContainText('Long task');
 
   await page.getByTestId('console-tab').click();
-  await page.keyboard.press('p');
+  await page.keyboard.press('3');
   await expect(page.getByTestId('performance-tab')).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('slider', { name: 'Seek' }).press('End');
   await expect(events.locator('[data-future]')).toHaveCount(0);

@@ -6,7 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Kbd, KbdGroup } from '@/components/ui/kbd.tsx';
 
 import { commentsEnabled } from '../comments/enabled.ts';
-import { SHORTCUT_GROUPS } from '../shortcuts.ts';
+import { keyCap, SHORTCUT_GROUPS } from '../shortcuts.ts';
 
 /** Modal sheet (Base UI Dialog): the keyboard stays inside, Esc closes, and the opener gets the keyboard back. */
 export function ShortcutSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -52,7 +52,7 @@ export function ShortcutSheet({ open, onOpenChange }: { open: boolean; onOpenCha
                               key={key}
                               className="h-[22px] min-w-[22px] px-1.5 font-mono text-(length:--text-2xs) text-[var(--text-secondary)]"
                             >
-                              {key}
+                              {keyCap(key)}
                             </Kbd>
                           ))}
                         </KbdGroup>

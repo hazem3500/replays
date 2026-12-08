@@ -11,6 +11,7 @@ import { countAtOrBefore } from '../../timeline.ts';
 import { useWindowedRows } from '../../windowing.ts';
 import { KEY_MOVES, moveIndex, type StepMove } from '../list-keys.ts';
 import { ListSpacer } from '../ListSpacer.tsx';
+import { clearLinkedFocus, LINKED_WINDOW_MS, setLinkedFocus, useLinkedNearest } from '../linked-focus.ts';
 import { playheadHorizon } from '../network/model.ts';
 import { HEADER_HEIGHT, SeekTime, TrackList } from '../TrackList.tsx';
 import { type ConsoleRow, LEVEL_NAMES, stackFrames } from './model.ts';
@@ -49,6 +50,7 @@ export function ConsoleList({
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const ats = rows.map((row) => row.at);
+  const linked = useLinkedNearest(ats, LINKED_WINDOW_MS, 'console');
   const reached = usePlayhead((time) => countAtOrBefore(ats, playheadHorizon(time, player.duration)));
   const rowHeight = useRowHeight(body, '.cp-row:not(.cp-head)', rows.length > 0, FALLBACK_ROW_HEIGHT);
   const { start, end, padTop, padBottom } = useWindowedRows(scroller, { count: rows.length, rowHeight, headerHeight: HEADER_HEIGHT });
@@ -98,6 +100,7 @@ export function ConsoleList({
                 rowIndex={start + offset + 2}
                 future={start + offset >= reached}
                 selected={row.id === selected}
+                linked={start + offset === linked}
                 onSelect={onSelect}
                 onStep={step}
               />
@@ -115,6 +118,7 @@ function MessageRow({
   rowIndex,
   future,
   selected,
+  linked,
   onSelect,
   onStep,
 }: {
@@ -122,6 +126,7 @@ function MessageRow({
   rowIndex: number;
   future: boolean;
   selected: boolean;
+  linked: boolean;
   onSelect: (id?: string) => void;
   onStep: (id: string, move: StepMove) => void;
 }) {
@@ -146,6 +151,7 @@ function MessageRow({
       data-level={level}
       data-focus={row.focus ? '' : undefined}
       data-selected={selected || undefined}
+      data-highlighted={linked || undefined}
       data-future={future || undefined}
     >
       <span role="cell" className="cp-time">
@@ -160,6 +166,10 @@ function MessageRow({
           aria-controls={selected ? CONSOLE_DETAIL_ID : undefined}
           onClick={() => onSelect(selected ? undefined : row.id)}
           onKeyDown={onKeyDown}
+          onPointerEnter={() => setLinkedFocus({ at: row.at, source: 'console', id: row.id })}
+          onPointerLeave={() => clearLinkedFocus('console')}
+          onFocus={() => setLinkedFocus({ at: row.at, source: 'console', id: row.id })}
+          onBlur={() => clearLinkedFocus('console')}
         >
           <LevelIcon level={level} />
           <code className="cp-text">{row.entry.message}</code>

@@ -4,6 +4,7 @@ import type { CSSProperties, KeyboardEvent, Ref } from 'react';
 import { IconButton } from '@/components/icon-button.tsx';
 import { plural } from '../plural.ts';
 import { useViewer } from '../viewer/context.ts';
+import { distinctNames } from './distinct-names.ts';
 import { Identity } from './Identity.tsx';
 import type { CompareTile } from './tiles.ts';
 
@@ -47,6 +48,8 @@ export function PhoneSwitch({
   );
   const named = tiles.length <= NAMED_SEGMENTS_MAX;
   const current = tiles[index];
+  // why: runs of one test share their opening words, so the narrow segments show only the words that differ.
+  const labels = distinctNames(tiles.map((tile) => tile.name));
   const style: SwitchStyle = { '--count': tiles.length, '--swipe': index };
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -65,7 +68,7 @@ export function PhoneSwitch({
     <div ref={ref} className="ct-phone-switch" data-testid="phone-switch" data-named={named || undefined} style={style}>
       <div className="ct-phone-segments" role="radiogroup" aria-label={PHONE_STRINGS.group}>
         <span className="ct-phone-thumb" aria-hidden="true" />
-        {tiles.map((tile) => (
+        {tiles.map((tile, at) => (
           <button
             key={tile.id}
             type="button"
@@ -80,7 +83,11 @@ export function PhoneSwitch({
             onClick={() => onFocus(tile.id)}
             onKeyDown={onKeyDown}
           >
-            {named ? <Identity tile={tile} /> : <span className="ct-swatch" data-tile={tile.colour} aria-hidden="true" />}
+            {named ? (
+              <Identity tile={{ colour: tile.colour, name: labels[at] ?? tile.name }} />
+            ) : (
+              <span className="ct-swatch" data-tile={tile.colour} aria-hidden="true" />
+            )}
             {tile.errors ? <span className="ct-phone-issues" aria-hidden="true" /> : null}
           </button>
         ))}

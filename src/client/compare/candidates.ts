@@ -66,3 +66,17 @@ export function rankCandidates<T extends Comparable>(base: Comparable, replays: 
       .map((item) => item.replay),
   };
 }
+
+/**
+ * The default counterpart for a failed recording: the newest likely match that recorded no errors, the last time this
+ * test passed. Undefined when no similar recording passed.
+ */
+export function lastPassing<T extends Comparable & { consoleErrors: number; failedRequests: number }>(
+  base: Comparable,
+  replays: readonly T[],
+) {
+  // invariant: the same test means the same scenario or title; a shared page alone (at most 2) is not enough.
+  return replays
+    .filter((replay) => replay.id !== base.id && similarity(base, replay) > 2 && replay.consoleErrors + replay.failedRequests === 0)
+    .toSorted((a, b) => b.capturedAt.localeCompare(a.capturedAt))[0];
+}

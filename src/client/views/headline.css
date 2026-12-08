@@ -41,7 +41,7 @@
 .headline-button:hover { color: var(--text); }
 .headline-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .headline-button svg { width: 14px; height: 14px; }
-.headline-button kbd { font: inherit; font-size: 0.625rem; color: var(--text-tertiary); }
+.headline-button kbd { font: inherit; font-size: var(--text-2xs); color: var(--text-tertiary); }
 
 @media (max-width: 840px) {
   .view-headline { padding: 6px 8px; }

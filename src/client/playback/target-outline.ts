@@ -7,7 +7,7 @@ export class TargetOutline {
   private element: HTMLElement | undefined;
   private animation: ReturnType<typeof animate> | undefined;
 
-  show(replayer: Replayer | undefined, selector: string, sameDocument: boolean) {
+  show(replayer: Replayer | undefined, selector: string, sameDocument: boolean, tone?: 'danger') {
     const document = replayer?.iframe.contentDocument;
     if (!replayer || !document || !sameDocument) {
       this.clear();
@@ -19,7 +19,14 @@ export class TargetOutline {
     } catch {
       matches = [];
     }
-    const first = matches.find((element) => element.getBoundingClientRect().width > 0 || element.getBoundingClientRect().height > 0);
+    const view = document.documentElement.getBoundingClientRect();
+    const page = Math.max(1, view.width * view.height);
+    // why: a selector that resolves to the page or a full-width wrapper would ring the whole stage, which points at
+    // nothing; only an element smaller than half the page is worth outlining.
+    const first = matches.find((element) => {
+      const rect = element.getBoundingClientRect();
+      return (rect.width > 0 || rect.height > 0) && rect.width * rect.height < page / 2;
+    });
     if (!first) {
       this.clear();
       return 0;
@@ -36,6 +43,8 @@ export class TargetOutline {
       replayer.wrapper.append(outline);
       this.element = outline;
     }
+    if (tone) outline.dataset.tone = tone;
+    else delete outline.dataset.tone;
     outline.style.transform = `translate(${box.left}px, ${box.top}px)`;
     outline.style.width = `${box.width}px`;
     outline.style.height = `${box.height}px`;

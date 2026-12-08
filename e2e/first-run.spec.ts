@@ -11,7 +11,7 @@ const empty = serveApp(() => ({ SAMPLE_DIR: mkdtempSync(join(tmpdir(), 'replays-
 
 test('an empty library offers its one action without list controls', async ({ page }) => {
   await gotoHydrated(page, `${empty().origin}/`);
-  await expect(page.getByRole('heading', { name: 'Your first replay' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nothing recorded yet' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Filter/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Sort/ })).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Layout' })).toHaveCount(0);
@@ -21,5 +21,12 @@ test('an empty library offers its one action without list controls', async ({ pa
 test('a search with no results keeps the list controls, since it is not a first run', async ({ page }) => {
   await gotoHydrated(page, `${origin()}/?q=nothing-matches-this`);
   await expect(page.getByRole('button', { name: /^Sort/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your first replay' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Nothing recorded yet' })).toHaveCount(0);
+});
+
+test('an empty library opens the sample replay in one click', async ({ page }) => {
+  await gotoHydrated(page, `${empty().origin}/`);
+  await page.getByRole('button', { name: 'Open the sample replay' }).click();
+  await expect(page).toHaveURL(/\/r\/demo-shop/);
+  await expect(page.getByRole('heading', { name: 'Record your first run' })).toHaveCount(0);
 });

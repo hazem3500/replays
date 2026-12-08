@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTypingTarget, shortcutFor } from '../src/client/shortcuts.ts';
+import { isTypingTarget, SHORTCUT_GROUPS, shortcutFor, shortcutLabel } from '../src/client/shortcuts.ts';
 import { activeStepIndex, nextStepIndex, previousStepIndex } from '../src/client/timeline.ts';
 
 const key = (value: string, modifiers: Partial<{ shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) => ({
@@ -15,21 +15,25 @@ const key = (value: string, modifiers: Partial<{ shiftKey: boolean; ctrlKey: boo
 describe('shortcutFor', () => {
   it('maps the documented keys', () => {
     expect(shortcutFor(key(' '))).toBe('play-pause');
-    expect(shortcutFor(key('k'))).toBe('play-pause');
     expect(shortcutFor(key('ArrowLeft'))).toBe('seek-back');
     expect(shortcutFor(key('ArrowRight', { shiftKey: true }))).toBe('seek-forward-long');
-    expect(shortcutFor(key('['))).toBe('previous-step');
-    expect(shortcutFor(key(']'))).toBe('next-step');
+    expect(shortcutFor(key('k'))).toBe('previous-step');
+    expect(shortcutFor(key('j'))).toBe('next-step');
+    expect(shortcutFor(key('['))).toBeUndefined();
+    expect(shortcutFor(key('c'))).toBeUndefined();
+    expect(shortcutFor(key('C', { shiftKey: true }))).toBe('switch-captions');
+    expect(shortcutFor(key('n'))).toBe('next-difference');
     expect(shortcutFor(key('e'))).toBe('next-error');
     expect(shortcutFor(key('E', { shiftKey: true }))).toBe('previous-error');
     expect(shortcutFor(key('4'))).toBeUndefined();
+    expect(shortcutFor(key('p'))).toBeUndefined();
     expect(shortcutFor(key('>', { shiftKey: true }))).toBe('speed-up');
     expect(shortcutFor(key('<', { shiftKey: true }))).toBe('speed-down');
     expect(shortcutFor({ ...key(')', { shiftKey: true }), code: 'Digit0' })).toBe('speed-reset');
     expect(shortcutFor({ ...key('=', { shiftKey: true }), code: 'Digit0' })).toBe('speed-reset');
-    expect(shortcutFor(key('c'))).toBe('console-tab');
-    expect(shortcutFor(key('n'))).toBe('network-tab');
-    expect(shortcutFor(key('p'))).toBe('performance-tab');
+    expect(shortcutFor(key('1'))).toBe('console-tab');
+    expect(shortcutFor(key('2'))).toBe('network-tab');
+    expect(shortcutFor(key('3'))).toBe('performance-tab');
     expect(shortcutFor(key('f'))).toBe('fullscreen');
     expect(shortcutFor(key('?', { shiftKey: true }))).toBe('shortcuts');
     expect(shortcutFor(key('x'))).toBeUndefined();
@@ -46,7 +50,7 @@ describe('shortcutFor', () => {
     expect(shortcutFor(key('k'), { tagName: 'TEXTAREA' })).toBeUndefined();
     expect(shortcutFor(key('k'), { tagName: 'DIV', isContentEditable: true })).toBeUndefined();
     expect(shortcutFor(key(' '), { tagName: 'BUTTON' })).toBeUndefined();
-    expect(shortcutFor(key('k'), { tagName: 'BUTTON' })).toBe('play-pause');
+    expect(shortcutFor(key('k'), { tagName: 'BUTTON' })).toBe('previous-step');
     // The scrubber is a range input: arrows still seek by a second there.
     expect(shortcutFor(key('ArrowRight'), { tagName: 'INPUT', type: 'range' })).toBe('seek-forward');
   });
@@ -94,10 +98,11 @@ describe('step navigation', () => {
 const press = (value: string, shiftKey = false) => ({ key: value, shiftKey, ctrlKey: false, metaKey: false, altKey: false });
 
 describe('suite run shortcuts', () => {
-  it('J moves to the next run and Shift+J to the previous one, leaving K as play/pause', () => {
-    expect(shortcutFor(press('j'))).toBe('next-run');
-    expect(shortcutFor(press('J', true))).toBe('previous-run');
-    expect(shortcutFor(press('k'))).toBe('play-pause');
+  it('Shift+J moves to the next run and Shift+K to the previous one, leaving J and K for steps', () => {
+    expect(shortcutFor(press('J', true))).toBe('next-run');
+    expect(shortcutFor(press('K', true))).toBe('previous-run');
+    expect(shortcutFor(press('j'))).toBe('next-step');
+    expect(shortcutFor(press('k'))).toBe('previous-step');
   });
 });
 
@@ -109,5 +114,55 @@ describe('folded steps', () => {
     expect(nextStepIndex(steps, 50)).toBe(1);
     expect(nextStepIndex(steps, 100, 1)).toBe(3);
     expect(previousStepIndex(steps, 300, 3)).toBe(1);
+  });
+});
+
+describe('the shortcut sheet', () => {
+  // why: these rows belong to the focused Network row and the command palette, not to shortcutFor.
+  const elsewhere = new Set(['↑', '↓', 'Esc', 'MOD K']);
+  const events: Record<string, { key: string; shiftKey?: boolean }> = {
+    Space: { key: ' ' },
+    '←': { key: 'ArrowLeft' },
+    '→': { key: 'ArrowRight' },
+    'Shift ←': { key: 'ArrowLeft', shiftKey: true },
+    'Shift →': { key: 'ArrowRight', shiftKey: true },
+    'Shift 0': { key: ')', shiftKey: true },
+    '?': { key: '?', shiftKey: true },
+    '<': { key: '<', shiftKey: true },
+    '>': { key: '>', shiftKey: true },
+  };
+  // invariant: every key the sheet lists maps to an action, so nothing on the sheet is decoration.
+  it('lists only keys that do something', () => {
+    for (const group of SHORTCUT_GROUPS)
+      for (const item of group.items)
+        for (const cap of item.keys) {
+          if (elsewhere.has(cap)) continue;
+          const shifted = cap.startsWith('Shift ');
+          const letter = cap.replace(/^Shift /, '');
+          const event = events[cap] ?? { key: shifted ? letter.toUpperCase() : letter.toLowerCase(), shiftKey: shifted };
+          expect(shortcutFor(key(event.key, { shiftKey: event.shiftKey ?? false }), null), `${item.label} (${cap})`).toBeDefined();
+        }
+  });
+});
+
+const NAMED_KEYS: Record<string, string> = { '←': 'ArrowLeft', '→': 'ArrowRight', Space: ' ' };
+/** A sheet key cap as the key press it names: "Shift E" is E with Shift, "Shift 0" is the 0 key with Shift. */
+const pressCap = (cap: string) => {
+  const shift = cap.startsWith('Shift ');
+  const name = shift ? cap.slice(6) : cap;
+  const value = NAMED_KEYS[name] ?? (/^[A-Z]$/.test(name) ? (shift ? name : name.toLowerCase()) : name);
+  return { ...key(value, { shiftKey: shift }), ...(name === '0' ? { code: 'Digit0', key: ')' } : {}) };
+};
+// why: these keys belong to a focused widget (a Network row, an open request) or open the palette, not the global switch.
+const WIDGET_KEYS = new Set(['↑', '↓', 'Esc', 'MOD K']);
+
+describe('the shortcut sheet', () => {
+  it('lists only keys that run the action whose key cap they show', () => {
+    const caps = SHORTCUT_GROUPS.flatMap((group) => group.items.flatMap((item) => item.keys)).filter((cap) => !WIDGET_KEYS.has(cap));
+    const mismatched = caps.filter((cap) => {
+      const action = shortcutFor(pressCap(cap));
+      return !action || shortcutLabel(action) !== cap;
+    });
+    expect(mismatched).toEqual([]);
   });
 });

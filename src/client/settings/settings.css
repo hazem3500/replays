@@ -75,11 +75,11 @@
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color 100ms var(--ease-out), color 100ms var(--ease-out);
+  transition: background-color var(--motion-press) var(--ease-out), color var(--motion-press) var(--ease-out);
 }
 .settings-tab-icon { width: 16px; height: 16px; flex: none; color: var(--text-tertiary); }
 .settings-tab[aria-selected="true"] { background: var(--surface-hover); color: var(--text); }
-.settings-tab[aria-selected="true"] .settings-tab-icon { color: var(--text-secondary); }
+.settings-tab[aria-selected="true"] .settings-tab-icon { color: var(--accent); }
 @media (hover: hover) and (pointer: fine) {
   .settings-tab:hover { color: var(--text); }
 }
@@ -116,7 +116,7 @@
   background: transparent;
   color: var(--text-tertiary);
   cursor: pointer;
-  transition: background-color 100ms var(--ease-out), color 100ms var(--ease-out);
+  transition: background-color var(--motion-press) var(--ease-out), color var(--motion-press) var(--ease-out);
 }
 .settings-close::after { content: ""; position: absolute; inset: -6px; }
 .settings-close svg { width: 16px; height: 16px; }
@@ -195,7 +195,7 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 100ms var(--ease-out), color 100ms var(--ease-out);
+  transition: background-color var(--motion-press) var(--ease-out), color var(--motion-press) var(--ease-out);
 }
 .settings-segmented button[aria-checked="true"] { background: var(--surface-raised); color: var(--text); box-shadow: var(--settings-segment-shadow, 0 0 0 1px var(--line)); }
 .settings-segmented button:focus-visible { box-shadow: 0 0 0 2px var(--ring); }
@@ -258,7 +258,7 @@
   color: var(--text-tertiary);
   cursor: pointer;
   box-shadow: -16px 0 12px -4px var(--surface);
-  transition: background-color 100ms var(--ease-out), color 100ms var(--ease-out);
+  transition: background-color var(--motion-press) var(--ease-out), color var(--motion-press) var(--ease-out);
 }
 .settings-command-copy::after { content: ""; position: absolute; inset: -6px -3px; }
 @media (hover: hover) and (pointer: fine) {
@@ -310,7 +310,7 @@
   border-bottom: 1px solid var(--line);
 }
 .settings-dialog[data-layout="stack"][data-pane="section"] .settings-header { padding-left: 4px; }
-.settings-dialog[data-layout="stack"] .settings-title { padding: 0; font-size: 17px; }
+.settings-dialog[data-layout="stack"] .settings-title { padding: 0; font-size: var(--text-md); }
 .settings-dialog[data-layout="stack"] .settings-close { width: 44px; height: 44px; }
 .settings-dialog[data-layout="stack"] .settings-close::after { inset: 0; }
 .settings-back {
@@ -324,7 +324,7 @@
   background: transparent;
   color: var(--accent);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-md);
   cursor: pointer;
 }
 .settings-back svg { width: 20px; height: 20px; }
@@ -341,7 +341,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-md);
   text-align: left;
   cursor: pointer;
 }
@@ -375,3 +375,6 @@
 
 .settings-storage-form { display: grid; gap: 8px; padding: 10px 12px; }
 .settings-storage-form > button { justify-self: start; }
+
+.settings-skeleton .skel-body { display: flex; flex-direction: column; gap: 20px; }
+.settings-skeleton-group { display: flex; flex-direction: column; gap: 8px; }

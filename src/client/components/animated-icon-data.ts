@@ -164,6 +164,45 @@ const ICONS = {
     ms: 240,
     parts: [path('M20 6 9 17l-5-5', { kind: 'draw' })],
   },
+  'circle-check': {
+    ms: 240,
+    parts: [{ el: 'circle', attrs: { cx: '12', cy: '12', r: '10' } }, path('m9 12 2 2 4-4', { kind: 'draw' })],
+  },
+  'circle-x': {
+    ms: 240,
+    parts: [
+      { el: 'circle', attrs: { cx: '12', cy: '12', r: '10' } },
+      path('m15 9-6 6', { kind: 'draw' }),
+      path('m9 9 6 6', { kind: 'draw', delay: 60 }),
+    ],
+  },
+  'circle-alert': {
+    ms: 260,
+    parts: [
+      { el: 'circle', attrs: { cx: '12', cy: '12', r: '10' } },
+      path('M12 8v4', { kind: 'from', sy: 0, origin: 'center top' }),
+      path('M12 16h.01', { kind: 'from', y: 3, opacity: 0, delay: 60 }),
+    ],
+  },
+  'circle-dashed': {
+    ms: 380,
+    motion: { kind: 'spin', rotate: 90 },
+    parts: [
+      path('M10.1 2.182a10 10 0 0 1 3.8 0'),
+      path('M13.9 21.818a10 10 0 0 1-3.8 0'),
+      path('M17.609 3.721a10 10 0 0 1 2.69 2.7'),
+      path('M2.182 13.9a10 10 0 0 1 0-3.8'),
+      path('M20.279 17.609a10 10 0 0 1-2.7 2.69'),
+      path('M21.818 10.1a10 10 0 0 1 0 3.8'),
+      path('M3.721 6.391a10 10 0 0 1 2.7-2.69'),
+      path('M6.391 20.279a10 10 0 0 1-2.69-2.7'),
+    ],
+  },
+  'loader-circle': {
+    ms: 400,
+    motion: { kind: 'spin', rotate: 360 },
+    parts: [path('M21 12a9 9 0 1 1-6.219-8.56')],
+  },
   sun: {
     ms: 300,
     parts: [

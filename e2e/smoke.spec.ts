@@ -102,7 +102,7 @@ test.describe('viewer', () => {
     const seek = page.getByRole('slider', { name: 'Seek' });
     await seek.press('End');
     await expect(playhead(page)).toHaveText('0:08.8');
-    await expect(seek).toHaveAttribute('aria-valuetext', '0:08.8 of 0:08.8');
+    await expect(seek).toHaveAttribute('aria-valuetext', /, 0:08\.8 of 0:08\.8(, error)?$/);
     await seek.press('Home');
     await expect(playhead(page)).toHaveText('0:00.0');
   });
@@ -128,7 +128,7 @@ test.describe('viewer', () => {
 
     await page.getByTestId('network-tab').click();
     await expect(page.locator('[data-request-id]')).toHaveCount(8);
-    await page.getByRole('button', { name: 'GET /api/coupons/SPRING10' }).click();
+    // why: the Network tab opens with the failing request already selected.
     await expect(page.getByTestId('request-detail')).toContainText('/api/coupons/SPRING10');
     await expect(page.getByTestId('request-detail')).toContainText('404');
 
@@ -180,18 +180,18 @@ test.describe('viewer', () => {
   test('keyboard shortcuts move through steps, tabs and speed', async ({ page }) => {
     await openReplay(page, viewer());
     const body = page.locator('body');
-    await body.press(']');
+    await body.press('j');
     await expect(playhead(page)).toHaveText('0:00.8');
-    await body.press(']');
+    await body.press('j');
     await expect(playhead(page)).toHaveText('0:02.3');
-    await body.press('[');
+    await body.press('k');
     await expect(playhead(page)).toHaveText('0:00.8');
 
-    await body.press('n');
+    await body.press('2');
     await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
-    await body.press('p');
+    await body.press('3');
     await expect(page.getByTestId('performance-tab')).toHaveAttribute('aria-selected', 'true');
-    await body.press('c');
+    await body.press('1');
     await expect(page.getByTestId('console-tab')).toHaveAttribute('aria-selected', 'true');
 
     await body.press('>');
@@ -223,7 +223,7 @@ test.describe('viewer', () => {
   test('an imported recording opens without steps or diagnostics rows', async ({ page }) => {
     await openReplay(page, viewer('human-demo'));
     await expect(page.getByRole('heading', { level: 1, name: 'Demo signup form (human recording)' })).toBeVisible();
-    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', '0:00.0 of 0:04.3');
+    await expect(page.getByRole('slider', { name: 'Seek' })).toHaveAttribute('aria-valuetext', /(^|, )0:00\.0 of 0:04\.3$/);
   });
 
   test('an unknown replay says so', async ({ page }) => {

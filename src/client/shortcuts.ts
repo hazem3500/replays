@@ -6,6 +6,7 @@ export type ShortcutAction =
   | 'seek-forward-long'
   | 'previous-step'
   | 'next-step'
+  | 'next-difference'
   | 'next-error'
   | 'previous-error'
   | 'speed-up'
@@ -63,21 +64,26 @@ export function shortcutFor(event: KeyLike, target?: TargetLike | null): Shortcu
   if (event.shiftKey && event.code === 'Digit0') return 'speed-reset';
   switch (event.key) {
     case ' ':
-    case 'k':
-    case 'K':
-      return event.shiftKey && event.key !== ' ' ? undefined : 'play-pause';
+      return 'play-pause';
     case 'ArrowLeft':
       return event.shiftKey ? 'seek-back-long' : 'seek-back';
     case 'ArrowRight':
       return event.shiftKey ? 'seek-forward-long' : 'seek-forward';
-    case '[':
-      return 'previous-step';
-    case ']':
+    // why: J and K step like a reader moves through lines; with Shift they move between runs in a suite or comparison.
+    case 'j':
       return 'next-step';
+    case 'J':
+      return event.shiftKey ? 'next-run' : 'next-step';
+    case 'k':
+      return 'previous-step';
+    case 'K':
+      return event.shiftKey ? 'previous-run' : 'previous-step';
     case 'e':
       return 'next-error';
     case 'E':
       return event.shiftKey ? 'previous-error' : 'next-error';
+    case 'C':
+      return event.shiftKey ? 'switch-captions' : undefined;
     // Matched on the produced character, so any layout that types < and > works.
     case '>':
       return 'speed-up';
@@ -85,28 +91,22 @@ export function shortcutFor(event: KeyLike, target?: TargetLike | null): Shortcu
       return 'speed-down';
     case ')':
       return event.shiftKey ? 'speed-reset' : undefined;
-    case 'c':
+    case '1':
       return 'console-tab';
-    case 'C':
-      return event.shiftKey ? 'switch-captions' : 'console-tab';
+    case '2':
+      return 'network-tab';
+    case '3':
+      return 'performance-tab';
+    // Comparison only: the next place the two runs part.
     case 'n':
     case 'N':
-      return 'network-tab';
-    // C and Shift C are taken (Console, step captions), so a comment at the playhead is M ("mark").
+      return 'next-difference';
     case 'm':
     case 'M':
       return 'add-comment';
-    case 'p':
-    case 'P':
-      return 'performance-tab';
     case 'f':
     case 'F':
       return 'fullscreen';
-    // Suite workspace only. K already plays/pauses, so the previous run is Shift+J.
-    case 'j':
-      return 'next-run';
-    case 'J':
-      return event.shiftKey ? 'previous-run' : 'next-run';
     case 'v':
       return 'next-view';
     case 'V':
@@ -131,39 +131,48 @@ export interface ShortcutItem {
 
 export const SHORTCUT_GROUPS: Array<{ title: string; items: ShortcutItem[] }> = [
   {
+    title: 'Move through the run',
+    items: [
+      { keys: ['J', 'K'], label: 'Next / previous step', pair: true },
+      { keys: ['E', 'Shift E'], label: 'Next / previous error', pair: true },
+      { keys: ['M'], label: 'Comment at the current time', feature: 'comments' },
+    ],
+  },
+  {
     title: 'Playback',
     items: [
-      { keys: ['Space', 'K'], label: 'Play or pause' },
+      { keys: ['Space'], label: 'Play or pause' },
       { keys: ['←', '→'], label: 'Seek 1 second', pair: true },
       { keys: ['Shift ←', 'Shift →'], label: 'Seek 5 seconds', pair: true },
       { keys: ['<', '>'], label: 'Speed down / up', pair: true },
       { keys: ['Shift 0'], label: 'Reset speed' },
       { keys: ['F'], label: 'Fullscreen' },
-    ],
-  },
-  {
-    title: 'Navigate',
-    items: [
-      { keys: ['['], label: 'Previous step' },
-      { keys: [']'], label: 'Next step' },
-      { keys: ['M'], label: 'Comment at the current time', feature: 'comments' },
-      { keys: ['E'], label: 'Next error' },
-      { keys: ['Shift E'], label: 'Previous error' },
-      { keys: ['J'], label: 'Next run (review suite)' },
-      { keys: ['Shift J'], label: 'Previous run (review suite)' },
+      { keys: ['Shift C'], label: 'Step captions on the player' },
     ],
   },
   {
     title: 'Inspect',
     items: [
-      { keys: ['C'], label: 'Console tab' },
-      { keys: ['N'], label: 'Network tab' },
-      { keys: ['P'], label: 'Performance tab' },
+      { keys: ['1'], label: 'Console tab' },
+      { keys: ['2'], label: 'Network tab' },
+      { keys: ['3'], label: 'Performance tab' },
       { keys: ['↑', '↓'], label: 'Previous / next request (on a Network row)', pair: true },
       { keys: ['Esc'], label: 'Close the open request' },
       { keys: ['\\'], label: 'Collapse or expand the panel' },
       { keys: ['V', 'Shift V'], label: 'Next / previous view', pair: true },
-      { keys: ['Shift C'], label: 'Step captions on the player' },
+    ],
+  },
+  {
+    title: 'Suites and comparisons',
+    items: [
+      { keys: ['Shift J', 'Shift K'], label: 'Next / previous run', pair: true },
+      { keys: ['N'], label: 'Next difference (comparing two runs)' },
+    ],
+  },
+  {
+    title: 'Anywhere',
+    items: [
+      { keys: ['MOD K'], label: 'Command palette' },
       { keys: ['?'], label: 'Show shortcuts' },
     ],
   },
@@ -176,22 +185,23 @@ const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   'seek-forward': '→',
   'seek-back-long': 'Shift ←',
   'seek-forward-long': 'Shift →',
-  'previous-step': '[',
-  'next-step': ']',
+  'previous-step': 'K',
+  'next-step': 'J',
+  'next-difference': 'N',
   'next-error': 'E',
   'previous-error': 'Shift E',
   'speed-up': '>',
   'speed-down': '<',
   'speed-reset': 'Shift 0',
-  'console-tab': 'C',
-  'network-tab': 'N',
-  'performance-tab': 'P',
+  'console-tab': '1',
+  'network-tab': '2',
+  'performance-tab': '3',
   fullscreen: 'F',
   'switch-inspector': '\\',
   'switch-captions': 'Shift C',
   'add-comment': 'M',
-  'next-run': 'J',
-  'previous-run': 'Shift J',
+  'next-run': 'Shift J',
+  'previous-run': 'Shift K',
   'next-view': 'V',
   'previous-view': 'Shift V',
   shortcuts: '?',
@@ -206,8 +216,14 @@ export function isMacPlatform() {
   return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 }
 
-/** The replay index's command search: ⌘K (Ctrl K elsewhere), and "/" (IndexHeader.tsx handles both). */
+/** The command palette's key cap: ⌘K on Apple platforms, Ctrl K elsewhere (use-command-palette.ts handles it). */
 export function indexSearchShortcut() {
   return isMacPlatform() ? '⌘K' : 'Ctrl K';
 }
+
+/** A key cap as shown: SHORTCUT_GROUPS writes the platform's modifier chord as 'MOD K'. */
+export function keyCap(key: string) {
+  return key === 'MOD K' ? indexSearchShortcut() : key;
+}
+/** Focuses the replay index's search (IndexHeader.tsx). */
 export const INDEX_SEARCH_ALT_KEY = '/';

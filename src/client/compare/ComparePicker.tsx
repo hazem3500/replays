@@ -5,7 +5,7 @@ import { formatClock, type ReplaySummary } from '../../shared/replay.ts';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog.tsx';
 import { plural } from '../plural.ts';
 import { indexReplaysQuery } from '../index/index-queries.ts';
-import { type Comparable, rankCandidates } from './candidates.ts';
+import { type Comparable, lastPassing, rankCandidates } from './candidates.ts';
 import { MAX_RECORDINGS } from './compare-search.ts';
 
 const PICKER_STRINGS = {
@@ -13,6 +13,7 @@ const PICKER_STRINGS = {
   description: (title: string) => `Play another recording beside “${title}” on one timeline.`,
   search: 'Filter by title or host',
   similar: 'Likely matches',
+  lastPass: 'Last passing run',
   others: 'Other recordings',
   empty: 'No other recordings match',
   loading: 'Loading recordings',
@@ -98,8 +99,10 @@ function PickerList({
     (replay) => !exclude.includes(replay.id) && (!needle || `${replay.title} ${replay.host}`.toLowerCase().includes(needle)),
   );
   const { similar, others } = rankCandidates(base, matching);
+  const pass = lastPassing(base, matching);
   const groups = [
-    { id: 'similar', label: PICKER_STRINGS.similar, rows: similar },
+    { id: 'last-pass', label: PICKER_STRINGS.lastPass, rows: pass ? [pass] : [] },
+    { id: 'similar', label: PICKER_STRINGS.similar, rows: similar.filter((replay) => replay !== pass) },
     { id: 'others', label: PICKER_STRINGS.others, rows: others.slice(0, 200) },
   ].filter((group) => group.rows.length);
   if (!groups.length) return <p className="compare-picker-note">{PICKER_STRINGS.empty}</p>;
@@ -107,16 +110,22 @@ function PickerList({
     <section key={group.id} aria-label={group.label}>
       <h3 className="compare-picker-heading">{group.label}</h3>
       {group.rows.map((replay) => (
-        <PickerRow key={replay.id} replay={replay} onPick={onPick} />
+        <PickerRow key={replay.id} replay={replay} onPick={onPick} suggested={group.id === 'last-pass'} />
       ))}
     </section>
   ));
 }
 
-function PickerRow({ replay, onPick }: { replay: ReplaySummary; onPick: (id: string) => void }) {
+function PickerRow({ replay, onPick, suggested }: { replay: ReplaySummary; onPick: (id: string) => void; suggested?: boolean }) {
   const errors = replay.consoleErrors + replay.failedRequests;
   return (
-    <button type="button" className="compare-picker-row" onClick={() => onPick(replay.id)}>
+    <button
+      type="button"
+      className="compare-picker-row"
+      data-suggested={suggested || undefined}
+      data-testid={suggested ? 'compare-last-pass' : undefined}
+      onClick={() => onPick(replay.id)}
+    >
       <span className="compare-picker-title">{replay.title || replay.id}</span>
       <span className="compare-picker-meta">
         {replay.host} · {formatClock(replay.duration)}

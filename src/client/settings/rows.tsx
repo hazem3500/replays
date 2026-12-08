@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react';
 
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
+import { Skeleton, SkeletonFrame } from '@/components/ui/skeleton.tsx';
 
 import { strings } from './strings.ts';
 
@@ -99,5 +100,21 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** A settings pane while its data loads: a short lead line, then three label, field and hint groups. */
+export function SettingsSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonFrame label={label} panel="settings" className="settings-skeleton">
+      <Skeleton w="40%" h={12} />
+      {[0, 1, 2].map((group) => (
+        <span key={group} className="settings-skeleton-group">
+          <Skeleton w={120} h={12} />
+          <Skeleton w="100%" h={34} />
+          <Skeleton w="60%" h={10} />
+        </span>
+      ))}
+    </SkeletonFrame>
   );
 }

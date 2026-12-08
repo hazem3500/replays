@@ -114,7 +114,7 @@ describe('verdict line', () => {
     const { verdict, moments } = verdictOf();
     expect(verdict.headline).toBe('Slow at 0:08: a long task blocked a click');
     expect(verdict.tone).toBe('poor');
-    expect(verdict.jump).toMatchObject({ label: 'Jump to 0:08', at: 8626 });
+    expect(verdict.jump).toMatchObject({ label: 'Jump 0:08', at: 8626 });
     expect(verdict.jump?.ids).toEqual([must(moments.find((moment) => moment.value === 608)).id]);
   });
 
@@ -141,7 +141,7 @@ describe('verdict line', () => {
     ];
     const { verdict } = verdictOf(bundle);
     expect(verdict.headline).toBe('Slow while loading: 2 long tasks blocked the page');
-    expect(verdict.jump?.label).toMatch(/^Jump to 0:0\d$/);
+    expect(verdict.jump?.label).toMatch(/^Jump 0:0\d$/);
   });
 
   it('jumps to the worst long task of a cluster, not the middle one', () => {
