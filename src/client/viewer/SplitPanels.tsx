@@ -116,8 +116,12 @@ function ColumnBody({
     const title = panelTabs([bundle, ...others.map((other) => other.bundle)]).find((item) => item.id === appPanelId)?.title ?? appPanelId;
     return <PanelForRecording panel={panelOf(bundle, appPanelId)} title={title} />;
   }
-  const requests = focused ? markFocus(buildNetworkRows(source, timeline), focus) : buildNetworkRows(source);
-  if (panel === 'console') return <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} />;
+  // why: the compared runs' markers apply to every column, so a baseline marks what the other run points at.
+  const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
+  if (panel === 'console')
+    return (
+      <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} focusChip={Boolean(focus?.has.console)} />
+    );
   if (panel === 'context')
     return (
       <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={focused ? extras.runSummary : undefined} />
@@ -134,6 +138,7 @@ function ColumnBody({
         peers={others.map((other) => ({ ...other, rows: buildNetworkRows(other.bundle) }))}
         captured={source.meta.captured}
         controls={lead}
+        focusChip={Boolean(focus?.has.network)}
       />
     );
   const model = buildPerformance(source, timeline);

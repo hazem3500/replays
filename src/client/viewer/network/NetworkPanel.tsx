@@ -69,6 +69,7 @@ export function NetworkPanel({
   peers,
   captured,
   controls = true,
+  focusChip = false,
 }: {
   rows: readonly NetworkRow[];
   steps: readonly ReplayStep[];
@@ -81,6 +82,8 @@ export function NetworkPanel({
   captured?: ReplayCaptured | undefined;
   /** False in a compare column beside the one holding the shared filters: this column shows only its own counts. */
   controls?: boolean;
+  /** A comparison column: Focus shows even at 0, because another compared run has markers. */
+  focusChip?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
@@ -91,7 +94,7 @@ export function NetworkPanel({
   const [hovered, setHovered] = useState<string>();
   const [sort, setSort] = useState<NetworkSort>({ key: 'time', direction: 'ascending' });
   const counts = statusCounts(rows);
-  const filter = usableFilter(chosen, counts);
+  const filter = usableFilter(chosen, counts, focusChip);
   const unranged = filterRows(rows, { ...filter, range: undefined });
   const shown = filter.range ? filterRows(unranged, { ...NO_FILTER, range: filter.range }) : unranged;
   const words = searchWords(filter.text);
@@ -122,7 +125,14 @@ export function NetworkPanel({
       data-open={open ? '' : undefined}
     >
       {controls ? (
-        <NetworkToolbar counts={counts} types={typeCounts(rows)} filter={filter} shown={shown.length} onFilter={setFilter} />
+        <NetworkToolbar
+          counts={counts}
+          types={typeCounts(rows)}
+          filter={filter}
+          shown={shown.length}
+          onFilter={setFilter}
+          focusChip={focusChip}
+        />
       ) : (
         <NetworkTally counts={counts} shown={shown.length} />
       )}
@@ -183,8 +193,8 @@ export function NetworkPanel({
 }
 
 // why: Focus carried over from a run that marked requests shows every request on a run that marks none.
-function usableFilter(chosen: NetworkFilter, counts: Record<StatusFilter, number>): NetworkFilter {
-  return chosen.status === 'focus' && counts.focus === 0 ? { ...chosen, status: 'all' } : chosen;
+function usableFilter(chosen: NetworkFilter, counts: Record<StatusFilter, number>, focusChip: boolean): NetworkFilter {
+  return chosen.status === 'focus' && counts.focus === 0 && !focusChip ? { ...chosen, status: 'all' } : chosen;
 }
 
 function NetworkEmpty({ total, human, onClear }: { total: number; human: boolean; onClear: () => void }) {

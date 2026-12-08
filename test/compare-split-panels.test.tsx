@@ -4,6 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { splitsPanels } from '@/compare/layout.ts';
+import { markFocus, statusCounts } from '@/viewer/network/model.ts';
+import { NetworkToolbar } from '@/viewer/network/NetworkToolbar.tsx';
+import { ConsoleToolbar } from '@/viewer/console/ConsoleToolbar.tsx';
+import { focusTests, mergeFocus } from '../src/shared/run-focus.ts';
 import { useCarriedFilter } from '@/viewer/carried-filters.ts';
 import { SharedFilterScope } from '@/viewer/SplitPanels.tsx';
 
@@ -69,5 +73,58 @@ describe('shared filters across split columns', () => {
     );
     click('a');
     expect([read('a'), read('b')]).toEqual(['boom', '']);
+  });
+});
+
+describe('focus markers across compared runs', () => {
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+  const pr = [{ panel: 'network' as const, match: 'GET /sources' }];
+  const baseline = [
+    { panel: 'network' as const, match: 'GET /sources' },
+    { panel: 'console' as const, match: 'boom' },
+  ];
+  const row = { id: 'n1', entry: { method: 'GET', url: 'https://x.test/api/sources' } } as never;
+
+  it('merges every run markers once, so the baseline marks what the PR run points at', () => {
+    const merged = mergeFocus([pr, undefined, baseline]);
+    expect(merged).toHaveLength(2);
+    const [marked] = markFocus([row], focusTests(merged));
+    expect(marked?.focus?.match).toBe('GET /sources');
+    expect(statusCounts([marked as never]).focus).toBe(1);
+  });
+
+  it('shows the Focus chip at 0 only when another compared run has markers', () => {
+    const counts = { all: 1, focus: 0, failed: 0, slow: 0, pending: 0 };
+    const levels = { all: 1, focus: 0, error: 0, warn: 0, info: 0, debug: 0 };
+    const render = (chip: boolean) => {
+      act(() =>
+        root.render(
+          <>
+            <NetworkToolbar
+              counts={counts}
+              types={[]}
+              filter={{ status: 'all', type: 'all', text: '' }}
+              shown={1}
+              onFilter={() => {}}
+              focusChip={chip}
+            />
+            <ConsoleToolbar counts={levels} level="all" text="" shown={1} onLevel={() => {}} onText={() => {}} focusChip={chip} />
+          </>,
+        ),
+      );
+      return [host.querySelector('[data-testid="network-status-focus"]'), host.querySelector('[data-testid="console-level-focus"]')];
+    };
+    expect(render(false)).toEqual([null, null]);
+    const [network, consoleChip] = render(true);
+    expect(network?.textContent).toContain('Focus');
+    expect(consoleChip?.textContent).toContain('Focus');
   });
 });
