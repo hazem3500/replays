@@ -8,26 +8,30 @@ const NO_GAPS: ReplayController['idleGaps'] = [];
  * The viewer's player while it compares recordings: transport calls (play, seek, speed, scrubbing) drive the
  * shared clock, and everything about one picture (viewport, wrapper, step target outline) is the focused
  * recording's. So the viewer's own transport, shortcuts, steps and inspector work unchanged, scoped to the
- * focused tile, on one timeline. Recordings all start at shared zero, so shared time is each one's own time.
+ * focused tile, on one timeline. The viewer reads time in the focused recording's own terms (its steps, requests and
+ * markers are on its own clock) while the shared clock may line runs up by step, so time and seeks are translated
+ * between the two here. Without alignment shared time is each recording's own time.
  */
 export class SharedPlayer implements Playback {
   readonly canSkipInactive = false;
   readonly idleGaps = NO_GAPS;
   private readonly clock: SharedClock;
   private focused: ReplayController;
+  private focusedId: string;
   private state: PlayerState;
   private readonly viewportListeners = new Set<() => void>();
   private unsubscribeViewport: () => void;
 
-  constructor(clock: SharedClock, focused: ReplayController) {
+  constructor(clock: SharedClock, focused: ReplayController, focusedId: string) {
     this.clock = clock;
     this.focused = focused;
+    this.focusedId = focusedId;
     this.state = this.readState();
     this.unsubscribeViewport = focused.subscribeViewport(this.notifyViewport);
   }
 
   get duration() {
-    return this.clock.getSnapshot().duration;
+    return this.clock.isAligned() ? this.focused.duration : this.clock.getSnapshot().duration;
   }
 
   get eventCount() {
@@ -43,7 +47,8 @@ export class SharedPlayer implements Playback {
   }
 
   /** The recording the chrome describes; a change notifies viewport listeners (its picture changed). */
-  readonly focus = (controller: ReplayController) => {
+  readonly focus = (controller: ReplayController, id: string) => {
+    this.focusedId = id;
     if (controller === this.focused) return;
     this.unsubscribeViewport();
     this.focused.clearTarget();
@@ -70,14 +75,14 @@ export class SharedPlayer implements Playback {
   readonly play = () => this.clock.play();
   readonly pause = () => this.clock.pause();
   readonly playPause = () => this.clock.toggle();
-  readonly seek = (ms: number) => this.clock.seek(ms);
+  readonly seek = (ms: number) => this.clock.seek(this.clock.sharedTime(this.focusedId, ms));
   readonly isScrubbing = () => this.clock.isScrubbing();
   readonly beginScrub = () => this.clock.beginScrub();
   readonly endScrub = () => this.clock.endScrub();
   readonly setSpeed = (speed: Speed) => this.clock.setSpeed(speed);
   readonly setSkipInactive = () => {};
 
-  readonly getTime = () => this.clock.getTime();
+  readonly getTime = () => this.clock.ownTime(this.focusedId);
   /** invariant: the same object until the clock's status or speed changes (useSyncExternalStore). */
   readonly getState = () => {
     const { status, speed } = this.clock.getSnapshot();
