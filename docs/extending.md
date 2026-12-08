@@ -349,6 +349,7 @@ interface CaptureDriver {
   readonly name: string;
   launch(options: { viewport; harPath; videoPath? }): Promise<CdpLike>; // browser on about:blank + a CDP connection to the page
   open(url): Promise<void>;
+  openWindow?(url): Promise<void>; // --window: another page in its own window, seen only in the desktop video
   step(step: RawStep): Promise<void>;
   wait(ms): Promise<void>;
   finish(): Promise<void>;   // write the HAR (and video)
@@ -358,6 +359,10 @@ interface CaptureDriver {
 
 The recorder itself (`RecorderSession`) only needs a `CdpLike { send, on, off }`, which a Playwright `CDPSession`
 satisfies, so a driver is mostly "launch a browser and run the steps". Pass yours to `capture(args, driver)`.
+
+With `--desktop`, `launch` also gets `window: true` and an `env` naming the private display: the driver opens a real
+browser window there, sized by the window manager rather than an emulated viewport. Only a driver with `openWindow`
+takes `--window`.
 
 ### Capture pacing
 

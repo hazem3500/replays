@@ -27,6 +27,10 @@ export interface LaunchOptions {
   state?: string;
   /** Per-character delay of a `type` step in ms (`--type-delay`); a driver without one types at its default pace. */
   typeDelayMs?: number;
+  /** A real headed window sized by the window manager instead of an emulated viewport (`--desktop`). */
+  window?: boolean;
+  /** Extra environment for the browser process, such as the `DISPLAY` it opens its windows on. */
+  env?: Record<string, string>;
 }
 
 /**
@@ -42,6 +46,8 @@ export interface CaptureDriver {
   /** Resolves when the person closes the page or the browser window (manual recordings); drivers that cannot tell leave it out. */
   closed?(): Promise<void>;
   open(url: string): Promise<void>;
+  /** Opens `url` in a second window of the same browser; the recorder stays on the first page. */
+  openWindow?(url: string): Promise<void>;
   /** Runs one step; capture saves a `shot` step through `screenshot`, so it never reaches this. */
   step(step: RawStep): Promise<void>;
   wait(ms: number): Promise<void>;
