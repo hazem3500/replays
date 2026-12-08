@@ -102,6 +102,25 @@ function paint(signal: AbortSignal): Promise<void> {
   });
 }
 
+/** A video replay's picture is ready once its first frame is decoded, or once the MP4 failed and the stage says so. */
+function videoReady(video: HTMLVideoElement, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      video.removeEventListener('loadeddata', finish);
+      video.removeEventListener('error', finish);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    if (signal.aborted || video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA || video.error) {
+      finish();
+      return;
+    }
+    video.addEventListener('loadeddata', finish, { once: true });
+    video.addEventListener('error', finish, { once: true });
+    signal.addEventListener('abort', finish, { once: true });
+  });
+}
+
 /** Keeps an opening still until the current rebuilt document's resources have settled and crossed a paint boundary. */
 export async function waitForReplayPaint(root: HTMLElement, signal: AbortSignal) {
   const deadline = new AbortController();
@@ -110,6 +129,12 @@ export async function waitForReplayPaint(root: HTMLElement, signal: AbortSignal)
   if (signal.aborted) deadline.abort();
   const timer = window.setTimeout(abort, ASSET_WAIT_MS);
   try {
+    const video = root.querySelector('video');
+    if (video) {
+      await videoReady(video, deadline.signal);
+      await paint(deadline.signal);
+      return;
+    }
     while (!deadline.signal.aborted) {
       const document = root.querySelector('iframe')?.contentDocument;
       if (!document?.body) {

@@ -33,6 +33,7 @@ const entries: Record<string, { source: string; values: string[] }> = {
     source: '../src/shared/model.ts',
     values: [
       'assertReplayBundle',
+      'isVideoReplay',
       'assertReplayId',
       'formatClock',
       'summarizeReplay',

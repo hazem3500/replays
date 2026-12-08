@@ -14,6 +14,8 @@ export interface PlaybackSnapshot {
 
 export interface PlaybackLoadOptions {
   effects?: PlaybackEffects;
+  /** URL of the MP4 a video replay (`isVideoReplay`) plays; required for one, ignored for an rrweb recording. */
+  video?: string;
 }
 
 export interface PlaybackActions {

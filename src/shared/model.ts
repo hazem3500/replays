@@ -1,5 +1,6 @@
 export {
   assertReplayBundle,
+  isVideoReplay,
   assertReplayId,
   formatClock,
   summarizeReplay,

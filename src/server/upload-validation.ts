@@ -30,6 +30,7 @@ const envelope = compileJsonSchema({
   type: 'object',
   required: replaySchema.required,
   $defs: replaySchema.$defs,
+  allOf: replaySchema.allOf,
   properties: {
     meta: { type: 'object', required: requiredMeta, properties: Object.fromEntries(requiredMeta.map((key) => [key, metaProperties[key]])) },
     events: properties.events,

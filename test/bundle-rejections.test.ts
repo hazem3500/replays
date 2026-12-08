@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assertReplayBundle } from '../src/shared/replay.ts';
+import { assertReplayBundle, isVideoReplay, type ReplayBundle } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
 
 const frame = { at: 100, duration: 120, blockingDuration: 70, renderStart: 100, styleAndLayoutStart: 110, scripts: [] };
@@ -57,5 +57,38 @@ describe('bundle rejection contract', () => {
     ['suite fields', { ...replay(), suiteRun: { suiteId: 'suite', runId: 'run', extra: true } }],
   ])('rejects %s', (_name, value) => {
     expect(() => assertReplayBundle(value)).toThrow(/replay|rrweb/);
+  });
+});
+
+const video = (meta: object = {}, events: ReplayBundle['events'] = []) => ({
+  ...replay(),
+  meta: { ...replay().meta, eventCount: 0, videoFile: 'session.mp4', ...meta },
+  events,
+});
+
+describe('video replays', () => {
+  it('accepts a bundle whose picture is its video', () => {
+    expect(() => assertReplayBundle(video())).not.toThrow();
+  });
+
+  it('plays the video only when there is no rrweb recording', () => {
+    expect([isVideoReplay(video()), isVideoReplay(video({}, replay().events))]).toEqual([true, false]);
+  });
+
+  it.each<[string, unknown]>([
+    ['no video file', { ...replay(), events: [] }],
+    ['an empty video file name', video({ videoFile: '' })],
+    ['a video file that is not a name', video({ videoFile: 5 })],
+    ['a single rrweb event next to the video', video({}, [{ type: 4, timestamp: 1 }])],
+  ])('refuses an empty recording with %s', (_name, value) => {
+    expect(() => assertReplayBundle(value)).toThrow('replay.events must contain an rrweb recording');
+  });
+
+  it('refuses a video replay without a length', () => {
+    expect(() => assertReplayBundle(video({ duration: 0 }))).toThrow('a video replay needs a positive meta.duration');
+  });
+
+  it('keeps accepting an rrweb recording whose video file name is empty, as before', () => {
+    expect(() => assertReplayBundle({ ...replay(), meta: { ...replay().meta, videoFile: '' } })).not.toThrow();
   });
 });

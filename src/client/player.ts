@@ -2,8 +2,20 @@
 import './playback/playback.css';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { Playback } from './playback/types.ts';
+import type { ReplayControllerOptions } from './playback/controller.ts';
+import { apiUrl } from './api/fetch.ts';
+import type { PlaybackEffects } from '../shared/effects.ts';
+import { isVideoReplay, type ReplayBundle } from '../shared/replay.ts';
 
 export { ReplayController, eventSpan } from './playback/controller.ts';
+
+/** A player's options in this app: a video replay plays the MP4 stored next to it (`PUT /api/replays/<id>/video`). */
+export function playerOptions(bundle: ReplayBundle, effects?: PlaybackEffects): ReplayControllerOptions {
+  return {
+    ...(effects ? { effects } : {}),
+    ...(isVideoReplay(bundle) ? { video: apiUrl(`replays/${encodeURIComponent(bundle.meta.id)}/video`) } : {}),
+  };
+}
 export { SPEEDS, type Speed, type PlaybackStatus, type PlayerState, type Viewport, type Playback } from './playback/types.ts';
 
 export const PlayerContext = createContext<Playback | null>(null);

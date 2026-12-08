@@ -1,5 +1,5 @@
 import type { ReplayBundle } from '../../shared/replay.ts';
-import { ReplayController } from '../player.ts';
+import { playerOptions, ReplayController } from '../player.ts';
 import { alignSteps } from './step-align.ts';
 import { SharedClock } from './clock.ts';
 import { SharedPlayer } from './shared-player.ts';
@@ -33,7 +33,7 @@ export class CompareSession {
   controller(tile: { id: string; bundle: ReplayBundle }) {
     const known = this.controllers.get(tile.id);
     if (known?.bundle === tile.bundle) return known.controller;
-    const controller = new ReplayController(tile.bundle);
+    const controller = new ReplayController(tile.bundle, playerOptions(tile.bundle));
     this.controllers.set(tile.id, { bundle: tile.bundle, controller });
     return controller;
   }

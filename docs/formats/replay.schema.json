@@ -2,13 +2,36 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/hazem3500/replays/docs/formats/replay.schema.json",
   "title": "Replay bundle",
-  "description": "One recorded session: an rrweb recording plus steps, console, network and performance tracks. This is `replay.json`, the body of `POST /api/replays` and `GET /api/replays/<id>`. Times (`at`) are milliseconds from the first rrweb event. The server validates more strictly (sizes, privacy pass); this schema documents the shape tools and plugins can rely on. Source of truth: src/shared/replay.ts.",
+  "description": "One recorded session: an rrweb recording (or, for an app with no page to record, a video) plus steps, console, network and performance tracks. This is `replay.json`, the body of `POST /api/replays` and `GET /api/replays/<id>`. Times (`at`) are milliseconds from the first rrweb event, or from the first video frame when `events` is empty. The server validates more strictly (sizes, privacy pass); this schema documents the shape tools and plugins can rely on. Source of truth: src/shared/replay.ts.",
   "type": "object",
   "required": ["meta", "events", "console", "network", "steps"],
   "additionalProperties": false,
-  "if": { "properties": { "meta": { "required": ["videos"], "properties": { "videos": { "minItems": 1 } } } } },
-  "then": { "properties": { "events": { "minItems": 0 } } },
-  "else": { "properties": { "events": { "minItems": 2 } } },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "meta": { "required": ["videoFile"], "properties": { "videoFile": { "type": "string", "minLength": 1 } } },
+          "events": { "maxItems": 0 }
+        }
+      },
+      "then": { "properties": { "meta": { "properties": { "duration": { "exclusiveMinimum": 0 } } } } }
+    },
+    {
+      "if": {
+        "anyOf": [
+          { "properties": { "meta": { "required": ["videos"], "properties": { "videos": { "minItems": 1 } } } } },
+          {
+            "properties": {
+              "meta": { "required": ["videoFile"], "properties": { "videoFile": { "type": "string", "minLength": 1 } } },
+              "events": { "maxItems": 0 }
+            }
+          }
+        ]
+      },
+      "then": { "properties": { "events": { "minItems": 0 } } },
+      "else": { "properties": { "events": { "minItems": 2 } } }
+    }
+  ],
   "properties": {
     "meta": {
       "type": "object",
@@ -31,7 +54,10 @@
           "type": "integer",
           "minimum": 1
         },
-        "videoFile": { "type": "string" },
+        "videoFile": {
+          "description": "The capture's MP4, uploaded next to the bundle (`PUT /api/replays/<id>/video`). With empty `events` it is the picture the viewer plays. Source of truth: isVideoReplay in src/shared/replay.ts.",
+          "type": "string"
+        },
         "videos": {
           "description": "Recordings that play in sync with the tab replay, such as the whole desktop or a phone. Each is stored as `video-<id>.mp4` next to replay.json and uploaded with `PUT /api/replays/<id>/videos/<track id>`. Source of truth: src/shared/video-tracks.ts.",
           "type": "array",
@@ -144,7 +170,7 @@
       }
     },
     "events": {
-      "description": "rrweb events (https://github.com/rrweb-io/rrweb). Opaque to this format: at least two, each with a numeric `timestamp`. Empty only in a video-only replay (`meta.videos` lists at least one track).",
+      "description": "rrweb events (https://github.com/rrweb-io/rrweb). Opaque to this format: at least two, each with a numeric `timestamp`. Empty only for a video replay (`meta.videoFile` set and `meta.duration` above 0) or a video-only replay (`meta.videos` lists at least one track).",
       "type": "array",
       "items": { "type": "object", "required": ["timestamp"], "properties": { "timestamp": { "type": "number" } } }
     },

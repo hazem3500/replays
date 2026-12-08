@@ -57,6 +57,33 @@ rrweb, cursor and effects implementation as the application, rather than a secon
 The playback entry is for browser bundlers. Import `/viewer/playback/style.css` once to include the replay rendering styles. It contains no React, router
 or application data imports. The React primitives in `/viewer/react` require React 19 or newer and are optional consumers of this engine.
 
+## Video replays
+
+An app with no page to record (a native app in a simulator, a desktop app) can still produce steps, console and network
+on one clock, plus an MP4 of its screen. Its bundle has empty `events`, names the MP4 in `meta.videoFile` and gives the
+video's length in `meta.duration`; every track's `at` counts from the first video frame, and `meta.viewport` is the size
+the picture is drawn at. Upload the MP4 after the bundle with `PUT /api/replays/<id>/video`, as the capture does.
+
+`isVideoReplay(bundle)` from `/model` says when a bundle is one. Its playback needs the MP4's URL, as `video` on
+`createReplayPlayback`, `ReplayController` and `<ReplayProvider>`:
+
+```ts
+import { isVideoReplay } from '@hazem3500/replays/model';
+
+const playback = createReplayPlayback(bundle, isVideoReplay(bundle) ? { video: mp4Url } : {});
+```
+
+The player mounts a muted `<video>` in place of the rrweb page and drives it from the same clock: seeking, speed,
+steps, the inspector and zoom and blur effects work as they do for a page. There is no recorded pointer, so no cursor;
+target outlines and skip inactive have nothing to act on. The replay ends at `meta.duration` even if the MP4 runs
+longer, and when the MP4 ends if it is shorter. Without `video` a video replay throws on load; when the MP4 cannot be loaded (never uploaded, an unsupported
+codec) playback stops and the stage says so. Serve the MP4 with byte ranges: `<video>` seeks with them.
+
+A video is pixels: none of the recorder's masking applies to it, so a producer must keep what it records fit to be
+seen by everyone who can open the replay. The hosted viewer plays the stored MP4 and offers it as the download, and
+does not edit, re-render or make posters for video replays yet: cuts and speed changes cannot move a video's picture,
+and posters and previews are rendered from rrweb.
+
 ## Portable data and privacy contracts
 
 `@hazem3500/replays/model` is a browser and server safe entry with no DOM, React or Node dependency. It exports the
