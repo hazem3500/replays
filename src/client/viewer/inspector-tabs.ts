@@ -5,6 +5,7 @@ import {
   ListOrderedIcon,
   type LucideIcon,
   PuzzleIcon,
+  RouteIcon,
   SquareTerminalIcon,
   TableIcon,
 } from 'lucide-react';
@@ -16,6 +17,7 @@ import { stepsBadge, type TabBadge } from './tab-badges.ts';
 export const INSPECTOR_TABS_SLOT = 'viewer.inspector.tabs';
 
 const STRINGS = {
+  overview: 'Overview',
   steps: 'Steps',
   console: 'Console',
   network: 'Network',
@@ -52,6 +54,8 @@ export interface InspectorFeatureTab {
 }
 
 export interface InspectorTabContext {
+  /** invariant: the Overview tab exists only when the replay or suite carries an authored overview spec. */
+  overview: boolean;
   stepCount: number;
   /** invariant: steps have one home at a time. With the steps rail on screen there is no Steps tab. */
   rail: boolean;
@@ -70,6 +74,12 @@ function withBadge(item: InspectorTabItem, badge: TabBadge | undefined): Inspect
 }
 
 export const CORE_INSPECTOR_TABS: readonly TabDescriptor[] = [
+  {
+    id: 'core:overview',
+    order: 50,
+    when: ({ overview }) => overview,
+    render: () => ({ id: 'overview', slotId: 'core:overview', label: STRINGS.overview, Icon: RouteIcon, group: 'journey' }),
+  },
   {
     id: 'core:steps',
     order: 100,

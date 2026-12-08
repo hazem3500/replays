@@ -33,7 +33,6 @@ import { useRunPrefetch } from '../hooks/use-run-prefetch.ts';
 import { PlayIntent } from './play-intent.ts';
 import { useKeepSuite } from '../viewer/keep.ts';
 import type { SuiteDetails } from '../viewer/ReplayInfo.tsx';
-import { SummaryText } from '../viewer/SummaryText.tsx';
 import type { InspectorTab } from '../viewer/context.ts';
 import { CarriedFilters, createFilterCarry } from '../viewer/carried-filters.ts';
 import {
@@ -98,6 +97,7 @@ function workspaceRuns(suite: SuiteWithRuns | undefined): WorkspaceRun[] {
           recording,
           summary,
           focus,
+          overview,
           group,
           target,
           measure,
@@ -110,6 +110,7 @@ function workspaceRuns(suite: SuiteWithRuns | undefined): WorkspaceRun[] {
           startedAt,
           ...(summary ? { summary } : {}),
           ...(focus?.length ? { focus } : {}),
+          ...(overview?.blocks.length ? { overview } : {}),
           ...(group ? { group } : {}),
           ...(target ? { target } : {}),
           ...(measure ? { measure } : {}),
@@ -183,7 +184,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   // An observed auth failure must win over cached suite, bundle or edit data.
   const authFailure = [suiteFailure, bundleFailure, edits.error].find((candidate) => candidate instanceof SignInError);
   const signingIn = useSignInRedirect(authFailure);
-  const [tab, setTab] = useState<InspectorTab>('console');
+  const [tab, setTab] = useState<InspectorTab>();
   // why: like the tab, the inspector's search and filters stay put while the person moves between runs.
   const [filters] = useState(createFilterCarry);
   // A suite always opens with the runs sidebar expanded; collapsing it only lasts for this visit.
@@ -318,19 +319,35 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     if (!suite) return undefined;
     const subject = subjectLink(suite);
     const run = runs.find((item) => item.replayId === selected);
-    const runSummary = run?.summary;
     const runFocus = run?.focus;
     // why: every compared run's markers apply to every side, so the baseline marks and counts what the PR run points at.
     const compared = comparing
       ? mergeFocus(runs.filter((item) => item.replayId && stageIds.split(',').includes(item.replayId)).map((item) => item.focus))
       : [];
+    // why: only the selected and compared runs' specs travel, since each can be a few KiB and the rest are never drawn.
+    const overviews = Object.fromEntries(
+      runs.flatMap((item) =>
+        item.overview && item.replayId && (item.replayId === selected || (comparing && stageIds.split(',').includes(item.replayId)))
+          ? [[item.replayId, item.overview] as const]
+          : [],
+      ),
+    );
+    const summaries = Object.fromEntries(
+      runs.flatMap((item) =>
+        item.summary && item.replayId && (item.replayId === selected || (comparing && stageIds.split(',').includes(item.replayId)))
+          ? [[item.replayId, item.summary] as const]
+          : [],
+      ),
+    );
     return {
       title: suite.title,
       href: suiteHref(id),
       ...(subject ? { subject } : {}),
-      ...(runSummary ? { runSummary } : {}),
+      ...(suite.summary ? { suiteSummary: suite.summary } : {}),
+      ...(Object.keys(summaries).length ? { summaries } : {}),
       ...(runFocus?.length ? { runFocus } : {}),
       ...(compared.length ? { comparedFocus: compared } : {}),
+      ...(Object.keys(overviews).length ? { overviews } : {}),
     };
   }, [id, suite, runs, selected, comparing, stageIds]);
   const keep = useKeepSuite(id);
@@ -432,7 +449,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
                   ...(headline ? { headline } : {}),
                   backHref,
                   skipLink: false,
-                  initialTab: tab,
+                  ...(tab ? { initialTab: tab } : {}),
                   onTabChange: setTab,
                   suiteProfile: suite?.profile,
                 }}
@@ -452,7 +469,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
               {...(titles.previous && titles.previous !== runTitle ? { titleFrom: titles.previous } : {})}
               backHref={backHref}
               skipLink={false}
-              initialTab={tab}
+              {...(tab ? { initialTab: tab } : {})}
               onTabChange={setTab}
               suiteProfile={suite?.profile}
               playIntent={playIntent}
@@ -580,7 +597,6 @@ function SuiteSidebar({
                 Kept by {keep.retention?.kept?.by ?? 'someone'}
               </p>
             ) : null}
-            {suite.summary ? <SidebarSummary summary={suite.summary} /> : null}
           </>
         )}
       </div>
@@ -719,81 +735,6 @@ function RunCopy({
         {metrics ? <RunPerf metrics={metrics} /> : null}
       </span>
     </>
-  );
-}
-
-/** Whether a fixed-height box cuts off its content, re-measured whenever the box resizes. */
-function useClipped() {
-  const [clipped, setClipped] = useState(false);
-  const body = useRef<HTMLDivElement>(null);
-  // why: the panel width and the text both change what fits.
-  useLayoutEffect(() => {
-    const node = body.current;
-    const measure = () => setClipped(node ? node.scrollHeight > node.clientHeight + 1 : false);
-    measure();
-    const observer = new ResizeObserver(measure);
-    if (node) observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return { body, clipped };
-}
-
-/** A summary that stays a few lines tall until opened, with a toggle only when it has more to show. */
-function ClippedSummary({
-  summary,
-  className,
-  label,
-  heading,
-  textId,
-  testId,
-}: {
-  summary: string;
-  className: string;
-  label: string;
-  heading?: string;
-  textId: string;
-  testId: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const { body, clipped } = useClipped();
-  return (
-    <section
-      className={className}
-      data-testid={testId}
-      data-open={open || undefined}
-      data-clipped={clipped || undefined}
-      aria-label={label}
-    >
-      {heading ? <h2>{heading}</h2> : null}
-      <div ref={body} id={textId}>
-        <SummaryText summary={summary} />
-      </div>
-      {clipped || open ? (
-        <button
-          type="button"
-          className="suite-summary-toggle"
-          aria-expanded={open}
-          aria-controls={textId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? 'Show less' : 'Show more'}
-        </button>
-      ) : null}
-    </section>
-  );
-}
-
-/** The suite's review summary, a few lines tall until opened, so the runs stay in view. */
-function SidebarSummary({ summary }: { summary: string }) {
-  return (
-    <ClippedSummary
-      summary={summary}
-      className="suite-sidebar-summary"
-      label="Review summary"
-      heading="Review summary"
-      textId="suite-summary-text"
-      testId="suite-summary"
-    />
   );
 }
 

@@ -6,6 +6,7 @@ import type { RawStep } from '../capture/drivers/types.ts';
 import { parsePeopleFlags, type ReplayPerson } from '../shared/people.ts';
 import { isProfileId } from '../shared/profiles.ts';
 import { assertReplayId } from '../shared/replay.ts';
+import { assertOverview, type OverviewSpec, redactOverview } from '../shared/overview.ts';
 import { assertFocus, type FocusMarker, parseFocusSpec } from '../shared/run-focus.ts';
 import { assertSummary, MAX_GROUP_LENGTH, MAX_TARGET_LENGTH } from '../shared/review-suite.ts';
 import { SourceProviders } from '../shared/source-providers.ts';
@@ -32,6 +33,8 @@ export interface SuitePlanRun {
   summary?: string;
   /** What to look at in the recording (src/shared/run-focus.ts): marker objects or `panel:pattern # note` strings. */
   focus?: FocusMarker[];
+  /** The Overview tab's story (src/shared/overview.ts); absent, the run has no Overview tab. */
+  overview?: OverviewSpec;
   /** The flow this run exercises: a section of the suite, compared by target when its runs name targets or a measure. */
   group?: string;
   /** What it ran against; runs with the same group and target are samples. */
@@ -56,7 +59,7 @@ export interface SuitePlan {
 }
 
 const SUITE_KEYS = ['$schema', 'id', 'title', 'profile', 'source', 'people', 'summary', 'baseline', 'createdAt', 'runs'];
-const RUN_KEYS = ['id', 'title', 'url', 'steps', 'viewport', 'expect', 'summary', 'focus', 'group', 'target', 'measure'];
+const RUN_KEYS = ['id', 'title', 'url', 'steps', 'viewport', 'expect', 'summary', 'focus', 'overview', 'group', 'target', 'measure'];
 const EXPECT_KEYS = ['noConsoleErrors', 'noFailedRequests', 'maxDurationMs'];
 
 type Fields = Record<string, unknown>;
@@ -138,6 +141,12 @@ function focusOf(value: unknown, where: string): FocusMarker[] | undefined {
   return markers;
 }
 
+function overviewOf(value: unknown, where: string): OverviewSpec | undefined {
+  if (value === undefined) return undefined;
+  scoped(where, () => assertOverview(value, 'overview'));
+  return redactOverview(value as OverviewSpec);
+}
+
 function runOf(value: unknown, index: number): SuitePlanRun {
   const where = `runs[${index}]`;
   const raw = fields(value, where, RUN_KEYS);
@@ -151,6 +160,7 @@ function runOf(value: unknown, index: number): SuitePlanRun {
   const expect = expectations(raw.expect, `${where}.expect`);
   const summary = summaryOf(raw.summary, `${where}.summary`);
   const focus = focusOf(raw.focus, `${where}.focus`);
+  const overview = overviewOf(raw.overview, `${where}.overview`);
   const group = named(raw.group, `${where}.group`, MAX_GROUP_LENGTH);
   const target = named(raw.target, `${where}.target`, MAX_TARGET_LENGTH);
   const measure = named(raw.measure, `${where}.measure`, TITLE_MAX);
@@ -165,6 +175,7 @@ function runOf(value: unknown, index: number): SuitePlanRun {
     ...(expect ? { expect } : {}),
     ...(summary ? { summary } : {}),
     ...(focus?.length ? { focus } : {}),
+    ...(overview?.blocks.length ? { overview } : {}),
     ...(group ? { group } : {}),
     ...(target ? { target } : {}),
     ...(measure ? { measure } : {}),

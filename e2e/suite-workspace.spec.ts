@@ -379,7 +379,7 @@ test('a grouped suite lists targets per group with medians and the change from t
   await expect(page.getByTestId('run-headline')).toContainText('main 2.7 s (−26%)');
 });
 
-test('a run summary shows in the Context tab, not above the recording', async ({ page }) => {
+test('a run summary leads the Overview tab, not above the recording', async ({ page }) => {
   const suite = uniqueId('suite');
   const one = `${suite}-one`;
   const two = `${suite}-two`;
@@ -396,12 +396,11 @@ test('a run summary shows in the Context tab, not above the recording', async ({
   ]);
   await openReplay(page, `${server().origin}/s/${suite}/r/${one}`);
   await expect(page.getByRole('region', { name: 'About this run' })).toHaveCount(0);
-  await page.getByTestId('context-tab').click();
-  const summary = page.getByTestId('context-run-summary');
+  const summary = page.getByTestId('overview-run-summary');
   await expect(summary).toContainText('the over-fee warning on two invoice lines.');
   await expect(summary).toContainText('the total is unchanged.');
 
   await page.keyboard.press('Shift+J');
   await expect(page).toHaveURL(new RegExp(`/r/${two}$`));
-  await expect(page.getByTestId('context-run-summary')).toHaveCount(0);
+  await expect(page.getByTestId('overview-run-summary')).toHaveCount(0);
 });

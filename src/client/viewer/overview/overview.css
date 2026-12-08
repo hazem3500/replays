@@ -1,0 +1,32 @@
+/* Overview (OverviewPanel.tsx): the panel is its own scroller; split columns clip their body. */
+.ov { display: grid; align-content: start; gap: 12px; height: 100%; padding: 12px 14px; overflow: auto; font-size: var(--text-xs); color: var(--text-secondary); }
+.ov-review { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ov-review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ov-review-head h2 { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 600; }
+.ov-review-lead { margin: 0; max-width: 72ch; color: var(--text); font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+/* why: the lead drops the author's "Checked:" tag; a quiet "Checked" keeps it reading as a sentence. */
+.ov-review-lead-label { color: var(--text-secondary); font-weight: 400; }
+.ov-review .summary-text { color: var(--text); font-size: 13px; }
+.ov-review .summary-text :is(a, .summary-result-tag) { font-size: inherit; }
+.ov-stats { display: grid; gap: 8px; margin: 0; }
+.ov-stat { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.ov-stat dt { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); text-overflow: ellipsis; white-space: nowrap; }
+.ov-stat dd { margin: 2px 0 0; color: var(--text); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ov-stat[data-danger] dd { color: var(--danger); }
+.ov-beats { display: grid; margin: 0; padding: 0; list-style: none; }
+.ov-beat button { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; width: 100%; padding: 8px 10px 8px 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion) var(--ease-out), opacity var(--motion) var(--ease-out); }
+.ov-beat button:hover { background: var(--surface-hover); }
+.ov-beat button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ov-beat[data-current] button { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.ov-beat[data-future] button { opacity: 0.5; }
+.ov-beat time { padding-top: 1px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.ov-body { display: grid; gap: 2px; min-width: 0; }
+.ov-heading { overflow-wrap: anywhere; font-weight: 500; }
+.ov-detail { overflow-wrap: anywhere; color: var(--text-tertiary); }
+.ov-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ov-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: var(--surface-pressed); color: var(--text-secondary); font-size: var(--text-2xs); }
+.ov-chip[data-tone="danger"] { color: var(--danger); }
+.ov-empty { margin: 0; color: var(--text-tertiary); }
+@media (prefers-reduced-motion: reduce) { .ov-beat button { transition: none; } }
+.ov-note { margin: 0; color: var(--text-secondary); }
+.ov-stats { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }

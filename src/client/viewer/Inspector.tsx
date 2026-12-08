@@ -5,6 +5,8 @@ import type { ReplayBundle } from '../../shared/replay.ts';
 import { usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { type InspectorTab, useViewer } from './context.ts';
+import type { OverviewSpec } from '../../shared/overview.ts';
+import { OverviewForRecording } from './overview/OverviewPanel.tsx';
 import { PluginContexts, PluginMount, usePluginContexts, usePluginSnapshot } from '../plugins/PluginUi.tsx';
 import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
 import { StepList } from './StepRail.tsx';
@@ -161,10 +163,16 @@ export const Inspector = memo(function Inspector({
   collapse,
   compare,
   runSummary,
+  suiteSummary,
+  overview,
 }: {
   bundle: ReplayBundle;
-  /** The suite run's summary, shown in the Context tab. */
+  /** The suite run's summary, shown in the Overview tab. */
   runSummary?: string | undefined;
+  /** The suite's review summary, which leads the focused recording's Overview. */
+  suiteSummary?: string | undefined;
+  /** The authored overview spec of the focused recording; none (and none in any column) means no Overview tab. */
+  overview?: OverviewSpec | undefined;
   /** Original captured data: measured spans must be mapped, including starts inside cuts. */
   sourceBundle?: ReplayBundle;
   timeline?: EditTimeline | undefined;
@@ -223,6 +231,7 @@ export const Inspector = memo(function Inspector({
   const contextSections = usePluginContextSections();
   const resolved = inspectorTabItems(
     {
+      overview: Boolean(overview || runSummary || suiteSummary || compare?.columns?.some((column) => column.overview || column.summary)),
       stepCount: bundle.steps.length,
       rail: !mobile,
       badges: {
@@ -248,7 +257,7 @@ export const Inspector = memo(function Inspector({
   const items = orderTabs(resolved, order);
   const split = (panel: SplitPanelName) =>
     compare?.columns ? (
-      <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, runSummary, expandedRequest }} />
+      <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, suiteSummary, expandedRequest }} />
     ) : null;
   const stepsTab = items.some((item) => item.id === 'steps');
   const current = stepsTab && mobile?.stepsSelected ? 'steps' : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
@@ -272,6 +281,18 @@ export const Inspector = memo(function Inspector({
             <StepList />
           </DockPanel>
         ) : null}
+        <DockPanel value="overview">
+          {split('overview') ?? (
+            <OverviewForRecording
+              bundle={bundle}
+              rows={networkRows}
+              summary={runSummary}
+              suiteSummary={suiteSummary}
+              spec={overview}
+              focused
+            />
+          )}
+        </DockPanel>
         <DockPanel value="console">
           {split('console') ?? <ConsoleCapture entries={consoleTrack.entries} human={human} meta={sourceBundle.meta} />}
         </DockPanel>
@@ -307,7 +328,7 @@ export const Inspector = memo(function Inspector({
           )}
         </DockPanel>
         <DockPanel value="context">
-          {split('context') ?? <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} summary={runSummary} />}
+          {split('context') ?? <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} />}
         </DockPanel>
         {appPanels.map((appPanel) => (
           <DockPanel key={panelTabId(appPanel.id)} value={panelTabId(appPanel.id)}>

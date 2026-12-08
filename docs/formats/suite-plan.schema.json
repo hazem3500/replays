@@ -45,6 +45,94 @@
     "runs": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/run" } }
   },
   "$defs": {
+    "overview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "blocks"],
+      "description": "The story the Overview tab tells (the tab shows only when a run carries one): blocks rendered in order, each following the playhead. Format and matchers: overview.md. Source of truth: src/shared/overview.ts.",
+      "properties": {
+        "version": { "const": 1 },
+        "blocks": {
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "label", "count"],
+                "properties": {
+                  "type": { "const": "stat" },
+                  "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+                  "count": { "$ref": "#/$defs/overviewMatch" },
+                  "good": { "enum": ["zero", "nonzero"] }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "beats"],
+                "properties": {
+                  "type": { "const": "beats" },
+                  "beats": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 60,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["title"],
+                      "anyOf": [{ "required": ["at"] }, { "required": ["step"] }],
+                      "properties": {
+                        "at": { "type": "number", "minimum": 0, "description": "Milliseconds on the replay's clock." },
+                        "step": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Index of the recording's step; its time is the beat's when `at` is absent."
+                        },
+                        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+                        "note": { "type": "string", "minLength": 1, "maxLength": 240 },
+                        "chips": {
+                          "type": "array",
+                          "maxItems": 4,
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["match"],
+                            "properties": {
+                              "match": { "$ref": "#/$defs/overviewMatch" },
+                              "label": { "type": "string", "minLength": 1, "maxLength": 40, "description": "`#` stands for the count." },
+                              "tone": { "const": "danger" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "text"],
+                "properties": {
+                  "type": { "const": "note" },
+                  "text": { "type": "string", "minLength": 1, "maxLength": 240 },
+                  "from": { "type": "number", "minimum": 0, "description": "Shown once the playhead reaches this many milliseconds." }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "overviewMatch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^\\s*(steps|(network|console)\\s*:\\s*\\S.*)\\s*$",
+      "description": "`steps`, `network:[METHOD ]pattern` (`network:failed`, `network:*`) or `console:pattern` (a bare level such as `error` matches the level)."
+    },
     "summary": {
       "type": "string",
       "minLength": 1,
@@ -116,6 +204,7 @@
             ]
           }
         },
+        "overview": { "$ref": "#/$defs/overview" },
         "group": {
           "type": "string",
           "minLength": 1,

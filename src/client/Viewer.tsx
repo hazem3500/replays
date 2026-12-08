@@ -116,7 +116,7 @@ export function Viewer({
   prefix,
   status,
   suite,
-  initialTab = 'console',
+  initialTab,
   onTabChange,
   menu,
   titleMenu,
@@ -160,7 +160,7 @@ export function Viewer({
   status?: ReactNode;
   /** The review suite this run belongs to, for the details popover. */
   suite?: SuiteDetails;
-  initialTab?: InspectorTab;
+  initialTab?: InspectorTab | undefined;
   onTabChange?: (tab: InspectorTab) => void;
   /** Extra items for the topbar's "More" menu. */
   menu?: ReactNode;
@@ -203,6 +203,16 @@ export function Viewer({
   const comparisonContext = Boolean(stage && (comparing?.length ?? 0) > 1);
   const page = usePageView({ replay: bundle, suiteProfile, recordings: comparing?.length ?? 1, comparison: comparisonContext });
   const viewerDefaults = viewDefaults(page);
+  const overview = suite?.overviews?.[bundle.meta.id] ?? bundle.overview;
+  const runSummary = suite?.summaries?.[bundle.meta.id];
+  const overviewColumns = inspectorColumns?.map((column) => ({
+    ...column,
+    overview: column.focused ? overview : (suite?.overviews?.[column.id] ?? column.bundle.overview),
+    summary: suite?.summaries?.[column.id],
+  }));
+  const hasOverview = Boolean(
+    overview || runSummary || suite?.suiteSummary || overviewColumns?.some((column) => column.overview || column.summary),
+  );
   const runFocus = suite?.comparedFocus ?? suite?.runFocus;
   const focus = useMemo(() => (runFocus?.length ? focusTests(runFocus) : undefined), [runFocus]);
   const performanceFocused = isPerformanceFocused({
@@ -212,7 +222,13 @@ export function Viewer({
     captured: bundle.meta.captured,
   });
   // why: a performance-focused replay opens on Performance unless the person named a view (`?view=`) or has a stored tab (useViewState).
-  const defaults = performanceFocused && page.source !== 'url' ? { ...viewerDefaults, tab: 'performance' } : viewerDefaults;
+  // why: an authored story opens first, ahead of the view's own tab; a performance-focused run keeps its tab.
+  const defaults =
+    performanceFocused && page.source !== 'url'
+      ? { ...viewerDefaults, tab: 'performance' }
+      : hasOverview
+        ? { ...viewerDefaults, tab: 'overview' }
+        : viewerDefaults;
   const frames = useMemo(() => frameBands(sourceBundle.performance?.frames, timeline), [sourceBundle, timeline]);
   const opened = useMemo(() => {
     if (sharedPlayer) return { controller: sharedPlayer, step: undefined, resume: false, tab: undefined };
@@ -259,7 +275,10 @@ export function Viewer({
   useEffect(() => {
     shortcutsOpenRef.current = shortcutsOpen;
   }, [shortcutsOpen]);
-  const layout = useViewState(page.view.id, defaults, { errorTab: opened.tab, fallbackTab: initialTab });
+  const layout = useViewState(page.view.id, defaults, {
+    errorTab: hasOverview ? undefined : opened.tab,
+    fallbackTab: initialTab ?? (hasOverview ? 'overview' : 'console'),
+  });
   const inspectorHeight = layout.height;
   const setInspectorHeight = layout.setHeight;
   const [speedHud, setSpeedHud] = useState<{ speed: number; id: number }>();
@@ -296,7 +315,7 @@ export function Viewer({
     collapsedRef.current = collapsed;
   }, [collapsed]);
   // why: stacked layouts share one panel, with Steps selected until a diagnostics tab is chosen.
-  const [stepsSelected, setStepsSelected] = useState(true);
+  const [stepsSelected, setStepsSelected] = useState(!hasOverview);
   const setTab = useCallback(
     (next: InspectorTab, persist = true) => {
       storeTab(next, persist);
@@ -769,10 +788,12 @@ export function Viewer({
             tab={tab}
             expandedRequest={expandedRequest}
             collapse={inspectorCollapse}
-            runSummary={suite?.runSummary}
+            runSummary={runSummary}
+            suiteSummary={suite?.suiteSummary}
+            overview={overview}
             {...(mobilePanel ? { mobile: mobilePanel } : {})}
             compare={
-              inspectorScope || inspectorPeers ? { scope: inspectorScope, peers: inspectorPeers, columns: inspectorColumns } : undefined
+              inspectorScope || inspectorPeers ? { scope: inspectorScope, peers: inspectorPeers, columns: overviewColumns } : undefined
             }
           />
         )}

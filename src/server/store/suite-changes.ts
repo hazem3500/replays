@@ -68,13 +68,15 @@ export function withRun(suite: ReviewSuite, runId: string, input: ReviewRunRegis
   if (existing?.replayId && input.status === 'running') return suite;
   const summary = input.summary ?? existing?.summary;
   // why: an empty list clears the markers, so it is never stored.
-  const { focus: requestedFocus, ...rest } = input;
+  const { focus: requestedFocus, overview: requestedOverview, ...rest } = input;
   const focus = requestedFocus ?? existing?.focus;
+  const overview = requestedOverview ?? existing?.overview;
   const run: ReviewSuiteRun = {
     ...(existing ? grouping(existing) : {}),
     ...rest,
     ...(summary ? { summary } : {}),
     ...(focus?.length ? { focus } : {}),
+    ...(overview?.blocks.length ? { overview } : {}),
     ...(existing?.replayId ? { replayId: existing.replayId, recording: existing.recording } : {}),
   };
   return {

@@ -213,7 +213,7 @@ export const isEmailValue = (value: unknown) => typeof value === 'string' && WHO
 
 export const isSecretKey = (key: string) => SECRET_KEY.test(key);
 
-function cleanString(value: string, rules: CompiledRedaction, max: number): string {
+export function cleanString(value: string, rules: CompiledRedaction, max: number): string {
   const clean = redactText(stripUrlQuery(value).replace(EMAIL, REDACTED).replace(OPAQUE_TOKEN, REDACTED), rules);
   return clean.length > max ? clean.slice(0, max) : clean;
 }

@@ -8,6 +8,7 @@ import {
   type ReviewSuiteRegistration,
   type ReviewSuiteRun,
 } from '../shared/review-suite.ts';
+import type { OverviewSpec } from '../shared/overview.ts';
 import type { FocusMarker } from '../shared/run-focus.ts';
 import { SourceProviders } from '../shared/source-providers.ts';
 import { assertTransition, isTerminal, nextSequence } from './lifecycle.ts';
@@ -83,6 +84,8 @@ export interface RunUpdate {
   summary?: string | undefined;
   /** Replaces the run's focus markers; an empty list clears them, absent keeps them. */
   focus?: FocusMarker[] | undefined;
+  /** Replaces the run's Overview spec; one with no blocks clears it, absent keeps it. */
+  overview?: OverviewSpec | undefined;
   group?: string | undefined;
   target?: string | undefined;
   measure?: string | undefined;
@@ -103,6 +106,7 @@ function registrationFor(suite: ReviewSuite, update: RunUpdate, now: () => Date)
     ...(isTerminal(update.status) ? { finishedAt: existing?.finishedAt ?? now().toISOString() } : {}),
     ...(update.summary ? { summary: update.summary } : {}),
     ...(update.focus ? { focus: update.focus } : {}),
+    ...(update.overview ? { overview: update.overview } : {}),
     ...groupingOf(update, existing),
   };
 }

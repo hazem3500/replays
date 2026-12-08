@@ -1,3 +1,4 @@
+import type { OverviewSpec } from '../../shared/overview.ts';
 import type { FocusMarker } from '../../shared/run-focus.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import {
@@ -34,12 +35,16 @@ export interface SuiteDetails {
   href: string;
   /** What the suite is about (a pull request, a ticket), when it names one. */
   subject?: { provider: string; url: string; label: string };
-  /** The selected run's own summary; the Context tab shows it. */
-  runSummary?: string;
+  /** The suite's review summary; the Overview tab leads with it. */
+  suiteSummary?: string;
+  /** The summaries of the selected and compared runs, by replay id; the Overview tab shows each run's own. */
+  summaries?: Readonly<Record<string, string>>;
   /** What the selected run's author marked to look at (src/shared/run-focus.ts). */
   runFocus?: readonly FocusMarker[];
   /** While runs are compared: the markers of every compared run, which apply to every side. */
   comparedFocus?: readonly FocusMarker[];
+  /** The overview specs the suite's selected and compared runs carry, by replay id. */
+  overviews?: Readonly<Record<string, OverviewSpec>>;
 }
 
 function splitUrl(url: string) {

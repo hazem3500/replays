@@ -80,6 +80,11 @@ describe('switching views', () => {
 describe('inspector tabs in a view', () => {
   const row = ['steps', 'console', 'network', 'performance', 'context', 'comments', 'plugin:acme:build'].map((id) => ({ id }));
 
+  it('keeps Overview ahead of the view order, right after steps', () => {
+    const withOverview = [{ id: 'steps' }, { id: 'console' }, { id: 'overview' }, { id: 'network' }];
+    expect(orderTabs(withOverview, ['console', 'network']).map((tab) => tab.id)).toEqual(['steps', 'overview', 'console', 'network']);
+  });
+
   it('puts the listed tabs first and keeps every other tab reachable', () => {
     expect(orderTabs(row, ['comments', 'issues', 'context']).map((tab) => tab.id)).toEqual([
       'steps',

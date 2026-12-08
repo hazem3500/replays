@@ -5,6 +5,7 @@ import { flagMap } from '../capture/bundle-io.ts';
 import { ReviewSuiteHttpError } from '../capture/review-suite.ts';
 import { createTerminal, failureHint, type Terminal } from '../capture/terminal.ts';
 import { PRODUCT_SLUG } from '../shared/brand.ts';
+import { assertOverview, type OverviewSpec, redactOverview } from '../shared/overview.ts';
 import { assertReplayId } from '../shared/replay.ts';
 import { assertFocus, type FocusMarker, parseFocusSpec } from '../shared/run-focus.ts';
 import { assertSummary, MAX_GROUP_LENGTH, MAX_TARGET_LENGTH, type ReviewRunStatus } from '../shared/review-suite.ts';
@@ -226,4 +227,26 @@ export function table(term: Terminal, header: string[], rows: Cell[][]) {
       .join('  ')
       .trimEnd()}`;
   return [term.dim(line(header.map((name) => ({ text: name })))), ...rows.map(line)].join('\n');
+}
+
+/**
+ * `--overview @file` with the Overview spec as JSON (src/shared/overview.ts). `none` clears the run's spec; no flag at
+ * all keeps it. Human text in the spec is redacted before it leaves the machine.
+ */
+export async function overviewArgument(raw: string | undefined): Promise<OverviewSpec | undefined> {
+  if (!raw) return undefined;
+  if (raw === 'none') return { version: 1, blocks: [] };
+  if (!raw.startsWith('@')) throw new UsageError('--overview takes @file (JSON) or none');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await readFile(resolve(raw.slice(1)), 'utf8'));
+  } catch {
+    throw new UsageError(`--overview: ${raw.slice(1)} is missing or not valid JSON`);
+  }
+  try {
+    assertOverview(parsed, '--overview');
+    return redactOverview(parsed);
+  } catch (error) {
+    throw new UsageError(error instanceof Error ? error.message : String(error));
+  }
 }
