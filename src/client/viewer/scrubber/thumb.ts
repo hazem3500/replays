@@ -80,13 +80,13 @@ export function createHoverThumb(element: HTMLElement, source: ThumbSource) {
       return !off;
     },
     // why: the draw lands on the next frame, with the latest time asked for.
-    request(time: number) {
+    request: (time: number) => {
       if (off) return false;
       wanted = time;
       if (!frame) frame = requestAnimationFrame(drawFrame);
       return true;
     },
-    destroy() {
+    destroy: () => {
       cancelAnimationFrame(frame);
       replayer?.destroy();
       replayer = undefined;

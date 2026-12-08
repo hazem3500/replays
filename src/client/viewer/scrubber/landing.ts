@@ -11,7 +11,7 @@ export function createLanding(ctx: EngineContext) {
   return {
     onKey: () => update({ keyed: true }),
     onKeyUp: () => update({ keyed: false }),
-    onSeek() {
+    onSeek: () => {
       if (state.scrubbing || state.hovering || !state.keyed || document.activeElement !== range) return;
       update({ keyed: false });
       const time = player.getTime();
@@ -25,11 +25,11 @@ export function createLanding(ctx: EngineContext) {
       bubble.show(fill.knobX(time), true);
       update({ landed: true });
     },
-    onBlur() {
+    onBlur: () => {
       update({ keyed: false });
       if (state.landed) hide();
     },
-    onMarkerFocus(event: FocusEvent) {
+    onMarkerFocus: (event: FocusEvent) => {
       const marker = markerOf(event);
       if (!marker || state.scrubbing || !marker.matches(':focus-visible')) return;
       const box = marker.getBoundingClientRect();
@@ -38,7 +38,7 @@ export function createLanding(ctx: EngineContext) {
       bubble.show(box.left + box.width / 2 - element.getBoundingClientRect().left - inset, true);
       update({ landed: true });
     },
-    onMarkerBlur(event: FocusEvent) {
+    onMarkerBlur: (event: FocusEvent) => {
       if (markerOf(event) && state.landed && !state.hovering) hide();
     },
   };

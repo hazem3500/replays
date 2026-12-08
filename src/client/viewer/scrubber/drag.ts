@@ -21,10 +21,10 @@ function createSeeker(ctx: EngineContext) {
   return {
     // why: a native range only moves when you hit its (invisible) thumb, so on touch the whole strip seeks to the finger.
     seekTo: (clientX: number) => dragSeek(toTime(pointerX(clientX))),
-    setAlt(next: boolean) {
+    setAlt: (next: boolean) => {
       alt = next;
     },
-    onInput() {
+    onInput: () => {
       const value = Number(range.value);
       if (state.scrubbing) dragSeek(value);
       else player.seek(value);
@@ -92,12 +92,12 @@ export function createDrag(ctx: EngineContext, hover: Hover) {
     onDown,
     onUp,
     onInput: seeker.onInput,
-    onDrag(event: PointerEvent) {
+    onDrag: (event: PointerEvent) => {
       if (event.pointerId !== pointer) return;
       if (annotationPointer && Math.abs(event.clientX - annotationStartX) >= ANNOTATION_DRAG_PX) gate.ignoreClick = true;
       if (event.pointerType !== 'mouse' && range.hasPointerCapture(event.pointerId)) seeker.seekTo(event.clientX);
     },
-    onAnnotationMove(event: PointerEvent) {
+    onAnnotationMove: (event: PointerEvent) => {
       if (!annotationPointer || event.pointerId !== pointer) return;
       if (Math.abs(event.clientX - annotationStartX) >= ANNOTATION_DRAG_PX) {
         gate.ignoreClick = true;
@@ -105,7 +105,7 @@ export function createDrag(ctx: EngineContext, hover: Hover) {
       }
     },
     trackAlt: (event: PointerEvent | KeyboardEvent) => seeker.setAlt(event.altKey),
-    destroy() {
+    destroy: () => {
       gate.begin = undefined;
     },
   };

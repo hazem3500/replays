@@ -58,7 +58,7 @@ function createSeeking(element: HTMLElement) {
   const root = element;
   let linger = 0;
   return {
-    seeking() {
+    seeking: () => {
       root.dataset.seeking = '';
       window.clearTimeout(linger);
       linger = window.setTimeout(() => {
@@ -110,7 +110,7 @@ export function createFill(input: FillInput) {
     knobX,
     stopGlide,
     seeking,
-    onDiscreteSeek() {
+    onDiscreteSeek: () => {
       seeking();
       const goal = player.getTime();
       const from = glide.frame ? drawn() : (seekFrom ?? drawn());
@@ -121,7 +121,7 @@ export function createFill(input: FillInput) {
       }
       startGlide(from, SEEK_GLIDE_MS);
     },
-    onTime(time: number) {
+    onTime: (time: number) => {
       if (glide.frame) return;
       // why: a seek notifies time listeners before seek listeners, so remember where the fill was for this task.
       if (seekFrom === null) {
@@ -132,7 +132,7 @@ export function createFill(input: FillInput) {
       }
       draw(time);
     },
-    open() {
+    open: () => {
       const openAt = player.getTime();
       if (width <= 0) {
         draw(openAt);
@@ -148,7 +148,7 @@ export function createFill(input: FillInput) {
       if (first && reducedMotion.matches) root.dataset.opening = 'fade';
       draw(openAt);
     },
-    destroy() {
+    destroy: () => {
       stopGlide();
       linger.destroy();
     },

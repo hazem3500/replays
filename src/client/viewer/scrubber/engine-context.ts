@@ -55,12 +55,12 @@ export function createEngineContext(input: ScrubberEngineInput) {
     fill,
     thumb,
     noPreview,
-    hide() {
+    hide: () => {
       update({ landed: false });
       bubble.hide();
     },
     // why: the first time the hover preview draws, the bubble grows to hold it.
-    preview(time: number) {
+    preview: (time: number) => {
       if (!thumb?.request(time)) {
         noPreview();
         return;

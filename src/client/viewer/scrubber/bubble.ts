@@ -50,7 +50,7 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
     get shown() {
       return shown;
     },
-    write(time: number, nextLabel: string, nextKind: BubbleKind) {
+    write: (time: number, nextLabel: string, nextKind: BubbleKind) => {
       const nextText = formatClock(time);
       let measure = size === 0;
       if (nextText !== text) {
@@ -69,12 +69,12 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
       if (measure) size = anchor.offsetWidth;
     },
     // why: the thumbnail appearing changes the bubble's width without a `write`.
-    remeasure() {
+    remeasure: () => {
       size = anchor.offsetWidth;
       place(x);
     },
     // why: eased while the bubble is already showing, at once otherwise.
-    show(next: number, instant = false) {
+    show: (next: number, instant = false) => {
       target = next;
       if (!shown || instant || reducedMotion.matches) {
         cancelAnimationFrame(frame);
@@ -88,7 +88,7 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
       if (!shown) bubble.dataset.visible = 'true';
       shown = true;
     },
-    hide() {
+    hide: () => {
       cancelAnimationFrame(frame);
       frame = 0;
       if (!shown) return;

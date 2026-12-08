@@ -26,7 +26,7 @@ function createTargets(ctx: EngineContext) {
   };
   return {
     spotAt: (index: number) => spots[index],
-    setHoveredBar(index: number) {
+    setHoveredBar: (index: number) => {
       if (index === hoveredBar) return;
       const before = barEls[hoveredBar];
       if (before) delete before.dataset.hover;
@@ -35,7 +35,7 @@ function createTargets(ctx: EngineContext) {
       hoveredBar = index;
     },
     // invariant: a highlight marker wins over an error dot close by (`e3`), which wins over the bar under it (`s1`).
-    targetAt(at: number) {
+    targetAt: (at: number) => {
       spots = readSpots();
       const bar = segmentAt(segments, toTime(at));
       return resolveHover(spots, [...errorMarks], at, bar >= 0 && segments[bar]?.label ? bar : -1, MARK_TOLERANCE);
@@ -125,7 +125,7 @@ export function createHover(ctx: EngineContext) {
     renderHover: render,
     clearIntent: intent.clear,
     setHoveredBar: targets.setHoveredBar,
-    onHover(event: PointerEvent) {
+    onHover: (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || state.scrubbing) return;
       delete elements.bubble.dataset.instant;
       const at = pointerX(event.clientX);
@@ -134,7 +134,7 @@ export function createHover(ctx: EngineContext) {
       intent.follow(targets.targetAt(at), at, render);
       render();
     },
-    onLeave() {
+    onLeave: () => {
       if (state.scrubbing) return;
       update({ hovering: false });
       intent.clear(false);
