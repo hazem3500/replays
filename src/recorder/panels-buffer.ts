@@ -197,10 +197,15 @@ export function mergePanelsChunk(into: Map<string, PanelsChunk[number]>, chunk: 
 
 /**
  * The panel list as a bundle track: every `at` becomes ms from `origin`, each panel gets a title, and the oldest events
- * go until the track fits PANEL_CAPS.bytes. `redact` runs on the result by the caller.
+ * go until the redacted track fits PANEL_CAPS.bytes, then summary rows, chips and whole panels. `redact` is applied to the
+ * result, and the size is measured after it.
  */
-export function finishPanels(items: Iterable<PanelsChunk[number]>, origin: number): ReplayPanels | undefined {
-  const list: ReplayPanel[] = [...items].slice(0, PANEL_CAPS.panels).map((panel) => ({
+export function finishPanels(
+  items: Iterable<PanelsChunk[number]>,
+  origin: number,
+  redact: (panels: ReplayPanels) => ReplayPanels = (panels) => panels,
+): ReplayPanels | undefined {
+  const raw: ReplayPanel[] = [...items].slice(0, PANEL_CAPS.panels).map((panel) => ({
     ...panel,
     title: panel.title ?? panel.id,
     observedFrom: Math.max(0, Math.round((Number.isFinite(panel.observedFrom) ? panel.observedFrom : origin) - origin)),
@@ -208,15 +213,34 @@ export function finishPanels(items: Iterable<PanelsChunk[number]>, origin: numbe
       ? { events: panel.events.map((event) => ({ ...event, at: Math.max(0, Math.round(event.at - origin)) })).sort((a, b) => a.at - b.at) }
       : {}),
   }));
-  if (!list.length) return undefined;
-  const result: ReplayPanels = { version: 1, items: list };
+  if (!raw.length) return undefined;
+  // why: the cap is measured on the redacted block (a short email becoming "[redacted]" grows it), so it can never pass here and fail later.
+  const result = redact({ version: 1, items: raw });
+  const list = result.items;
   const size = () => new TextEncoder().encode(JSON.stringify(result)).length;
+  const most = (count: (panel: ReplayPanel) => number) => list.reduce((best, panel) => (count(panel) > count(best) ? panel : best));
   while (size() > PANEL_CAPS.bytes) {
-    const biggest = list.reduce((best, panel) => ((panel.events?.length ?? 0) > (best.events?.length ?? 0) ? panel : best));
-    if (!biggest.events?.length) break;
-    const cut = Math.max(1, Math.ceil(biggest.events.length / 10));
-    biggest.events.splice(0, cut);
-    biggest.dropped = (biggest.dropped ?? 0) + cut;
+    const events = most((panel) => panel.events?.length ?? 0);
+    if (events.events?.length) {
+      const cut = Math.max(1, Math.ceil(events.events.length / 10));
+      events.events.splice(0, cut);
+      events.dropped = (events.dropped ?? 0) + cut;
+      continue;
+    }
+    const rows = most((panel) => panel.summary?.rows.length ?? 0);
+    if (rows.summary?.rows.length) {
+      const keep = Math.floor(rows.summary.rows.length / 2);
+      rows.summary.rows.length = keep;
+      if (rows.summary.status) rows.summary.status.length = Math.min(rows.summary.status.length, keep);
+      continue;
+    }
+    const chips = most((panel) => panel.chips?.length ?? 0);
+    if (chips.chips?.length) {
+      chips.chips.length = Math.floor(chips.chips.length / 2);
+      continue;
+    }
+    list.pop();
+    if (!list.length) return undefined;
   }
   return result;
 }

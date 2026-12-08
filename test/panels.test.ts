@@ -7,7 +7,6 @@ import {
   PANEL_LIMITS,
   redactReplayPanels,
   SECRET_KEY,
-  shiftReplayPanels,
   type ReplayPanel,
   type ReplayPanelEvent,
   type ReplayPanels,
@@ -194,14 +193,6 @@ describe('recorder redaction parity', () => {
   });
 });
 
-describe('shiftReplayPanels', () => {
-  it('moves every event time and never below zero', () => {
-    expect(firstEvent(shiftReplayPanels(panels(), 500)).at).toBe(0);
-    expect(firstEvent(shiftReplayPanels(panels(), -20)).at).toBe(200);
-    expect(firstItem(shiftReplayPanels(panels(), -20)).observedFrom).toBe(120);
-  });
-});
-
 describe('panels buffer', () => {
   it('stamps events on the page clock and hands over only what changed', () => {
     let now = 1000;
@@ -268,5 +259,40 @@ describe('panels buffer', () => {
     ]);
     expect(() => assertReplayPanels(out)).not.toThrow();
     expect(finishPanels([], 0)).toBeUndefined();
+  });
+});
+
+describe('panel kind and size caps', () => {
+  const secretKind = 'token=abcdef1234567890abcdef1234567890 https://x.test/p?code=zzz';
+
+  it('masks secrets in an event kind in both redactors', () => {
+    const dirty = withEvent({ kind: secretKind }) as ReplayPanels;
+    expect(firstEvent(redactReplayPanels(dirty)).kind).not.toContain('abcdef1234567890');
+    expect(firstEvent(redactReplayPanels(dirty)).kind).not.toContain('code=zzz');
+    expect(firstEvent(redactPanels(dirty)).kind).not.toContain('abcdef1234567890');
+    expect(firstEvent(redactPanels(dirty)).kind).not.toContain('code=zzz');
+  });
+
+  it('trims an oversized summary when no events are left to drop', () => {
+    const rows = range(PANEL_LIMITS.rows).map((i) => [`row-${i}`.padEnd(190, 'x'), i, 'ready']);
+    const chunk: PanelsChunk = [
+      { id: 'big', title: 'Big', observedFrom: 0, summary: { columns: ['a', 'b', 'c'], rows } } as PanelsChunk[number],
+    ];
+    const result = finishPanels(chunk, 0);
+    const bytes = new TextEncoder().encode(JSON.stringify(result)).length;
+    expect(bytes).toBeLessThanOrEqual(PANEL_CAPS.bytes);
+    expect(() => assertReplayPanels(result)).not.toThrow();
+  });
+
+  it('sheds chips when only chips can still break the cap, measuring after redaction', () => {
+    const chips = range(PANEL_LIMITS.chips).map(() => ({ label: 'a@b.co '.repeat(18), state: 'ok' as const }));
+    const chunk = range(PANEL_LIMITS.panels).map((i) => ({ id: `p${i}`, title: `P${i}`, observedFrom: 0, chips })) as PanelsChunk;
+    const raw = { version: 1 as const, items: chunk.map((panel) => ({ ...panel, title: panel.title! })) };
+    expect(new TextEncoder().encode(JSON.stringify(raw)).length).toBeLessThan(PANEL_CAPS.bytes);
+    expect(new TextEncoder().encode(JSON.stringify(redactPanels(raw))).length).toBeGreaterThan(PANEL_CAPS.bytes);
+    const result = finishPanels(chunk, 0, redactPanels);
+    expect(JSON.stringify(result)).not.toContain('a@b.co');
+    expect(new TextEncoder().encode(JSON.stringify(result)).length).toBeLessThanOrEqual(PANEL_CAPS.bytes);
+    expect(() => assertReplayPanels(result)).not.toThrow();
   });
 });

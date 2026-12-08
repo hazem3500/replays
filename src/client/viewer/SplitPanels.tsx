@@ -6,7 +6,7 @@ import { Identity } from '../compare/Identity.tsx';
 import { usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
-import { CarriedFilters, SharedFilters } from './carried-filters.ts';
+import { CarriedFilters, createFilterCarry, SharedFilters } from './carried-filters.ts';
 import { ContextPanel } from './ContextPanel.tsx';
 import { useContextSchema } from './context-schema.ts';
 import { useViewer } from './context.ts';
@@ -47,15 +47,31 @@ export interface FocusedExtras {
 
 /** The inspector's filters, shared by every column: one change filters them all. */
 export function SharedFilterScope({ active, children }: { active: boolean; children: ReactNode }) {
-  const store = use(CarriedFilters);
+  const carried = use(CarriedFilters);
+  const [local] = useState(createFilterCarry);
+  const store = carried ?? local;
   const [values, setValues] = useState<NonNullable<ContextType<typeof SharedFilters>>['values']>(() => ({
-    network: store?.read('network'),
-    consoleLevel: store?.read('consoleLevel'),
-    consoleText: store?.read('consoleText'),
+    network: store.read('network'),
+    consoleLevel: store.read('consoleLevel'),
+    consoleText: store.read('consoleText'),
   }));
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (active)
+      setValues({
+        network: store.read('network'),
+        consoleLevel: store.read('consoleLevel'),
+        consoleText: store.read('consoleText'),
+      });
+  }
   const write: SharedFiltersWrite = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   // invariant: the provider stays mounted when `active` flips, so resizing across the breakpoint never remounts the dock.
-  return <SharedFilters value={active ? { values, write } : undefined}>{children}</SharedFilters>;
+  return (
+    <CarriedFilters value={store}>
+      <SharedFilters value={active ? { values, write } : undefined}>{children}</SharedFilters>
+    </CarriedFilters>
+  );
 }
 type SharedFiltersWrite = NonNullable<ContextType<typeof SharedFilters>>['write'];
 
@@ -114,6 +130,9 @@ function ColumnBody({
   const contextSchema = useContextSchema();
   const contextSections = usePluginContextSections();
   const { bundle, focused } = column;
+  // invariant: request ids are positional per recording, so only the focused column shares the viewer's open request;
+  // every other column keeps its own, and one column's request never opens another's.
+  const [ownRequest, setOwnRequest] = useState<string | undefined>();
   const source = focused ? extras.sourceBundle : bundle;
   const timeline = focused ? extras.timeline : undefined;
   const human = bundle.meta.source === 'human';
@@ -147,8 +166,8 @@ function ColumnBody({
         steps={bundle.steps}
         duration={duration}
         human={human}
-        selected={extras.expandedRequest}
-        onSelect={setExpandedRequest}
+        selected={focused ? extras.expandedRequest : ownRequest}
+        onSelect={focused ? setExpandedRequest : setOwnRequest}
         peers={others.map((other) => ({ ...other, rows: buildNetworkRows(other.bundle) }))}
         captured={source.meta.captured}
         controls={lead}
@@ -165,7 +184,8 @@ function ColumnBody({
       peers={others.map((other) => ({ ...other, vitals: vitalsOf(other.bundle) }))}
       meta={bundle.meta}
       onOpenRequest={(id) => {
-        setExpandedRequest(id);
+        if (focused) setExpandedRequest(id);
+        else setOwnRequest(id);
         setTab('network');
       }}
     />

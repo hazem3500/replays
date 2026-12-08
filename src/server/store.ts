@@ -202,8 +202,9 @@ export class ReplayStore {
     return keys.previewKey(id);
   }
 
-  videoKey(id: string) {
-    return keys.videoKey(id);
+  /** The session video, or one of the replay's video tracks (`meta.videos`). */
+  videoKey(id: string, track?: string) {
+    return keys.videoKey(id, track);
   }
 
   /** The files behind the keys above, with the fs driver only (tests). */
@@ -305,12 +306,13 @@ export class ReplayStore {
     return keys.replayKey(id);
   }
 
-  async saveVideo(id: string, body: Buffer) {
+  /** Stores the session video, or a video track when `track` is set; the upload route checks the bundle declares it. */
+  async saveVideo(id: string, body: Buffer, track?: string) {
     assertReplayId(id);
     if (await this.samples.stat(keys.sampleKey(id))) throw new ReplayConflictError(id);
     if (!(await this.storage.stat(keys.replayKey(id)))) throw httpError(404, `replay ${id} does not exist`);
-    await this.createOnly(id, keys.videoKey(id), body, 'video/mp4');
-    return keys.videoKey(id);
+    await this.createOnly(id, keys.videoKey(id, track), body, 'video/mp4');
+    return keys.videoKey(id, track);
   }
 
   /** invariant: uploaded objects are immutable; a second write of the same key is a 409, never an overwrite. */

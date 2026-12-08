@@ -77,6 +77,8 @@ import { viewSettingKey } from './views/settings.ts';
 import { ResetViewItem, type ViewChoice, ViewMenuItems } from './views/ViewSwitcher.tsx';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the viewer's layout tokens and seams load with the lazy viewer chunk.
 import './viewer/viewer-layout.css';
+import { VideoStage, VideoTracks } from './viewer/VideoTracks.tsx';
+import { videoTracksLayout } from './video-tracks.ts';
 import { activeStepIndex, FullscreenButton, PlayerStage, Transport } from './viewer/Transport.tsx';
 
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
@@ -199,6 +201,8 @@ export function Viewer({
 }) {
   const errors = useMemo(() => collectErrors(bundle), [bundle]);
   const profile = useMemo(() => replayProfile(bundle), [bundle]);
+  // why: a comparison owns the whole stage; its tiles are tab replays only.
+  const videos = stage ? undefined : videoTracksLayout(bundle);
   // why: the page's view (`?view=`, the suite's or replay's profile, the number of recordings) sets how it opens and lays out.
   const comparisonContext = Boolean(stage && (comparing?.length ?? 0) > 1);
   const page = usePageView({ replay: bundle, suiteProfile, recordings: comparing?.length ?? 1, comparison: comparisonContext });
@@ -337,6 +341,13 @@ export function Viewer({
   // invariant: `auto` marks the failed request Network selects on its own; only a person's pick grows the panel.
   const [request, setRequest] = useState<{ id: string; auto: boolean }>();
   const expandedRequest = request?.id;
+  // invariant: request ids are positional per recording, so an open request never carries over when compare focus
+  // moves this viewer to another recording (state adjusted during render, no stale frame).
+  const [expandedFor, setExpandedFor] = useState(bundle.meta.id);
+  if (expandedFor !== bundle.meta.id) {
+    setExpandedFor(bundle.meta.id);
+    setRequest(undefined);
+  }
   // An expanded request needs room: a short desktop panel grows to 45% of the window while it is open (not
   // persisted) and goes back to the person's height when it closes or the tab changes, unless they resized it
   // meanwhile. Never shrinks a taller panel. Phones skip it (their panel already takes the rest of the screen).
@@ -740,15 +751,18 @@ export function Viewer({
                 />
               </Suspense>
             ) : null}
-            <div className="stage-wrap">
-              {stage ?? <PlayerStage />}
-              {/* why: a comparison's stage draws the step caption on its focused tile's frame (CompareTile.tsx). */}
-              {effects?.captions.length && !editedCaptionsHidden ? <EditCaption captions={effects.captions} /> : null}
-              {!effects?.captions.length && captions && bundle.steps.length > 0 && !stage ? <StepCaption /> : null}
-              <SkipIndicator />
-              {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
-              <FullscreenButton region={playerRegion} />
-            </div>
+            <VideoStage replayId={bundle.meta.id} videos={videos}>
+              <div className="stage-wrap" data-video-only={videos?.layout === 'only' || undefined}>
+                {stage ?? <PlayerStage />}
+                {videos?.layout === 'only' ? <VideoTracks replayId={bundle.meta.id} videos={videos} /> : null}
+                {/* why: a comparison's stage draws the step caption on its focused tile's frame (CompareTile.tsx). */}
+                {effects?.captions.length && !editedCaptionsHidden ? <EditCaption captions={effects.captions} /> : null}
+                {!effects?.captions.length && captions && bundle.steps.length > 0 && !stage ? <StepCaption /> : null}
+                <SkipIndicator />
+                {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
+                <FullscreenButton region={playerRegion} />
+              </div>
+            </VideoStage>
             <Transport />
           </section>
           {showRail && !stacked ? (

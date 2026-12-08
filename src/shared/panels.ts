@@ -255,6 +255,7 @@ export function redactPanelsWith(panels: ReplayPanels, rules: CompiledRedaction)
             events: panel.events.map((event) => ({
               ...event,
               label: label(event.label, PANEL_LIMITS.labelLength),
+              ...(event.kind ? { kind: label(event.kind, PANEL_LIMITS.kindLength) } : {}),
               ...(event.data
                 ? {
                     data: Object.fromEntries(
@@ -267,18 +268,6 @@ export function redactPanelsWith(panels: ReplayPanels, rules: CompiledRedaction)
             })),
           }
         : {}),
-    })),
-  };
-}
-
-/** The panels with every event time moved by `offset` (page clock to replay clock); times never go below 0. */
-export function shiftReplayPanels(panels: ReplayPanels, offset: number): ReplayPanels {
-  return {
-    version: 1,
-    items: panels.items.map((panel) => ({
-      ...panel,
-      observedFrom: Math.max(0, Math.round(panel.observedFrom - offset)),
-      ...(panel.events ? { events: panel.events.map((event) => ({ ...event, at: Math.max(0, Math.round(event.at - offset)) })) } : {}),
     })),
   };
 }

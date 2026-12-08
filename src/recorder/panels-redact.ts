@@ -40,6 +40,7 @@ export function redactPanels(panels: ReplayPanels): ReplayPanels {
             events: panel.events.map((event) => ({
               ...event,
               label: clean(event.label, 160),
+              ...(event.kind ? { kind: clean(event.kind, 40) } : {}),
               ...(event.data
                 ? {
                     data: Object.fromEntries(
