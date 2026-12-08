@@ -269,12 +269,11 @@ describe('applyEdits', () => {
   });
 
   it('moves app panels onto the edited timeline and drops their removed events', () => {
-    const panel = (at: number) => ({ at, label: `at ${at}` });
     const original: ReplayBundle = {
       ...bundle(),
       panels: {
         version: 1,
-        items: [{ id: 'store', title: 'Store', observedFrom: 500, events: [500, 2000, 4000, 6000, 9500].map(panel) }],
+        items: [{ id: 'store', title: 'Store', observedFrom: 500, events: [500, 2000, 4000, 6000, 9500].map((at) => ({ at, label: `at ${at}` })) }],
       },
     };
     const { bundle: edited } = applyEdits(original, list);
