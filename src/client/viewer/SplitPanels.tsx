@@ -251,10 +251,7 @@ function ColumnBody({
   }
   // why: the compared runs' markers apply to every column, so a baseline marks what the other run points at.
   const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
-  if (panel === 'overview')
-    return (
-      <OverviewColumn column={column} rows={requests} suiteSummary={extras.suiteSummary} />
-    );
+  if (panel === 'overview') return <OverviewColumn column={column} rows={requests} suiteSummary={extras.suiteSummary} />;
   if (panel === 'console')
     return (
       <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} focusChip={Boolean(focus?.has.console)} />
