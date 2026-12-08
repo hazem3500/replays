@@ -44,6 +44,34 @@ export function writeCaptionsPreference(value: boolean) {
   writeStorage(CAPTIONS_KEY, value ? '1' : '0');
 }
 
+const SIDE_BY_SIDE_KEY = 'replays-compare-side-by-side';
+
+/** Compare panels one column per recording (the default) or one column for the recording Showing picks. */
+export function readSideBySide() {
+  return readStorage(SIDE_BY_SIDE_KEY) !== '0';
+}
+
+export function writeSideBySide(value: boolean) {
+  writeStorage(SIDE_BY_SIDE_KEY, value ? '1' : '0');
+}
+
+const splitWidthsKey = (count: number) => `replays-compare-split:${count}`;
+
+/** The compare columns' relative widths for this many columns, as the person last dragged them; undefined means equal. */
+export function readSplitWidths(count: number): number[] | undefined {
+  try {
+    const saved: unknown = JSON.parse(readStorage(splitWidthsKey(count)) ?? 'null');
+    if (Array.isArray(saved) && saved.length === count && saved.every((part) => typeof part === 'number' && part > 0)) return saved;
+  } catch {
+    // why: a hand-edited or older value falls back to equal widths.
+  }
+  return;
+}
+
+export function writeSplitWidths(widths: readonly number[]) {
+  writeStorage(splitWidthsKey(widths.length), JSON.stringify(widths.map((part) => Math.round(part * 1000) / 1000)));
+}
+
 export type TimelineTab = 'performance' | 'network';
 
 /** The Performance key predates the per-tab choice, so a person's earlier collapse still holds there. */

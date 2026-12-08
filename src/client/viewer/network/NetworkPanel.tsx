@@ -134,7 +134,7 @@ export function NetworkPanel({
           focusChip={focusChip}
         />
       ) : (
-        <NetworkTally counts={counts} shown={shown.length} />
+        <NetworkTally counts={counts} shown={shown.length} text={filter.text} onText={(text) => setFilter({ ...filter, text })} />
       )}
       {rows.length ? (
         <NetworkTimeline
