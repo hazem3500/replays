@@ -11,6 +11,7 @@ import type { ReviewSuite, ReviewSuiteIndexRun } from '../shared/review-suite.ts
 import { readTextWithProgress } from './load-progress.ts';
 import { rememberServedProfile } from './profiles.ts';
 import { apiUrl } from './api/fetch.ts';
+import { eventsWithVideoClock } from './video-tracks.ts';
 
 /*
  * The client's data cache (TanStack Query). Pages are separate documents (cross-document view
@@ -62,6 +63,7 @@ export async function fetchReplay(id: string, signal?: AbortSignal, priority: Pr
   if (bundle && typeof bundle === 'object') {
     decodedBytes.set(bundle, text.length);
     if (Array.isArray(bundle.steps)) bundle.steps = normalizeSteps(bundle.steps);
+    bundle.events = eventsWithVideoClock(bundle);
   }
   rememberServedProfile(id, response.headers.get('x-replay-profile') ?? response.headers.get('x-replay-purpose'));
   return withEditedContext(bundle, await edited);
