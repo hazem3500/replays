@@ -7,7 +7,8 @@ import { SwitchRow } from './FilterRows.tsx';
 import type { FilterState } from './model.ts';
 
 export function LibraryFilters({ range, setRange, showEmpty, setShowEmpty }: FilterState) {
-  const [editingRange, editRange] = useState<LibraryRange>();
+  const [editingRange, setEditingRange] = useState<LibraryRange>();
+  const editRange = (next?: LibraryRange) => setEditingRange(next);
   if (!range || !setRange || !setShowEmpty) return null;
   // why: an unapplied draft belongs to this selection, so resetting the range closes it even if the preset stays the same.
   const custom = range.kind === 'custom' || editingRange === range;
@@ -26,18 +27,18 @@ export function LibraryFilters({ range, setRange, showEmpty, setShowEmpty }: Fil
           value={custom ? 'custom' : range.kind}
           onChange={(event) => selectRange(event.currentTarget.value)}
         >
+          <option value="all">Any time</option>
           <option value="today">Today</option>
           <option value="week">Last 7 days</option>
           <option value="month">Last 30 days</option>
           <option value="custom">Custom dates</option>
-          <option value="all">Any time</option>
         </select>
       </label>
       {custom ? (
         <CustomDates
           range={range}
           apply={(next) => {
-            editRange(undefined);
+            editRange();
             setRange(next);
           }}
         />

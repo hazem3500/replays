@@ -88,9 +88,14 @@ test.describe('comparison tile frames during page transitions', () => {
     for (const sample of flying) for (const tile of sample.tiles) expect(tile.opacity).toBe(0);
     await expect.poll(() => frameOpacities(page)).toEqual([1, 1, 1, 1]);
     const [colours, landedFrames] = [await tileColours(page), await frames(page)];
-    for (const [index, tile] of landedFrames.entries()) expect(tile.shadow).toContain(colours[index] ?? 'missing');
+    // why: frames are neutral so the run colour lives only on the label; the focused one differs by tone, not weight.
+    for (const [index, tile] of landedFrames.entries()) {
+      expect(tile.shadow).toContain('1.5px');
+      expect(tile.shadow).not.toContain(colours[index] ?? 'missing');
+    }
     expect(landedFrames.filter((tile) => tile.focused)).toHaveLength(1);
-    expect(landedFrames.find((tile) => tile.focused)?.shadow).toContain('2.5px');
+    const focusedShadow = landedFrames.find((tile) => tile.focused)?.shadow;
+    for (const tile of landedFrames.filter((frame) => !frame.focused)) expect(tile.shadow).not.toBe(focusedShadow);
   });
 
   test('draw the keyboard ring above the colour frame once landed', async ({ page }) => {

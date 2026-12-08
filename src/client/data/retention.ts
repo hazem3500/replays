@@ -68,7 +68,7 @@ function patchIndexLists(client: QueryClient, id: string, next: ServedRetention)
   client.setQueriesData<InfiniteData<LibraryPage>>(
     { queryKey: LIBRARY_KEY, predicate: (query) => !query.state.isInvalidated },
     (library) => {
-      if (!library?.pages.some((page) => page.entries.some((entry) => entry.kind === 'session' && entry.id === id))) return undefined;
+      if (!library?.pages.some((page) => page.entries.some((entry) => entry.kind === 'session' && entry.id === id))) return;
       return {
         ...library,
         pages: library.pages.map((page) => ({

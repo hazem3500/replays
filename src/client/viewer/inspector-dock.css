@@ -1,31 +1,24 @@
 /*
- * InspectorDock.tsx: one flat tab row. Groups (steps | console, network, performance | context | comments and
- * plugins) part with a short hairline before the group's first tab, never a second row. A badge is the tab's total
- * in a neutral pill; a leading dot says part of it is a problem (red: errors and failures; amber: warnings and slow
- * work), so a red "8" never reads as eight failures. Icon tabs have no room for the dot: there the small badge on the
- * icon's top-right corner of an equal-width, 44 px or wider cell takes the fill, so the underline centres under the icon.
+ * InspectorDock.tsx: one flat tab row, evenly spaced; the order already groups the tabs, so no dividers. A badge is the
+ * tab's total in a neutral pill; beside it, only when there are some, a red dot and count for failures, the same on
+ * every tab (warnings show only inside their panel). Icon tabs keep the same reading in less room: the neutral total on
+ * the icon's top-right corner of an equal-width, 44 px or wider cell, the failures' red dot and count on its bottom-right.
  *
  * Pending frames (PanelSkeletons.tsx): a panel before its rows render shows a skeleton built on the loaded panel's own
  * classes, so it has the loaded geometry; only the stand-in blocks are new (components/ui/skeleton.tsx).
  */
-.inspector-tab.inspector-tab[data-group-start] { margin-left: 9px; }
-.inspector-tab.inspector-tab[data-group-start]::before { content: ""; position: absolute; top: 50%; left: -6px; width: 1px; height: 16px; translate: 0 -50%; background: var(--line); pointer-events: none; }
 .tab-badge.tab-badge { justify-content: center; color: var(--text-secondary); }
 [data-active] > .tab-badge.tab-badge { color: var(--text); }
-.tab-badge.tab-badge[data-tone] { gap: 4px; padding-left: 5px; }
-.tab-badge.tab-badge[data-tone]::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--tab-tone); }
-.tab-badge.tab-badge[data-tone="danger"] { --tab-tone: var(--danger); }
-.tab-badge.tab-badge[data-tone="warning"] { --tab-tone: var(--warning); }
-.inspector-tabs[data-icon-tabs] .tab-badge.tab-badge[data-tone] { padding-left: 4px; background: var(--tab-tone); color: var(--surface); }
-.inspector-tabs[data-icon-tabs] .tab-badge.tab-badge[data-tone]::before { content: none; }
+.tab-problem.tab-problem { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: -2px; color: var(--text-secondary); }
+.tab-problem::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--tab-tone); }
+.tab-problem[data-tone="danger"] { --tab-tone: var(--danger); }
 /* Icon tabs: equal cells across the row, the count on the icon's corner (a 16 px icon centred in the cell). */
 .inspector-tabs[data-icon-tabs] .inspector-tab.inspector-tab { min-width: 44px; flex: 1 1 0; padding: 0; }
 .inspector-tabs[data-icon-tabs] .tab-badge.tab-badge { position: absolute; top: calc(50% - 17px); left: calc(50% + 3px); min-width: 16px; padding: 0 4px; font-size: 10px; font-weight: 600; box-shadow: 0 0 0 2px var(--surface); }
-.inspector-tabs[data-icon-tabs] .inspector-tab.inspector-tab[data-group-start] { margin-left: 5px; }
-.inspector-tabs[data-icon-tabs] .inspector-tab.inspector-tab[data-group-start]::before { left: -4px; }
+.inspector-tabs[data-icon-tabs] .tab-problem[data-tone="danger"] { position: absolute; top: calc(50% + 2px); left: calc(50% + 5px); gap: 2px; margin: 0; font-size: 10px; font-weight: 600; line-height: 12px; }
 @media (forced-colors: active) {
-  .inspector-tab.inspector-tab[data-group-start]::before { background: CanvasText; }
   .tab-badge.tab-badge { border: 1px solid CanvasText; }
+  .tab-problem::before { forced-color-adjust: none; background: Mark; }
 }
 
 
@@ -58,5 +51,6 @@
 .split-panel { display: grid; height: 100%; min-height: 0; }
 .split-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .split-column + .split-column { border-left: 1px solid var(--line); }
-.split-column-head { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
-.split-column-body { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
+.split-column-head { flex: none; padding: 8px 12px 2px; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 500; }
+.split-column .np-toolbar { border-bottom: 0; }
+.split-column-body { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }

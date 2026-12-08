@@ -22,7 +22,8 @@ import {
 } from '../shared/edits.ts';
 import { projectHighlights } from '../shared/highlights.ts';
 import type { PlaybackEffects } from '../shared/effects.ts';
-import { formatClock, type ReplayBundle } from '../shared/replay.ts';
+import { formatClock, isFailedRequest, type ReplayBundle } from '../shared/replay.ts';
+import { StatusLabel } from '@/components/ui/status-label.tsx';
 import { editingEnabled } from './config.ts';
 import { FeatureProviders } from './plugins/features.tsx';
 import { EditCaption } from './edit-caption.tsx';
@@ -36,6 +37,7 @@ import { clearHandoff, peekHandoff } from './editor/handoff.ts';
 import { copyText } from './clipboard.ts';
 import { notify as showToast } from './toast.ts';
 import { compareWith } from './compare/open.ts';
+import { cachedReplays, compareSection } from './compare/palette-compare.ts';
 import { betaMalleable } from './malleable/flag.ts';
 import { pageProfiles, replayProfile } from './profiles.ts';
 import { isPerformanceFocused } from '../shared/performance-focus.ts';
@@ -44,7 +46,7 @@ import { openWorkshop } from './malleable/ui-state.ts';
 import { PluginContexts, usePluginContexts, usePluginMenu } from './plugins/PluginUi.tsx';
 import { collectErrors, nextError, previousError, type ReplayError } from './issues.ts';
 import { parsePermalink, stepPermalink, timePermalink } from './permalink.ts';
-import { APP_PLAYBACK_SPEEDS, appPlaybackSpeed } from './viewer/playback-speeds.ts';
+import { appPlaybackSpeed } from './viewer/playback-speeds.ts';
 import { type Playback, PlayerContext, ReplayController, usePlayer } from './player.ts';
 import { shortcutFor, shortcutLabel } from './shortcuts.ts';
 import { nextStepIndex, previousStepIndex } from './timeline.ts';
@@ -63,6 +65,9 @@ import { InspectorSplit, RailEdgeTab, RailSplit } from './viewer/ViewerSplits.ts
 import { usePageView } from './hooks/use-page-view.ts';
 import { useQuietPlaying } from './hooks/use-quiet-chrome.ts';
 import { useWindowKeydown } from './hooks/use-window-keydown.ts';
+import { useViewerKeys } from './hooks/use-viewer-keys.ts';
+import { usePaletteSections } from './hooks/use-command-palette.ts';
+import { viewerPaletteSections } from './viewer/palette-items.ts';
 import { useViewState } from './hooks/use-view-state.ts';
 import { useDockGrow } from './hooks/use-dock-grow.ts';
 import { pageViews } from './views/catalog.ts';
@@ -72,6 +77,8 @@ import { viewSettingKey } from './views/settings.ts';
 import { ResetViewItem, type ViewChoice, ViewMenuItems } from './views/ViewSwitcher.tsx';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the viewer's layout tokens and seams load with the lazy viewer chunk.
 import './viewer/viewer-layout.css';
+import { VideoStage, VideoTracks } from './viewer/VideoTracks.tsx';
+import { videoTracksLayout } from './video-tracks.ts';
 import { activeStepIndex, FullscreenButton, PlayerStage, Transport } from './viewer/Transport.tsx';
 
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
@@ -194,11 +201,13 @@ export function Viewer({
 }) {
   const errors = useMemo(() => collectErrors(bundle), [bundle]);
   const profile = useMemo(() => replayProfile(bundle), [bundle]);
+  // why: a comparison owns the whole stage; its tiles are tab replays only.
+  const videos = stage ? undefined : videoTracksLayout(bundle);
   // why: the page's view (`?view=`, the suite's or replay's profile, the number of recordings) sets how it opens and lays out.
   const comparisonContext = Boolean(stage && (comparing?.length ?? 0) > 1);
   const page = usePageView({ replay: bundle, suiteProfile, recordings: comparing?.length ?? 1, comparison: comparisonContext });
   const viewerDefaults = viewDefaults(page);
-  const runFocus = suite?.runFocus;
+  const runFocus = suite?.comparedFocus ?? suite?.runFocus;
   const focus = useMemo(() => (runFocus?.length ? focusTests(runFocus) : undefined), [runFocus]);
   const performanceFocused = isPerformanceFocused({
     view: page.view.id,
@@ -310,13 +319,15 @@ export function Viewer({
         : undefined,
     [stacked, stepsSelected],
   );
-  const [expandedRequest, setExpandedRequest] = useState<string>();
+  // invariant: `auto` marks the failed request Network selects on its own; only a person's pick grows the panel.
+  const [request, setRequest] = useState<{ id: string; auto: boolean }>();
+  const expandedRequest = request?.id;
   // invariant: request ids are positional per recording, so an open request never carries over when compare focus
   // moves this viewer to another recording (state adjusted during render, no stale frame).
   const [expandedFor, setExpandedFor] = useState(bundle.meta.id);
   if (expandedFor !== bundle.meta.id) {
     setExpandedFor(bundle.meta.id);
-    setExpandedRequest(undefined);
+    setRequest(undefined);
   }
   // An expanded request needs room: a short desktop panel grows to 45% of the window while it is open (not
   // persisted) and goes back to the person's height when it closes or the tab changes, unless they resized it
@@ -326,7 +337,7 @@ export function Viewer({
   useEffect(() => {
     inspectorHeightRef.current = inspectorHeight;
   }, [inspectorHeight]);
-  const roomForRequest = Boolean(expandedRequest) && tab === 'network' && !stacked && !collapsed;
+  const roomForRequest = Boolean(request && !request.auto) && tab === 'network' && !stacked && !collapsed;
   useEffect(() => {
     const element = shell.current;
     const animate = () => {
@@ -388,6 +399,7 @@ export function Viewer({
   const renamed = useStepRenaming();
   const steps = labelledSteps(bundle.steps, renamed);
   const actions = useMemo<ViewerActions>(() => {
+    const setExpandedRequest = (id: string | undefined, auto = false) => setRequest(id ? { id, auto } : undefined);
     // Shortcuts and jumps that land in the panel unfold it first, transiently. Playback, seeks and steps never do.
     const showPanel = () => {
       if (collapsedRef.current) setCollapsed(false, false);
@@ -460,8 +472,11 @@ export function Viewer({
       performanceFocused,
       frames,
       ...(focus ? { focus, focusSpots: focusSpots(bundle, focus) } : {}),
+      // invariant: only an unedited, unshared clock matches the recording's own times, which the hover preview reads.
+      ...(timeline || sharedPlayer ? {} : { source: bundle }),
     };
   }, [
+    sharedPlayer,
     focus,
     bundle,
     performanceFocused,
@@ -540,17 +555,16 @@ export function Viewer({
   // of a review carries the same chip.
   const source = useMemo(() => topbarSource(bundle.context?.sources, suite?.subject), [bundle.context?.sources, suite?.subject]);
   const inspectorCollapse = useMemo(() => ({ collapsed, onCollapsedChange: setCollapsed }), [collapsed, setCollapsed]);
-  const headerStatus = useMemo(
-    () =>
-      status || source || edited ? (
-        <>
-          {status}
-          {edited ? <EditedChip id={bundle.meta.id} edited={edited} fresh={opened.resume} /> : null}
-          {source ? <SourceChip source={source} /> : null}
-        </>
-      ) : undefined,
-    [bundle.meta.id, edited, opened.resume, source, status],
-  );
+  const headerStatus = useMemo(() => {
+    const chip = outcome(bundle, status);
+    return chip || source || edited ? (
+      <>
+        {chip}
+        {edited ? <EditedChip id={bundle.meta.id} edited={edited} fresh={opened.resume} /> : null}
+        {source ? <SourceChip source={source} /> : null}
+      </>
+    ) : undefined;
+  }, [bundle, edited, opened.resume, source, status]);
 
   // Phones: toasts rise from just above the transport (over the player's bottom edge), so they never cover the
   // playback controls or the panel's tabs, whether the panel is open, folded or folding.
@@ -599,65 +613,56 @@ export function Viewer({
   const quietPlaying = useQuietPlaying(player, defaults.chrome === 'quiet');
   const showRail = bundle.steps.length > 0 && defaults.steps !== 'hidden';
 
-  useEffect(() => {
-    const seekBy = (delta: number) => player.seek(player.getTime() + delta);
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || shortcutsOpenRef.current) return;
-      const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
-      if (!action) return;
-      event.preventDefault();
-      switch (action) {
-        case 'play-pause':
-          return player.playPause();
-        case 'seek-back':
-          return seekBy(-1000);
-        case 'seek-forward':
-          return seekBy(1000);
-        case 'seek-back-long':
-          return seekBy(-5000);
-        case 'seek-forward-long':
-          return seekBy(5000);
-        case 'previous-step':
-          return actions.goToPreviousStep();
-        case 'next-step':
-          return actions.goToNextStep();
-        case 'next-error':
-          return actions.goToNextError();
-        case 'previous-error':
-          return actions.goToPreviousError();
-        // Step through APP_PLAYBACK_SPEEDS (clamped, no wrap); keyboard changes flash a HUD on the player.
-        case 'speed-up':
-        case 'speed-down':
-        case 'speed-reset': {
-          const current = APP_PLAYBACK_SPEEDS.indexOf(appPlaybackSpeed(player.getState().speed));
-          const next =
-            action === 'speed-reset'
-              ? 1
-              : APP_PLAYBACK_SPEEDS[Math.min(APP_PLAYBACK_SPEEDS.length - 1, Math.max(0, current + (action === 'speed-up' ? 1 : -1)))]!;
-          player.setSpeed(next);
-          return setSpeedHud({ speed: next, id: performance.now() });
-        }
-        // Tab keys land in the panel: unfold it first, for this action only.
-        case 'console-tab':
-        case 'network-tab':
-        case 'performance-tab':
-          if (collapsedRef.current) setCollapsed(false, false);
-          return actions.setTab(action === 'console-tab' ? 'console' : action === 'network-tab' ? 'network' : 'performance');
-        case 'fullscreen':
-          return actions.switchFullscreen();
-        case 'shortcuts':
-          return actions.openShortcuts();
-        case 'switch-inspector':
-          return setCollapsed(hidden ? false : !collapsedRef.current, !hidden);
-        case 'switch-captions':
-          return actions.switchCaptions();
-        case 'add-comment':
-          return startComment.current?.();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [actions, hidden, player, setCollapsed]);
+  usePaletteSections('viewer', () =>
+    viewerPaletteSections({
+      bundle,
+      errors,
+      actions,
+      openRequest: (id, at) => {
+        player.seek(at);
+        if (collapsedRef.current) setCollapsed(false, false);
+        actions.setTab('network');
+        actions.setExpandedRequest(id);
+      },
+      openConsole: (at) => {
+        player.seek(at);
+        if (collapsedRef.current) setCollapsed(false, false);
+        actions.setTab('console');
+      },
+      download: document.querySelector<HTMLElement>('[data-testid="download-video"]')
+        ? () => document.querySelector<HTMLElement>('[data-testid="download-video"]')?.click()
+        : undefined,
+    }),
+  );
+  // why: a suite already says which runs belong together, so its palette offers the suite's runs instead.
+  usePaletteSections('compare', () =>
+    inSuite
+      ? []
+      : [
+          compareSection({
+            base: bundle.meta,
+            replays: cachedReplays(),
+            exclude: comparing ?? [bundle.meta.id],
+            pick: (id) => (onCompareWith ? onCompareWith(id) : compareWith(bundle.meta.id, id, compareLayoutFor(bundle, suiteProfile))),
+            choose: () => setPickerOpen(true),
+          }),
+        ],
+  );
+  useViewerKeys({
+    player,
+    actions,
+    paused: shortcutsOpenRef,
+    collapsed: collapsedRef,
+    hidden,
+    setCollapsed,
+    onSpeedKey: (speed) => {
+      // why: keyboard speed changes flash a HUD on the player; the menu shows its own choice.
+      player.setSpeed(speed);
+      setSpeedHud({ speed, id: performance.now() });
+    },
+    startComment,
+    inRunSet: Boolean(suite || sharedPlayer),
+  });
 
   const viewer = (
     <ViewerContext.Provider value={actions}>
@@ -727,15 +732,18 @@ export function Viewer({
                 />
               </Suspense>
             ) : null}
-            <div className="stage-wrap">
-              {stage ?? <PlayerStage />}
-              {/* why: a comparison's stage draws the step caption on its focused tile's frame (CompareTile.tsx). */}
-              {effects?.captions.length && !editedCaptionsHidden ? <EditCaption captions={effects.captions} /> : null}
-              {!effects?.captions.length && captions && bundle.steps.length > 0 && !stage ? <StepCaption /> : null}
-              <SkipIndicator />
-              {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
-              <FullscreenButton region={playerRegion} />
-            </div>
+            <VideoStage replayId={bundle.meta.id} videos={videos}>
+              <div className="stage-wrap" data-video-only={videos?.layout === 'only' || undefined}>
+                {stage ?? <PlayerStage />}
+                {videos?.layout === 'only' ? <VideoTracks replayId={bundle.meta.id} videos={videos} /> : null}
+                {/* why: a comparison's stage draws the step caption on its focused tile's frame (CompareTile.tsx). */}
+                {effects?.captions.length && !editedCaptionsHidden ? <EditCaption captions={effects.captions} /> : null}
+                {!effects?.captions.length && captions && bundle.steps.length > 0 && !stage ? <StepCaption /> : null}
+                <SkipIndicator />
+                {speedHud ? <SpeedHud key={speedHud.id} speed={speedHud.speed} /> : null}
+                <FullscreenButton region={playerRegion} />
+              </div>
+            </VideoStage>
             <Transport />
           </section>
           {showRail && !stacked ? (
@@ -856,6 +864,43 @@ function StepAnnouncer() {
   return <div ref={region} className="visually-hidden" aria-live="polite" data-testid="step-announcer" />;
 }
 
+type HeaderTitleInput = {
+  bundle: ReplayBundle;
+  title: string | undefined;
+  prefix: string | undefined;
+  status: ReactNode;
+  backHref: string | undefined;
+  titleMenu: ReactNode;
+  titleFrom: string | undefined;
+};
+
+/**
+ * why: the chip is for explicit outcomes only (the suite's run status, or Failed for a standalone run that logged an
+ * error or a failed request, the same rule the home feed uses). Raw error counts live in the Console and Network rows.
+ */
+function outcome(bundle: ReplayBundle, status: ReactNode): ReactNode {
+  if (status) return status;
+  const failed = bundle.console.some((entry) => entry.level === 'error') || bundle.network.some(isFailedRequest);
+  return failed ? (
+    <StatusLabel tone="danger" strong data-testid="run-status">
+      Failed
+    </StatusLabel>
+  ) : undefined;
+}
+
+function headerTitle({ bundle, title, prefix, status, backHref, titleMenu, titleFrom }: HeaderTitleInput) {
+  const chip = outcome(bundle, status);
+  return {
+    title: title ?? bundle.meta.title,
+    ...(prefix ? { prefix } : {}),
+    ...(chip ? { status: chip } : {}),
+    ...(backHref ? { backHref } : {}),
+    ...(titleMenu ? { titleMenu } : {}),
+    ...(titleFrom ? { titleFrom } : {}),
+    titleId: 'replay-title',
+  };
+}
+
 const ViewerHeader = memo(function ViewerHeader({
   bundle,
   title,
@@ -897,17 +942,7 @@ const ViewerHeader = memo(function ViewerHeader({
   menuItems: TopbarMenuItem[];
   backHref?: string;
 }) {
-  // The chip is for explicit outcomes only (the suite's run status). Raw error counts are details: they live
-  // in the Console and Network rows, not in the header.
-  const shared = {
-    title: title ?? bundle.meta.title,
-    ...(prefix ? { prefix } : {}),
-    ...(status ? { status } : {}),
-    ...(backHref ? { backHref } : {}),
-    ...(titleMenu ? { titleMenu } : {}),
-    ...(titleFrom ? { titleFrom } : {}),
-    titleId: 'replay-title',
-  };
+  const shared = headerTitle({ bundle, title, prefix, status, backHref, titleMenu, titleFrom });
   if (compact)
     return (
       <PhoneHeader

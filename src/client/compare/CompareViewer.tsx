@@ -8,6 +8,7 @@ import { MOBILE_QUERY, useMediaQuery } from '../media.ts';
 import { formatSeconds, parsePermalink } from '../permalink.ts';
 import { replayQuery } from '../queries.ts';
 import { shortcutFor } from '../shortcuts.ts';
+import { notify } from '../toast.ts';
 import { Viewer } from '../Viewer.tsx';
 import { FailureShell } from '../routing/states.tsx';
 import { ViewerSkeleton } from '../ViewerSkeleton.tsx';
@@ -18,6 +19,7 @@ import type { TileCommands } from './CompareTile.tsx';
 import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
 import { ScopeSwitch } from './ScopeSwitch.tsx';
 import { CompareSummary } from './CompareSummary.tsx';
+import { differences, divergenceText, earliestDivergence, isOnlyDifference, nextDifference, ONLY_DIFFERENCE } from './diverge.ts';
 import { SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
 import type { CompareLayout } from './compare-search.ts';
 import { type CompareTile, compareTiles, isLoaded, type LoadedTile } from './tiles.ts';
@@ -121,20 +123,33 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
   const ready = tiles.filter(isLoaded);
   const split = splitsPanels({ wide: useMediaQuery(SPLIT_PANELS_QUERY), layout, count: ready.length });
   const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: tiles.length });
+  const peers = ready
+    .filter((tile) => tile.id !== focused.id)
+    .map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle }));
+  const parting = earliestDivergence(focused, peers);
+  const other = parting?.other ?? peers[0];
+  const differenceTimes = other ? differences(focused.bundle, other.bundle) : [];
+  const splitLine = parting?.divergence.index
+    ? divergenceText(parting.divergence, { focus: focused.name, other: parting.other.name }, focused.bundle.steps).lead
+    : undefined;
 
   useWindowKeydown((event) => {
     if (document.querySelector('[role="dialog"]')) return;
     const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
+    if (action === 'next-difference') {
+      const at = nextDifference(differenceTimes, session.clock.getTime());
+      if (at === undefined) return;
+      event.preventDefault();
+      if (isOnlyDifference(differenceTimes, session.clock.getTime())) notify(ONLY_DIFFERENCE);
+      else session.player.seek(at);
+      return;
+    }
     if (action !== 'next-run' && action !== 'previous-run') return;
     event.preventDefault();
     const index = ready.findIndex((tile) => tile.id === focused.id);
     const next = ready[(index + (action === 'next-run' ? 1 : -1) + ready.length) % ready.length];
     if (next) onFocus(next.id);
   });
-
-  const peers = ready
-    .filter((tile) => tile.id !== focused.id)
-    .map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle }));
 
   const commands: TileCommands = {
     onFocus,
@@ -179,7 +194,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
         }
         comparing={tiles.map((tile) => tile.id)}
         onCompareWith={compare.onAdd}
-        compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} /> : undefined}
+        compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} split={splitLine} /> : undefined}
       />
     </div>
   );

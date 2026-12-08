@@ -55,7 +55,7 @@
 .mall-list li button:hover, .mall-list li button[aria-current='true'] { background: var(--surface-hover); }
 .mall-name { font-weight: 500; }
 .mall-badges { display: flex; flex-wrap: wrap; gap: 4px; }
-.mall-badges span { padding: 0 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--text-secondary); font-size: 10px; }
+.mall-badges span { padding: 0 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--text-secondary); font-size: var(--text-2xs); }
 .mall-list-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .mall-empty { display: grid; place-content: center; text-align: center; gap: 4px; color: var(--text-secondary); }
 .mall-editor { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }

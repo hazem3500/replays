@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { clampTime, clusterMarkers, countAtOrBefore, fitViewport, positionText, sortByAt } from '../src/client/timeline.ts';
-import { formatClock } from '../src/shared/replay.ts';
+import {
+  clampTime,
+  clusterMarkers,
+  countAtOrBefore,
+  fillViewport,
+  fitViewport,
+  positionText,
+  seekText,
+  sortByAt,
+} from '../src/client/timeline.ts';
+import { formatClock, formatClockPrecise } from '../src/shared/replay.ts';
 
 describe('time formatting', () => {
   it('formats one clock style everywhere', () => {
@@ -20,6 +29,29 @@ describe('time formatting', () => {
     expect(clampTime(-10, 1000)).toBe(0);
     expect(clampTime(1500, 1000)).toBe(1000);
     expect(clampTime(Number.NaN, 1000)).toBe(0);
+  });
+});
+
+describe('formatClockPrecise', () => {
+  it('keeps the milliseconds that tell close events apart', () => {
+    expect(formatClockPrecise(12)).toBe('0:00.012');
+    expect(formatClockPrecise(7_305.4)).toBe('0:07.305');
+    expect(formatClockPrecise(61_050)).toBe('1:01.050');
+    expect(formatClockPrecise(-5)).toBe('0:00.000');
+  });
+});
+
+describe('fillViewport', () => {
+  it('fills the tile width and crops a tall page at the bottom, within the crop limit', () => {
+    expect(fillViewport({ width: 720, height: 400 }, { width: 1440, height: 900 })).toEqual({ scale: 0.5, x: 0, y: 0 });
+    const capped = fillViewport({ width: 720, height: 200 }, { width: 1440, height: 900 }, 0.3);
+    expect(capped.scale).toBeCloseTo(200 / 630);
+    expect(capped.y).toBe(0);
+    expect(capped.x).toBeGreaterThan(0);
+  });
+
+  it('centres a short page in a tall tile', () => {
+    expect(fillViewport({ width: 720, height: 900 }, { width: 1440, height: 900 })).toEqual({ scale: 0.5, x: 0, y: 225 });
   });
 });
 
@@ -80,5 +112,31 @@ describe('clusterMarkers', () => {
 
   it('never merges before the track has been measured', () => {
     expect(clusterMarkers([0, 0, 0], 1000, 0, 14)).toHaveLength(3);
+  });
+});
+
+describe('seekText', () => {
+  const steps = [
+    { at: 1000, label: 'Open the cart' },
+    { at: 5600, label: 'Type the email' },
+    { at: 9000, label: '  ' },
+  ];
+
+  it('names the step the playhead has reached, as step N of M', () => {
+    expect(seekText(steps, 5600, 12_000)).toBe('Step 2 of 3, Type the email, 0:05.6 of 0:12.0');
+  });
+
+  it('leaves out a blank label', () => {
+    expect(seekText(steps, 9500, 12_000)).toBe('Step 3 of 3, 0:09.5 of 0:12.0');
+  });
+
+  it('gives only the time before the first step or with no steps', () => {
+    expect(seekText(steps, 400, 12_000)).toBe('0:00.4 of 0:12.0');
+    expect(seekText([], 400, 12_000)).toBe('0:00.4 of 0:12.0');
+  });
+
+  it('says error on the step where the run broke', () => {
+    expect(seekText(steps, 6100, 12_000, 7000)).toBe('Step 2 of 3, Type the email, 0:06.1 of 0:12.0, error');
+    expect(seekText(steps, 1200, 12_000, 7000)).toBe('Step 1 of 3, Open the cart, 0:01.2 of 0:12.0');
   });
 });

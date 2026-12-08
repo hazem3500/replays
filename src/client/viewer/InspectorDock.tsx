@@ -56,6 +56,7 @@ export function DockPanel({ value, pending = value, children }: { value: string;
 function TabBadge({ item }: { item: InspectorTabItem }) {
   const text = item.badge ? badgeText(item.badge.value) : undefined;
   const focus = item.badge?.focus ? badgeText(item.badge.focus) : undefined;
+  const failures = item.badge?.failures ? badgeText(item.badge.failures) : undefined;
   return (
     <>
       {focus ? (
@@ -64,25 +65,20 @@ function TabBadge({ item }: { item: InspectorTabItem }) {
         </span>
       ) : null}
       {text ? (
-        <span className="count count-pill tab-badge" data-tone={item.badge?.tone} aria-hidden="true">
+        <span className="count count-pill tab-badge" aria-hidden="true">
           {text}
+        </span>
+      ) : null}
+      {failures ? (
+        <span className="count tab-problem" data-tone="danger" aria-hidden="true">
+          {failures}
         </span>
       ) : null}
     </>
   );
 }
 
-function TabTrigger({
-  item,
-  iconOnly,
-  short,
-  groupStart,
-}: {
-  item: InspectorTabItem;
-  iconOnly: boolean;
-  short: boolean;
-  groupStart: boolean;
-}) {
+function TabTrigger({ item, iconOnly, short }: { item: InspectorTabItem; iconOnly: boolean; short: boolean }) {
   const shortcut = item.shortcut ? shortcutLabel(item.shortcut) : undefined;
   const label = short && item.shortLabel ? item.shortLabel : item.label;
   return (
@@ -97,7 +93,6 @@ function TabTrigger({
         id={`${item.id}-tab`}
         data-testid={`${item.id}-tab`}
         data-slot-item={item.slotId}
-        data-group-start={groupStart || undefined}
         className="inspector-tab"
         aria-label={item.badge ? `${item.label}, ${item.badge.label}` : item.label}
       >
@@ -222,14 +217,8 @@ export function InspectorDock({
             if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) event.stopPropagation();
           }}
         >
-          {items.map((item, index) => (
-            <TabTrigger
-              key={item.id}
-              item={item}
-              iconOnly={iconOnly}
-              short={compact}
-              groupStart={index > 0 && items[index - 1]?.group !== item.group}
-            />
+          {items.map((item) => (
+            <TabTrigger key={item.id} item={item} iconOnly={iconOnly} short={compact} />
           ))}
           <TabsIndicator className="inspector-tab-indicator" />
         </TabsList>

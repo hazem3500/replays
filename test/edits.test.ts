@@ -18,8 +18,6 @@ import { assertReplayBundle } from '../src/shared/replay.ts';
 
 const edits = (patch: Partial<ReplayEdits> = {}): ReplayEdits => ({ version: 1, cuts: [], ...patch });
 
-const panel = (at: number) => ({ at, label: `at ${at}` });
-
 describe('edit list schema', () => {
   it('accepts trims and cuts inside the replay', () => {
     expect(() =>
@@ -275,7 +273,14 @@ describe('applyEdits', () => {
       ...bundle(),
       panels: {
         version: 1,
-        items: [{ id: 'store', title: 'Store', observedFrom: 500, events: [500, 2000, 4000, 6000, 9500].map(panel) }],
+        items: [
+          {
+            id: 'store',
+            title: 'Store',
+            observedFrom: 500,
+            events: [500, 2000, 4000, 6000, 9500].map((at) => ({ at, label: `at ${at}` })),
+          },
+        ],
       },
     };
     const { bundle: edited } = applyEdits(original, list);

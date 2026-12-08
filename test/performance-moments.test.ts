@@ -81,8 +81,10 @@ describe('performance moments', () => {
     );
   });
 
-  it('badges the tab with the moments over budget, in danger ink when one is poor', () => {
-    expect(performanceBadge(momentsOf())).toEqual({ value: 3, tone: 'danger', label: '3 slow moments' });
+  it('badges the tab with the moments over budget, and the poor ones beside them', () => {
+    const poor = momentsOf().filter((item) => item.verdict === 'poor').length;
+    expect(performanceBadge(momentsOf())).toEqual({ value: 3, failures: poor, label: `3 slow moments, ${poor} poor` });
+    expect(poor).toBeGreaterThan(0);
     expect(performanceBadge([])).toBeUndefined();
   });
 });

@@ -230,19 +230,34 @@ async function start() {
       return previewPlan({ eventTimes, duration: controller.duration, fps: nextFps, maxOutputMs });
     },
     async poster(moment) {
+      const errorTimes = [
+        ...bundle.console.filter((entry) => entry.level === 'error').map((entry) => entry.at),
+        ...bundle.network.filter(isFailedRequest).map((entry) => entry.at),
+      ].sort((a, b) => a - b);
+      const steps = bundle.steps.filter((step) => !step.folded);
+      // why: with no moment chosen, a failed run's thumbnail is the moment it broke and a passing run's is the first
+      // frame the viewer paints, so the home row already shows what opening it lands on.
+      const chosen =
+        typeof moment === 'number'
+          ? { at: moment }
+          : moment
+            ? { moment }
+            : errorTimes.length
+              ? { moment: 'first-error' as const }
+              : { at: 0 };
       const time = posterMoment({
-        ...(typeof moment === 'number' ? { at: moment } : moment ? { moment } : {}),
-        errorTimes: [
-          ...bundle.console.filter((entry) => entry.level === 'error').map((entry) => entry.at),
-          ...bundle.network.filter(isFailedRequest).map((entry) => entry.at),
-        ],
-        stepTimes: bundle.steps.filter((step) => !step.folded).map((step) => step.at),
+        ...chosen,
+        errorTimes,
+        stepTimes: steps.map((step) => step.at),
         snapshotTimes,
         duration: controller.duration,
       });
       document.documentElement.dataset.poster = '';
       controller.seek(time);
       await assetsSettled(host.querySelector('iframe')?.contentDocument);
+      const brokeAt = 'moment' in chosen && chosen.moment === 'first-error' ? errorTimes[0] : undefined;
+      const cause = brokeAt === undefined ? undefined : steps.filter((step) => step.selector && step.at <= brokeAt).at(-1);
+      if (cause?.selector) controller.highlightTarget(cause.selector, cause.at, 'danger');
       await nextFrame();
       return time;
     },

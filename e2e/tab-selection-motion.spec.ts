@@ -68,7 +68,7 @@ test('hover is a much lighter surface than the selection and leaves a tab as it 
 
 test('switching tabs from the keyboard glides the selected surface from the old tab to the new one', async ({ page }) => {
   await open(page);
-  const frames = await trace(page, 20, () => page.keyboard.press('n'));
+  const frames = await trace(page, 20, () => page.keyboard.press('2'));
   const from = frames[0]?.tabs.Console ?? 0;
   const to = frames[0]?.tabs.Network ?? 0;
   const surfaces = frames.map((frame) => frame.surface);

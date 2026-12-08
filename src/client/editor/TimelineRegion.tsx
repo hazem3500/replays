@@ -179,6 +179,7 @@ export function RegionBlock({ region, selected, actions }: { region: RegionSpec;
 export function Lane({
   name,
   icon,
+  label,
   kind,
   children,
   onTrackPointerDown,
@@ -188,6 +189,8 @@ export function Lane({
 }: {
   name: string;
   icon: ReactNode;
+  /** A short visible word under the glyph, for a lane tall enough to hold one. */
+  label?: string;
   kind: string;
   children: ReactNode;
   onTrackPointerDown?: (event: ReactPointerEvent<HTMLDivElement>) => void;
@@ -201,8 +204,9 @@ export function Lane({
   return (
     <div ref={lane} className="tl-lane" data-kind={kind} data-tall={tall || undefined} role="group" aria-label={name}>
       <Hint label={name} side="left">
-        <span className="tl-gutter" aria-hidden="true">
+        <span className="tl-gutter" aria-hidden="true" data-labelled={label ? '' : undefined}>
           {icon}
+          {label ? <span className="tl-gutter-label">{label}</span> : null}
         </span>
       </Hint>
       <div className="tl-track" data-testid={`lane-${kind}`} onPointerDown={onTrackPointerDown}>

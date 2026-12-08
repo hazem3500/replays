@@ -67,6 +67,7 @@ export function NetworkToolbar({
   filter,
   shown,
   onFilter,
+  focusChip = false,
 }: {
   counts: Readonly<Record<StatusFilter, number>>;
   types: ReadonlyArray<{ type: RequestType; count: number }>;
@@ -74,6 +75,8 @@ export function NetworkToolbar({
   /** Rows left after filtering. */
   shown: number;
   onFilter: (next: NetworkFilter) => void;
+  /** Keeps Focus on show at 0: another compared run has markers this one does not match. */
+  focusChip?: boolean;
 }) {
   // why: a search carried over from the previous run shows its field at once, without the opening motion or focus.
   const [search, setSearch] = useState<'closed' | 'opened' | 'restored'>(filter.text ? 'restored' : 'closed');
@@ -86,7 +89,7 @@ export function NetworkToolbar({
   };
   return (
     <div className="np-toolbar" data-testid="network-toolbar" data-searching={searching || undefined}>
-      <StatusChips counts={counts} value={filter.status} onChange={(status) => onFilter({ ...filter, status })} />
+      <StatusChips counts={counts} value={filter.status} onChange={(status) => onFilter({ ...filter, status })} focusChip={focusChip} />
       {filter.range ? (
         <button
           type="button"
@@ -192,14 +195,18 @@ function StatusChips({
   counts,
   value,
   onChange,
+  focusChip,
 }: {
   counts: Readonly<Record<StatusFilter, number>>;
   value: StatusFilter;
   onChange: (status: StatusFilter) => void;
+  focusChip: boolean;
 }) {
   return (
     <div className="np-chips" role="group" aria-label={STRINGS.status}>
-      {STATUS_CHIPS.filter((chip) => chip.id === 'all' || counts[chip.id] > 0 || chip.id === value).map((chip) => (
+      {STATUS_CHIPS.filter(
+        (chip) => chip.id === 'all' || counts[chip.id] > 0 || chip.id === value || (chip.id === 'focus' && focusChip),
+      ).map((chip) => (
         <button
           key={chip.id}
           type="button"

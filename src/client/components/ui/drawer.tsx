@@ -67,7 +67,7 @@ function DrawerContent({
 }
 
 function DrawerTitle({ className, ...props }: DrawerPrimitive.Title.Props) {
-  return <DrawerPrimitive.Title data-slot="drawer-title" className={cn('m-0 text-[15px] font-semibold', className)} {...props} />;
+  return <DrawerPrimitive.Title data-slot="drawer-title" className={cn('m-0 text-[16px] font-semibold', className)} {...props} />;
 }
 
 function DrawerFooter({ className, ...props }: React.ComponentProps<'div'>) {

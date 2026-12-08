@@ -13,21 +13,17 @@ function scrubberState(root: HTMLElement, fine: boolean) {
   return { dragging, active: keyboard || dragging || hover };
 }
 
-function errorPose(root: HTMLElement, active: boolean): Pose {
-  const tab = root.closest('.app-shell')?.getAttribute('data-tab');
-  return { opacity: active || tab === 'console' || tab === 'network' ? 1 : 0 };
-}
-
 function bubblePose(node: HTMLElement): Pose {
   const shown = node.dataset.visible === 'true';
   return { opacity: shown ? 1 : 0, transform: shown ? 'none' : 'translateY(2px) scale(0.98)' };
 }
 
 function knobPose(root: HTMLElement, state: ReturnType<typeof scrubberState>): Pose {
+  // why: the playhead is always visible; at rest it is a smaller disc that grows to full size in use.
   const shown = state.active || root.hasAttribute('data-seeking');
-  let scale = shown ? 1 : 0.4;
+  let scale = shown ? 1 : 0.7;
   if (state.dragging) scale = 1.1;
-  return { opacity: shown ? 1 : 0, transform: `scale(${scale})` };
+  return { opacity: 1, transform: `scale(${scale})` };
 }
 
 function highlightPose(node: HTMLElement, root: HTMLElement, fine: boolean): Pose {
@@ -42,7 +38,8 @@ function highlightPose(node: HTMLElement, root: HTMLElement, fine: boolean): Pos
 function pose(node: HTMLElement, root: HTMLElement, fine: boolean): Pose {
   const state = scrubberState(root, fine);
   if (node.matches('.scrubber-bars')) return { transform: state.active ? 'scaleY(1)' : 'scaleY(0.6667)' };
-  if (node.matches('.error-notch')) return errorPose(root, state.active);
+  // why: failures stay marked at rest, so finding one never needs a hover.
+  if (node.matches('.error-notch')) return { opacity: 1 };
   if (node.matches('.scrubber-bubble')) return bubblePose(node);
   if (node.matches('.scrubber-knob-visual')) return knobPose(root, state);
   if (node.matches('.scrubber-segment-hover')) return { opacity: node.parentElement?.hasAttribute('data-hover') ? 1 : 0 };

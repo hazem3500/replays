@@ -10,8 +10,11 @@ import type { SlotDescriptor } from '../../plugins/slots.ts';
 export const FIRST_RUN_SLOT = 'index.empty.ways';
 
 export const firstRunStrings = {
-  title: 'Your first replay',
-  lead: 'A replay is a browser session with its page, console and network activity on one timeline. Pick a way to make one.',
+  title: 'Nothing recorded yet',
+  lead: 'A replay puts a browser session, its console and its network on one timeline you can scrub. Record your first run, or open the sample to see one.',
+  sample: 'Open the sample replay',
+  sampleOpening: 'Opening the sample',
+  sampleFailed: 'The sample could not be added. Try again.',
   waysLabel: 'Ways to add a replay',
   copy: 'Copy',
   copied: 'Copied',
@@ -30,11 +33,11 @@ export const firstRunStrings = {
     description: 'A replay.json, or an rrweb export recorded with inputs masked.',
     drop: 'Drop a file here or anywhere on the page',
     choose: 'Choose a file',
-    badge: 'Quickest',
   },
   cli: {
-    title: 'Capture from code',
-    description: 'Script a run with the command-line tool and upload it to this server.',
+    title: 'Record your first run',
+    description: 'Point the command-line tool at a page; it records the run and uploads it here.',
+    badge: 'Quickest',
     commandLabel: 'Capture a page',
     more: 'Import an rrweb recording instead',
     moreLabel: 'Import an rrweb recording',
@@ -87,7 +90,6 @@ export const coreWays: ReadonlyArray<SlotDescriptor<FirstRunContext, FirstRunWay
       title: firstRunStrings.upload.title,
       description: firstRunStrings.upload.description,
       icon: 'upload',
-      badge: firstRunStrings.upload.badge,
       dropZone: { label: firstRunStrings.upload.drop, button: firstRunStrings.upload.choose, onChoose: context.chooseFile },
     }),
   },
@@ -104,11 +106,12 @@ export const coreWays: ReadonlyArray<SlotDescriptor<FirstRunContext, FirstRunWay
   },
   {
     id: 'core:cli',
-    order: 300,
+    order: 50,
     render: (context) => ({
       title: firstRunStrings.cli.title,
       description: firstRunStrings.cli.description,
       icon: 'cli',
+      badge: firstRunStrings.cli.badge,
       command: {
         label: firstRunStrings.cli.commandLabel,
         text: `replays capture --url https://example.com --upload-url ${context.uploadUrl}`,

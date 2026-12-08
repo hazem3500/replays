@@ -29,12 +29,12 @@ const log = (plugin: string, what: string, error: unknown) =>
 
 /** An absolute https URL without credentials, at most 2048 characters; anything else is undefined. */
 export function httpsUrl(value: unknown) {
-  if (typeof value !== 'string' || value.length > 2048) return undefined;
+  if (typeof value !== 'string' || value.length > 2048) return;
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined;
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -92,7 +92,7 @@ export function decoratePeople(
       return httpsUrl(run());
     } catch (error) {
       log(owned.plugin, `people.${what}`, error);
-      return undefined;
+      return;
     }
   };
   return people.map((person) => {
@@ -164,7 +164,7 @@ function withLinkedHandles(identity: Identity, handles: Record<string, string>):
 /** What `GET /api/me` says about people: the roles in priority order and the handles a person can link. */
 export function peopleConfig(registry: PluginRegistry) {
   const options = registry.people?.value;
-  if (!options) return undefined;
+  if (!options) return;
   return {
     ...(options.roles ? { roles: [...options.roles] } : {}),
     handles: (options.handles ?? []).map(({ id, label, pattern }) => ({ id, label, pattern })),

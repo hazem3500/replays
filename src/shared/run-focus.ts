@@ -75,6 +75,12 @@ export function focusSpec(marker: FocusMarker) {
   return `${marker.panel}:${marker.match}${marker.note ? `${NOTE_SEPARATOR}${marker.note}` : ''}`;
 }
 
+/** Every distinct marker of the given lists, first occurrence kept in order. */
+export function mergeFocus(lists: ReadonlyArray<readonly FocusMarker[] | undefined>): FocusMarker[] {
+  const seen = new Set<string>();
+  return lists.flatMap((list) => list ?? []).filter((marker) => !seen.has(focusSpec(marker)) && seen.add(focusSpec(marker)));
+}
+
 /** A case-insensitive containment test with `*` as a wildcard. */
 export function focusPattern(match: string): (text: string) => boolean {
   const pieces = match.trim().toLowerCase().split('*').filter(Boolean);

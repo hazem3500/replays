@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { DataStorageInfo } from '../../shared/data-storage.ts';
 import { INDEX_SESSIONS_KEY } from '../index/index-queries.ts';
 import { changeReplayStorage, dataStorageQuery, deleteAllReplays } from '../queries.ts';
-import { SettingsGroup, SettingsRow } from './rows.tsx';
+import { SettingsGroup, SettingsRow, SettingsSkeleton } from './rows.tsx';
 import { strings } from './strings.ts';
 
 const copy = strings.dataStorage;
@@ -215,12 +215,7 @@ function StorageActions({ data, refresh }: { data: DataStorageInfo; refresh: () 
 /** Storage actions retain server authorization and the same restore window as individual deletion. */
 export function DataStorage() {
   const query = useQuery(dataStorageQuery);
-  if (query.isPending)
-    return (
-      <p className="settings-intro" role="status">
-        {copy.loading}
-      </p>
-    );
+  if (query.isPending) return <SettingsSkeleton label={copy.loading} />;
   if (query.isError)
     return (
       <div role="alert" className="settings-intro">
