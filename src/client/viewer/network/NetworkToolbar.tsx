@@ -204,7 +204,9 @@ function StatusChips({
 }) {
   return (
     <div className="np-chips" role="group" aria-label={STRINGS.status}>
-      {STATUS_CHIPS.filter((chip) => chip.id === 'all' || counts[chip.id] > 0 || chip.id === value || (chip.id === 'focus' && focusChip)).map((chip) => (
+      {STATUS_CHIPS.filter(
+        (chip) => chip.id === 'all' || counts[chip.id] > 0 || chip.id === value || (chip.id === 'focus' && focusChip),
+      ).map((chip) => (
         <button
           key={chip.id}
           type="button"

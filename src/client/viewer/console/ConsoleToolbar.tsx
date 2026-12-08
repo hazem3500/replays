@@ -62,7 +62,9 @@ export function ConsoleToolbar({
   return (
     <div className="np-toolbar" data-searching={searching || undefined}>
       <div className="np-chips" role="group" aria-label={STRINGS.levels}>
-        {LEVEL_CHIPS.filter((chip) => chip.id === 'all' || counts[chip.id] > 0 || chip.id === level || (chip.id === 'focus' && focusChip)).map((chip) => (
+        {LEVEL_CHIPS.filter(
+          (chip) => chip.id === 'all' || counts[chip.id] > 0 || chip.id === level || (chip.id === 'focus' && focusChip),
+        ).map((chip) => (
           <button
             key={chip.id}
             type="button"

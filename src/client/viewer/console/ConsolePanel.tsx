@@ -85,7 +85,15 @@ export function ConsolePanel({
   );
   return (
     <div ref={panel} className="np cp" data-stacked={stacked || undefined}>
-      <ConsoleToolbar counts={counts} level={level} text={text} shown={levelCounts(shown).all} onLevel={setLevel} onText={setText} focusChip={focusChip} />
+      <ConsoleToolbar
+        counts={counts}
+        level={level}
+        text={text}
+        shown={levelCounts(shown).all}
+        onLevel={setLevel}
+        onText={setText}
+        focusChip={focusChip}
+      />
       <div className="np-body">
         <div className="np-list" hidden={(stacked && open !== undefined) || undefined}>
           <ConsoleList rows={shown} selected={selected} onSelect={setSelected} empty={empty} />

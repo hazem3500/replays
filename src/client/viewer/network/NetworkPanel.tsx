@@ -125,7 +125,14 @@ export function NetworkPanel({
       data-open={open ? '' : undefined}
     >
       {controls ? (
-        <NetworkToolbar counts={counts} types={typeCounts(rows)} filter={filter} shown={shown.length} onFilter={setFilter} focusChip={focusChip} />
+        <NetworkToolbar
+          counts={counts}
+          types={typeCounts(rows)}
+          filter={filter}
+          shown={shown.length}
+          onFilter={setFilter}
+          focusChip={focusChip}
+        />
       ) : (
         <NetworkTally counts={counts} shown={shown.length} />
       )}

@@ -321,7 +321,9 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     const runSummary = run?.summary;
     const runFocus = run?.focus;
     // why: every compared run's markers apply to every side, so the baseline marks and counts what the PR run points at.
-    const compared = comparing ? mergeFocus(runs.filter((item) => item.replayId && stageIds.split(',').includes(item.replayId)).map((item) => item.focus)) : [];
+    const compared = comparing
+      ? mergeFocus(runs.filter((item) => item.replayId && stageIds.split(',').includes(item.replayId)).map((item) => item.focus))
+      : [];
     return {
       title: suite.title,
       href: suiteHref(id),
