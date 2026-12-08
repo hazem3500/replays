@@ -22,7 +22,8 @@ export interface CompareSectionInput {
 export function cachedReplays(): readonly ReplaySummary[] | undefined {
   const query = indexReplaysQuery('');
   const cached = queryClient.getQueryData(query.queryKey);
-  if (!cached) void queryClient
+  if (!cached)
+    void queryClient
       .query(query)
       .catch(() => {})
       .then(() => refreshPalette());

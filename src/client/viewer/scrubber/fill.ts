@@ -26,7 +26,9 @@ function createPainter(input: FillInput) {
   const { knob: knobEl, player, segments, width } = input;
   const duration = player.duration;
   const toX = (time: number) => (duration > 0 ? Math.min(1, Math.max(0, time / duration)) : 0) * width;
-  const fillEls = [...input.bars.querySelectorAll<HTMLElement>('.scrubber-segment')].map((bar) => bar.querySelector<HTMLElement>(':scope > *'));
+  const fillEls = [...input.bars.querySelectorAll<HTMLElement>('.scrubber-segment')].map((bar) =>
+    bar.querySelector<HTMLElement>(':scope > *'),
+  );
   const boxes = segments.map((segment, index) => barBox(segment, index, segments.length, duration, width));
   const fills = fillEls.map(() => -1);
   // why: the fills and knob show `drawn`, which trails the playhead only while a seek glides.
