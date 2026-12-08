@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ReplaySummary } from '../src/shared/replay.ts';
 import type { Retention } from '../src/shared/retention.ts';
+import { buildIndexEntries } from '../src/shared/library-entries.ts';
 import { retentionCollection, retentionKey, setKept } from '../src/client/data/retention.ts';
 import { indexReplaysQuery } from '../src/client/index/index-queries.ts';
+import { libraryQuery } from '../src/client/index/library-query.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -79,6 +81,32 @@ describe('optimistic keep', () => {
     serve({ PUT: json(keptByAda) });
     await setKept(client, { kind: 'replay', id: 'demo', keep: true });
     expect(client.getQueryData(retentionKey('replay', 'demo'))).toEqual(keptByAda);
+  });
+
+  it('updates replay rows in the paged library when keeping and releasing', async () => {
+    const { client } = await loaded(expiring);
+    const key = libraryQuery('library=1').queryKey;
+    client.setQueryData(key, {
+      pageParams: [undefined],
+      pages: [
+        {
+          entries: buildIndexEntries([summary], [], {}),
+          counts: { all: 1 },
+          hosts: [],
+          tags: [],
+          totals: { replays: 1, rows: 1, suites: 0 },
+          emptyLibrary: false,
+          archived: false,
+        },
+      ],
+    });
+    const entry = () => client.getQueryData(key)?.pages[0]?.entries[0];
+    serve({ PUT: json(keptByAda), DELETE: json(expiring) });
+    await setKept(client, { kind: 'replay', id: 'demo', keep: true });
+    expect(entry()).toMatchObject({ summary: keptByAda });
+    await setKept(client, { kind: 'replay', id: 'demo', keep: false });
+    expect(entry()).toMatchObject({ summary: expiring });
+    expect(entry()).not.toHaveProperty('summary.kept');
   });
 
   it('rolls a refused release back', async () => {

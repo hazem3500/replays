@@ -357,8 +357,7 @@ export class RecorderSession {
     if (endAt !== undefined && endAt > this.events.at(-1)!.timestamp)
       this.events.push({ type: CUSTOM_EVENT, timestamp: endAt, data: { tag: CAPTURE_END_TAG, payload: {} } });
     const frames = normalizeFrames(this.frameSamples, origin);
-    const finished = finishPanels(this.panelItems.values(), origin);
-    const panels = finished ? redactReplayPanels(finished, this.redaction) : undefined;
+    const panels = finishPanels(this.panelItems.values(), origin, (block) => redactReplayPanels(block, this.redaction));
     return {
       events: this.events,
       console: normalizeConsole(this.consoleEntries, origin, this.redaction).sort((a, b) => a.at - b.at),
