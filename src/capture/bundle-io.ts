@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 
 import { isProfileId, readAliased } from '../shared/profiles.ts';
 import { REPLAY_FORMAT_VERSION, type ReplayBundle } from '../shared/replay.ts';
+import { videoTrackFile } from '../shared/video-tracks.ts';
 import { normalizeUploadUrl } from './server-config.ts';
 
 // why: shared by the capture CLI and the rrweb import CLI.
@@ -98,6 +99,8 @@ export interface UploadResult {
   url: string;
   /** Present when the replay has a video; a failed video upload does not fail the replay. */
   video?: { uploaded: boolean; error?: string };
+  /** One entry per `meta.videos` track, in order; like `video`, a failed track does not fail the replay. */
+  videos?: Array<{ id: string; uploaded: boolean; error?: string }>;
 }
 
 /** The viewer link for an uploaded replay: the receipt's `url` (absolute, or a path on the server's origin), else `<server>/r/<id>`. */
@@ -122,11 +125,11 @@ function videoFailure(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** PUTs the MP4 for an already uploaded replay. Never throws: the result says whether the video arrived and why not. */
-async function uploadVideo(bundle: ReplayBundle, output: string, endpoint: string, headers: Record<string, string>) {
+/** PUTs an MP4 for an already uploaded replay. Never throws: the result says whether the video arrived and why not. */
+async function uploadVideo(file: string, target: string, headers: Record<string, string>) {
   try {
-    const video = await readFile(join(output, bundle.meta.videoFile!));
-    const uploaded = await uploadRequest(`${endpoint}/${bundle.meta.id}/video`, {
+    const video = await readFile(file);
+    const uploaded = await uploadRequest(target, {
       method: 'PUT',
       headers: { ...headers, 'content-type': 'video/mp4' },
       body: new Uint8Array(video),
@@ -175,7 +178,15 @@ export async function upload(
   if (!response.ok) throw await rejection(response, false, env);
   const receipt: unknown = await response.json().catch(() => undefined);
   const result: UploadResult = { id: bundle.meta.id, url: receiptUrl(endpoint, bundle.meta.id, receipt) };
-  if (bundle.meta.videoFile) result.video = await uploadVideo(bundle, output, endpoint, headers);
+  const replay = `${endpoint}/${encodeURIComponent(bundle.meta.id)}`;
+  if (bundle.meta.videoFile) result.video = await uploadVideo(join(output, bundle.meta.videoFile), `${replay}/video`, headers);
+  if (bundle.meta.videos?.length) {
+    result.videos = [];
+    for (const track of bundle.meta.videos) {
+      const sent = await uploadVideo(join(output, videoTrackFile(track.id)), `${replay}/videos/${track.id}`, headers);
+      result.videos.push({ id: track.id, ...sent });
+    }
+  }
   return result;
 }
 

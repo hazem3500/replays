@@ -40,7 +40,11 @@ export function cdpLike(session: CDPSession): CdpLike {
 }
 
 /** Starts Chrome the way every Playwright-backed command does: the configured or system browser, else Playwright's own. */
-export async function launchChromium(options: PlaywrightDriverOptions = {}, env: NodeJS.ProcessEnv = process.env) {
+export async function launchChromium(
+  options: PlaywrightDriverOptions = {},
+  env: NodeJS.ProcessEnv = process.env,
+  browserEnv?: Record<string, string>,
+) {
   const executablePath = options.executablePath ?? env.CHROME_PATH ?? env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? findSystemBrowser(env);
   if (!executablePath && !hasPlaywrightBrowser(env)) throw new Error(NO_BROWSER_MESSAGE);
   // why: loading Playwright costs seconds, so only the commands that open a browser pay for it (`suite show` must not).
@@ -48,6 +52,7 @@ export async function launchChromium(options: PlaywrightDriverOptions = {}, env:
   return chromium.launch({
     headless: options.headless ?? true,
     ...(executablePath ? { executablePath } : {}),
+    ...(browserEnv ? { env: { ...env, ...browserEnv } } : {}),
     args: (options.noSandbox ?? env.CHROMIUM_NO_SANDBOX === '1') ? ['--no-sandbox'] : [],
   });
 }
@@ -82,9 +87,10 @@ export function playwrightDriver(options: PlaywrightDriverOptions = {}): Capture
         });
         scratch = await mkdtemp(join(tmpdir(), 'replays-video-'));
       }
-      browser = await launchChromium(options);
+      browser = await launchChromium(launch.window ? { ...options, headless: false } : options, env, launch.env);
       context = await browser.newContext({
-        viewport: launch.viewport,
+        // why: a tiled desktop window takes its size from the window manager; an emulated viewport would not follow it.
+        viewport: launch.window ? null : launch.viewport,
         // why: bodies are only embedded when the capture asked for them; they are cut and redacted before storage.
         recordHar: { path: launch.harPath, content: launch.bodies ? 'embed' : 'omit', mode: 'full' },
         ...(scratch ? { recordVideo: { dir: scratch, size: launch.viewport } } : {}),
@@ -103,6 +109,12 @@ export function playwrightDriver(options: PlaywrightDriverOptions = {}): Capture
     },
     async open(url) {
       await current().goto(url, { waitUntil: 'load', timeout: 30_000 });
+    },
+    async openWindow(url) {
+      if (!browser) throw new Error('the browser is not launched');
+      // why: a page in the recorded context opens as a tab of its window; its own context gets a window, and stays out of the HAR.
+      const own = await browser.newContext({ viewport: null, ...(launched?.state ? { storageState: launched.state } : {}) });
+      await (await own.newPage()).goto(url, { waitUntil: 'load', timeout: 30_000 });
     },
     async step(step: RawStep) {
       const target = current();
