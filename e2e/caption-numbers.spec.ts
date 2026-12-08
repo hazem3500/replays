@@ -151,7 +151,7 @@ test('saved editor captions stay unnumbered even with the viewer preference on',
   await expect(page.getByRole('switch', { name: 'Show step numbers' })).toHaveCount(0);
 });
 
-test('blocked preference storage still allows toggling numbers for this visit', async ({ page }) => {
+test('blocked preference storage still lets numbers be turned on and off for this visit', async ({ page }) => {
   await page.addInitScript(() => {
     Storage.prototype.getItem = () => {
       throw new DOMException('Storage blocked', 'SecurityError');

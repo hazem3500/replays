@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HANDOFF_CHANNEL, HANDOFF_VERSION, parseHandoffMessage } from './handoff-protocol.ts';
 import { handoffUpload, HandoffUploadError, type HandoffEvent, type HandoffHost } from './handoff-upload.ts';
 
-const REPLAYS = 'https://replays.dev.toggl.com';
+const REPLAYS = 'https://replays.example.com';
 const base = { channel: HANDOFF_CHANNEL, version: HANDOFF_VERSION };
 
 function setup() {
@@ -49,7 +49,7 @@ describe('handoffUpload', () => {
     const result = handoffUpload({ replaysUrl: REPLAYS, payload: 'x', host: t.host, readyTimeoutMs: 1000 });
     t.send({ ...base, type: 'ready' }, 'https://evil.example');
     t.send({ ...base, type: 'ready' }, REPLAYS, {});
-    t.send({ ...base, type: 'ready' }, 'https://replays.dev.toggl.com.evil.example');
+    t.send({ ...base, type: 'ready' }, 'https://replays.example.com.evil.example');
     expect(t.popup.postMessage).not.toHaveBeenCalled();
     const settled = result.catch((error: unknown) => error);
     const matcher_settled = { kind: 'timeout' };
@@ -107,7 +107,7 @@ describe('handoffUpload limits', () => {
     const sending = handoffUpload({ replaysUrl: REPLAYS, payload: 'x', host: second.host, uploadTimeoutMs: 500 });
     second.send({ ...base, type: 'ready' });
     const answer = sending.catch((error: unknown) => error);
-    const matcher_answer = { kind: 'timeout', message: 'Toggl Replays did not answer in time.' };
+    const matcher_answer = { kind: 'timeout', message: 'Replays did not answer in time.' };
     await vi.advanceTimersByTimeAsync(501);
     expect(await answer).toMatchObject(matcher_answer);
   });

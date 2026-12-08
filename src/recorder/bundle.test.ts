@@ -43,7 +43,7 @@ const events = [
 describe('buildReplayBundle', () => {
   it('builds a bundle Replays accepts, on one timeline', () => {
     const bundle = buildReplayBundle({
-      title: 'Issue report from Toggl Focus',
+      title: 'Issue report from Example App',
       events,
       console: [{ at: 2_000, level: 'error', message: 'boom', url: '/a' }],
       network: [
