@@ -121,6 +121,8 @@ The capture runs headed in a private virtual display (it needs Xvfb, openbox, xd
 three with `sudo -n apt-get` when it may). `--window <url>` opens up to three more pages in their own windows, tiled in
 columns beside the recorded one; they show in the desktop video only. `--desktop-size 1600x900` sets the screen. Without
 `--viewport`, the recorded page takes one column. It needs the playwright driver and cannot use `--compress-waits`.
+The desktop video is a plain screen recording: `--privacy` masking does not apply to it, so typed values and page text
+show as they appear on screen.
 
 ```text
 replays capture --url <url> --output <dir> [--steps <json|@file>] [--title] [--id] [--driver playwright|agent-browser]
