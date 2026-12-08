@@ -73,6 +73,7 @@ export function AnimatedIcon({
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      focusable="false"
       data-icon={name}
       data-trigger={trigger}
       className={cn('lucide', `lucide-${name}`, 'animated-icon', className)}

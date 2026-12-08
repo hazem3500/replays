@@ -126,10 +126,10 @@ describe('posterAt', () => {
 
   it('names the moment in the poster key, so a changed choice is a new file', () => {
     const store = new ReplayStore(join(tmpdir(), 'replays-render-hooks-keys'), join(tmpdir(), 'replays-render-hooks-samples'));
-    expect(store.posterKey('abc')).toBe('abc/poster.v2.jpg');
-    expect(store.posterKey('abc', 'middle-step')).toBe('abc/poster.v2.jpg');
-    expect(store.posterKey('abc', 'first-error')).toBe('abc/poster.v2-first-error.jpg');
-    expect(store.posterKey('abc', 1234.4)).toBe('abc/poster.v2-t1234.jpg');
+    expect(store.posterKey('abc')).toBe('abc/poster.v3.jpg');
+    expect(store.posterKey('abc', 'middle-step')).toBe('abc/poster.v3.jpg');
+    expect(store.posterKey('abc', 'first-error')).toBe('abc/poster.v3-first-error.jpg');
+    expect(store.posterKey('abc', 1234.4)).toBe('abc/poster.v3-t1234.jpg');
     expect(posterTag(-3)).toBe('t0');
   });
 

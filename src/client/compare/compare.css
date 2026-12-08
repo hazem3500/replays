@@ -684,6 +684,9 @@
    is not a failure. */
 .headline-compare { --strip-move: 200ms cubic-bezier(0.22, 1, 0.36, 1); flex: 1 1 100%; container-type: inline-size; }
 .compare-summary-track { position: relative; flex: 1 1 100%; min-width: 0; padding: 2px; border-radius: calc(var(--radius) + 2px); }
+.headline-compare { flex-wrap: wrap; }
+/* why: where the runs part reads as one plain line above the strip, never a banner. */
+.compare-split { flex: 1 1 100%; min-width: 0; margin: 0 2px 4px; overflow: hidden; color: var(--text-secondary); font-size: var(--text-sm); line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 /* why: a folded steps rail leaves its tab on the right edge (top 12 px, about 24 px wide); the strip ends before it. */
 @media (min-width: 841px) and (min-height: 561px) { .workspace[data-rail-collapsed] .headline-compare { padding-right: 28px; } }
 .compare-pill { position: absolute; top: 0; left: 0; z-index: 0; border-radius: var(--radius); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12); opacity: 0; pointer-events: none; }

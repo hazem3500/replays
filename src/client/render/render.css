@@ -29,3 +29,7 @@ html, body { margin: 0; overflow: hidden; background: #fff; }
 .player-host .replay-cursor svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35)); }
 /* Posters (src/server/posters.ts) show the page, not the pointer. */
 [data-poster] .player-host .replay-cursor { display: none; }
+/* why: a poster is a single still at about a third of the size, so the failing step's outline is drawn at once and thick
+ * enough to read in a list row. */
+[data-poster] .player-host .target-outline { opacity: 1 !important; scale: 1 !important; }
+[data-poster] .player-host .target-outline[data-tone="danger"] { border-width: 5px; }

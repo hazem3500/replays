@@ -20,7 +20,7 @@ async function threeRuns(request: Parameters<typeof createSuite>[0]) {
   return { suite, one, two };
 }
 
-test('a suite opens on its first failed run; J and Back move between runs', async ({ page }) => {
+test('a suite opens on its first failed run; J, Shift+J and Back move between runs', async ({ page }) => {
   const { suite, one, two } = await threeRuns(page.request);
   await page.goto(`${server().origin}/s/${suite}`);
   await expect(page).toHaveURL(new RegExp(`/s/${suite}/r/${two}$`));
@@ -36,14 +36,14 @@ test('a suite opens on its first failed run; J and Back move between runs', asyn
   const box = (await seek.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.4, box.y + box.height / 2);
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
-  await page.keyboard.press('Shift+J');
+  await page.keyboard.press('Shift+K');
   await expect(page).toHaveURL(new RegExp(`/r/${one}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 1' })).toBeVisible();
   // The inspector tab carries over; Single restarts the playhead (Grid/Spotlight keep the shared time).
   await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('playhead')).toHaveText('0:00.0');
 
-  await page.keyboard.press('j');
+  await page.keyboard.press('Shift+J');
   await expect(page).toHaveURL(new RegExp(`/r/${two}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 2' })).toBeVisible();
   await page.goBack();
@@ -401,7 +401,7 @@ test('a run summary shows in the Context tab, not above the recording', async ({
   await expect(summary).toContainText('the over-fee warning on two invoice lines.');
   await expect(summary).toContainText('the total is unchanged.');
 
-  await page.keyboard.press('j');
+  await page.keyboard.press('Shift+J');
   await expect(page).toHaveURL(new RegExp(`/r/${two}$`));
   await expect(page.getByTestId('context-run-summary')).toHaveCount(0);
 });

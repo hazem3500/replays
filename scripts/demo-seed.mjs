@@ -199,7 +199,7 @@ export function createDemoSeed() {
   const replays = [
     bundle({
       id: 'demo-seed-signup',
-      title: 'Signup · masked form',
+      title: 'Signup: join the field notes',
       app: 'Northstar Newsletter',
       suiteName: 'Signup flow',
       url: 'https://signup.northstar.demo.test/join',

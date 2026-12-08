@@ -27,11 +27,11 @@ export function LibraryFilters({ range, setRange, showEmpty, setShowEmpty }: Fil
           value={custom ? 'custom' : range.kind}
           onChange={(event) => selectRange(event.currentTarget.value)}
         >
+          <option value="all">Any time</option>
           <option value="today">Today</option>
           <option value="week">Last 7 days</option>
           <option value="month">Last 30 days</option>
           <option value="custom">Custom dates</option>
-          <option value="all">Any time</option>
         </select>
       </label>
       {custom || range.kind === 'custom' ? (

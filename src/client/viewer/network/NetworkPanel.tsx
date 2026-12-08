@@ -1,10 +1,11 @@
 import { GlobeIcon } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Splitter } from '@/components/ui/splitter.tsx';
 import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { cssVars } from '../../lib/css-vars.ts';
 
 import type { ReplayCaptured, ReplayStep } from '../../../shared/replay.ts';
+import { useFailedRequestOnOpen } from '../../hooks/use-failed-request-on-open.ts';
 import { useNarrowerThan } from '../../hooks/use-narrower-than.ts';
 import { Button } from '@/components/ui/button.tsx';
 import { Empty } from '../Empty.tsx';
@@ -19,6 +20,7 @@ import {
   typeCounts,
 } from './model.ts';
 import { useCarriedFilter } from '../carried-filters.ts';
+import { clearLinkedFocus, LINKED_WINDOW_MS, setLinkedFocus, useLinkedNearest } from '../linked-focus.ts';
 import { LabelSearch } from './label-search.ts';
 import { NetworkList } from './NetworkList.tsx';
 import { searchWords } from './request-label.ts';
@@ -73,7 +75,7 @@ export function NetworkPanel({
   duration: number;
   human: boolean;
   selected: string | undefined;
-  onSelect: (id?: string) => void;
+  onSelect: (id?: string, auto?: boolean) => void;
   peers?: readonly NetworkPeer[] | undefined;
   /** What the recording kept (`meta.captured`), for the detail's body sections. */
   captured?: ReplayCaptured | undefined;
@@ -82,17 +84,32 @@ export function NetworkPanel({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
+  useFailedRequestOnOpen({ panel, rows, selected, onSelect, sideWidth: SIDE_DETAIL_MIN_WIDTH });
   const panelWidth = useElementWidth(panel, SIDE_DETAIL_MIN_WIDTH);
   const [detailWidth, setDetailWidth] = useState(400);
   const [chosen, setFilter] = useCarriedFilter('network', NO_FILTER, withoutRange);
   const [hovered, setHovered] = useState<string>();
   const [sort, setSort] = useState<NetworkSort>({ key: 'time', direction: 'ascending' });
-  const counts = useMemo(() => statusCounts(rows), [rows]);
+  const counts = statusCounts(rows);
   const filter = usableFilter(chosen, counts);
   const unranged = filterRows(rows, { ...filter, range: undefined });
   const shown = filter.range ? filterRows(unranged, { ...NO_FILTER, range: filter.range }) : unranged;
-  const words = useMemo(() => searchWords(filter.text), [filter.text]);
-  const litId = hovered ?? selected;
+  const words = searchWords(filter.text);
+  // why: hovering a request marks its moment on the scrubber and outlines its cause on the stage; the scrubber (or a
+  // beat) pointing near a request lights that row back.
+  const hover = (id?: string) => {
+    setHovered(id);
+    const row = id ? rows.find((candidate) => candidate.id === id) : undefined;
+    if (row) setLinkedFocus({ at: row.at, source: 'network', id: row.id });
+    else clearLinkedFocus('network');
+  };
+  const linkedIndex = useLinkedNearest(
+    shown.map((row) => row.at),
+    LINKED_WINDOW_MS,
+    'network',
+  );
+  const linkedId = shown[linkedIndex]?.id;
+  const litId = hovered ?? linkedId ?? selected;
   const lit = litId ? [litId] : [];
   const open = selected ? rows.find((row) => row.id === selected) : undefined;
   const empty = <NetworkEmpty total={rows.length} human={human} onClear={() => setFilter(NO_FILTER)} />;
@@ -116,7 +133,7 @@ export function NetworkPanel({
           range={filter.range}
           onRange={(range) => setFilter({ ...filter, range })}
           lit={lit}
-          onLight={(ids) => setHovered(ids[0])}
+          onLight={(ids) => hover(ids[0])}
         />
       ) : null}
       <div className="np-body">
@@ -130,8 +147,8 @@ export function NetworkPanel({
               ceiling={slowestMeasured(rows)}
               selected={selected}
               onSelect={onSelect}
-              onHover={setHovered}
-              highlight={hovered}
+              onHover={hover}
+              highlight={hovered ?? linkedId}
               empty={empty}
             />
           </LabelSearch>

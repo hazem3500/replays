@@ -59,6 +59,8 @@ import { compareDefaults, isComparisonView, suiteViewLayout } from '../compare/d
 import { monograms, shortNames } from '../compare/tiles.ts';
 import { usePanelMotion } from '../hooks/use-panel-motion.ts';
 import { usePageView } from '../hooks/use-page-view.ts';
+import { usePaletteSections } from '../hooks/use-command-palette.ts';
+import { suiteRunsSection } from './palette-runs.ts';
 import { suiteComparePage } from '../routing/pages.ts';
 
 // why: intent and route preparation share this cache so a warmed comparison does not suspend for another frame.
@@ -325,6 +327,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     };
   }, [id, suite, runs, selected]);
   const keep = useKeepSuite(id);
+  usePaletteSections('suite', () => [suiteRunsSection(runs, detailed, selected, (replayId) => select(replayId))]);
   // Phones: no sidebar; the title is the run switcher (tap "Run 1 of 2 · label ⌄").
   const runMenu = useMemo(
     () => (suite && narrow ? <RunMenuItems runs={runs} detailed={detailed} selected={target} onSelect={select} /> : undefined),

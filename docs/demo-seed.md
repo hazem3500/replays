@@ -41,7 +41,7 @@ The paths must be the actual configured `SAMPLE_DIR` and `DATA_DIR`; refresh doe
 
 ## Comparison suites
 
-`scripts/demo-comparison-seed.mjs` adds four suites built from the demo checkout recording, re-timed per run, for comparing recordings in the viewer: `demo-compare-performance` and `demo-compare-design` (Before and After), `demo-compare-browsers` (four runs) and `demo-compare-nightly` (six runs). Their performance entries are synthetic examples, not measurements. It writes into the same output layout, next to the demo seed's files:
+`scripts/demo-comparison-seed.mjs` adds five suites built from the demo checkout recording, re-timed per run, for comparing recordings in the viewer: `demo-compare-performance` and `demo-compare-design` (Before and After), `demo-compare-browsers` (four runs), `demo-compare-coupon` (the same checkout failing on an expired coupon, then passing after the fix) and `demo-compare-nightly` (six runs). Their performance entries are synthetic examples, not measurements. It writes into the same output layout, next to the demo seed's files:
 
 ```sh
 node --experimental-strip-types --no-warnings scripts/demo-comparison-seed.mjs --output /tmp/replays-demo-seed

@@ -52,6 +52,9 @@ for (const width of [1280, 390]) {
     // why: the import retains the file's original capture date while remaining findable by its uploaded tags.
     await gotoHydrated(page, `${server().origin}/?tag=width-${width}`);
     const recording = page.getByRole('link', { name: new RegExp(`^${label}`) });
+    await expect(recording).toBeVisible();
+    // why: home opens on any time; the last 7 days leave the old capture behind Load older.
+    await gotoHydrated(page, `${server().origin}/?tag=width-${width}&date=week`);
     await expect(recording).toHaveCount(0);
     await page.getByRole('button', { name: 'Load older', exact: true }).click();
     await expect(recording).toBeVisible();

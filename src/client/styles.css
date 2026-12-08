@@ -621,6 +621,9 @@ svg.lucide.lucide { stroke-width: 2; }
 /* Hidden, the grip takes no pointer events, so re-entering the line always goes through its hover intent. */
 .now-divider[data-grip="shown"] .now-grip, .now-divider[data-dragging] .now-grip, .now-grip:focus-visible { pointer-events: auto; }
 .now-divider[data-dragging] .now-grip { cursor: grabbing; }
+/* why: an invisible grip must not catch Tab; it joins the tab order once shown or once the keyboard is in the panel,
+   and leaves only after its 150 ms fade out. */
+.track-panel:not(:focus-within) .now-divider:not([data-grip="shown"]):not([data-dragging]) .now-grip { visibility: hidden; transition: visibility 0s 160ms; }
 .now-grip:focus-visible { box-shadow: none; }
 .now-grip:focus-visible::before { box-shadow: 0 0 0 2px var(--ring); }
 /* Touch: no hover to reveal the grip, so the line itself is the handle. A 20 px band owns the gesture (no page

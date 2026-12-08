@@ -18,7 +18,7 @@
   border-radius: 50%;
   background: hsl(var(--avatar-hue) 45% 30%);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1;
@@ -81,7 +81,8 @@
 .comment-marker-button > .comment-avatar {
   width: 16px;
   height: 16px;
-  font-size: 7px;
+  /* why: a 16 px marker has no room for readable initials; its colour and label carry who it is. */
+  font-size: 0;
   box-shadow: 0 0 0 1.5px var(--surface-raised);
 }
 .comment-marker-dot {

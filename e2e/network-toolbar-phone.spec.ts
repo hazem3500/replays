@@ -66,12 +66,14 @@ test('a selected request opens beside the list on desktop and in its place on a 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
-  const checkout = page.getByRole('button', { name: /POST \/api\/checkout/ });
-  await checkout.click();
+  const checkout = page.getByTestId('network-list').getByRole('button', { name: /POST \/api\/checkout/ });
+  // why: on desktop the Network tab opens with the failing request already selected.
   const detail = page.getByTestId('request-detail');
   await expect(detail).toContainText('503');
   await expect(detail).toContainText('Unavailable');
   await expect(page.getByTestId('network-list')).toBeVisible();
+  // why: the detail opened on its own, so a keyboard user reaches the list before Escape closes it.
+  await checkout.focus();
   await page.keyboard.press('Escape');
   await expect(detail).toBeHidden();
   await expect(checkout).toBeFocused();
@@ -92,11 +94,11 @@ test('arrow keys move through requests and carry the open detail along', async (
   await seedNetworkFixture(page, id);
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
-  const first = page.getByRole('button', { name: /GET \/api\/projects/ });
+  const first = page.getByTestId('network-list').getByRole('button', { name: /GET \/api\/projects/ });
   await first.click();
   await expect(page.getByTestId('request-detail')).toContainText('/api/projects');
   await first.press('ArrowDown');
-  await expect(page.getByRole('button', { name: /POST \/api\/checkout/ })).toBeFocused();
+  await expect(page.getByTestId('network-list').getByRole('button', { name: /POST \/api\/checkout/ })).toBeFocused();
   await expect(page.getByTestId('request-detail')).toContainText('/api/checkout');
   await page.keyboard.press('Home');
   await expect(first).toBeFocused();
@@ -145,10 +147,14 @@ test('the row under the pointer lights its mark on the timeline', async ({ page 
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
   const ribbon = page.getByTestId('network-ribbon');
-  await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveCount(0);
-  await page.getByRole('button', { name: /POST \/api\/checkout/ }).hover();
+  // why: the failing request opens selected, so its mark is lit until the pointer names another row.
   await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveAttribute('data-lane', 'failed');
-  await expect(ribbon.locator('.ribbon-lit')).toHaveCount(1);
+  const list = page.getByTestId('network-list');
+  // why: only failures draw a mark, so pointing at a healthy row lets the failed one go dark.
+  await list.getByRole('button', { name: /GET \/api\/projects/ }).hover();
+  await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveCount(0);
+  await list.getByRole('button', { name: /POST \/api\/checkout/ }).hover();
+  await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveAttribute('data-lane', 'failed');
 });
 
 test('the Network timeline hides from the toolbar button and stays hidden', async ({ page }) => {
@@ -203,7 +209,7 @@ test('the request detail shows captured bodies, indented and redacted, and says 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
-  await page.getByRole('button', { name: /POST \/api\/coupons/ }).click();
+  // why: the failing request opens selected.
   const detail = page.getByTestId('request-detail');
   await expect(detail).toContainText('"code": "SPRING10"');
   await expect(detail.locator('.np-redacted')).toHaveText('[redacted]');
@@ -215,7 +221,6 @@ test('the request detail shows captured bodies, indented and redacted, and says 
   await seedNetworkFixture(page, plain);
   await openReplay(page, `${server().origin}/r/${plain}`);
   await page.getByTestId('network-tab').click();
-  await page.getByRole('button', { name: /POST \/api\/checkout/ }).click();
   await expect(page.getByTestId('request-detail').getByText('Not captured: this recording kept headers only')).toHaveCount(2);
 });
 

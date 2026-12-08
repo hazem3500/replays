@@ -12,7 +12,7 @@ import { traceHeaders } from './tracing.ts';
 
 /* why: list media for the replay index are made by headless Chromium on the internal render
  * page (src/client/render/main.ts):
- * - a poster: one small JPEG, `__render.poster()` (first full snapshot + 1 s);
+ * - a poster: one small JPEG, `__render.poster()` (a failed run at the break with its cause outlined, else the first frame);
  * - an opening still: the same size, at t = 0 as the viewer first paints it (the page is there on load, so
  *   the poster job shoots it first for free; replays from before it are made on their own, lazily). The
  *   page transition from the index lands on it, so the frame never changes content when rrweb takes over;
@@ -21,9 +21,9 @@ import { traceHeaders } from './tracing.ts';
  *   `<file>.json` sidecar says whether it was cut short and how much it covers.
  * One job at a time (posters before previews), only while no video export is
  * running, so list media never slow an export. Made in a local temporary directory,
- * then stored (src/server/storage/) as <id>/poster.v2.jpg, open.v2.jpg and preview.v2.mp4, pruned with
+ * then stored (src/server/storage/) as <id>/poster.v3.jpg, open.v2.jpg and preview.v2.mp4, pruned with
  * the replay. List requests never wait for them. A poster taken at a non-default moment (a purpose's `poster`, a
- * plugin's `posterAt`) is stored as poster.v2-<moment>.jpg (ReplayStore.posterKey), so a changed choice remakes it.
+ * plugin's `posterAt`) is stored as poster.v3-<moment>.jpg (ReplayStore.posterKey), so a changed choice remakes it.
  */
 
 export const POSTER_WIDTH = 480;

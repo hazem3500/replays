@@ -1,6 +1,11 @@
 export type LibraryRange = { kind: 'today' | 'week' | 'month' | 'all' } | { kind: 'custom'; from: string; to: string };
 
-export const DEFAULT_LIBRARY_RANGE: LibraryRange = { kind: 'week' };
+/** why: a quiet week would open home on an empty list; the newest runs, however old, answer "what needs me?". */
+export const DEFAULT_LIBRARY_RANGE: LibraryRange = { kind: 'all' };
+
+export function isDefaultRange(range: LibraryRange): boolean {
+  return range.kind === DEFAULT_LIBRARY_RANGE.kind;
+}
 
 function isDay(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -13,7 +18,7 @@ export function customRange(from: string, to: string): LibraryRange | undefined 
 export function libraryRange(search: string): LibraryRange {
   const params = new URLSearchParams(search);
   const kind = params.get('date');
-  if (kind === 'today' || kind === 'month' || kind === 'all') return { kind };
+  if (kind === 'today' || kind === 'week' || kind === 'month' || kind === 'all') return { kind };
   if (kind === 'custom') return customRange(params.get('from') ?? '', params.get('to') ?? '') ?? DEFAULT_LIBRARY_RANGE;
   return DEFAULT_LIBRARY_RANGE;
 }
@@ -27,7 +32,7 @@ export function rangeLabel(range: LibraryRange): string {
 
 export function librarySearch(search: string, range: LibraryRange, showEmpty: boolean) {
   const params = new URLSearchParams(search);
-  if (range.kind !== 'week') params.set('date', range.kind);
+  if (!isDefaultRange(range)) params.set('date', range.kind);
   if (range.kind === 'custom') {
     params.set('from', range.from);
     params.set('to', range.to);
