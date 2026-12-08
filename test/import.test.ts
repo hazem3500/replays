@@ -109,7 +109,11 @@ describe('rrweb import', () => {
   it('keeps typed text and claims it for a validation import, still masking passwords', () => {
     const events = [
       { type: 4, data: { href: 'https://staging.example.com/tags', width: 800, height: 600 }, timestamp: 1 },
-      { type: 2, data: { node: { type: 0, id: 1, childNodes: [field(2, 'text', 'alpha'), field(3, 'password', 'hunter2')] } }, timestamp: 2 },
+      {
+        type: 2,
+        data: { node: { type: 0, id: 1, childNodes: [field(2, 'text', 'alpha'), field(3, 'password', 'hunter2')] } },
+        timestamp: 2,
+      },
       { type: 3, data: { source: 5, id: 2, text: 'alpha-renamed' }, timestamp: 3 },
       { type: 3, data: { source: 5, id: 3, text: 'hunter22' }, timestamp: 4 },
     ];
