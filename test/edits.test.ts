@@ -18,6 +18,8 @@ import { assertReplayBundle } from '../src/shared/replay.ts';
 
 const edits = (patch: Partial<ReplayEdits> = {}): ReplayEdits => ({ version: 1, cuts: [], ...patch });
 
+const panel = (at: number) => ({ at, label: `at ${at}` });
+
 describe('edit list schema', () => {
   it('accepts trims and cuts inside the replay', () => {
     expect(() =>
@@ -269,7 +271,6 @@ describe('applyEdits', () => {
   });
 
   it('moves app panels onto the edited timeline and drops their removed events', () => {
-    const panel = (at: number) => ({ at, label: `at ${at}` });
     const original: ReplayBundle = {
       ...bundle(),
       panels: {
