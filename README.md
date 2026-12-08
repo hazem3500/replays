@@ -116,10 +116,16 @@ and `--step-delay` is another name for `--step-pause`. `--compress-waits` plays 
 over 5 seconds as 2 seconds of replay, captioned "Waited n s, sped up here"; label the wait to keep it whole. It cannot
 be combined with `--video`, which keeps real time.
 
+`--desktop` also records the whole screen, on Linux, as a "Desktop" video that plays beside the replay in step with it.
+The capture runs headed in a private virtual display (it needs Xvfb, openbox, xdotool and ffmpeg, and installs the first
+three with `sudo -n apt-get` when it may). `--window <url>` opens up to three more pages in their own windows, tiled in
+columns beside the recorded one; they show in the desktop video only. `--desktop-size 1600x900` sets the screen. Without
+`--viewport`, the recorded page takes one column. It needs the playwright driver and cannot use `--compress-waits`.
+
 ```text
 replays capture --url <url> --output <dir> [--steps <json|@file>] [--title] [--id] [--driver playwright|agent-browser]
                    [--state storageState.json] [--hide selector]… [--privacy mode] [--viewport 1440x900]
-                   [--step-pause 0..10000] [--type-delay 0..1000] [--shot-delay 0..10000] [--compress-waits] [--video] [--tag t]… [--person role:email[:handle=value]]…
+                   [--step-pause 0..10000] [--type-delay 0..1000] [--shot-delay 0..10000] [--compress-waits] [--video] [--desktop [--desktop-size WxH] [--window url]…] [--tag t]… [--person role:email[:handle=value]]…
                    [--source github:owner/repo#12]… [--profile id] [--network headers|off|bodies] [--no-performance]
                    [--context-file f.json] [--context-schema schema.json] [--suite-id s --run-id r]
                    [--upload | --upload-url <server>/api/replays] [--login] [--header-file headers.json] [--headed [--manual [--max-duration 3m]]]
