@@ -70,6 +70,17 @@ describe('index query persistence', () => {
     expect(await storage.read()).toBeUndefined();
   });
 
+  it('drops invalidated index queries from the persisted cache', async () => {
+    const storage = memoryStorage();
+    const client = new QueryClient();
+    const key = indexReplaysQuery('').queryKey;
+    await persistIndexQueries(client, { storage, identity: as('u-1'), readTimeoutMs: READ });
+    client.setQueryData(key, [summary('outdated')]);
+    await savedIn(storage);
+    await client.invalidateQueries({ queryKey: key, refetchType: 'none' });
+    await vi.waitFor(async () => expect((await storage.read())?.state.queries).toEqual([]));
+  });
+
   it('ignores a cache older than a day', async () => {
     const storage = memoryStorage();
     await persistAs(storage, 'u-1', { '': [summary('mine')] });

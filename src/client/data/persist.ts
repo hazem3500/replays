@@ -46,7 +46,9 @@ function storageFor(options: PersistOptions) {
 
 /** The index lists that are worth keeping: newest first, at most MAX_LISTS and MAX_CHARS of data. */
 function snapshot(client: QueryClient) {
-  const state = dehydrate(client, { shouldDehydrateQuery: (query) => isIndexQuery(query.queryKey) && query.state.status === 'success' });
+  const state = dehydrate(client, {
+    shouldDehydrateQuery: (query) => isIndexQuery(query.queryKey) && query.state.status === 'success' && !query.state.isInvalidated,
+  });
   let chars = 0;
   const queries = state.queries
     .toSorted((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
@@ -109,7 +111,7 @@ export function persistIndexQueries(client: QueryClient, options: PersistOptions
   let timer: ReturnType<typeof setTimeout> | undefined;
   client.getQueryCache().subscribe((event) => {
     const key: unknown = event.query.queryKey;
-    if (event.type !== 'updated' || event.action.type !== 'success' || !isIndexQuery(key)) return;
+    if (event.type !== 'updated' || !isIndexQuery(key) || !['success', 'invalidate'].includes(event.action.type)) return;
     clearTimeout(timer);
     timer = setTimeout(() => void save().catch(ignore), SAVE_DELAY_MS);
   });

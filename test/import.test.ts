@@ -9,6 +9,7 @@ import { assertReplayBundle } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
 
 const snapshot = { type: 0, childNodes: [], id: 1 };
+const field = (id: number, type: string, value: string) => ({ type: 2, id, tagName: 'input', attributes: { type, value }, childNodes: [] });
 const recording = () => [
   { type: 3, data: { source: 1, positions: [] }, timestamp: 3000 },
   {
@@ -103,6 +104,24 @@ describe('rrweb import', () => {
     expect(serialized).not.toContain('late secret');
     expect(serialized).toContain('Continue');
     expect(serialized).toContain('*'.repeat('hunter2'.length));
+  });
+
+  it('keeps typed text and claims it for a validation import, still masking passwords', () => {
+    const events = [
+      { type: 4, data: { href: 'https://staging.example.com/tags', width: 800, height: 600 }, timestamp: 1 },
+      {
+        type: 2,
+        data: { node: { type: 0, id: 1, childNodes: [field(2, 'text', 'alpha'), field(3, 'password', 'hunter2')] } },
+        timestamp: 2,
+      },
+      { type: 3, data: { source: 5, id: 2, text: 'alpha-renamed' }, timestamp: 3 },
+      { type: 3, data: { source: 5, id: 3, text: 'hunter22' }, timestamp: 4 },
+    ];
+    const bundle = buildHumanBundle(events, { title: 'Rename a tag', id: 'rename', visibleInputs: true });
+    const serialized = JSON.stringify(bundle.events);
+    expect(serialized).toContain('alpha-renamed');
+    expect(serialized).not.toContain('hunter2');
+    expect(bundle.meta.captured?.inputs).toBe('visible');
   });
 
   it('accepts an object with an events array', () => {

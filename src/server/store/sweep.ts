@@ -6,7 +6,7 @@ import { trashExpiryMs } from '../replay-meta.ts';
 import type { ObjectInfo, ObjectStorage } from '../storage/index.ts';
 import { captureLink, withSpan } from '../tracing.ts';
 import { serverUploadMs, uploadAgeKey } from '../upload-age.ts';
-import { orAbsent } from './async.ts';
+import { mapLimited, orAbsent } from './async.ts';
 import { REPLAY_ID, sampleKey, SUITES_PREFIX } from './keys.ts';
 import type { Sidecars } from './sidecars.ts';
 import { type SuiteFiles, sortSuiteObjects } from './suites.ts';
@@ -21,6 +21,8 @@ export interface SweepContext {
   suites: SuiteFiles;
   expired: ExpiredLedger;
 }
+
+const SWEEP_CONCURRENCY = 16;
 
 interface ReplayGroup {
   id: string;
@@ -54,11 +56,15 @@ async function removeReplay(context: SweepContext, id: string): Promise<void> {
 }
 
 /** When an upload expires, per profile and rule: its summary (sidecar, cached) says which applies. */
-async function uploadExpiry(context: SweepContext, group: ReplayGroup, replay: ObjectInfo) {
+function listedUploadMs(context: SweepContext, info: ObjectInfo, listed: ReadonlySet<string>) {
+  return listed.has(uploadAgeKey(info.key)) ? serverUploadMs(context.storage, info) : info.createdMs;
+}
+
+async function uploadExpiry(context: SweepContext, group: ReplayGroup, replay: ObjectInfo, listed: ReadonlySet<string>) {
   const stored = await orAbsent(context.sidecars.uploaded(group.id, replay, group.file('meta.json')));
   const summary = stored && context.profiles.apply(stored);
   const expires = expiryMs(context.retention, {
-    uploadedMs: await serverUploadMs(context.storage, replay),
+    uploadedMs: await listedUploadMs(context, replay, listed),
     profile: summary?.profile,
     profileInferred: summary?.profileInferred,
     summary,
@@ -70,7 +76,13 @@ async function uploadExpiry(context: SweepContext, group: ReplayGroup, replay: O
  * Removes one replay prefix when it has expired: a trashed replay after its restore window, else by retention. Kept
  * replays, runs of kept suites and a committed sample's sidecars stay.
  */
-async function sweepReplay(context: SweepContext, group: ReplayGroup, keptBySuite: Set<string>, now: number): Promise<boolean> {
+async function sweepReplay(
+  context: SweepContext,
+  group: ReplayGroup,
+  keptBySuite: Set<string>,
+  listed: ReadonlySet<string>,
+  now: number,
+): Promise<boolean> {
   const trashed = group.file('trash.json');
   if (trashed && trashExpiryMs(trashed.updatedMs) < now) {
     await removeReplay(context, group.id);
@@ -81,7 +93,7 @@ async function sweepReplay(context: SweepContext, group: ReplayGroup, keptBySuit
   if (!replay && (await context.samples.stat(sampleKey(group.id)))) return false;
   // why: a prefix without replay.json is an interrupted upload; it expires by its newest object, at the default.
   const { expires, summary } = replay
-    ? await uploadExpiry(context, group, replay)
+    ? await uploadExpiry(context, group, replay, listed)
     : { expires: expiryMs(context.retention, { uploadedMs: group.newestMs }), summary: undefined };
   if (expires === undefined || expires >= now) return false;
   if (summary) await recordExpired(context, summary, now);
@@ -89,12 +101,18 @@ async function sweepReplay(context: SweepContext, group: ReplayGroup, keptBySuit
   return true;
 }
 
-async function sweepSuites(context: SweepContext, suites: readonly ObjectInfo[], kept: ReadonlyMap<string, ObjectInfo>, now: number) {
+async function sweepSuites(
+  context: SweepContext,
+  suites: readonly ObjectInfo[],
+  kept: ReadonlyMap<string, ObjectInfo>,
+  listed: ReadonlySet<string>,
+  now: number,
+) {
   const removed: string[] = [];
   for (const object of suites) {
     const id = object.key.slice(SUITES_PREFIX.length, -'.json'.length);
     if (kept.has(id)) continue;
-    const expires = expiryMs(context.retention, { uploadedMs: await serverUploadMs(context.storage, object) });
+    const expires = expiryMs(context.retention, { uploadedMs: await listedUploadMs(context, object, listed) });
     if (expires === undefined || expires >= now) continue;
     await context.storage.delete(object.key);
     await context.storage.delete(uploadAgeKey(object.key));
@@ -112,12 +130,13 @@ export interface SweepResult {
 
 async function sweepAll(context: SweepContext, now: number): Promise<SweepResult> {
   const objects = await context.storage.list();
+  const listed = new Set(objects.map((object) => object.key));
   const groups = replayGroups(objects);
   const { suites, kept } = sortSuiteObjects(objects.filter((object) => object.key.startsWith(SUITES_PREFIX)));
   const keptBySuite = kept.size ? await context.suites.keptReplays(kept) : new Set<string>();
-  const removed: string[] = [];
-  for (const group of groups) if (await sweepReplay(context, group, keptBySuite, now)) removed.push(group.id);
-  removed.push(...(await sweepSuites(context, suites, kept, now)));
+  const swept = await mapLimited(groups, SWEEP_CONCURRENCY, (group) => sweepReplay(context, group, keptBySuite, listed, now));
+  const removed = groups.filter((_, index) => swept[index]).map((group) => group.id);
+  removed.push(...(await sweepSuites(context, suites, kept, listed, now)));
   await context.expired.prune(now).catch((error: unknown) => console.error('expired records prune failed:', error));
   return { removed, replays: groups.length, suites: suites.length };
 }
