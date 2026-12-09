@@ -2,13 +2,13 @@ import type { OverviewGuideStep } from '../../../shared/overview.ts';
 import { formatClock } from '../../../shared/replay.ts';
 import type { CarriedFilterValues } from '../carried-filters.ts';
 import type { LevelFilter } from '../console/model.ts';
-import { NO_FILTER } from '../network/model.ts';
+import { NO_FILTER, type StatusFilter } from '../network/model.ts';
 
-const NETWORK_STATUS = new Map([
+const NETWORK_STATUS: ReadonlyMap<string, StatusFilter> = new Map([
   ['failed', 'failed'],
   ['slow', 'slow'],
   ['focus', 'focus'],
-] as const);
+]);
 const CONSOLE_LEVELS: Readonly<Record<string, LevelFilter>> = {
   error: 'error',
   warn: 'warn',
