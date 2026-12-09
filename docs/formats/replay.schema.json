@@ -285,6 +285,21 @@
                   }
                 }
               },
+              "snapshots": {
+                "description": "Later states, oldest first: each replaces summary and chips from its at until the next. Never before observedFrom or the snapshot before it.",
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["at"],
+                  "properties": {
+                    "at": { "description": "Milliseconds from the first event.", "type": "number", "minimum": 0 },
+                    "summary": { "$ref": "#/properties/panels/properties/items/items/properties/summary" },
+                    "chips": { "$ref": "#/properties/panels/properties/items/items/properties/chips" }
+                  }
+                }
+              },
               "events": {
                 "type": "array",
                 "maxItems": 2000,

@@ -54,6 +54,15 @@ describe('assertReplayPanels', () => {
     expect(() => assertReplayBundle({ ...replay(), panels: panels() })).not.toThrow();
   });
 
+  it('accepts snapshots from observedFrom on, two at the same moment included', () => {
+    const snapshots = [
+      { at: 100, chips: [] },
+      { at: 400, summary },
+      { at: 400, chips: [{ label: 'sync', state: 'ok' }] },
+    ];
+    expect(() => assertReplayPanels(withItem({ snapshots }))).not.toThrow();
+  });
+
   it('accepts a bundle without panels', () => {
     expect(() => assertReplayBundle(replay())).not.toThrow();
   });
@@ -80,6 +89,12 @@ describe('assertReplayPanels', () => {
     ['13 data keys', withEvent({ data: Object.fromEntries(range(13).map((i) => [`k${i}`, i])) })],
     ['nested data', withEvent({ data: { a: { b: 1 } } })],
     ['2001 events', withItem({ events: range(2001).map((i) => ({ at: i, label: 'e' })) })],
+    ['a snapshot before observedFrom', withItem({ snapshots: [{ at: 99, chips: [] }] })],
+    ['snapshots out of order', withItem({ snapshots: [{ at: 300 }, { at: 200 }] })],
+    ['an unknown snapshot key', withItem({ snapshots: [{ at: 200, events: [] }] })],
+    ['a ragged snapshot row', withItem({ snapshots: [{ at: 200, summary: { ...summary, rows: [['only one']] } }] })],
+    ['a bad snapshot chip state', withItem({ snapshots: [{ at: 200, chips: [{ label: 'sync', state: 'maybe' }] }] })],
+    ['101 snapshots', withItem({ snapshots: range(101).map((i) => ({ at: 100 + i })) })],
   ])('rejects %s', (_name, value) => {
     expect(() => assertReplayPanels(value)).toThrow(/\S/);
   });
@@ -161,6 +176,30 @@ describe('redactReplayPanels', () => {
     expect(firstItem(out).summary?.rows[0]).toEqual([null, null, 0]);
     expect(firstEvent(out).data).toEqual({ rows: 1 });
     expect(() => assertReplayPanels(redactReplayPanels(input))).not.toThrow();
+  });
+
+  it('masks a snapshot the same way as the panel state', () => {
+    const input: ReplayPanels = {
+      version: 1,
+      items: [
+        {
+          id: 'who',
+          title: 'Who',
+          observedFrom: 0,
+          snapshots: [
+            {
+              at: 5,
+              summary: { columns: ['who', 'url'], rows: [['ada@example.com', '/a?sig=1']] },
+              chips: [{ label: 'ada@example.com', state: 'ok' }],
+            },
+          ],
+        },
+      ],
+    };
+    const [snapshot] = firstItem(redactReplayPanels(input)).snapshots ?? [];
+    expect(snapshot?.summary?.rows).toEqual([[null, '/a']]);
+    expect(snapshot?.chips?.[0]?.label).toBe('[redacted]');
+    expect(snapshot?.at).toBe(5);
   });
 
   it('applies host rules and the sanitizer pass', () => {

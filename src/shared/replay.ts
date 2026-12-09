@@ -126,7 +126,7 @@ export interface ReplayInteraction {
   frame?: number;
 }
 
-export type { ReplayPanel, ReplayPanelEvent, ReplayPanels } from './panels.ts';
+export type { ReplayPanel, ReplayPanelEvent, ReplayPanels, ReplayPanelSnapshot } from './panels.ts';
 export type { ReplayContext, ReplaySourceInput, ReplaySourceRef } from './context.ts';
 export type { PersonIdentity, ReplayPerson, ReplayPersonSummary } from './people.ts';
 

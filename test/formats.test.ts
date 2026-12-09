@@ -107,6 +107,11 @@ describe('docs/formats', () => {
     expect(check(panelBundle(missing)).ok).toBe(false);
     expect(check(panelBundle({ ...panel, extra: 1 })).ok).toBe(false);
     expect(check(panelBundle({ ...panel, id: 'Bad Id' })).ok).toBe(false);
+    const snapshots = [{ at: 400, summary: { columns: ['collection'], rows: [['tasks']] }, chips: [{ label: 'sync', state: 'ok' }] }];
+    expect(check(panelBundle({ ...panel, snapshots })).errors).toBe('No errors');
+    expect(check(panelBundle({ ...panel, snapshots: [{ chips: [] }] })).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, snapshots: [{ at: 400, events: [] }] })).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, snapshots: [{ at: 400, chips: [{ label: 'sync', state: 'maybe' }] }] })).ok).toBe(false);
   });
 
   it('the sample replays validate as replay bundles', async () => {

@@ -27,6 +27,14 @@ export interface ReplayPanelEvent {
   data?: Record<string, PanelScalar>;
 }
 
+/** The panel's summary and chips from `at` until the next snapshot. */
+export interface ReplayPanelSnapshot {
+  /** Milliseconds from the first rrweb event. */
+  at: number;
+  summary?: ReplayPanelSummary;
+  chips?: ReplayPanelChip[];
+}
+
 export interface ReplayPanel {
   id: string;
   title: string;
@@ -39,6 +47,11 @@ export interface ReplayPanel {
   dropped?: number;
   summary?: ReplayPanelSummary;
   chips?: ReplayPanelChip[];
+  /**
+   * Later states, oldest first. Each replaces the summary and chips from its `at`, so the viewer shows the state at the
+   * playhead; the top-level `summary` and `chips` hold from `observedFrom` until the first snapshot.
+   */
+  snapshots?: ReplayPanelSnapshot[];
   events?: ReplayPanelEvent[];
 }
 
@@ -56,6 +69,7 @@ export const PANEL_LIMITS = {
   cellLength: 200,
   chips: 200,
   events: 2000,
+  snapshots: 100,
   labelLength: 160,
   kindLength: 40,
   dataKeys: 12,
@@ -154,9 +168,26 @@ function assertEvents(events: unknown, where: string) {
   for (const [index, event] of events.entries()) assertEvent(event, `${where}[${index}]`);
 }
 
+function assertSnapshots(snapshots: unknown, observedFrom: number, where: string) {
+  if (!Array.isArray(snapshots) || snapshots.length > PANEL_LIMITS.snapshots)
+    throw new Error(`${where} must be a list of at most ${PANEL_LIMITS.snapshots} snapshots`);
+  let previous = observedFrom;
+  for (const [index, snapshot] of snapshots.entries()) {
+    const at = `${where}[${index}]`;
+    if (!isRecord(snapshot)) throw new Error(`${at} must be an object`);
+    assertKnownKeys(snapshot, new Set(['at', 'summary', 'chips']), at);
+    // invariant: a snapshot never predates the panel or the snapshot before it, so the state at a time is one lookup.
+    if (typeof snapshot.at !== 'number' || !Number.isFinite(snapshot.at) || snapshot.at < previous || snapshot.at > 2 ** 40)
+      throw new Error(`${at}.at must be milliseconds from the first event, not before observedFrom or the snapshot before it`);
+    previous = snapshot.at;
+    if (snapshot.summary !== undefined) assertSummary(snapshot.summary, `${at}.summary`);
+    if (snapshot.chips !== undefined) assertChips(snapshot.chips, `${at}.chips`);
+  }
+}
+
 function assertPanel(value: unknown, where: string) {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
-  assertKnownKeys(value, new Set(['id', 'title', 'observedFrom', 'dropped', 'summary', 'chips', 'events']), where);
+  assertKnownKeys(value, new Set(['id', 'title', 'observedFrom', 'dropped', 'summary', 'chips', 'snapshots', 'events']), where);
   if (!isPanelId(value.id)) throw new Error(`${where}.id must be a slug of at most ${PANEL_LIMITS.idLength} characters`);
   assertFields(
     value,
@@ -176,6 +207,7 @@ function assertPanel(value: unknown, where: string) {
     throw new Error(`${where}.observedFrom is required: milliseconds from the first event`);
   if (value.summary !== undefined) assertSummary(value.summary, `${where}.summary`);
   if (value.chips !== undefined) assertChips(value.chips, `${where}.chips`);
+  if (value.snapshots !== undefined) assertSnapshots(value.snapshots, value.observedFrom, `${where}.snapshots`);
   if (value.events !== undefined) assertEvents(value.events, `${where}.events`);
 }
 
@@ -235,21 +267,25 @@ export function redactReplayPanels(panels: ReplayPanels, redaction?: RedactionRu
 /** `redactReplayPanels` with rules that are already compiled. */
 export function redactPanelsWith(panels: ReplayPanels, rules: CompiledRedaction): ReplayPanels {
   const label = (value: string, max: number) => cleanString(value, rules, max);
+  const state = <T extends Pick<ReplayPanel, 'summary' | 'chips'>>(value: T): T => ({
+    ...value,
+    ...(value.summary
+      ? {
+          summary: {
+            ...value.summary,
+            columns: value.summary.columns.map((column) => label(column, PANEL_LIMITS.cellLength)),
+            rows: value.summary.rows.map((row) => row.map((cell) => cleanScalar(cell, rules))),
+          },
+        }
+      : {}),
+    ...(value.chips ? { chips: value.chips.map((chip) => ({ ...chip, label: label(chip.label, PANEL_LIMITS.labelLength) })) } : {}),
+  });
   return {
     version: 1,
     items: panels.items.map((panel) => ({
-      ...panel,
+      ...state(panel),
       title: label(panel.title, PANEL_LIMITS.titleLength),
-      ...(panel.summary
-        ? {
-            summary: {
-              ...panel.summary,
-              columns: panel.summary.columns.map((column) => label(column, PANEL_LIMITS.cellLength)),
-              rows: panel.summary.rows.map((row) => row.map((cell) => cleanScalar(cell, rules))),
-            },
-          }
-        : {}),
-      ...(panel.chips ? { chips: panel.chips.map((chip) => ({ ...chip, label: label(chip.label, PANEL_LIMITS.labelLength) })) } : {}),
+      ...(panel.snapshots ? { snapshots: panel.snapshots.map(state) } : {}),
       ...(panel.events
         ? {
             events: panel.events.map((event) => ({
