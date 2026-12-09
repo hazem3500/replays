@@ -112,6 +112,10 @@ describe('docs/formats', () => {
     expect(check(panelBundle({ ...panel, snapshots: [{ chips: [] }] })).ok).toBe(false);
     expect(check(panelBundle({ ...panel, snapshots: [{ at: 400, events: [] }] })).ok).toBe(false);
     expect(check(panelBundle({ ...panel, snapshots: [{ at: 400, chips: [{ label: 'sync', state: 'maybe' }] }] })).ok).toBe(false);
+    const badSummary = { columns: ['a'], rows: [], extra: 1 };
+    expect(check(panelBundle({ ...panel, summary: badSummary })).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, chips: [{ label: 'sync', state: 'maybe' }] })).ok).toBe(false);
+    expect(check(panelBundle({ ...panel, snapshots: [{ at: 400, summary: badSummary }] })).ok).toBe(false);
   });
 
   it('the sample replays validate as replay bundles', async () => {
