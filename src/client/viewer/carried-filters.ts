@@ -85,3 +85,20 @@ export function usePanelSearch(key: SearchKey, text: string) {
   const state: SearchState = !shown ? 'closed' : by === column ? 'opened' : 'restored';
   return { state, open: () => shared.openSearch(key, column), close: () => shared.openSearch(key, null) };
 }
+
+/**
+ * Sets inspector filters from outside their panels (an Overview guide step), before the panel mounts: the panel starts
+ * from the carried value, and split compare columns, which share one set, change together.
+ */
+export function useApplyFilters() {
+  const store = use(CarriedFilters);
+  const shared = use(SharedFilters);
+  return (values: Partial<CarriedFilterValues>) => {
+    for (const key of Object.keys(values) as Array<keyof CarriedFilterValues>) {
+      const value = values[key];
+      if (value === undefined) continue;
+      shared?.write(key, value);
+      store?.write(key, value);
+    }
+  };
+}

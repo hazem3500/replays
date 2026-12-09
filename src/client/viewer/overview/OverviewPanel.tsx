@@ -7,7 +7,12 @@ import { usePlayer, usePlayhead } from '../../player.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 import { useViewer } from '../context.ts';
 import type { NetworkRow } from '../network/model.ts';
+import { Guide, type Seek } from './Guide.tsx';
 import { ReviewSummary } from './ReviewSummary.tsx';
+import { Scenarios } from './Scenarios.tsx';
+import { Scorecard } from './Scorecard.tsx';
+import { summaryVerdict } from './summary-verdict.ts';
+import { Verdict } from './Verdict.tsx';
 import { currentBeat, type OverviewData, type ResolvedBeat, type ResolvedBlock, resolveOverview, statTone } from './resolve.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
 import './overview.css';
@@ -15,12 +20,10 @@ import './overview.css';
 const STRINGS = {
   label: 'Overview',
   empty: 'This recording has no overview.',
-  review: 'Review summary',
-  run: 'This run',
+  review: 'Review notes',
+  run: 'Run notes',
   seek: (title: string, at: number) => `${title}, ${formatClock(at)}`,
 };
-
-type Seek = (stepIndex: number | undefined, at: number) => void;
 
 function Stat({ block }: { block: Extract<ResolvedBlock, { type: 'stat' }> }) {
   const count = usePlayhead((time) => countAtOrBefore(block.ats, time));
@@ -89,11 +92,13 @@ function groupBlocks(blocks: readonly ResolvedBlock[]) {
 
 function Group({
   group,
+  steps,
   duration,
   scroller,
   seek,
 }: {
   group: readonly ResolvedBlock[];
+  steps: ReplayBundle['steps'];
   duration: number;
   scroller: RefObject<HTMLElement | null>;
   seek: Seek;
@@ -110,12 +115,25 @@ function Group({
   return group.map((block) => {
     if (block.type === 'beats') return <Beats key={block.id} beats={block.beats} duration={duration} scroller={scroller} seek={seek} />;
     if (block.type === 'note') return <Note key={block.id} block={block} />;
+    if (block.type === 'scorecard') return <Scorecard key={block.id} block={block} />;
+    if (block.type === 'guide') return <Guide key={block.id} block={block} steps={steps} seek={seek} />;
+    if (block.type === 'scenarios') return <Scenarios key={block.id} block={block} />;
     return null;
   });
 }
 
+function LeadVerdict({ blocks, summaries }: { blocks: readonly ResolvedBlock[]; summaries: ReadonlyArray<string | undefined> }) {
+  const authored = blocks.find((block) => block.type === 'verdict');
+  if (authored) return <Verdict result={authored.result} title={authored.title} detail={authored.detail} />;
+  const lifted = summaries.map(summaryVerdict).find(Boolean);
+  return lifted ? <Verdict result={lifted.result} label={lifted.label} title={lifted.title} detail={lifted.detail} /> : null;
+}
+
+const isEmptyBlock = (block: ResolvedBlock) => block.type === 'beats' && block.beats.length === 0;
+
 /**
- * One recording's story, as its author's spec says: stats and notes follow the playhead, beats highlight the current one and seek on click.
+ * One recording's guide, as its author's spec says: the verdict first, then the blocks in order (what changed, where
+ * to look, per-scenario results, and the playhead-synced stats, beats and notes), then any markdown summary, folded.
  * A recording without a spec says so (compare columns show it for the side that has none).
  */
 export function OverviewForRecording({
@@ -147,21 +165,22 @@ export function OverviewForRecording({
     })),
     console: bundle.console,
   };
-  const groups = groupBlocks(authored ? resolveOverview(authored, data) : []);
+  const resolved = authored ? resolveOverview(authored, data) : [];
+  const groups = groupBlocks(resolved.filter((block) => block.type !== 'verdict'));
   const seek: Seek = (stepIndex, at) => {
     // why: only the focused recording's steps are the viewer's steps, so the others seek by time.
     if (focused && stepIndex !== undefined) goToStep(stepIndex);
     else player.seek(at);
   };
-  const empty =
-    !summary && !suiteSummary && groups.every((group) => group.every((block) => block.type === 'beats' && block.beats.length === 0));
+  const empty = !summary && !suiteSummary && resolved.every(isEmptyBlock);
   return (
     <div className="ov" ref={panel} aria-label={STRINGS.label} data-testid="overview-panel">
+      <LeadVerdict blocks={resolved} summaries={[suiteSummary, summary]} />
+      {groups.map((group) => (
+        <Group key={group[0]?.id} group={group} steps={bundle.steps} duration={player.duration} scroller={panel} seek={seek} />
+      ))}
       {suiteSummary ? <ReviewSummary summary={suiteSummary} heading={STRINGS.review} testId="overview-suite-summary" /> : null}
       {summary ? <ReviewSummary summary={summary} heading={STRINGS.run} testId="overview-run-summary" /> : null}
-      {groups.map((group) => (
-        <Group key={group[0]?.id} group={group} duration={player.duration} scroller={panel} seek={seek} />
-      ))}
       {empty ? <p className="ov-empty">{STRINGS.empty}</p> : null}
     </div>
   );

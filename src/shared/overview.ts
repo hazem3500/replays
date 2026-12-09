@@ -2,11 +2,14 @@ import { type CompiledRedaction, compileRedaction, type RedactionRules } from '.
 import { cleanString } from './panels.ts';
 import { focusPattern, networkMatcher } from './run-focus.ts';
 import { assertKnownKeys, isRecord, oneOf, wholeNumber } from './validate.ts';
+import { assertText, GUIDE_BLOCK_CHECKS, isTime, type OverviewGuideBlock, redactGuideBlock } from './overview-blocks.ts';
+
+export type * from './overview-blocks.ts';
 
 /**
  * Overview spec: the story a replay's Overview tab tells, as data an agent or author attaches to a recording or a suite
- * run. A small fixed vocabulary of blocks (`stat`, `beats`, `note`), no code; the viewer renders them in order and keeps
- * every count and highlight in step with the playhead. A recording with no spec has no Overview tab.
+ * run. A small fixed vocabulary of blocks, no code: a `verdict`, a `scorecard`, a `guide` checklist and `scenarios` lead the
+ * tab; `stat`, `beats` and `note` follow and stay in step with the playhead. A recording with no spec has no Overview tab.
  *
  * A count names what to tally with a focus-style matcher: `steps`, `network:[METHOD ]pattern` (`network:failed` for failed
  * requests, `network:*` for all) or `console:pattern` (a bare level, `error`, `warn`, `info`, `log` or `debug`, matches the level).
@@ -47,7 +50,8 @@ export type OverviewBlock =
       text: string;
       /** The note shows once the playhead reaches this many milliseconds. */
       from?: number;
-    };
+    }
+  | OverviewGuideBlock;
 
 export interface OverviewSpec {
   version: 1;
@@ -65,17 +69,8 @@ export const OVERVIEW_LIMITS = {
   bytes: 32 * 1024,
 } as const;
 
-export const OVERVIEW_BLOCK_TYPES = ['stat', 'beats', 'note'] as const;
-const MAX_TIME = 2 ** 40;
+export const OVERVIEW_BLOCK_TYPES = ['verdict', 'scorecard', 'guide', 'scenarios', 'stat', 'beats', 'note'] as const;
 const LEVELS = new Set(['error', 'warn', 'info', 'log', 'debug']);
-
-// oxlint-disable-next-line no-control-regex -- why: spec text is one line of plain text, so control characters are what this rejects.
-const CONTROL = /[\u0000-\u001f\u007f]/;
-
-function assertText(value: unknown, where: string, max: number): asserts value is string {
-  if (typeof value !== 'string' || !value.trim() || value.length > max || CONTROL.test(value))
-    throw new Error(`${where} must be 1 to ${max} characters of plain text on one line`);
-}
 
 /** A parsed matcher: what to look at and the row test. */
 export type OverviewSource =
@@ -120,8 +115,6 @@ function assertChip(value: unknown, where: string) {
   if (value.tone !== undefined && !oneOf(['danger'])(value.tone)) throw new Error(`${where}.tone must be danger`);
 }
 
-const isTime = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= MAX_TIME;
-
 function assertBeatPlace(value: Record<string, unknown>, where: string) {
   if (value.at === undefined && value.step === undefined) throw new Error(`${where} needs an at time or a step index`);
   if (value.at !== undefined && !isTime(value.at)) throw new Error(`${where}.at must be milliseconds from the first event`);
@@ -143,24 +136,35 @@ function assertBeat(value: unknown, where: string) {
   if (value.chips !== undefined) assertChips(value.chips, `${where}.chips`);
 }
 
+function assertStat(value: Record<string, unknown>, where: string) {
+  assertKnownKeys(value, new Set(['type', 'label', 'count', 'good']), where);
+  assertText(value.label, `${where}.label`, OVERVIEW_LIMITS.label);
+  assertMatch(value.count, `${where}.count`);
+  if (value.good !== undefined && !oneOf(['zero', 'nonzero'])(value.good)) throw new Error(`${where}.good must be zero or nonzero`);
+}
+
+function assertBeats(value: Record<string, unknown>, where: string) {
+  assertKnownKeys(value, new Set(['type', 'beats']), where);
+  if (!Array.isArray(value.beats) || !value.beats.length || value.beats.length > OVERVIEW_LIMITS.beats)
+    throw new Error(`${where}.beats must list 1 to ${OVERVIEW_LIMITS.beats} beats`);
+  for (const [index, beat] of value.beats.entries()) assertBeat(beat, `${where}.beats[${index}]`);
+}
+
+function assertNote(value: Record<string, unknown>, where: string) {
+  assertKnownKeys(value, new Set(['type', 'text', 'from']), where);
+  assertText(value.text, `${where}.text`, OVERVIEW_LIMITS.text);
+  if (value.from !== undefined && !isTime(value.from)) throw new Error(`${where}.from must be milliseconds from the first event`);
+}
+
+const BLOCK_CHECKS = new Map<unknown, (value: Record<string, unknown>, where: string) => void>(
+  Object.entries({ ...GUIDE_BLOCK_CHECKS, stat: assertStat, beats: assertBeats, note: assertNote }),
+);
+
 function assertBlock(value: unknown, where: string) {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
-  if (!oneOf(OVERVIEW_BLOCK_TYPES)(value.type)) throw new Error(`${where}.type must be ${OVERVIEW_BLOCK_TYPES.join(', ')}`);
-  if (value.type === 'stat') {
-    assertKnownKeys(value, new Set(['type', 'label', 'count', 'good']), where);
-    assertText(value.label, `${where}.label`, OVERVIEW_LIMITS.label);
-    assertMatch(value.count, `${where}.count`);
-    if (value.good !== undefined && !oneOf(['zero', 'nonzero'])(value.good)) throw new Error(`${where}.good must be zero or nonzero`);
-  } else if (value.type === 'beats') {
-    assertKnownKeys(value, new Set(['type', 'beats']), where);
-    if (!Array.isArray(value.beats) || !value.beats.length || value.beats.length > OVERVIEW_LIMITS.beats)
-      throw new Error(`${where}.beats must list 1 to ${OVERVIEW_LIMITS.beats} beats`);
-    for (const [index, beat] of value.beats.entries()) assertBeat(beat, `${where}.beats[${index}]`);
-  } else {
-    assertKnownKeys(value, new Set(['type', 'text', 'from']), where);
-    assertText(value.text, `${where}.text`, OVERVIEW_LIMITS.text);
-    if (value.from !== undefined && !isTime(value.from)) throw new Error(`${where}.from must be milliseconds from the first event`);
-  }
+  const check = BLOCK_CHECKS.get(value.type);
+  if (!check) throw new Error(`${where}.type must be ${OVERVIEW_BLOCK_TYPES.join(', ')}`);
+  check(value, where);
 }
 
 export function assertOverview(value: unknown, name = 'overview'): asserts value is OverviewSpec {
@@ -170,6 +174,8 @@ export function assertOverview(value: unknown, name = 'overview'): asserts value
   if (!Array.isArray(value.blocks) || value.blocks.length > OVERVIEW_LIMITS.blocks)
     throw new Error(`${name}.blocks must list at most ${OVERVIEW_LIMITS.blocks} blocks`);
   for (const [index, block] of value.blocks.entries()) assertBlock(block, `${name}.blocks[${index}]`);
+  if (value.blocks.filter((block) => isRecord(block) && block.type === 'verdict').length > 1)
+    throw new Error(`${name}.blocks may hold at most one verdict`);
   if (new TextEncoder().encode(JSON.stringify(value)).length > OVERVIEW_LIMITS.bytes)
     throw new Error(`${name} is larger than ${OVERVIEW_LIMITS.bytes / 1024} KiB`);
 }
@@ -182,6 +188,7 @@ export function redactOverviewWith(spec: OverviewSpec, rules: CompiledRedaction)
     blocks: spec.blocks.map((block): OverviewBlock => {
       if (block.type === 'stat') return { ...block, label: clean(block.label, OVERVIEW_LIMITS.label) };
       if (block.type === 'note') return { ...block, text: clean(block.text, OVERVIEW_LIMITS.text) };
+      if (block.type !== 'beats') return redactGuideBlock(block, clean);
       return {
         ...block,
         beats: block.beats.map((beat) => ({
