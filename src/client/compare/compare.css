@@ -89,6 +89,10 @@
   overflow: hidden;
   border-radius: var(--tile-radius);
   background: var(--surface);
+  /* why: a layout change glides each tile by transform and clip (use-tile-glide.ts) from its top left corner; the
+     tiles that leave the stage fade out in the same time and curve. */
+  transform-origin: 0 0;
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* The tile's frame: one neutral line of the same weight on every tile, brighter on the tile in focus, so colour stays
@@ -126,6 +130,7 @@
 }
 
 .ct-tile[data-role="hidden"] {
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -222,6 +227,19 @@
   font-weight: 500;
   line-height: 16px;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ct-tile[data-captioned] .ct-label {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-tile,
+  .ct-label {
+    transition: none;
+  }
 }
 
 .ct-tile[data-focused] .ct-label {

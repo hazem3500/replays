@@ -1,4 +1,3 @@
-import { domMax, LazyMotion, MotionConfig } from 'motion/react';
 import { type CSSProperties, useRef } from 'react';
 
 import { useCarouselFocus } from '../hooks/use-carousel-focus.ts';
@@ -64,8 +63,7 @@ export function CompareStage({
   const style: StageStyle = { '--stage-aspect': String(cellAspect(tiles)) };
 
   return (
-    <LazyMotion features={domMax} strict>
-      <MotionConfig reducedMotion="user">
+    <>
         {carousel ? <PhoneSwitch ref={switchRow} tiles={tiles} focus={focus} onFocus={commands.onFocus} /> : null}
         <div
           ref={area}
@@ -103,17 +101,15 @@ export function CompareStage({
                 alone={tiles.length === 1}
                 fidelity={fidelityFor(placement, tiles.length, focused, carousel)}
                 motion={{
-                  showIdentity: layout !== 'single' && !carousel,
+                  showIdentity: !carousel,
+                  captioned: layout !== 'single' && !carousel,
                   enabled: layoutReady && !mobile && !box.resizing && !reducedMotion,
-                  dependency: `${layout}:${focus}:${box.width}:${box.height}`,
-                  instant: !layoutReady || mobile || box.resizing || reducedMotion,
                 }}
                 commands={commands}
               />
             );
           })}
         </div>
-      </MotionConfig>
-    </LazyMotion>
+    </>
   );
 }
