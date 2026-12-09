@@ -94,11 +94,14 @@ export function useApplyFilters() {
   const store = use(CarriedFilters);
   const shared = use(SharedFilters);
   return (values: Partial<CarriedFilterValues>) => {
-    for (const key of Object.keys(values) as Array<keyof CarriedFilterValues>) {
+    const apply = <K extends keyof CarriedFilterValues>(key: K) => {
       const value = values[key];
-      if (value === undefined) continue;
+      if (value === undefined) return;
       shared?.write(key, value);
       store?.write(key, value);
-    }
+    };
+    apply('network');
+    apply('consoleLevel');
+    apply('consoleText');
   };
 }
