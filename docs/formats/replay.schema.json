@@ -229,7 +229,7 @@
       }
     },
     "overview": {
-      "description": "The story the Overview tab tells; without one there is no Overview tab (blocks of stat, beats and note). Optional; the format is in overview.md. Source of truth: src/shared/overview.ts.",
+      "description": "The story the Overview tab tells; without one there is no Overview tab (blocks of verdict, scorecard, guide, scenarios, stat, beats and note). Optional; the format is in overview.md. Source of truth: src/shared/overview.ts.",
       "type": "object",
       "required": ["version", "blocks"],
       "properties": { "version": { "const": 1 }, "blocks": { "type": "array", "maxItems": 12 } }

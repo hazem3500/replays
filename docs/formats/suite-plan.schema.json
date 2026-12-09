@@ -49,7 +49,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "blocks"],
-      "description": "The story the Overview tab tells (the tab shows only when a run carries one): blocks rendered in order, each following the playhead. Format and matchers: overview.md. Source of truth: src/shared/overview.ts.",
+      "description": "The story the Overview tab tells (the tab shows only when a run carries one): a verdict first, then blocks in order; stats, beats and notes follow the playhead. Format and matchers: overview.md. Source of truth: src/shared/overview.ts.",
       "properties": {
         "version": { "const": 1 },
         "blocks": {
@@ -57,6 +57,10 @@
           "maxItems": 12,
           "items": {
             "oneOf": [
+              { "$ref": "#/$defs/overviewVerdict" },
+              { "$ref": "#/$defs/overviewScorecard" },
+              { "$ref": "#/$defs/overviewGuide" },
+              { "$ref": "#/$defs/overviewScenarios" },
               {
                 "type": "object",
                 "additionalProperties": false,
@@ -122,6 +126,261 @@
                 }
               }
             ]
+          }
+        }
+      }
+    },
+    "overviewVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "result", "title"],
+      "description": "The one-line answer that leads the tab (at most one per spec).",
+      "properties": {
+        "type": {
+          "const": "verdict"
+        },
+        "result": {
+          "enum": ["pass", "fail", "partial"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "overviewScorecard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "rows"],
+      "description": "What changed: one row per metric, baseline against this run, with the change coloured better or worse.",
+      "properties": {
+        "type": {
+          "const": "scorecard"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "baselineLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Name of the side compared against (default \"Baseline\")."
+        },
+        "candidateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Name of this run's side (default \"This run\")."
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "baseline", "candidate"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "baseline": {
+                "type": "number",
+                "minimum": -1000000000000.0,
+                "maximum": 1000000000000.0
+              },
+              "candidate": {
+                "type": "number",
+                "minimum": -1000000000000.0,
+                "maximum": 1000000000000.0
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16
+              },
+              "better": {
+                "enum": ["lower", "higher"],
+                "description": "Which way is better; without it a change is shown but not coloured."
+              }
+            }
+          }
+        }
+      }
+    },
+    "overviewGuide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "steps"],
+      "description": "Where to look: up to five steps, each a button that opens a tab, sets its filter and seeks to a moment.",
+      "properties": {
+        "type": {
+          "const": "guide"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title"],
+            "anyOf": [
+              {
+                "required": ["tab"]
+              },
+              {
+                "required": ["at"]
+              },
+              {
+                "required": ["step"]
+              }
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "tab": {
+                "enum": ["network", "console", "performance", "context"]
+              },
+              "filter": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "Needs tab network (search text, or failed, slow, focus) or console (search text, or a level such as error)."
+              },
+              "at": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Milliseconds on the replay's clock."
+              },
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Index of the recording's step."
+              }
+            }
+          }
+        }
+      }
+    },
+    "overviewScenarios": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "rows"],
+      "description": "Per-scenario results, baseline against this run, drawn as bars from the median of the takes; unchanged rows fold away.",
+      "properties": {
+        "type": {
+          "const": "scenarios"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "baselineLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Name of the side compared against (default \"Baseline\")."
+        },
+        "candidateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Name of this run's side (default \"This run\")."
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "better": {
+          "enum": ["lower", "higher"],
+          "description": "Which way is better; without it a change is shown but not coloured."
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "baseline", "candidate"],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "baseline": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000000000000.0,
+                    "maximum": 1000000000000.0
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000000000.0,
+                      "maximum": 1000000000000.0
+                    }
+                  }
+                ],
+                "description": "One number per take; a single take may be a plain number."
+              },
+              "candidate": {
+                "oneOf": [
+                  {
+                    "type": "number",
+                    "minimum": -1000000000000.0,
+                    "maximum": 1000000000000.0
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                      "type": "number",
+                      "minimum": -1000000000000.0,
+                      "maximum": 1000000000000.0
+                    }
+                  }
+                ],
+                "description": "One number per take; a single take may be a plain number."
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            }
           }
         }
       }

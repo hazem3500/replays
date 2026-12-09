@@ -1,13 +1,5 @@
 /* Overview (OverviewPanel.tsx): the panel is its own scroller; split columns clip their body. */
-.ov { display: grid; align-content: start; gap: 12px; height: 100%; padding: 12px 14px; overflow: auto; font-size: var(--text-xs); color: var(--text-secondary); }
-.ov-review { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.ov-review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ov-review-head h2 { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 600; }
-.ov-review-lead { margin: 0; max-width: 72ch; color: var(--text); font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
-/* why: the lead drops the author's "Checked:" tag; a quiet "Checked" keeps it reading as a sentence. */
-.ov-review-lead-label { color: var(--text-secondary); font-weight: 400; }
-.ov-review .summary-text { color: var(--text); font-size: 13px; }
-.ov-review .summary-text :is(a, .summary-result-tag) { font-size: inherit; }
+.ov { container-type: inline-size; display: grid; align-content: start; gap: 12px; height: 100%; padding: 12px 14px; overflow: auto; font-size: var(--text-xs); color: var(--text-secondary); }
 .ov-stats { display: grid; gap: 8px; margin: 0; }
 .ov-stat { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .ov-stat dt { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); text-overflow: ellipsis; white-space: nowrap; }
@@ -30,3 +22,75 @@
 @media (prefers-reduced-motion: reduce) { .ov-beat button { transition: none; } }
 .ov-note { margin: 0; color: var(--text-secondary); }
 .ov-stats { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+
+/* The guide blocks: verdict, scorecard, where to look, scenarios. Cards on one hairline, numbers in tabular figures. */
+.ov-verdict { --tone: var(--text-secondary); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; padding: 12px; border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line)); border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 8%, transparent); }
+.ov-verdict[data-tone="pass"] { --tone: var(--success); }
+.ov-verdict[data-tone="fail"] { --tone: var(--danger); }
+.ov-verdict[data-tone="partial"] { --tone: var(--warning); }
+.ov-verdict-pill { padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); color: var(--tone); font-size: var(--text-xs); font-weight: 600; line-height: 20px; white-space: nowrap; }
+.ov-verdict-body { display: grid; gap: 2px; min-width: 0; }
+.ov-verdict h2 { margin: 0; color: var(--text); font-size: var(--text-sm); font-weight: 600; line-height: 20px; text-wrap: pretty; overflow-wrap: anywhere; }
+.ov-verdict p { margin: 0; color: var(--text-secondary); line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
+.ov-card { display: grid; gap: 8px; min-width: 0; }
+/* A readable measure: on a wide dock the numbers stay next to their labels instead of drifting to the far edge. */
+.ov > :is(.ov-verdict, .ov-card) { width: 100%; max-width: 760px; }
+@container (max-width: 480px) { .ov-scorecard th, .ov-scorecard td { padding-inline: 4px; } }
+.ov-card-title, .ov-scorecard caption { margin: 0; color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.02em; text-align: left; text-transform: uppercase; }
+.ov-scorecard caption { padding-bottom: 8px; }
+.ov-scorecard { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ov-scorecard th, .ov-scorecard td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.ov-scorecard :is(th, td):first-child { padding-left: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.ov-scorecard :is(th, td):last-child { padding-right: 0; }
+.ov-scorecard thead th { color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; }
+.ov-scorecard tbody th { color: var(--text); font-weight: 500; }
+.ov-scorecard tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.ov-strong { color: var(--text); font-weight: 600; }
+.ov-delta { color: var(--text-secondary); font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
+.ov-delta[data-change="better"] { color: var(--success); }
+.ov-delta[data-change="worse"] { color: var(--danger); }
+.ov-delta[data-change="same"] { color: var(--text-tertiary); font-weight: 400; }
+.ov-guide { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: ov-guide; }
+.ov-guide li { counter-increment: ov-guide; }
+.ov-guide button { display: grid; grid-template-columns: 22px minmax(0, 1fr) 14px; align-items: start; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out), transform 120ms var(--ease-out); }
+.ov-guide button::before { content: counter(ov-guide); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: var(--text-2xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ov-guide button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.ov-guide button:active { transform: scale(0.99); }
+.ov-guide-body { display: grid; gap: 2px; min-width: 0; padding-top: 2px; }
+.ov-guide-where { margin-top: 2px; color: var(--accent); font-size: var(--text-2xs); font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ov-guide-go { margin-top: 4px; color: var(--text-tertiary); transition: transform var(--motion) var(--ease-out), color var(--motion) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .ov-guide button:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--surface-hover); }
+  .ov-guide button:hover .ov-guide-go { color: var(--accent); transform: translateX(2px); }
+}
+.ov-scenarios { display: grid; margin: 0; padding: 0; list-style: none; }
+.ov-scenario { display: grid; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ov-scenario:last-child { border-bottom: 0; }
+.ov-scenario-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ov-scenario-head .ov-heading { color: var(--text); }
+.ov-bar { display: grid; grid-template-columns: minmax(48px, 72px) minmax(40px, 1fr) minmax(64px, auto); align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.ov-bar-name { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); text-overflow: ellipsis; white-space: nowrap; }
+.ov-bar-track { height: 6px; overflow: hidden; border-radius: 3px; background: var(--surface-pressed); }
+.ov-bar-track > span { display: block; height: 100%; border-radius: inherit; background: var(--text-tertiary); }
+.ov-bar[data-side="candidate"] .ov-bar-track > span { background: var(--accent); }
+.ov-scenario[data-change="better"] .ov-bar[data-side="candidate"] .ov-bar-track > span { background: var(--success); }
+.ov-scenario[data-change="worse"] .ov-bar[data-side="candidate"] .ov-bar-track > span { background: var(--danger); }
+.ov-bar-value { color: var(--text); text-align: right; white-space: nowrap; }
+.ov-takes { color: var(--text-tertiary); font-size: var(--text-2xs); }
+.ov-fold > summary { display: flex; align-items: center; gap: 8px; padding: 6px 0; color: var(--text-secondary); cursor: pointer; list-style: none; }
+.ov-fold > summary::-webkit-details-marker { display: none; }
+.ov-fold > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform var(--motion) var(--ease-out); }
+.ov-fold[open] > summary::before { transform: rotate(45deg); }
+.ov-fold > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.ov-review { padding-top: 4px; border-top: 1px solid var(--line); }
+.ov-review[open] { display: grid; gap: 8px; }
+.ov-review-lead { margin: 0; max-width: 72ch; color: var(--text); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.ov-review-lead-label { color: var(--text-secondary); }
+.ov-review .summary-text { color: var(--text); font-size: 13px; }
+.ov-review .summary-text :is(a, .summary-result-tag) { font-size: inherit; }
+@container (max-width: 360px) {
+  .ov-takes { display: none; }
+  .ov-bar { grid-template-columns: 48px minmax(32px, 1fr) auto; }
+  .ov-scorecard th, .ov-scorecard td { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .ov-guide button, .ov-guide-go, .ov-fold > summary::before { transition: none; } .ov-guide button:active { transform: none; } }
