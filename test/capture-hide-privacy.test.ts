@@ -177,6 +177,7 @@ describe('pacing flags', () => {
       ],
       steps: [{ at: 21_000, kind: 'click', label: 'Click' }],
       performance: { supported: [], entries: [{ at: 30_000, kind: 'long-task', value: 60 }] },
+      panels: { version: 1, items: [{ id: 'tree', title: 'Tree', observedFrom: 0, snapshots: [{ at: 21_000, chips: [] }] }] },
     };
     const result = compressPacingWaits(bundle, [{ from: 1000, to: 21_000 }]);
     expect(result.meta.duration).toBe(12_000);
@@ -185,6 +186,7 @@ describe('pacing flags', () => {
     expect(result.network[0]?.at).toBe(1100);
     expect(result.steps[0]?.at).toBe(3000);
     expect(result.performance?.entries[0]?.at).toBe(12_000);
+    expect(result.panels?.items[0]?.snapshots?.[0]?.at).toBe(3000);
     expect(compressPacingWaits(bundle, [])).toBe(bundle);
   });
 });

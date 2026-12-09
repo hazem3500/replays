@@ -54,6 +54,7 @@ export function compressPacingWaits(bundle: ReplayBundle, spans: readonly Pacing
             items: bundle.panels.items.map((panel) => ({
               ...panel,
               observedFrom: clock(panel.observedFrom),
+              ...(panel.snapshots ? { snapshots: panel.snapshots.map((snapshot) => ({ ...snapshot, at: clock(snapshot.at) })) } : {}),
               ...(panel.events ? { events: panel.events.map((event) => ({ ...event, at: clock(event.at) })) } : {}),
             })),
           },

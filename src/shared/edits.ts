@@ -283,6 +283,10 @@ export function applyEdits(source: ReplayBundle, edits: ReplayEdits | undefined)
       items: bundle.panels.items.map((panel) => ({
         ...panel,
         observedFrom: Math.round(timeline.toEdited(panel.observedFrom)),
+        // why: a snapshot is state, not an event: one taken in a cut still holds after it, so it moves to the cut point.
+        ...(panel.snapshots
+          ? { snapshots: panel.snapshots.map((snapshot) => ({ ...snapshot, at: Math.round(timeline.toEdited(snapshot.at)) })) }
+          : {}),
         ...(panel.events ? { events: mapEntries(panel.events, timeline) } : {}),
       })),
     };

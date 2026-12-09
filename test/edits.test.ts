@@ -18,6 +18,8 @@ import { assertReplayBundle } from '../src/shared/replay.ts';
 
 const edits = (patch: Partial<ReplayEdits> = {}): ReplayEdits => ({ version: 1, cuts: [], ...patch });
 
+const panelSnapshot = (at: number) => ({ at, chips: [{ label: `at ${at}`, state: 'ok' as const }] });
+
 describe('edit list schema', () => {
   it('accepts trims and cuts inside the replay', () => {
     expect(() =>
@@ -289,6 +291,20 @@ describe('applyEdits', () => {
     expect(item!.observedFrom).toBe(0);
     expect(item!.events!.map((event) => [event.label, event.at])).toEqual([
       ['at 2000', 1000],
+      ['at 6000', 3000],
+    ]);
+  });
+
+  it('moves panel snapshots onto the edited timeline, one taken in a cut to the cut point', () => {
+    const original: ReplayBundle = {
+      ...bundle(),
+      panels: { version: 1, items: [{ id: 'tree', title: 'Tree', observedFrom: 500, snapshots: [2000, 4000, 6000].map(panelSnapshot) }] },
+    };
+    const { bundle: edited } = applyEdits(original, list);
+    expect(() => assertReplayBundle(edited)).not.toThrow();
+    expect(edited.panels!.items[0]!.snapshots!.map((item) => [item.chips![0]!.label, item.at])).toEqual([
+      ['at 2000', 1000],
+      ['at 4000', 2000],
       ['at 6000', 3000],
     ]);
   });
