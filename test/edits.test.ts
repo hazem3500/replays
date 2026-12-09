@@ -310,10 +310,13 @@ describe('applyEdits', () => {
       ['at 4000', 2000],
       ['at 6000', 3000],
     ]);
-    // Without a trim, the recording's last instant is kept, and so is the state reached there.
+    // why: without a trim the last instant is kept, so the state reached there is; one after the recording never shows.
     const atEnd = {
       ...original,
-      panels: { version: 1 as const, items: [{ id: 'tree', title: 'Tree', observedFrom: 0, snapshots: [panelSnapshot(10_000)] }] },
+      panels: {
+        version: 1 as const,
+        items: [{ id: 'tree', title: 'Tree', observedFrom: 0, snapshots: [panelSnapshot(10_000), panelSnapshot(12_000)] }],
+      },
     };
     const { bundle: cutOnly } = applyEdits(atEnd, edits({ cuts: [{ id: 'c', from: 3000, to: 5000 }] }));
     expect(cutOnly.panels!.items[0]!.snapshots).toEqual([panelSnapshot(10_000)].map((item) => ({ ...item, at: 8000 })));

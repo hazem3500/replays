@@ -45,14 +45,22 @@ export function panelStateIndex(panel: Pick<ReplayPanel, 'observedFrom' | 'snaps
   return current;
 }
 
+/** The panel's own state, shown from `observedFrom` until the first snapshot: a summary, or chips. */
+export const hasOwnPanelState = (panel: Pick<ReplayPanel, 'summary' | 'chips'>) =>
+  Boolean(panel.chips?.length) || panel.summary !== undefined;
+
 /**
  * The states the viewer can show, as `panelStateIndex` answers: -1 for the panel's own state unless the first snapshot
- * starts with it, then the last snapshot of each run at one time, since the later one wins. "2 of 3" counts only these.
+ * starts with it, then the last snapshot of each run at one time, since the later one wins. A snapshot after `duration`
+ * is never reached by the playhead. "2 of 3" counts only these.
  */
-export function reachablePanelStates(panel: Pick<ReplayPanel, 'observedFrom' | 'snapshots' | 'summary' | 'chips'>): number[] {
-  const snapshots = panel.snapshots ?? [];
-  const hasOwnState = Boolean(panel.chips?.length) || panel.summary !== undefined;
-  const ownShows = hasOwnState && (snapshots[0] === undefined || snapshots[0].at > panel.observedFrom);
+export function reachablePanelStates(
+  panel: Pick<ReplayPanel, 'observedFrom' | 'snapshots' | 'summary' | 'chips'>,
+  duration = Number.POSITIVE_INFINITY,
+): number[] {
+  // invariant: snapshots are in time order, so the ones inside the recording are a prefix and keep their indices.
+  const snapshots = (panel.snapshots ?? []).filter((snapshot) => snapshot.at <= duration);
+  const ownShows = hasOwnPanelState(panel) && (snapshots[0] === undefined || snapshots[0].at > panel.observedFrom);
   const lastOfEachTime = snapshots.flatMap((snapshot, index) => (snapshots[index + 1]?.at === snapshot.at ? [] : [index]));
   return [...(ownShows ? [-1] : []), ...lastOfEachTime];
 }

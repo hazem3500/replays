@@ -130,7 +130,13 @@ describe('AppPanel', () => {
   });
 
   it('counts only the states some moment shows, and says when a snapshot is empty', () => {
-    const snapshots = [{ at: 1000, summary: tree('A') }, { at: 2000, summary: tree('B') }, { at: 2000, summary: tree('C') }, { at: 2500 }];
+    const snapshots = [
+      { at: 1000, summary: tree('A') },
+      { at: 2000, summary: tree('B') },
+      { at: 2000, summary: tree('C') },
+      { at: 2500 },
+      { at: 5000, summary: tree('After the end') },
+    ];
     render(<AppPanel panel={{ ...panel, snapshots }} />);
     setTime(2100);
     expect(shown()).toEqual(['C']);
@@ -173,6 +179,7 @@ describe('panel model', () => {
     expect(reachablePanelStates({ observedFrom: 5, summary, snapshots: [{ at: 5 }, { at: 9 }] })).toEqual([0, 1]);
     expect(reachablePanelStates({ observedFrom: 0, snapshots: [{ at: 5 }] })).toEqual([0]);
     expect(reachablePanelStates({ observedFrom: 0, chips: [], snapshots: [{ at: 5 }] })).toEqual([0]);
+    expect(reachablePanelStates({ observedFrom: 0, summary, snapshots: [{ at: 5 }, { at: 9 }] }, 8)).toEqual([-1, 0]);
   });
 
   it('lists a panel once when either recording has it, and adds one tab per panel', () => {

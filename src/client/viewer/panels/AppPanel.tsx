@@ -4,7 +4,7 @@ import type { PanelScalar } from '../../../shared/panels.ts';
 import type { ReplayPanel, ReplayPanelEvent } from '../../../shared/replay.ts';
 import { formatClock } from '../../../shared/replay.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
-import { currentEventIndex, panelStateIndex, reachablePanelStates } from './model.ts';
+import { currentEventIndex, hasOwnPanelState, panelStateIndex, reachablePanelStates } from './model.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
 import './app-panel.css';
 
@@ -150,11 +150,12 @@ function State({ chips, summary }: { chips: ReplayPanel['chips'] | undefined; su
 /** The state at the playhead; with snapshots, a line says which moment it is from, so a changing table never reads as live. */
 function StateAtPlayhead({ panel, index }: { panel: ReplayPanel; index: number }) {
   const snapshots = panel.snapshots ?? [];
-  const hasOwnState = Boolean(panel.chips?.length) || panel.summary !== undefined;
+  const { duration } = usePlayer();
+  const hasOwnState = hasOwnPanelState(panel);
   const snapshot = index >= 0 ? snapshots[index] : undefined;
   if (!snapshot && !hasOwnState) return <p className="ap-note">{STRINGS.noStateYet}</p>;
   const state = snapshot ?? panel;
-  const reachable = reachablePanelStates(panel);
+  const reachable = reachablePanelStates(panel, duration);
   return (
     <>
       {snapshots.length ? (
@@ -169,11 +170,11 @@ function StateAtPlayhead({ panel, index }: { panel: ReplayPanel; index: number }
 
 /** One app panel as text: its chips, its summary table and its events, the latest one at the playhead highlighted. */
 export function AppPanel({ panel }: { panel: ReplayPanel }) {
-  const { summary, chips, events } = panel;
+  const { events } = panel;
   const sorted = events?.toSorted((a, b) => a.at - b.at) ?? [];
   const stateIndex = usePlayhead((time) => panelStateIndex(panel, time));
   const observed = stateIndex !== undefined;
-  const hasState = Boolean(chips?.length) || summary !== undefined || Boolean(panel.snapshots?.length);
+  const hasState = hasOwnPanelState(panel) || Boolean(panel.snapshots?.length);
   const hasEvents = sorted.length > 0 || Boolean(panel.dropped);
   return (
     <div className="ap" data-testid={`app-panel-${panel.id}`}>
