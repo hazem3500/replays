@@ -284,8 +284,13 @@ export function applyEdits(source: ReplayBundle, edits: ReplayEdits | undefined)
         ...panel,
         observedFrom: Math.round(timeline.toEdited(panel.observedFrom)),
         // why: a snapshot is state, not an event: one taken in a cut still holds after it, so it moves to the cut point.
+        // One in the trimmed tail (or a cut running to the end) is never reached, so it goes like the tail's events.
         ...(panel.snapshots
-          ? { snapshots: panel.snapshots.map((snapshot) => ({ ...snapshot, at: Math.round(timeline.toEdited(snapshot.at)) })) }
+          ? {
+              snapshots: panel.snapshots
+                .filter((snapshot) => !(timeline.isRemoved(snapshot.at) && timeline.toEdited(snapshot.at) >= timeline.duration))
+                .map((snapshot) => ({ ...snapshot, at: Math.round(timeline.toEdited(snapshot.at)) })),
+            }
           : {}),
         ...(panel.events ? { events: mapEntries(panel.events, timeline) } : {}),
       })),

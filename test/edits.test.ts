@@ -295,10 +295,13 @@ describe('applyEdits', () => {
     ]);
   });
 
-  it('moves panel snapshots onto the edited timeline, one taken in a cut to the cut point', () => {
+  it('moves panel snapshots onto the edited timeline, one taken in a cut to the cut point, and drops one in the trimmed tail', () => {
     const original: ReplayBundle = {
       ...bundle(),
-      panels: { version: 1, items: [{ id: 'tree', title: 'Tree', observedFrom: 500, snapshots: [2000, 4000, 6000].map(panelSnapshot) }] },
+      panels: {
+        version: 1,
+        items: [{ id: 'tree', title: 'Tree', observedFrom: 500, snapshots: [2000, 4000, 6000, 9500].map(panelSnapshot) }],
+      },
     };
     const { bundle: edited } = applyEdits(original, list);
     expect(() => assertReplayBundle(edited)).not.toThrow();
@@ -307,6 +310,13 @@ describe('applyEdits', () => {
       ['at 4000', 2000],
       ['at 6000', 3000],
     ]);
+    // Without a trim, the recording's last instant is kept, and so is the state reached there.
+    const atEnd = {
+      ...original,
+      panels: { version: 1 as const, items: [{ id: 'tree', title: 'Tree', observedFrom: 0, snapshots: [panelSnapshot(10_000)] }] },
+    };
+    const { bundle: cutOnly } = applyEdits(atEnd, edits({ cuts: [{ id: 'c', from: 3000, to: 5000 }] }));
+    expect(cutOnly.panels!.items[0]!.snapshots).toEqual([panelSnapshot(10_000)].map((item) => ({ ...item, at: 8000 })));
   });
 
   it('keeps the step order stable for steps logged at the same moment', () => {
