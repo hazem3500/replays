@@ -27,7 +27,7 @@ function shownNow(node: HTMLElement, resting: Resting) {
   const style = getComputedStyle(node);
   const m = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform);
   const clip = /inset\(([-\d.e]+)(?:px)?\s+([-\d.e]+)(?:px)?\s+([-\d.e]+)(?:px)?\s+([-\d.e]+)/.exec(style.clipPath);
-  const [top, right, bottom, left] = clip ? clip.slice(1, 5).map(Number) : [0, 0, 0, 0];
+  const [top = 0, right = 0, bottom = 0, left = 0] = clip ? clip.slice(1, 5).map(Number) : [];
   const { box, page } = resting;
   const map = (local: Rect): Rect => ({
     x: box.x + m.e + m.a * local.x,
@@ -36,7 +36,7 @@ function shownNow(node: HTMLElement, resting: Resting) {
     height: m.a * local.height,
   });
   return {
-    frame: map({ x: left!, y: top!, width: box.width - left! - right!, height: box.height - top! - bottom! }),
+    frame: map({ x: left, y: top, width: box.width - left - right, height: box.height - top - bottom }),
     page: page && map(page),
   };
 }
@@ -67,7 +67,7 @@ export function useTileGlide(node: RefObject<HTMLElement | null>, placement: Pla
     }
     const box: Rect = { x, y, width, height };
     const radius = role === 'single' ? 0 : 10;
-    // the player fitted its page to this box in a child layout effect, which has already run
+    // why: the player fitted its page to this box in a child layout effect, which has already run.
     const resting: Resting = { box, radius, page: pageIn(element) };
     last.current = resting;
     if (!previous || sameRect(previous.box, box)) return;

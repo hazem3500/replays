@@ -141,7 +141,7 @@ test('a comparison suite opens single and retains grid switching and layout hist
   await openReplay(page, `${server().origin}/s/${suite}?view=compare&layout=single`);
   const tiles = page.getByTestId('compare-stage').locator('.ct-tile');
   await expect(page.getByTestId('compare-stage')).toHaveAttribute('data-layout', 'single');
-  await expect(tiles.locator('.ct-label')).toHaveCount(0);
+  await expect(page.locator('.ct-tile[data-captioned]')).toHaveCount(0);
   await page.getByTestId('layout-switch').getByRole('radio', { name: 'Grid', exact: true }).click();
   await expect(page.getByTestId('compare-stage')).toHaveAttribute('data-layout', 'grid');
   await expect(tiles.locator('.ct-name')).toHaveText(['Run 1', 'Run 2']);
@@ -155,7 +155,7 @@ test('a comparison suite opens single and retains grid switching and layout hist
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 1' })).toBeVisible();
   await page.getByTestId('layout-switch').getByRole('radio', { name: 'Single' }).click();
   await expect(page).toHaveURL(new RegExp(`/r/${one}\\?view=compare&layout=single$`));
-  await expect(tiles.locator('.ct-label')).toHaveCount(0);
+  await expect(page.locator('.ct-tile[data-captioned]')).toHaveCount(0);
   await page.goBack();
   await expect(page.getByTestId('compare-stage')).toHaveAttribute('data-layout', 'grid');
   await page.goForward();
@@ -210,7 +210,7 @@ for (const search of ['?view=compare&layout=grid', '?view=compare&layout=spotlig
     if (search.includes('spotlight')) expected = 'spotlight';
     if (search.includes('single')) expected = 'single';
     await expect(page.getByTestId('compare-stage')).toHaveAttribute('data-layout', expected);
-    await expect(page.locator('.ct-label')).toHaveCount(expected === 'single' ? 0 : 2);
+    await expect(page.locator('.ct-tile[data-captioned]')).toHaveCount(expected === 'single' ? 0 : 2);
   });
 }
 
