@@ -13,7 +13,7 @@ export function median(values: readonly number[]) {
   return ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }
 
-export function changeOf(baseline: number, candidate: number, better: OverviewBetter | undefined): Change {
+export function changeOf(baseline: number, candidate: number, better?: OverviewBetter): Change {
   if (baseline === candidate) return 'same';
   if (!better) return 'changed';
   return candidate < baseline === (better === 'lower') ? 'better' : 'worse';

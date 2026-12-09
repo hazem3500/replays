@@ -26,7 +26,7 @@ const linesOf = (blocks: readonly Block[]) =>
     return block.kind === 'list' ? block.items.map((item) => item.text) : [];
   });
 
-export function summaryVerdict(summary: string | undefined): SummaryVerdict | undefined {
+export function summaryVerdict(summary?: string): SummaryVerdict | undefined {
   if (!summary) return undefined;
   const lines = linesOf(summaryBlocks(summary));
   const result = lines.map(parseResult).find(Boolean);

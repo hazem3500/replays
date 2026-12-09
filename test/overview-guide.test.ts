@@ -59,13 +59,15 @@ describe('overview guide blocks', () => {
   });
 
   it('redacts the text people read and keeps numbers, tabs and filters', () => {
-    const redacted: OverviewSpec = redactOverview(
-      spec(
-        { ...verdict, detail: 'Ask ada@example.com' },
+    const input: OverviewSpec = {
+      version: 1,
+      blocks: [
+        { type: 'verdict', result: 'pass', title: 'Fewer requests', detail: 'Ask ada@example.com' },
         { type: 'guide', steps: [{ title: 'See https://x.test/a?token=abc', tab: 'network', filter: 'clients', at: 10 }] },
         { type: 'scenarios', rows: [{ label: 'Load', baseline: [9, 8], candidate: 6, note: 'ada@example.com saw it' }] },
-      ) as OverviewSpec,
-    );
+      ],
+    };
+    const redacted = redactOverview(input);
     const text = JSON.stringify(redacted);
     expect(text).not.toContain('ada@example.com');
     expect(text).not.toContain('token=abc');
@@ -92,7 +94,7 @@ describe('guide steps', () => {
 
   it('says where a step goes on one line', () => {
     expect(guideWhere({ title: 'x', tab: 'network', filter: 'clients' }, 4800)).toBe('Network · clients · 0:04.8');
-    expect(guideWhere({ title: 'x', tab: 'context' }, undefined)).toBe('Context');
+    expect(guideWhere({ title: 'x', tab: 'context' })).toBe('Context');
   });
 });
 
@@ -106,7 +108,7 @@ describe('comparing numbers', () => {
   it('colours a change only when a direction is known', () => {
     expect(changeOf(9, 6, 'lower')).toBe('better');
     expect(changeOf(9, 6, 'higher')).toBe('worse');
-    expect(changeOf(9, 6, undefined)).toBe('changed');
+    expect(changeOf(9, 6)).toBe('changed');
     expect(changeOf(6, 6, 'lower')).toBe('same');
   });
 
@@ -133,6 +135,6 @@ describe('summary verdicts', () => {
   it('clips long result text and skips summaries with no result', () => {
     expect(summaryVerdict(`Result: Fail. ${'x'.repeat(300)}`)?.title.length).toBeLessThanOrEqual(GUIDE_LIMITS.verdictTitle);
     expect(summaryVerdict('Just some notes.')).toBeUndefined();
-    expect(summaryVerdict(undefined)).toBeUndefined();
+    expect(summaryVerdict()).toBeUndefined();
   });
 });
