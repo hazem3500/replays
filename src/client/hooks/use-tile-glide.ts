@@ -10,7 +10,12 @@ function pageIn(node: HTMLElement): Rect | undefined {
   const picture = node.querySelector<HTMLElement>('.ct-picture');
   if (!picture) return undefined;
   const read = (name: string) => Number.parseFloat(picture.style.getPropertyValue(name));
-  const page = { x: picture.offsetLeft + read('--frame-x'), y: picture.offsetTop + read('--frame-y'), width: read('--frame-w'), height: read('--frame-h') };
+  const page = {
+    x: picture.offsetLeft + read('--frame-x'),
+    y: picture.offsetTop + read('--frame-y'),
+    width: read('--frame-w'),
+    height: read('--frame-h'),
+  };
   return Object.values(page).every(Number.isFinite) && page.width > 0 ? page : undefined;
 }
 
@@ -24,7 +29,12 @@ function shownNow(node: HTMLElement, resting: Resting) {
   const clip = /inset\(([-\d.e]+)(?:px)?\s+([-\d.e]+)(?:px)?\s+([-\d.e]+)(?:px)?\s+([-\d.e]+)/.exec(style.clipPath);
   const [top, right, bottom, left] = clip ? clip.slice(1, 5).map(Number) : [0, 0, 0, 0];
   const { box, page } = resting;
-  const map = (local: Rect): Rect => ({ x: box.x + m.e + m.a * local.x, y: box.y + m.f + m.a * local.y, width: m.a * local.width, height: m.a * local.height });
+  const map = (local: Rect): Rect => ({
+    x: box.x + m.e + m.a * local.x,
+    y: box.y + m.f + m.a * local.y,
+    width: m.a * local.width,
+    height: m.a * local.height,
+  });
   return {
     frame: map({ x: left!, y: top!, width: box.width - left! - right!, height: box.height - top! - bottom! }),
     page: page && map(page),
@@ -61,15 +71,22 @@ export function useTileGlide(node: RefObject<HTMLElement | null>, placement: Pla
     const resting: Resting = { box, radius, page: pageIn(element) };
     last.current = resting;
     if (!previous || sameRect(previous.box, box)) return;
-    const from = running.current?.playState === 'running' ? shownNow(element, previous) : { frame: previous.box, page: inStage(previous.page, previous.box) };
+    const from =
+      running.current?.playState === 'running'
+        ? shownNow(element, previous)
+        : { frame: previous.box, page: inStage(previous.page, previous.box) };
     running.current?.cancel();
     if (!animate) return;
     const toPage = inStage(resting.page, box);
     const start = glideFrom(from.frame, box, from.page && toPage ? { from: from.page, to: toPage } : undefined);
-    const clip = (top: number, right: number, bottom: number, left: number) => `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius}px)`;
+    const clip = (top: number, right: number, bottom: number, left: number) =>
+      `inset(${top}px ${right}px ${bottom}px ${left}px round ${radius}px)`;
     running.current = element.animate(
       [
-        { transform: `translate(${start.x}px, ${start.y}px) scale(${start.scale})`, clipPath: clip(start.top, start.right, start.bottom, start.left) },
+        {
+          transform: `translate(${start.x}px, ${start.y}px) scale(${start.scale})`,
+          clipPath: clip(start.top, start.right, start.bottom, start.left),
+        },
         { transform: 'translate(0px, 0px) scale(1)', clipPath: clip(0, 0, 0, 0) },
       ],
       { duration: LAYOUT_MS, easing: LAYOUT_EASE },

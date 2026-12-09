@@ -64,7 +64,7 @@ describe('compare layout', () => {
 const screen = (start: ReturnType<typeof glideFrom>, to: { x: number; y: number }, local: { x: number; y: number }) => ({
   x: to.x + start.x + start.scale * local.x,
   y: to.y + start.y + start.scale * local.y,
-  });
+});
 
 describe('layout glide', () => {
   const stage = { x: 0, y: 0, width: 1200, height: 700 };
