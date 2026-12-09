@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import { PlayerContext, ReplayController } from '@/player.ts';
 import { AppPanel, PanelForRecording } from '@/viewer/panels/AppPanel.tsx';
-import { currentEventIndex, panelTabs } from '@/viewer/panels/model.ts';
+import { currentEventIndex, panelStateIndex, panelTabs } from '@/viewer/panels/model.ts';
 import { inspectorTabItems } from '@/viewer/inspector-tabs.ts';
 import type { ReplayPanel } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
@@ -38,6 +38,8 @@ let root: Root;
 const render = (node: React.ReactNode) => act(() => root.render(<PlayerContext value={player}>{node}</PlayerContext>));
 const setTime = (to: number) => act(() => player.seek(to));
 const q = (selector: string) => host.querySelector(selector);
+const shown = () => [...host.querySelectorAll('tbody td')].map((item) => item.textContent);
+const tree = (name: string) => ({ columns: ['element'], rows: [[name]] });
 
 describe('AppPanel', () => {
   beforeEach(() => {
@@ -88,6 +90,45 @@ describe('AppPanel', () => {
     expect(host.querySelectorAll('[data-testid="panel-cell-not-captured"]')).toHaveLength(1);
   });
 
+  it('shows the snapshot at the playhead and says which moment it is from', () => {
+    render(
+      <AppPanel
+        panel={{
+          ...panel,
+          snapshots: [
+            { at: 1500, summary: tree('Start') },
+            { at: 2500, summary: tree('Stop') },
+          ],
+        }}
+      />,
+    );
+    setTime(1200);
+    expect(shown()).toEqual(['tasks', '412', 'ready', 'tags', '0', 'not captured']);
+    expect(q('[data-testid="panel-state-at"]')?.textContent).toBe('Showing the state at 0:01.0, 1 of 3.');
+    setTime(1500);
+    expect(shown()).toEqual(['Start']);
+    expect(q('.ap-chips')).toBeNull();
+    expect(q('[data-testid="panel-state-at"]')?.textContent).toBe('Showing the state at 0:01.5, 2 of 3.');
+    setTime(2900);
+    expect(shown()).toEqual(['Stop']);
+    setTime(1600);
+    expect(shown()).toEqual(['Start']);
+  });
+
+  it('says nothing was reported yet before the first snapshot of a panel with no state of its own', () => {
+    render(
+      <AppPanel
+        panel={{ id: 'tree', title: 'Tree', observedFrom: 0, snapshots: [{ at: 1500, chips: [{ label: 'ready', state: 'ok' }] }] }}
+      />,
+    );
+    setTime(500);
+    expect(q('.ap')?.textContent).toContain('No state was reported by this point.');
+    expect(q('[data-testid="panel-state-at"]')).toBeNull();
+    setTime(1500);
+    expect(q('.ap-chips')?.textContent).toContain('ready');
+    expect(q('[data-testid="panel-state-at"]')?.textContent).toBe('Showing the state at 0:01.5, 1 of 1.');
+  });
+
   it('shows "Not captured in this replay" for a recording without the panel', () => {
     render(<PanelForRecording panel={undefined} title="Local store" />);
     expect(q('[data-testid="panel-not-captured"]')?.textContent).toContain('Not captured in this replay');
@@ -103,6 +144,15 @@ describe('panel model', () => {
     expect(currentEventIndex(events, 5)).toBe(-1);
     expect(currentEventIndex(events, 20)).toBe(1);
     expect(currentEventIndex(events, 60)).toBe(0);
+  });
+
+  it('picks the latest snapshot at or before the time, the panel state before the first, nothing before observedFrom', () => {
+    const timed = { observedFrom: 100, snapshots: [{ at: 200 }, { at: 300 }, { at: 300 }] };
+    expect(panelStateIndex(timed, 99)).toBeUndefined();
+    expect(panelStateIndex(timed, 100)).toBe(-1);
+    expect(panelStateIndex(timed, 250)).toBe(0);
+    expect(panelStateIndex(timed, 300)).toBe(2);
+    expect(panelStateIndex({ observedFrom: 0 }, 50)).toBe(-1);
   });
 
   it('lists a panel once when either recording has it, and adds one tab per panel', () => {

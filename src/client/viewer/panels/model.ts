@@ -29,3 +29,18 @@ export function currentEventIndex(events: readonly ReplayPanelEvent[], time: num
   }
   return best;
 }
+
+/**
+ * Which state the panel shows at `time`: the index of the latest snapshot at or before it, -1 for the panel's own summary
+ * and chips (from `observedFrom` until the first snapshot), undefined before `observedFrom`. A number, so a playhead
+ * subscription re-renders only when the state changes.
+ */
+export function panelStateIndex(panel: Pick<ReplayPanel, 'observedFrom' | 'snapshots'>, time: number): number | undefined {
+  if (time < panel.observedFrom) return undefined;
+  let current = -1;
+  for (const [index, snapshot] of (panel.snapshots ?? []).entries()) {
+    if (snapshot.at > time) break;
+    current = index;
+  }
+  return current;
+}

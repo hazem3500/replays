@@ -4,7 +4,7 @@ import type { PanelScalar } from '../../../shared/panels.ts';
 import type { ReplayPanel, ReplayPanelEvent } from '../../../shared/replay.ts';
 import { formatClock } from '../../../shared/replay.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
-import { currentEventIndex } from './model.ts';
+import { currentEventIndex, panelStateIndex } from './model.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
 import './app-panel.css';
 
@@ -20,6 +20,9 @@ const STRINGS = {
   notObservedYet: 'Not observed yet',
   notObservedHere: 'Not observed at this point',
   observedAt: (at: number) => `The app first reported this panel at ${formatClock(at)}.`,
+  stateAt: (at: number, position: number, count: number) => `Showing the state at ${formatClock(at)}, ${position} of ${count}.`,
+  noStateYet: 'No state was reported by this point.',
+  emptyState: 'The app reported an empty state here.',
 };
 
 const cell = (value: PanelScalar) =>
@@ -135,6 +138,7 @@ function SummaryTable({ summary }: { summary: NonNullable<ReplayPanel['summary']
 }
 
 function State({ chips, summary }: { chips: ReplayPanel['chips'] | undefined; summary: ReplayPanel['summary'] | undefined }) {
+  if (!chips?.length && !summary) return <p className="ap-note">{STRINGS.emptyState}</p>;
   return (
     <>
       {chips?.length ? <Chips chips={chips} /> : null}
@@ -143,12 +147,33 @@ function State({ chips, summary }: { chips: ReplayPanel['chips'] | undefined; su
   );
 }
 
+/** The state at the playhead; with snapshots, a line says which moment it is from, so a changing table never reads as live. */
+function StateAtPlayhead({ panel, index }: { panel: ReplayPanel; index: number }) {
+  const snapshots = panel.snapshots ?? [];
+  const hasOwnState = Boolean(panel.chips?.length) || panel.summary !== undefined;
+  const snapshot = index >= 0 ? snapshots[index] : undefined;
+  if (!snapshot && !hasOwnState) return <p className="ap-note">{STRINGS.noStateYet}</p>;
+  const state = snapshot ?? panel;
+  const offset = hasOwnState ? 1 : 0;
+  return (
+    <>
+      {snapshots.length ? (
+        <p className="ap-note" data-testid="panel-state-at">
+          {STRINGS.stateAt(snapshot?.at ?? panel.observedFrom, index + 1 + offset, snapshots.length + offset)}
+        </p>
+      ) : null}
+      <State chips={state.chips} summary={state.summary} />
+    </>
+  );
+}
+
 /** One app panel as text: its chips, its summary table and its events, the latest one at the playhead highlighted. */
 export function AppPanel({ panel }: { panel: ReplayPanel }) {
   const { summary, chips, events } = panel;
   const sorted = events?.toSorted((a, b) => a.at - b.at) ?? [];
-  const observed = usePlayhead((time) => time >= panel.observedFrom);
-  const hasState = Boolean(chips?.length) || summary !== undefined;
+  const stateIndex = usePlayhead((time) => panelStateIndex(panel, time));
+  const observed = stateIndex !== undefined;
+  const hasState = Boolean(chips?.length) || summary !== undefined || Boolean(panel.snapshots?.length);
   const hasEvents = sorted.length > 0 || Boolean(panel.dropped);
   return (
     <div className="ap" data-testid={`app-panel-${panel.id}`}>
@@ -157,7 +182,7 @@ export function AppPanel({ panel }: { panel: ReplayPanel }) {
           {STRINGS.notObservedHere}. {STRINGS.observedAt(panel.observedFrom)}
         </p>
       ) : null}
-      {observed ? <State chips={chips} summary={summary} /> : null}
+      {observed && hasState ? <StateAtPlayhead panel={panel} index={stateIndex} /> : null}
       {hasEvents ? <Events events={sorted} dropped={panel.dropped} observedFrom={panel.observedFrom} /> : null}
       {!hasState && !hasEvents ? <p className="ap-note">{STRINGS.empty}</p> : null}
     </div>
