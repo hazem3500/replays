@@ -13,7 +13,7 @@ const HOVER_MODES = {
   touch: { full: { hover: false, reduced: false }, reduced: { hover: false, reduced: true } },
 } as const;
 const HoverContext = createContext<{ hover: boolean; reduced: boolean }>(HOVER_MODES.touch.reduced);
-const loadFeatures = () => import('./motion-features.ts').then((module) => module.domAnimation);
+const loadFeatures = () => import('./feed-gesture-features.ts').then((module) => module.domAnimation);
 const EASE = [0.23, 1, 0.32, 1] as const;
 
 /** Loads index gesture features independently of the initial library render. */

@@ -1,8 +1,6 @@
 import { useOpacityMotion } from '../hooks/use-opacity-motion.ts';
 import { XIcon } from 'lucide-react';
-import type { MotionStyle } from 'motion/react';
-import { useRef, useState } from 'react';
-import * as m from 'motion/react-m';
+import { type CSSProperties, useRef, useState } from 'react';
 
 import type { ReplayBundle } from '../../shared/replay.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
@@ -23,7 +21,7 @@ import { Identity } from './Identity.tsx';
 import { StepCaption } from '../viewer/StepCaption.tsx';
 import { useViewer } from '../viewer/context.ts';
 import type { CompareTile } from './tiles.ts';
-import { REPLAY_LAYOUT_SPRING } from './motion.ts';
+import { useTileGlide } from '../hooks/use-tile-glide.ts';
 
 const TILE_STRINGS = {
   loading: 'Loading recording',
@@ -48,14 +46,13 @@ export interface TileCommands {
   href: (id: string, seconds: string) => string;
 }
 
-function placementStyle(placement: Placement | undefined): MotionStyle {
+function placementStyle(placement: Placement | undefined): CSSProperties {
   if (!placement) return {};
   return {
     left: placement.x,
     top: placement.y,
     width: placement.width,
     height: placement.height,
-    borderRadius: placement.role === 'single' ? 0 : 10,
   };
 }
 
@@ -81,13 +78,15 @@ export function CompareTileView({
   focused: boolean;
   alone: boolean;
   fidelity: Fidelity;
-  motion: { enabled: boolean; dependency: string; instant: boolean; showIdentity: boolean };
+  motion: { enabled: boolean; showIdentity: boolean; captioned: boolean };
   commands: TileCommands;
 }) {
   const ended = useClockState(session.clock, (snapshot) => snapshot.ended.has(tile.id));
   const role = placement?.role ?? 'flow';
   const single = role === 'single';
   const hidden = role === 'hidden';
+  const frame = useRef<HTMLElement>(null);
+  useTileGlide(frame, placement, motion.enabled);
   const endedHere = ended && !single;
   const onHit = () => {
     if (single) commands.onPlayPause();
@@ -98,12 +97,8 @@ export function CompareTileView({
   };
 
   return (
-    <m.section
-      layout={motion.enabled}
-      layoutDependency={motion.dependency}
-      initial={false}
-      animate={{ opacity: hidden ? 0 : 1 }}
-      transition={{ layout: REPLAY_LAYOUT_SPRING, opacity: { duration: motion.instant ? 0 : 0.16, ease: 'easeOut' } }}
+    <section
+      ref={frame}
       className="ct-tile"
       style={placementStyle(placement)}
       data-tile={tile.colour}
@@ -111,7 +106,7 @@ export function CompareTileView({
       data-focused={ringed(focused, single, alone)}
       data-current={focused || undefined}
       data-ended={ended || undefined}
-      data-captioned={motion.showIdentity || undefined}
+      data-captioned={motion.captioned || undefined}
       data-tile-id={tile.id}
       aria-label={tileName(tile, ended)}
       aria-hidden={hidden || undefined}
@@ -128,7 +123,7 @@ export function CompareTileView({
       />
       {motion.showIdentity ? <TileLabel tile={tile} ended={endedHere} /> : null}
       {single ? null : <TileActions session={session} tile={tile} spotlit={role === 'spotlight'} alone={alone} commands={commands} />}
-    </m.section>
+    </section>
   );
 }
 

@@ -1,4 +1,3 @@
-import { domMax, LazyMotion, MotionConfig } from 'motion/react';
 import { type CSSProperties, useRef } from 'react';
 
 import { useCarouselFocus } from '../hooks/use-carousel-focus.ts';
@@ -64,56 +63,53 @@ export function CompareStage({
   const style: StageStyle = { '--stage-aspect': String(cellAspect(tiles)) };
 
   return (
-    <LazyMotion features={domMax} strict>
-      <MotionConfig reducedMotion="user">
-        {carousel ? <PhoneSwitch ref={switchRow} tiles={tiles} focus={focus} onFocus={commands.onFocus} /> : null}
-        <div
-          ref={area}
-          className="ct-area"
-          id="replay-player"
-          data-testid="compare-stage"
-          data-layout={carousel ? 'carousel' : layout}
-          data-count={tiles.length}
-          data-resizing={box.resizing || undefined}
-          style={style}
-          tabIndex={-1}
-          role="group"
-          aria-label="Compared recordings"
-          onScroll={(event) => {
-            if (!carousel) return;
-            const element = event.currentTarget;
-            const position = element.scrollLeft / Math.max(1, element.clientWidth);
-            switchRow.current?.style.setProperty('--swipe', String(position));
-            // why: only the snapped tile a swipe settles on takes the focus; a glide the switch started is no swipe at all.
-            if (element.hasAttribute('data-gliding') || Math.abs(position - Math.round(position)) > 0.02) return;
-            const id = tiles[Math.round(position)]?.id;
-            if (id && id !== focus) commands.onFocus(id);
-          }}
-        >
-          {tiles.map((tile, index) => {
-            const placement = placements[index];
-            const focused = tile.id === focus;
-            return (
-              <CompareTileView
-                key={tile.id}
-                session={session}
-                tile={tile}
-                placement={placement}
-                focused={focused}
-                alone={tiles.length === 1}
-                fidelity={fidelityFor(placement, tiles.length, focused, carousel)}
-                motion={{
-                  showIdentity: layout !== 'single' && !carousel,
-                  enabled: layoutReady && !mobile && !box.resizing && !reducedMotion,
-                  dependency: `${layout}:${focus}:${box.width}:${box.height}`,
-                  instant: !layoutReady || mobile || box.resizing || reducedMotion,
-                }}
-                commands={commands}
-              />
-            );
-          })}
-        </div>
-      </MotionConfig>
-    </LazyMotion>
+    <>
+      {carousel ? <PhoneSwitch ref={switchRow} tiles={tiles} focus={focus} onFocus={commands.onFocus} /> : null}
+      <div
+        ref={area}
+        className="ct-area"
+        id="replay-player"
+        data-testid="compare-stage"
+        data-layout={carousel ? 'carousel' : layout}
+        data-count={tiles.length}
+        data-resizing={box.resizing || undefined}
+        style={style}
+        tabIndex={-1}
+        role="group"
+        aria-label="Compared recordings"
+        onScroll={(event) => {
+          if (!carousel) return;
+          const element = event.currentTarget;
+          const position = element.scrollLeft / Math.max(1, element.clientWidth);
+          switchRow.current?.style.setProperty('--swipe', String(position));
+          // why: only the snapped tile a swipe settles on takes the focus; a glide the switch started is no swipe at all.
+          if (element.hasAttribute('data-gliding') || Math.abs(position - Math.round(position)) > 0.02) return;
+          const id = tiles[Math.round(position)]?.id;
+          if (id && id !== focus) commands.onFocus(id);
+        }}
+      >
+        {tiles.map((tile, index) => {
+          const placement = placements[index];
+          const focused = tile.id === focus;
+          return (
+            <CompareTileView
+              key={tile.id}
+              session={session}
+              tile={tile}
+              placement={placement}
+              focused={focused}
+              alone={tiles.length === 1}
+              fidelity={fidelityFor(placement, tiles.length, focused, carousel)}
+              motion={{
+                showIdentity: !carousel,
+                captioned: layout !== 'single' && !carousel,
+                enabled: layoutReady && !mobile && !box.resizing && !reducedMotion,
+              }}
+              commands={commands}
+            />
+          );
+        })}
+      </div>
+    </>
   );
 }
