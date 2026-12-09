@@ -44,3 +44,15 @@ export function panelStateIndex(panel: Pick<ReplayPanel, 'observedFrom' | 'snaps
   }
   return current;
 }
+
+/**
+ * The states the viewer can show, as `panelStateIndex` answers: -1 for the panel's own state unless the first snapshot
+ * starts with it, then the last snapshot of each run at one time, since the later one wins. "2 of 3" counts only these.
+ */
+export function reachablePanelStates(panel: Pick<ReplayPanel, 'observedFrom' | 'snapshots' | 'summary' | 'chips'>): number[] {
+  const snapshots = panel.snapshots ?? [];
+  const hasOwnState = Boolean(panel.chips?.length) || panel.summary !== undefined;
+  const ownShows = hasOwnState && (snapshots[0] === undefined || snapshots[0].at > panel.observedFrom);
+  const lastOfEachTime = snapshots.flatMap((snapshot, index) => (snapshots[index + 1]?.at === snapshot.at ? [] : [index]));
+  return [...(ownShows ? [-1] : []), ...lastOfEachTime];
+}

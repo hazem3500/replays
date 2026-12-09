@@ -71,6 +71,8 @@ dropped (from `data`) or becomes `null` (in a summary cell). Event `kind` labels
 Each panel is a tab titled with its `title`. It shows the chips, the summary table and the event list. The event at the playhead is
 highlighted and clicking an event seeks to it. A panel with snapshots shows the state at the playhead and a line saying which moment it
 is from (for example "Showing the state at 0:15.7, 2 of 3"); before its first state it says none was reported yet. Trimming and cuts
-move snapshots with the rest of the recording, and one taken inside a cut moves to the cut point, since that state still held after it. Before `observedFrom` the summary and chips say "Not observed at this point" and the list
+move snapshots with the rest of the recording, and one taken inside a cut moves to the cut point, since that state still held after it;
+one in the trimmed tail is dropped, like the tail's events. The "2 of 3" count leaves out states no moment shows, such as the earlier
+of two snapshots at one time. Before `observedFrom` the summary and chips say "Not observed at this point" and the list
 starts with a "Not observed yet" divider. When two recordings are compared side by side, each column shows its own panel, and a recording
 without it shows "Not captured in this replay".

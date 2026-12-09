@@ -4,7 +4,7 @@ import type { PanelScalar } from '../../../shared/panels.ts';
 import type { ReplayPanel, ReplayPanelEvent } from '../../../shared/replay.ts';
 import { formatClock } from '../../../shared/replay.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
-import { currentEventIndex, panelStateIndex } from './model.ts';
+import { currentEventIndex, panelStateIndex, reachablePanelStates } from './model.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
 import './app-panel.css';
 
@@ -154,12 +154,12 @@ function StateAtPlayhead({ panel, index }: { panel: ReplayPanel; index: number }
   const snapshot = index >= 0 ? snapshots[index] : undefined;
   if (!snapshot && !hasOwnState) return <p className="ap-note">{STRINGS.noStateYet}</p>;
   const state = snapshot ?? panel;
-  const offset = hasOwnState ? 1 : 0;
+  const reachable = reachablePanelStates(panel);
   return (
     <>
       {snapshots.length ? (
         <p className="ap-note" data-testid="panel-state-at">
-          {STRINGS.stateAt(snapshot?.at ?? panel.observedFrom, index + 1 + offset, snapshots.length + offset)}
+          {STRINGS.stateAt(snapshot?.at ?? panel.observedFrom, reachable.indexOf(index) + 1, reachable.length)}
         </p>
       ) : null}
       <State chips={state.chips} summary={state.summary} />

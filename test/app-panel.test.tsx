@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import { PlayerContext, ReplayController } from '@/player.ts';
 import { AppPanel, PanelForRecording } from '@/viewer/panels/AppPanel.tsx';
-import { currentEventIndex, panelStateIndex, panelTabs } from '@/viewer/panels/model.ts';
+import { currentEventIndex, panelStateIndex, panelTabs, reachablePanelStates } from '@/viewer/panels/model.ts';
 import { inspectorTabItems } from '@/viewer/inspector-tabs.ts';
 import type { ReplayPanel } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
@@ -129,6 +129,18 @@ describe('AppPanel', () => {
     expect(q('[data-testid="panel-state-at"]')?.textContent).toBe('Showing the state at 0:01.5, 1 of 1.');
   });
 
+  it('counts only the states some moment shows, and says when a snapshot is empty', () => {
+    const snapshots = [{ at: 1000, summary: tree('A') }, { at: 2000, summary: tree('B') }, { at: 2000, summary: tree('C') }, { at: 2500 }];
+    render(<AppPanel panel={{ ...panel, snapshots }} />);
+    setTime(2100);
+    expect(shown()).toEqual(['C']);
+    expect(q('[data-testid="panel-state-at"]')?.textContent).toBe('Showing the state at 0:02.0, 2 of 3.');
+    setTime(2600);
+    expect(q('.ap-table')).toBeNull();
+    expect(q('.ap')?.textContent).toContain('The app reported an empty state here.');
+    expect(q('[data-testid="panel-state-at"]')?.textContent).toBe('Showing the state at 0:02.5, 3 of 3.');
+  });
+
   it('shows "Not captured in this replay" for a recording without the panel', () => {
     render(<PanelForRecording panel={undefined} title="Local store" />);
     expect(q('[data-testid="panel-not-captured"]')?.textContent).toContain('Not captured in this replay');
@@ -153,6 +165,14 @@ describe('panel model', () => {
     expect(panelStateIndex(timed, 250)).toBe(0);
     expect(panelStateIndex(timed, 300)).toBe(2);
     expect(panelStateIndex({ observedFrom: 0 }, 50)).toBe(-1);
+  });
+
+  it('lists the reachable states: the panel own state only before a later first snapshot, the last of each time', () => {
+    const summary = { columns: ['a'], rows: [] };
+    expect(reachablePanelStates({ observedFrom: 0, summary, snapshots: [{ at: 5 }, { at: 9 }, { at: 9 }] })).toEqual([-1, 0, 2]);
+    expect(reachablePanelStates({ observedFrom: 5, summary, snapshots: [{ at: 5 }, { at: 9 }] })).toEqual([0, 1]);
+    expect(reachablePanelStates({ observedFrom: 0, snapshots: [{ at: 5 }] })).toEqual([0]);
+    expect(reachablePanelStates({ observedFrom: 0, chips: [], snapshots: [{ at: 5 }] })).toEqual([0]);
   });
 
   it('lists a panel once when either recording has it, and adds one tab per panel', () => {
