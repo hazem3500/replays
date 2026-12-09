@@ -35,7 +35,8 @@ more (at most 20); --focus @file reads a JSON list or one spec per line. On run 
 --focus none clears them.
 
 The Overview tab tells the recording's story from the replay itself; --overview @file replaces that with your own: a JSON
-spec of stat, beats and note blocks (see docs/formats/overview.md). On run set, --overview none removes it (and the Overview tab).
+spec of verdict, scorecard, guide, scenarios, stat, beats and note blocks (see docs/formats/overview.md). On run set,
+--overview none removes it (and the Overview tab).
 
 Run lifecycle: running, then passed or failed. A finished run keeps its status and cannot be changed
 (register a new run id instead); a suite's title, source and profile are fixed once it exists.

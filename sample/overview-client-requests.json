@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "blocks": [
+    {
+      "type": "verdict",
+      "result": "pass",
+      "title": "The PR cuts duplicate client-list requests by a third, with nothing new failing",
+      "detail": "Three takes per scenario on main and on the PR; the client list now loads once per screen."
+    },
+    {
+      "type": "scorecard",
+      "baselineLabel": "main",
+      "candidateLabel": "PR",
+      "rows": [
+        { "label": "Client-list requests, whole case", "baseline": 9, "candidate": 6, "better": "lower" },
+        { "label": "Duplicate client-list requests", "baseline": 4, "candidate": 0, "better": "lower" },
+        { "label": "Failed requests", "baseline": 0, "candidate": 0, "better": "lower" },
+        { "label": "Console errors", "baseline": 0, "candidate": 0, "better": "lower" },
+        { "label": "Time to client picker", "baseline": 1240, "candidate": 1080, "unit": "ms", "better": "lower" }
+      ]
+    },
+    {
+      "type": "guide",
+      "steps": [
+        { "title": "Open the client picker", "detail": "One clients request now, where main sent two back to back.", "tab": "network", "filter": "clients", "at": 4800 },
+        { "title": "Create a client from the picker", "detail": "The list refreshes once after the create, not three times.", "tab": "network", "filter": "clients", "at": 9200 },
+        { "title": "Check nothing failed", "tab": "network", "filter": "failed" },
+        { "title": "Check the console stays clean", "tab": "console", "filter": "error" }
+      ]
+    },
+    {
+      "type": "scenarios",
+      "title": "Client-list requests per scenario",
+      "unit": "requests",
+      "better": "lower",
+      "baselineLabel": "main",
+      "candidateLabel": "PR",
+      "rows": [
+        { "label": "Whole Projects case", "baseline": [9, 8, 9], "candidate": [6, 6, 6] },
+        { "label": "Create a client from the picker", "baseline": [5, 4, 5], "candidate": [3, 3, 3], "note": "main refetched the list after the create and again on close." },
+        { "label": "Client picker open and search", "baseline": [3, 3, 3], "candidate": [2, 2, 2] },
+        { "label": "Reports client filter", "baseline": [2, 2, 2], "candidate": [1, 1, 1] },
+        { "label": "Projects load", "baseline": [1, 1, 1], "candidate": [1, 1, 1] },
+        { "label": "Projects reload", "baseline": [1, 1, 1], "candidate": [1, 1, 1] }
+      ]
+    },
+    { "type": "stat", "label": "Clients requests", "count": "network:GET clients", "good": "nonzero" },
+    { "type": "stat", "label": "Failed", "count": "network:failed", "good": "zero" },
+    { "type": "stat", "label": "Errors", "count": "console:error", "good": "zero" }
+  ]
+}

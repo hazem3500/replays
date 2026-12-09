@@ -1,4 +1,4 @@
-import { type OverviewSource, type OverviewSpec, parseOverviewMatch } from '../../../shared/overview.ts';
+import { type OverviewGuideBlock, type OverviewSource, type OverviewSpec, parseOverviewMatch } from '../../../shared/overview.ts';
 import type { ReplayStep } from '../../../shared/replay.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 
@@ -43,6 +43,7 @@ export type ResolvedBlock = { id: string } & (
   | { type: 'stat'; label: string; ats: readonly number[]; good?: 'zero' | 'nonzero' }
   | { type: 'beats'; beats: readonly ResolvedBeat[] }
   | { type: 'note'; text: string; from: number }
+  | OverviewGuideBlock
 );
 
 export const isStoryStep = (step: ReplayStep) => !step.folded && step.kind !== 'stop';
@@ -107,7 +108,8 @@ export function resolveOverview(spec: OverviewSpec, data: OverviewData): Resolve
     if (block.type === 'stat')
       return { id, type: 'stat', label: block.label, ats: matchTimes(block.count, data), ...(block.good ? { good: block.good } : {}) };
     if (block.type === 'note') return { id, type: 'note', text: block.text, from: block.from ?? 0 };
-    return { id, type: 'beats', beats: resolveBeats(id, block.beats, data) };
+    if (block.type === 'beats') return { id, type: 'beats', beats: resolveBeats(id, block.beats, data) };
+    return { id, ...block };
   });
 }
 
