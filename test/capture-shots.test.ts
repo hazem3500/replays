@@ -128,6 +128,10 @@ describe('step captions', () => {
   useCleanup();
 
   it('names selector waits, scrolls to a selector and shots without exposing selector syntax', () => {
+    expect(labelFor({ kind: 'hide', ms: 120_000 })).toBe('Tab hidden 2 min');
+    expect(labelFor({ kind: 'hide', ms: 90_000 })).toBe('Tab hidden 1.5 min');
+    expect(labelFor({ kind: 'hide', ms: 45_000 })).toBe('Tab hidden 45 s');
+    expect(labelFor({ kind: 'hide', ms: 120_000, label: 'Lunch' })).toBe('Lunch');
     expect(labelFor({ kind: 'wait', selector: 'text=Export ready' })).toBe('Wait for “Export ready”');
     expect(labelFor({ kind: 'wait', selector: '#a > div.b' })).toBe('Wait for the control');
     expect(labelFor({ kind: 'scroll', selector: 'button[aria-label="Pricing"]' })).toBe('Scroll to “Pricing”');

@@ -372,7 +372,8 @@ export async function capture(args: CaptureArgs, driver: CaptureDriver = createD
       if (compressWaits && isPacingWait(step)) {
         const span = { from: startedAt, to: Date.now() };
         pacingSpans.push(span);
-        rawSteps.push({ at: 0, epoch: startedAt, kind: 'wait', label: pacingWaitLabel(span) });
+        // why: a hide step already names its time in its own caption, so only a plain wait needs the "sped up" marker.
+        if (step.kind === 'wait') rawSteps.push({ at: 0, epoch: startedAt, kind: 'wait', label: pacingWaitLabel(span) });
       }
       const hold = step.kind === 'shot' ? shotHold : pause;
       if (step.kind !== 'wait' && hold > 0) await driver.wait(hold);

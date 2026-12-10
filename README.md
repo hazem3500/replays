@@ -72,7 +72,7 @@ pnpm capture \
 `./out/replay.json` is the whole recording. Open it by uploading it in the viewer (the upload button, or drag and
 drop), or `POST` it to `/api/replays`. The CLI prints one JSON line (`{"success":true,…}`), so agents and CI can parse it.
 
-Steps are a closed list: `click`, `hover`, `type`, `fill`, `press`, `wait`, `scroll`, `goto`, `shot`. Arbitrary page
+Steps are a closed list: `click`, `hover`, `type`, `fill`, `press`, `wait`, `hide`, `scroll`, `goto`, `shot`. Arbitrary page
 scripts are intentionally not a step. `--steps` takes inline JSON or `@steps.json`; `sample/demo-shop.steps.json` is a longer one.
 Use `--step-pause 1200` to hold each non-wait action for a readable beat (default: 0ms, or
 `capture.stepPauseMs` in your config). Built-in drivers type at 80ms per character; `fill` is immediate.
@@ -82,7 +82,10 @@ See [capture pacing](docs/extending.md#capture-pacing) for host configuration. `
 request and response bodies (off by default).
 
 A `wait` takes `ms` or a `selector` with optional `state` (`visible` by default, `attached`, or `hidden`: no visible
-match) and `timeout` in ms (15000 by default, at most 300000). A `scroll` takes `direction` with optional `pixels`, or a
+match) and `timeout` in ms (15000 by default, at most 300000). A `hide` takes `ms` (at most 300000) and acts as if the person switched to another tab for that long: the page reads
+`document.visibilityState === 'hidden'` and gets `visibilitychange` and `blur`, then `visibilitychange` and `focus` when
+the tab returns. It is how to record an app that refetches when you come back; the timeline shows it as "Tab hidden 2 min".
+A `scroll` takes `direction` with optional `pixels`, or a
 `selector` to bring into view. A `shot` takes a lowercase `name` (unique in the run) and saves
 `<output>/shots/<name>.png`; the result line lists each as `{"name","file","label","step","at"}` under `shots`, where
 `step` is the 1-based step number (`#step-<n>` in the viewer) and `at` the time in ms on the replay clock:
