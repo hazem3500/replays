@@ -60,6 +60,12 @@ function controlDescription(selector: string, field: boolean): string {
   return 'the control';
 }
 
+/** How long a hidden tab stayed away, as a person would say it: 45 s, 2 min, 1.5 min. */
+function hiddenFor(ms: number): string {
+  if (ms < 60_000) return `${Math.round(ms / 1000)} s`;
+  return `${Math.round(ms / 6000) / 10} min`;
+}
+
 /** The step's caption: its own label, else one made from what it does and the control it names. */
 export function labelFor(step: RawStep): string {
   if (step.label) return step.label;
@@ -82,6 +88,8 @@ export function labelFor(step: RawStep): string {
       return `Press ${step.key}`;
     case 'wait':
       return 'selector' in step ? `Wait for ${target(false)}` : 'Wait for the page';
+    case 'hide':
+      return `Tab hidden ${hiddenFor(step.ms)}`;
     case 'scroll':
       return 'selector' in step ? `Scroll to ${target(false)}` : `Scroll ${step.direction}`;
     case 'goto':
