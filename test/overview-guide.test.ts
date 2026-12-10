@@ -82,9 +82,8 @@ describe('overview guide blocks', () => {
       version: 1,
       blocks: [{ type: 'guide', steps: filters.map((filter) => ({ title: 'x', tab: 'network', filter })) }],
     });
-    const block = redacted.blocks[0];
-    if (block.type !== 'guide') throw new Error('expected a guide block');
-    const kept = block.steps.map((step) => step.filter);
+    const block = redacted.blocks.find((candidate) => candidate.type === 'guide');
+    const kept = (block && 'steps' in block ? block.steps : []).map((step) => step.filter);
     expect(JSON.stringify(kept)).not.toContain('ada@example.com');
     expect(JSON.stringify(kept)).not.toContain(token);
     expect(kept.slice(2)).toEqual(['failed', 'Slow', 'focus', 'error', 'warning', 'clients']);
