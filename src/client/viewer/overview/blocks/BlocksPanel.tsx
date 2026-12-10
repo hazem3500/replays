@@ -102,7 +102,11 @@ function Shell({
         {human || block.pinned ? (
           <span className="bk-meta" title={block.pinned ? STRINGS.pinnedHint : undefined}>
             {human ? <span className="bk-chip">{STRINGS.edited}</span> : null}
-            {block.pinned ? <span className="bk-chip" data-kind="pin">{STRINGS.pinned}</span> : null}
+            {block.pinned ? (
+              <span className="bk-chip" data-kind="pin">
+                {STRINGS.pinned}
+              </span>
+            ) : null}
           </span>
         ) : null}
       </div>
@@ -168,9 +172,21 @@ export function BlocksPanel({
   const playhead = usePlayhead((time) => Math.round(time / 100) * 100);
   const commit = (next: BlockV2[]) => void save(next);
   const change = (id: string, next: BlockV2 | undefined) =>
-    commit(next ? blocks.map((block) => (block.id === id ? { ...next, by: 'human', pinned: next.pinned ?? true } : block)) : blocks.filter((block) => block.id !== id));
+    commit(
+      next
+        ? blocks.map((block) => (block.id === id ? { ...next, by: 'human', pinned: next.pinned ?? true } : block))
+        : blocks.filter((block) => block.id !== id),
+    );
   const addNote = (at: number) => {
-    const note: BlockV2 = { id: noteId(blocks, at), type: 'note', at: Math.round(at), text: STRINGS.note(at), by: 'human', pinned: true, live: 'current' };
+    const note: BlockV2 = {
+      id: noteId(blocks, at),
+      type: 'note',
+      at: Math.round(at),
+      text: STRINGS.note(at),
+      by: 'human',
+      pinned: true,
+      live: 'current',
+    };
     const after = blocks.findIndex((block) => 'at' in block && typeof block.at === 'number' && block.at > at);
     commit(after === -1 ? [...blocks, note] : blocks.toSpliced(after, 0, note));
     setEditing(true);

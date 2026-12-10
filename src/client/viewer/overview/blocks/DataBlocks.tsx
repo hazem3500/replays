@@ -1,6 +1,14 @@
 import { type PointerEvent, useRef } from 'react';
 
-import { counterAt, rateBuckets, resolveSeries, type BlockV2, type SeriesId, type SeriesPoint, type SeriesSource } from '../../../../shared/overview-v2.ts';
+import {
+  counterAt,
+  rateBuckets,
+  resolveSeries,
+  type BlockV2,
+  type SeriesId,
+  type SeriesPoint,
+  type SeriesSource,
+} from '../../../../shared/overview-v2.ts';
 import { formatClock } from '../../../../shared/replay.ts';
 import { AnimatedNumber } from '../../../components/animated-number.tsx';
 import { usePlayheadLine } from '../../../hooks/use-playhead-line.ts';
@@ -67,14 +75,18 @@ function chartPath(points: readonly SeriesPoint[], agg: Chart['agg'], duration: 
     const buckets = rateBuckets(points, duration);
     const max = Math.max(1, ...buckets.map((bucket) => bucket.value));
     const y = (value: number) => H - (value / max) * (H - 8);
-    const line = buckets.map((bucket, index) => `${index === 0 ? 'M' : 'L'}${x(bucket.at + 250).toFixed(1)},${y(bucket.value).toFixed(1)}`).join(' ');
+    const line = buckets
+      .map((bucket, index) => `${index === 0 ? 'M' : 'L'}${x(bucket.at + 250).toFixed(1)},${y(bucket.value).toFixed(1)}`)
+      .join(' ');
     return { max, area: `M0,${H} ${line.replace(/^M/, 'L')} L${W},${H} Z`, line, stems: [] };
   }
   if (agg === 'count') {
     const sorted = [...points].sort((a, b) => a.at - b.at);
     const max = Math.max(1, sorted.length);
     const y = (value: number) => H - (value / max) * (H - 8);
-    const steps = sorted.map((point, index) => `L${x(point.at).toFixed(1)},${y(index).toFixed(1)} L${x(point.at).toFixed(1)},${y(index + 1).toFixed(1)}`);
+    const steps = sorted.map(
+      (point, index) => `L${x(point.at).toFixed(1)},${y(index).toFixed(1)} L${x(point.at).toFixed(1)},${y(index + 1).toFixed(1)}`,
+    );
     const line = `M0,${H} ${steps.join(' ')} L${W},${y(sorted.length).toFixed(1)}`;
     return { max, area: `${line} L${W},${H} Z`, line, stems: [] };
   }
@@ -105,7 +117,16 @@ export function ChartBlock({ block, source, duration }: { block: Chart; source: 
       {empty ? (
         <p className="bk-empty">{empty}</p>
       ) : (
-        <div ref={plot} className="bk-plot" role="slider" tabIndex={-1} aria-label={STRINGS.seek(block.title)} aria-valuemin={0} aria-valuemax={duration} {...seek}>
+        <div
+          ref={plot}
+          className="bk-plot"
+          role="slider"
+          tabIndex={-1}
+          aria-label={STRINGS.seek(block.title)}
+          aria-valuemin={0}
+          aria-valuemax={duration}
+          {...seek}
+        >
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
             {path?.area ? <path className="bk-area" d={path.area} /> : null}
             {path?.line ? <path className="bk-line" d={path.line} vectorEffect="non-scaling-stroke" /> : null}
@@ -133,7 +154,17 @@ function counterTone(block: Counter, value: number | undefined) {
   return value === 0 ? 'warn' : 'good';
 }
 
-export function CounterBlock({ block, source, actionLabel, onAction }: { block: Counter; source: SeriesSource; actionLabel?: string | undefined; onAction?: (() => void) | undefined }) {
+export function CounterBlock({
+  block,
+  source,
+  actionLabel,
+  onAction,
+}: {
+  block: Counter;
+  source: SeriesSource;
+  actionLabel?: string | undefined;
+  onAction?: (() => void) | undefined;
+}) {
   const series = resolveSeries(block.series, block.filter, source);
   const value = usePlayhead((time) => (series.captured ? counterAt(series.points, block.agg, time) : undefined));
   const tone = counterTone(block, value);

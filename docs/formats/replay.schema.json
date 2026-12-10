@@ -234,7 +234,13 @@
       "required": ["version", "blocks"],
       "oneOf": [
         { "properties": { "version": { "const": 1 }, "blocks": { "type": "array", "maxItems": 12 } } },
-        { "properties": { "version": { "const": 2 }, "rev": { "type": "integer", "minimum": 0 }, "blocks": { "type": "array", "maxItems": 40 } } }
+        {
+          "properties": {
+            "version": { "const": 2 },
+            "rev": { "type": "integer", "minimum": 0 },
+            "blocks": { "type": "array", "maxItems": 40 }
+          }
+        }
       ]
     },
     "panels": {

@@ -32,7 +32,14 @@ describe('overview writes', () => {
     const edited = applyOverviewWrite(first.doc, { op: 'patch', writer: 'human', id: 'v', patch: { title: 'Coupon rejected by the API' } });
     if (!edited.ok) throw new Error('edit failed');
     expect(edited.doc.blocks[0]).toMatchObject({ by: 'human', pinned: true, title: 'Coupon rejected by the API' });
-    const rerun = applyOverviewWrite(edited.doc, { op: 'set', writer: 'agent', blocks: [{ ...agentBlock, title: 'Agent title' }, { id: 'n', type: 'note', text: 'hi' }] });
+    const rerun = applyOverviewWrite(edited.doc, {
+      op: 'set',
+      writer: 'agent',
+      blocks: [
+        { ...agentBlock, title: 'Agent title' },
+        { id: 'n', type: 'note', text: 'hi' },
+      ],
+    });
     if (!rerun.ok) throw new Error('rerun failed');
     expect(rerun.kept).toEqual(['v']);
     expect(rerun.doc.blocks.map((block) => block.id)).toEqual(['v', 'n']);
@@ -42,14 +49,27 @@ describe('overview writes', () => {
   it('refuses a stale revision and an agent patch of a pinned block', () => {
     const first = applyOverviewWrite(undefined, { op: 'set', writer: 'human', blocks: [{ ...agentBlock, pinned: true }] });
     if (!first.ok) throw new Error('first write failed');
-    expect(applyOverviewWrite(first.doc, { op: 'remove', writer: 'human', id: 'v', ifRev: 0 })).toMatchObject({ ok: false, conflict: 'stale' });
-    expect(applyOverviewWrite(first.doc, { op: 'patch', writer: 'agent', id: 'v', patch: { title: 'x' } })).toMatchObject({ ok: false, conflict: 'pinned' });
-    expect(applyOverviewWrite(first.doc, { op: 'patch', writer: 'agent', id: 'v', patch: { title: 'x' }, force: true })).toMatchObject({ ok: true });
+    expect(applyOverviewWrite(first.doc, { op: 'remove', writer: 'human', id: 'v', ifRev: 0 })).toMatchObject({
+      ok: false,
+      conflict: 'stale',
+    });
+    expect(applyOverviewWrite(first.doc, { op: 'patch', writer: 'agent', id: 'v', patch: { title: 'x' } })).toMatchObject({
+      ok: false,
+      conflict: 'pinned',
+    });
+    expect(applyOverviewWrite(first.doc, { op: 'patch', writer: 'agent', id: 'v', patch: { title: 'x' }, force: true })).toMatchObject({
+      ok: true,
+    });
   });
 
   it('rejects unsafe links and unknown writers', () => {
     expect(() => parseOverviewWrite({ op: 'set', writer: 'bot', blocks: [] })).toThrow(/writer/);
-    expect(() => assertOverviewV2({ version: 2, blocks: [{ id: 'c', type: 'callout', tone: 'info', title: 't', action: { do: 'link', href: 'javascript:alert(1)' } }] })).toThrow();
+    expect(() =>
+      assertOverviewV2({
+        version: 2,
+        blocks: [{ id: 'c', type: 'callout', tone: 'info', title: 't', action: { do: 'link', href: 'javascript:alert(1)' } }],
+      }),
+    ).toThrow();
   });
 });
 
@@ -60,7 +80,11 @@ describe('playback as input', () => {
     expect(isShown(block, input(3500), steps, false)).toBe(true);
     expect(isShown(block, input(2000), steps, true)).toBe(true);
     const moment: BlockV2 = { id: 'm', type: 'moment', at: 3100, title: '404' };
-    expect([liveState(moment, input(3000), steps), liveState(moment, input(3200), steps), liveState(moment, input(4700), steps)]).toEqual(['future', 'current', 'past']);
+    expect([liveState(moment, input(3000), steps), liveState(moment, input(3200), steps), liveState(moment, input(4700), steps)]).toEqual([
+      'future',
+      'current',
+      'past',
+    ]);
   });
 
   it('limits a block to one compare column', () => {
@@ -70,12 +94,18 @@ describe('playback as input', () => {
   });
 
   it('fills tokens as plain text', () => {
-    expect(fillTokens('Now: {step}, {count} so far <b>{other}</b>', input(3150), steps, 1)).toBe('Now: Apply the coupon, 1 so far <b>{other}</b>');
+    expect(fillTokens('Now: {step}, {count} so far <b>{other}</b>', input(3150), steps, 1)).toBe(
+      'Now: Apply the coupon, 1 so far <b>{other}</b>',
+    );
   });
 
   it('counts filtered requests up to the playhead', () => {
     const series = resolveSeries('network.requests', { method: 'POST', url: '*/api/coupons*' }, source);
-    expect([counterAt(series.points, 'count', 3000), counterAt(series.points, 'count', 3150), counterAt(series.points, 'count', 5000)]).toEqual([0, 1, 2]);
+    expect([
+      counterAt(series.points, 'count', 3000),
+      counterAt(series.points, 'count', 3150),
+      counterAt(series.points, 'count', 5000),
+    ]).toEqual([0, 1, 2]);
     expect(resolveSeries('perf.fps', undefined, source)).toMatchObject({ captured: false, points: [] });
   });
 

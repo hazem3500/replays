@@ -61,7 +61,15 @@ export type BlockV2 = BlockBase &
     | { type: 'steps'; title?: string; from?: number; to?: number }
     | { type: 'note'; text: string; at?: number }
     | { type: 'chart'; title: string; series: SeriesId; filter?: SeriesFilter; agg: 'rate' | 'count' | 'value'; unit?: string }
-    | { type: 'counter'; label: string; series: SeriesId; filter?: SeriesFilter; agg: 'count' | 'latest' | 'rate'; good?: 'zero' | 'nonzero'; action?: BlockAction }
+    | {
+        type: 'counter';
+        label: string;
+        series: SeriesId;
+        filter?: SeriesFilter;
+        agg: 'count' | 'latest' | 'rate';
+        good?: 'zero' | 'nonzero';
+        action?: BlockAction;
+      }
     | { type: 'track'; title?: string; series: SeriesId[] }
   );
 
@@ -127,7 +135,12 @@ function assertSeries(value: unknown, where: string) {
   if (!oneOf(SERIES_IDS)(value)) throw new Error(`${where} must be one of ${SERIES_IDS.join(', ')}`);
 }
 
-const TEXT_FIELDS: Record<string, number> = { title: OVERVIEW_V2_LIMITS.title, text: OVERVIEW_V2_LIMITS.text, label: OVERVIEW_V2_LIMITS.label, unit: 12 };
+const TEXT_FIELDS: Record<string, number> = {
+  title: OVERVIEW_V2_LIMITS.title,
+  text: OVERVIEW_V2_LIMITS.text,
+  label: OVERVIEW_V2_LIMITS.label,
+  unit: 12,
+};
 
 function assertBlockV2(value: unknown, where: string): asserts value is BlockV2 {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
@@ -138,15 +151,23 @@ function assertBlockV2(value: unknown, where: string): asserts value is BlockV2 
   for (const flag of ['pinned', 'hidden'] as const)
     if (value[flag] !== undefined && typeof value[flag] !== 'boolean') throw new Error(`${where}.${flag} must be true or false`);
   if (value.when !== undefined) assertWhen(value.when, `${where}.when`);
-  if (value.live !== undefined && !oneOf(['current', 'tick', 'none'])(value.live)) throw new Error(`${where}.live must be current, tick or none`);
+  if (value.live !== undefined && !oneOf(['current', 'tick', 'none'])(value.live))
+    throw new Error(`${where}.live must be current, tick or none`);
   if (value.side !== undefined && !oneOf(['base', 'head'])(value.side)) throw new Error(`${where}.side must be base or head`);
   for (const [field, max] of Object.entries(TEXT_FIELDS))
     if (KEYS[value.type].includes(field) && value[field] !== undefined) assertText(value[field], `${where}.${field}`, max);
-  if ((value.type === 'verdict' || value.type === 'callout') && !oneOf(TONES)(value.tone)) throw new Error(`${where}.tone must be ${TONES.join(', ')}`);
-  for (const field of ['at', 'from', 'to'] as const) if (KEYS[value.type].includes(field)) assertTime(value[field], `${where}.${field}`, !['moment', 'diff', 'frames'].includes(value.type));
+  if ((value.type === 'verdict' || value.type === 'callout') && !oneOf(TONES)(value.tone))
+    throw new Error(`${where}.tone must be ${TONES.join(', ')}`);
+  for (const field of ['at', 'from', 'to'] as const)
+    if (KEYS[value.type].includes(field)) assertTime(value[field], `${where}.${field}`, !['moment', 'diff', 'frames'].includes(value.type));
   if (value.type === 'note' && typeof value.text !== 'string') throw new Error(`${where}.text is required`);
-  if (['verdict', 'callout', 'moment', 'diff', 'chart'].includes(value.type) && typeof value.title !== 'string') throw new Error(`${where}.title is required`);
-  if (value.type === 'frames' && value.count !== undefined && !(Number.isInteger(value.count) && Number(value.count) >= 2 && Number(value.count) <= OVERVIEW_V2_LIMITS.frames))
+  if (['verdict', 'callout', 'moment', 'diff', 'chart'].includes(value.type) && typeof value.title !== 'string')
+    throw new Error(`${where}.title is required`);
+  if (
+    value.type === 'frames' &&
+    value.count !== undefined &&
+    !(Number.isInteger(value.count) && Number(value.count) >= 2 && Number(value.count) <= OVERVIEW_V2_LIMITS.frames)
+  )
     throw new Error(`${where}.count must be 2 to ${OVERVIEW_V2_LIMITS.frames}`);
   if (value.action !== undefined) assertAction(value.action, `${where}.action`);
   if (value.type === 'chart' || value.type === 'counter') {
@@ -168,7 +189,8 @@ export function assertOverviewV2(value: unknown, name = 'overview'): asserts val
   if (!isRecord(value)) throw new Error(`${name} must be an object`);
   assertKnownKeys(value, new Set(['version', 'rev', 'blocks']), name);
   if (value.version !== 2) throw new Error(`${name}.version must be 2`);
-  if (value.rev !== undefined && !(Number.isInteger(value.rev) && Number(value.rev) >= 0)) throw new Error(`${name}.rev must be a whole number`);
+  if (value.rev !== undefined && !(Number.isInteger(value.rev) && Number(value.rev) >= 0))
+    throw new Error(`${name}.rev must be a whole number`);
   if (!Array.isArray(value.blocks) || value.blocks.length > OVERVIEW_V2_LIMITS.blocks)
     throw new Error(`${name}.blocks must list at most ${OVERVIEW_V2_LIMITS.blocks} blocks`);
   const ids = new Set<string>();
@@ -192,6 +214,7 @@ export function redactOverviewV2(spec: OverviewSpecV2, rules: CompiledRedaction)
 
 export function redactBlock(block: BlockV2, rules: CompiledRedaction): BlockV2 {
   const next: Record<string, unknown> = { ...block };
-  for (const [field, max] of Object.entries(TEXT_FIELDS)) if (typeof next[field] === 'string') next[field] = cleanString(String(next[field]), rules, max);
+  for (const [field, max] of Object.entries(TEXT_FIELDS))
+    if (typeof next[field] === 'string') next[field] = cleanString(String(next[field]), rules, max);
   return next as BlockV2;
 }
