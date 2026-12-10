@@ -1,7 +1,17 @@
 import { OVERVIEW_TABS } from './overview-blocks.ts';
 import { aggregationProblem, seriesInfo, STORY_AGGREGATIONS, type StoryAggregation } from './story-series.ts';
 import { DIRECTIVE, parseAttributes, parseInline, parseStoryTime, type StoryInline, StorySyntaxError } from './story-syntax.ts';
-import { STORY_LIMITS, type StoryCondition, type StoryData, type StoryDoc, type StoryNode, type StoryProblem, type StoryResult, type StoryTab, type StoryTarget } from './story-types.ts';
+import {
+  STORY_LIMITS,
+  type StoryCondition,
+  type StoryData,
+  type StoryDoc,
+  type StoryNode,
+  type StoryProblem,
+  type StoryResult,
+  type StoryTab,
+  type StoryTarget,
+} from './story-types.ts';
 
 export type { StoryInline } from './story-syntax.ts';
 export * from './story-types.ts';
