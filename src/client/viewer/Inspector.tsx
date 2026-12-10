@@ -248,7 +248,7 @@ export const Inspector = memo(function Inspector({
         label: featureTab.label,
         Icon: featureTab.Icon,
         ...(featureTab.shortcut ? { shortcut: featureTab.shortcut } : {}),
-        ...(featureBadges[id] ? { badge: { value: featureBadges[id], label: String(featureBadges[id]) } } : {}),
+        ...(featureBadges[id] ? { badge: { value: featureBadges[id], label: String(featureBadges[id]), notable: true } } : {}),
       })),
       panels: appPanels,
       plugins: pluginTabs.map((pluginTab) => ({ key: pluginTab.key, label: pluginTab.definition.label })),

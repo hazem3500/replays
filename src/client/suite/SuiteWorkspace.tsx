@@ -51,6 +51,8 @@ import {
 } from './runs.ts';
 import { groupRuns, isGrouped, runHeadline } from '../../shared/suite-groups.ts';
 import { GroupedRunList, deltaTone } from './GroupedRunList.tsx';
+import { RunRail } from './RunRail.tsx';
+import { railGroups } from './rail-groups.ts';
 import { isPerformanceFocused } from '../../shared/performance-focus.ts';
 import { mergeFocus } from '../../shared/run-focus.ts';
 import { pageProfiles } from '../profiles.ts';
@@ -539,7 +541,6 @@ function SuiteSidebar({
   const subject = subjectLink(suite);
   const selectedIndex = runs.findIndex((run) => playableReplayId(run, detailed) === selected);
   const colours = new Map(recorded.map((run) => [run.replayId, run.colour]));
-  // why: the collapsed rail keeps one monogram per run, so only the expanded sidebar groups.
   const grouped = !collapsed && isGrouped(runs);
   const names = shortNames(runs.map((run) => run.label));
   const marks = monograms(names);
@@ -563,6 +564,64 @@ function SuiteSidebar({
     const next = neighbourReplayId(runs, selected, step, detailed);
     onSelect(next);
     if (next) requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-replay-id="${CSS.escape(next)}"]`)?.focus());
+  };
+
+  // why: one item for both rails, so the flat and the grouped slim rail keep the same button, hint and label.
+  const runItem = (run: WorkspaceRun, mark: string, name: string) => {
+    const errors = runErrors(run);
+    const playable = playableReplayId(run, detailed);
+    const expired = isExpired(run, detailed);
+    const tone = statusTone(run, detailed);
+    const current = playable !== undefined && playable === selected;
+    const colour = playable ? colours.get(playable) : undefined;
+    const content = collapsed ? (
+      <span className="run-monogram" aria-hidden="true">
+        {mark}
+        <span className={`status-dot tone-${tone}`} />
+      </span>
+    ) : (
+      <RunCopy
+        run={run}
+        name={name}
+        status={playable ? tone : expired ? 'Expired' : 'No recording'}
+        tone={tone}
+        metrics={runRowMetrics(run, performanceFocused)}
+      />
+    );
+    const label = `Run ${sequenceLabel(run)}: ${run.label}, ${tone}${errors ? `, ${plural(errors, 'error')}` : ''}${playable ? '' : expired ? ', recording expired' : ', no recording'}`;
+    return playable ? (
+      <Hint
+        label={run.label}
+        disabled={!collapsed}
+        side="right"
+        {...(playable && playable === nextRunId
+          ? { shortcut: shortcutLabel('next-run') }
+          : playable && playable === previousRunId
+            ? { shortcut: shortcutLabel('previous-run') }
+            : {})}
+      >
+        <button
+          type="button"
+          className="suite-run-item"
+          data-replay-id={playable}
+          style={cssVars({ '--run-colour': `var(--tile-${colour}, var(--text-tertiary))` })}
+          aria-current={current ? 'page' : undefined}
+          aria-label={label}
+          tabIndex={current || (!selected && run === runs[0]) ? 0 : -1}
+          onPointerEnter={() => void prefetchReplay(queryClient, playable)}
+          onFocus={() => void prefetchReplay(queryClient, playable)}
+          onClick={() => onSelect(playable)}
+          onKeyDown={onKeyDown}
+        >
+          {content}
+        </button>
+      </Hint>
+    ) : (
+      <div className="suite-run-item" aria-disabled="true" title={label}>
+        {content}
+        {collapsed ? <span className="visually-hidden">{label}</span> : null}
+      </div>
+    );
   };
 
   return (
@@ -626,68 +685,21 @@ function SuiteSidebar({
             )}
           />
         ) : null}
-        {grouped
-          ? null
-          : runs.map((run, index) => {
-              const errors = runErrors(run);
-              const playable = playableReplayId(run, detailed);
-              const expired = isExpired(run, detailed);
-              const tone = statusTone(run, detailed);
-              const current = playable !== undefined && playable === selected;
-              const colour = playable ? colours.get(playable) : undefined;
-              const content = collapsed ? (
-                <span className="run-monogram" aria-hidden="true">
-                  {marks[index]}
-                  <span className={`status-dot tone-${tone}`} />
-                </span>
-              ) : (
-                <RunCopy
-                  run={run}
-                  name={names[index] ?? run.label}
-                  status={playable ? tone : expired ? 'Expired' : 'No recording'}
-                  tone={tone}
-                  metrics={runRowMetrics(run, performanceFocused)}
-                />
-              );
-              const label = `Run ${sequenceLabel(run)}: ${run.label}, ${tone}${errors ? `, ${plural(errors, 'error')}` : ''}${playable ? '' : expired ? ', recording expired' : ', no recording'}`;
-              return (
-                <div role="listitem" key={run.id}>
-                  {playable ? (
-                    <Hint
-                      label={run.label}
-                      disabled={!collapsed}
-                      side="right"
-                      {...(playable && playable === nextRunId
-                        ? { shortcut: shortcutLabel('next-run') }
-                        : playable && playable === previousRunId
-                          ? { shortcut: shortcutLabel('previous-run') }
-                          : {})}
-                    >
-                      <button
-                        type="button"
-                        className="suite-run-item"
-                        data-replay-id={playable}
-                        style={cssVars({ '--run-colour': `var(--tile-${colour}, var(--text-tertiary))` })}
-                        aria-current={current ? 'page' : undefined}
-                        aria-label={label}
-                        tabIndex={current || (!selected && run === runs[0]) ? 0 : -1}
-                        onPointerEnter={() => void prefetchReplay(queryClient, playable)}
-                        onFocus={() => void prefetchReplay(queryClient, playable)}
-                        onClick={() => onSelect(playable)}
-                        onKeyDown={onKeyDown}
-                      >
-                        {content}
-                      </button>
-                    </Hint>
-                  ) : (
-                    <div className="suite-run-item" aria-disabled="true" title={label}>
-                      {content}
-                      {collapsed ? <span className="visually-hidden">{label}</span> : null}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+        {grouped ? null : collapsed && isGrouped(runs) ? (
+          <RunRail
+            groups={railGroups(runs)}
+            selected={selected}
+            replayIdOf={(run) => playableReplayId(run, detailed)}
+            toneOf={(run) => statusTone(run, detailed)}
+            renderRun={(run, mark) => runItem(run, mark, run.label)}
+          />
+        ) : (
+          runs.map((run, index) => (
+            <div role="listitem" key={run.id}>
+              {runItem(run, marks[index] ?? String(index + 1), names[index] ?? run.label)}
+            </div>
+          ))
+        )}
       </div>
     </aside>
   );
