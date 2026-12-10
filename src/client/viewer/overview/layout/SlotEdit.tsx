@@ -36,7 +36,17 @@ export function SourceLabel({ slot, id }: { slot: SlotName; id: string }) {
  * The one way a person changes a slot: its own text fields, saved as a patch to that block, which pins it so an agent's
  * next write keeps it. No layout, no styling, no new blocks; that rigidity is the point.
  */
-export function SlotEdit({ block, what, fields, base }: { block: string; what: string; fields: EditField[]; base: Record<string, unknown> }) {
+export function SlotEdit({
+  block,
+  what,
+  fields,
+  base,
+}: {
+  block: string;
+  what: string;
+  fields: EditField[];
+  base: Record<string, unknown>;
+}) {
   const { editable, edit } = useLayout();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -49,7 +49,11 @@ export function VerdictSlot({ verdict }: { verdict: LayoutVerdict }) {
   return (
     <section className="lo-verdict" data-tone={verdict.result}>
       <span className="lo-pill">
-        <AnimatedIcon name={verdict.result === 'pass' ? 'circle-check' : verdict.result === 'fail' ? 'circle-x' : 'circle-alert'} size={14} trigger="none" />
+        <AnimatedIcon
+          name={verdict.result === 'pass' ? 'circle-check' : verdict.result === 'fail' ? 'circle-x' : 'circle-alert'}
+          size={14}
+          trigger="none"
+        />
         {STRINGS.result[verdict.result]}
       </span>
       <div className="lo-verdict-body">
@@ -86,7 +90,12 @@ export function HeroSlot({ hero, moments }: { hero: LayoutHero; moments: Resolve
   const shown = heroMoment(hero, moments, data.steps, index < 0 ? 0 : (moments[index - 1]?.time ?? -1));
   return (
     <section className="lo-hero">
-      <button type="button" className="lo-hero-still" aria-label={STRINGS.seek(shown.caption ?? shown.title, shown.at)} onClick={() => seek({ at: shown.at })}>
+      <button
+        type="button"
+        className="lo-hero-still"
+        aria-label={STRINGS.seek(shown.caption ?? shown.title, shown.at)}
+        onClick={() => seek({ at: shown.at })}
+      >
         <Still time={shown.at} label={shown.caption ?? shown.title} />
         <span className="lo-hero-time">{formatClock(shown.at)}</span>
       </button>

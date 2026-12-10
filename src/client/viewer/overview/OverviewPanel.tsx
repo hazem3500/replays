@@ -213,7 +213,15 @@ export function OverviewForRecording(props: {
       doc={doc}
       focused={focused}
       readOnly={preview}
-      footer={props.suiteSummary || props.summary ? <ReviewSummary summary={(props.suiteSummary ?? props.summary) as string} heading={props.suiteSummary ? STRINGS.review : STRINGS.run} testId="overview-run-summary" /> : null}
+      footer={
+        props.suiteSummary || props.summary ? (
+          <ReviewSummary
+            summary={(props.suiteSummary ?? props.summary) as string}
+            heading={props.suiteSummary ? STRINGS.review : STRINGS.run}
+            testId="overview-run-summary"
+          />
+        ) : null
+      }
     />
   );
 }

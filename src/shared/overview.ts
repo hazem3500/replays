@@ -7,7 +7,15 @@ import { assertOverviewLayout, type OverviewLayoutSpec, redactOverviewLayoutWith
 
 export type * from './overview-blocks.ts';
 export type * from './overview-layout.ts';
-export { assertOverviewLayout, layoutBlockIds, OVERVIEW_AGGS, OVERVIEW_LAYOUT_LIMITS, OVERVIEW_LAYOUTS, OVERVIEW_SERIES, redactOverviewLayoutWith } from './overview-layout.ts';
+export {
+  assertOverviewLayout,
+  layoutBlockIds,
+  OVERVIEW_AGGS,
+  OVERVIEW_LAYOUT_LIMITS,
+  OVERVIEW_LAYOUTS,
+  OVERVIEW_SERIES,
+  redactOverviewLayoutWith,
+} from './overview-layout.ts';
 
 /**
  * Overview spec: the story a replay's Overview tab tells, as data an agent or author attaches to a recording or a suite

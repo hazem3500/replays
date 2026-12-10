@@ -32,7 +32,10 @@ export interface ResolvedLayout {
 
 const STRINGS = {
   failedTitle: (requests: number, errors: number) =>
-    [requests ? `${requests} failed request${requests === 1 ? '' : 's'}` : '', errors ? `${errors} console error${errors === 1 ? '' : 's'}` : '']
+    [
+      requests ? `${requests} failed request${requests === 1 ? '' : 's'}` : '',
+      errors ? `${errors} console error${errors === 1 ? '' : 's'}` : '',
+    ]
       .filter(Boolean)
       .join(' and '),
   failedSummary: (what: string, at: number) => `The first one is ${what} at ${formatClock(at)}.`,
@@ -89,14 +92,20 @@ function defaultVerdict(data: LayoutData, duration: number): LayoutVerdict {
     firstRequest && (!firstError || firstRequest.at <= firstError.at)
       ? { what: `${firstRequest.method} ${shortUrl(firstRequest.url)}`, at: firstRequest.at }
       : { what: `"${firstError?.message ?? ''}"`, at: firstError?.at ?? 0 };
-  return { id: 'verdict', result: 'fail', title: STRINGS.failedTitle(failed.length, errors.length), summary: STRINGS.failedSummary(first.what, first.at) };
+  return {
+    id: 'verdict',
+    result: 'fail',
+    title: STRINGS.failedTitle(failed.length, errors.length),
+    summary: STRINGS.failedSummary(first.what, first.at),
+  };
 }
 
 function defaultHero(data: LayoutData, duration: number): LayoutHero {
   const { failed, errors } = facts(data);
-  const first = [...failed.map((row) => ({ at: row.at, caption: `${row.method} ${shortUrl(row.url)} answered ${row.status ?? 'nothing'}` })), ...errors.map((row) => ({ at: row.at, caption: row.message }))].toSorted(
-    (a, b) => a.at - b.at,
-  )[0];
+  const first = [
+    ...failed.map((row) => ({ at: row.at, caption: `${row.method} ${shortUrl(row.url)} answered ${row.status ?? 'nothing'}` })),
+    ...errors.map((row) => ({ at: row.at, caption: row.message })),
+  ].toSorted((a, b) => a.at - b.at)[0];
   if (first) return { id: 'hero', title: STRINGS.heroFailure, caption: first.caption, at: first.at };
   return { id: 'hero', title: STRINGS.heroLast, at: Math.max(0, duration - 1) };
 }
@@ -108,7 +117,14 @@ function defaultCards(data: LayoutData, duration: number): LayoutCard[] {
   const warn = warns[0];
   const last = named.at(-1);
   const candidates: (LayoutCard | undefined)[] = [
-    request && { id: 'look-failed', title: STRINGS.failedCard, why: `${request.method} ${shortUrl(request.url)} answered ${request.status ?? 'nothing'}.`, tab: 'network', filter: 'failed', at: request.at },
+    request && {
+      id: 'look-failed',
+      title: STRINGS.failedCard,
+      why: `${request.method} ${shortUrl(request.url)} answered ${request.status ?? 'nothing'}.`,
+      tab: 'network',
+      filter: 'failed',
+      at: request.at,
+    },
     error && { id: 'look-error', title: STRINGS.errorCard, why: error.message, tab: 'console', filter: 'error', at: error.at },
     slow && { id: 'look-slow', title: STRINGS.slowCard, why: STRINGS.slowWhy(slow.value), tab: 'performance', at: slow.at },
     warn && { id: 'look-warn', title: STRINGS.warnCard, why: warn.message, tab: 'console', filter: 'warn', at: warn.at },
@@ -127,9 +143,18 @@ const DEFAULT_METRICS: LayoutMetric[] = [
 
 function defaultMoments(data: LayoutData): LayoutMoment[] {
   const { failed, errors, named } = facts(data);
-  const steps = named.map((step): LayoutMoment => ({ id: `step-${data.steps.indexOf(step)}`, title: step.label, step: data.steps.indexOf(step) }));
+  const steps = named.map((step): LayoutMoment => ({
+    id: `step-${data.steps.indexOf(step)}`,
+    title: step.label,
+    step: data.steps.indexOf(step),
+  }));
   const failures = [
-    ...failed.map((row, index): LayoutMoment => ({ id: `fail-${index}`, title: `${row.method} ${shortUrl(row.url)} answered ${row.status ?? 'nothing'}`, at: row.at, tone: 'danger' })),
+    ...failed.map((row, index): LayoutMoment => ({
+      id: `fail-${index}`,
+      title: `${row.method} ${shortUrl(row.url)} answered ${row.status ?? 'nothing'}`,
+      at: row.at,
+      tone: 'danger',
+    })),
     ...errors.map((row, index): LayoutMoment => ({ id: `error-${index}`, title: row.message, at: row.at, tone: 'danger' })),
   ];
   return [...steps, ...failures];

@@ -65,7 +65,11 @@ export function TimelineSlot({ id, moments }: { id: string; moments: Moment[] })
       <ol>
         {moments.map((moment, index) => (
           <li key={moment.id} data-state={index === reached - 1 ? 'current' : index >= reached ? 'future' : 'past'} data-tone={moment.tone}>
-            <button type="button" aria-label={STRINGS.seek(moment.title, moment.time)} onClick={() => seek(moment.step === undefined ? { at: moment.time } : { step: moment.step, at: moment.time })}>
+            <button
+              type="button"
+              aria-label={STRINGS.seek(moment.title, moment.time)}
+              onClick={() => seek(moment.step === undefined ? { at: moment.time } : { step: moment.step, at: moment.time })}
+            >
               <span className="lo-dot" aria-hidden="true" />
               <span className="lo-moment-time">{formatClock(moment.time)}</span>
               <span className="lo-moment-title">{moment.title}</span>

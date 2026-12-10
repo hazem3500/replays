@@ -18,7 +18,13 @@ export interface PlaybackInputs {
  * invariant: `when` only lights or dims a block; it never adds or removes one, so playing a recording never moves the
  * page under the reader. Every field that is set must hold.
  */
-export function holds(when: OverviewWhen | undefined, input: PlaybackInputs, steps: readonly ReplayStep[], duration: number, side: OverviewSide) {
+export function holds(
+  when: OverviewWhen | undefined,
+  input: PlaybackInputs,
+  steps: readonly ReplayStep[],
+  duration: number,
+  side: OverviewSide,
+) {
   if (!when) return true;
   if (when.side !== undefined && when.side !== side) return false;
   if (when.playing !== undefined && when.playing !== input.playing) return false;

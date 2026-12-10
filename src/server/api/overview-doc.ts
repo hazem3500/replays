@@ -160,7 +160,12 @@ export function overviewDocRoutes(services: ApiServices) {
         let n = timeline.moments.length + 1;
         while (taken.has(`note-${n}`)) n += 1;
         const by = author(input.by) === 'agent' ? 'cli' : author(input.by);
-        timeline.moments.push({ id: `note-${n}`, title: input.text.trim().slice(0, OVERVIEW_LAYOUT_LIMITS.title), at: Math.round(input.at), by });
+        timeline.moments.push({
+          id: `note-${n}`,
+          title: input.text.trim().slice(0, OVERVIEW_LAYOUT_LIMITS.title),
+          at: Math.round(input.at),
+          by,
+        });
         // invariant: a note is an append, so it skips the revision check that whole-document writes need.
         return save(params.id, { ...current, slots: { ...current.slots, timeline } }, 201);
       },

@@ -93,7 +93,9 @@ function Counter({ block }: { block: Extract<LayoutDataBlock, { kind: 'counter' 
       <span className="lo-counter-label">{block.label}</span>
       <span className="lo-counter-value" aria-live="polite">
         {value ?? STRINGS.none}
-        {value !== undefined && points.unit !== 'requests' && points.unit !== 'entries' && points.unit !== 'steps' ? <small>{points.unit}</small> : null}
+        {value !== undefined && points.unit !== 'requests' && points.unit !== 'entries' && points.unit !== 'steps' ? (
+          <small>{points.unit}</small>
+        ) : null}
       </span>
       <span className="lo-counter-foot">{foot}</span>
     </div>
@@ -154,11 +156,27 @@ function Chart({ block }: { block: Extract<LayoutDataBlock, { kind: 'chart' }> }
         {block.title}
         <span>{STRINGS.peak(Math.max(0, ...buckets), points.unit)}</span>
       </figcaption>
-      <div className="lo-chart-plot" data-dragging={dragging || undefined} role="slider" aria-label={STRINGS.chartLabel(block.title)} aria-valuemin={0} aria-valuemax={duration} tabIndex={-1} {...handlers}>
+      <div
+        className="lo-chart-plot"
+        data-dragging={dragging || undefined}
+        role="slider"
+        aria-label={STRINGS.chartLabel(block.title)}
+        aria-valuemin={0}
+        aria-valuemax={duration}
+        tabIndex={-1}
+        {...handlers}
+      >
         <svg viewBox={`0 0 ${BUCKETS} 100`} preserveAspectRatio="none" aria-hidden="true">
           {buckets.map((value, index) =>
             value > 0 ? (
-              <rect key={index} x={index + 0.15} width={0.7} y={100 - (value / peak) * 96} height={(value / peak) * 96} data-played={index <= reached || undefined} />
+              <rect
+                key={index}
+                x={index + 0.15}
+                width={0.7}
+                y={100 - (value / peak) * 96}
+                height={(value / peak) * 96}
+                data-played={index <= reached || undefined}
+              />
             ) : null,
           )}
         </svg>
@@ -188,7 +206,12 @@ function Tracks({ block }: { block: Extract<LayoutDataBlock, { kind: 'tracks' }>
           {block.tracks.map((query) => {
             const points = seriesPoints(query, data);
             return (
-              <div key={`${query.series}-${JSON.stringify(query.filter ?? {})}`} className="lo-lane" data-series={query.series} data-empty={!points.captured || undefined}>
+              <div
+                key={`${query.series}-${JSON.stringify(query.filter ?? {})}`}
+                className="lo-lane"
+                data-series={query.series}
+                data-empty={!points.captured || undefined}
+              >
                 {points.captured
                   ? points.times.map((at, index) => (
                       <span key={`${at}-${index}`} className="lo-tick" style={{ left: `${(at / Math.max(1, duration)) * 100}%` }} />

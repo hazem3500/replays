@@ -12,9 +12,7 @@ export interface LayoutData extends OverviewData {
  * A series as points on the replay clock. `captured: false` means the recorder never measured it, which the blocks show
  * as a plain empty state; invariant: a missing series never draws a line of zeros.
  */
-export type SeriesPoints =
-  | { captured: true; times: number[]; values?: number[]; unit: string }
-  | { captured: false; reason: string };
+export type SeriesPoints = { captured: true; times: number[]; values?: number[]; unit: string } | { captured: false; reason: string };
 
 const RATE_WINDOW_MS = 1000;
 const STRINGS = {
@@ -101,4 +99,4 @@ export function bucketed(points: SeriesPoints, agg: OverviewAgg | undefined, dur
 
 /** The number's tone: `zero` is good at 0 and flagged above it, `nonzero` the other way round. */
 export const goodTone = (good: 'zero' | 'nonzero' | undefined, value: number | undefined) =>
-  value === undefined || !good ? undefined : (good === 'zero') === (value > 0) ? 'danger' : 'good';
+  value === undefined || !good ? undefined : (good === 'zero') === value > 0 ? 'danger' : 'good';

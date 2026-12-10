@@ -305,8 +305,7 @@ export function assertOverviewLayout(value: unknown, name = 'overview'): asserts
   }
   if (!isRecord(value.slots)) throw new Error(`${name}.slots must be an object`);
   assertSlots(value.slots, `${name}.slots`, new Set());
-  if (new TextEncoder().encode(JSON.stringify(value)).length > L.bytes)
-    throw new Error(`${name} is larger than ${L.bytes / 1024} KiB`);
+  if (new TextEncoder().encode(JSON.stringify(value)).length > L.bytes) throw new Error(`${name} is larger than ${L.bytes / 1024} KiB`);
 }
 
 /** The layout with its human text cleaned. Ids, series names, tabs and numbers stay as written. */
@@ -344,7 +343,11 @@ export function redactOverviewLayoutWith(spec: OverviewLayoutSpec, rules: Compil
     ...(timeline && {
       timeline: {
         ...timeline,
-        moments: timeline.moments.map((moment) => ({ ...moment, title: clean(moment.title, L.title), ...maybe('note', moment.note, L.text) })),
+        moments: timeline.moments.map((moment) => ({
+          ...moment,
+          title: clean(moment.title, L.title),
+          ...maybe('note', moment.note, L.text),
+        })),
       },
     }),
     ...(data && {
