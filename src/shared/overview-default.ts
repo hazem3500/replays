@@ -23,10 +23,33 @@ export function defaultOverview(source: SeriesSource & { duration: number }): Ov
     },
   ];
   if (first)
-    blocks.push({ id: 'default-first-failure', type: 'moment', at: first.at, title: 'First failure', text: first.label, action: { do: 'seek', at: first.at } });
+    blocks.push({
+      id: 'default-first-failure',
+      type: 'moment',
+      at: first.at,
+      title: 'First failure',
+      text: first.label,
+      action: { do: 'seek', at: first.at },
+    });
   blocks.push(
-    { id: 'default-failed', type: 'counter', label: 'Failed so far', series: 'network.failed', agg: 'count', good: 'zero', action: { do: 'open', tab: 'network', filter: { status: '4xx' } } },
-    { id: 'default-errors', type: 'counter', label: 'Errors so far', series: 'console.errors', agg: 'count', good: 'zero', action: { do: 'open', tab: 'console' } },
+    {
+      id: 'default-failed',
+      type: 'counter',
+      label: 'Failed so far',
+      series: 'network.failed',
+      agg: 'count',
+      good: 'zero',
+      action: { do: 'open', tab: 'network', filter: { status: '4xx' } },
+    },
+    {
+      id: 'default-errors',
+      type: 'counter',
+      label: 'Errors so far',
+      series: 'console.errors',
+      agg: 'count',
+      good: 'zero',
+      action: { do: 'open', tab: 'console' },
+    },
     { id: 'default-requests', type: 'counter', label: 'Requests so far', series: 'network.requests', agg: 'count' },
     { id: 'default-rate', type: 'chart', title: 'Requests per second', series: 'network.requests', agg: 'rate', unit: '/s' },
     { id: 'default-track', type: 'track', series: ['steps', 'network.failed', 'console.errors'] },

@@ -57,7 +57,9 @@ export function assertSeriesFilter(value: unknown, where: string) {
     throw new Error(`${where}.method must be an HTTP method`);
   if (value.url !== undefined) assertText(value.url, `${where}.url`, 200);
   if (value.text !== undefined) assertText(value.text, `${where}.text`, 200);
-  const statusOk = (Number.isInteger(value.status) && Number(value.status) >= 100 && Number(value.status) <= 599) || oneOf(['2xx', '3xx', '4xx', '5xx'])(value.status);
+  const statusOk =
+    (Number.isInteger(value.status) && Number(value.status) >= 100 && Number(value.status) <= 599) ||
+    oneOf(['2xx', '3xx', '4xx', '5xx'])(value.status);
   if (value.status !== undefined && !statusOk) throw new Error(`${where}.status must be a status code or 2xx to 5xx`);
 }
 
@@ -102,11 +104,20 @@ function perfSeries(id: SeriesId, source: SeriesSource): ResolvedSeries {
   const entries = (kind: string) => (track?.entries ?? []).filter((entry) => entry.kind === kind);
   if (id === 'perf.fps') {
     if (!track?.frames?.length) return { id, captured: false, points: [], missing: NOT_RECORDED };
-    return { id, captured: true, points: track.frames.map((frame) => ({ at: frame.at, value: Math.round(sampleFps(frame)), label: 'fps' })) };
+    return {
+      id,
+      captured: true,
+      points: track.frames.map((frame) => ({ at: frame.at, value: Math.round(sampleFps(frame)), label: 'fps' })),
+    };
   }
   if (id === 'perf.layout-shifts') {
-    if (!track?.supported.includes('layout-shift')) return { id, captured: false, points: [], missing: 'Layout shifts were not observed in this browser.' };
-    return { id, captured: true, points: (track.layoutShifts ?? []).map((shift) => ({ at: shift.at, value: shift.value, label: 'shift' })) };
+    if (!track?.supported.includes('layout-shift'))
+      return { id, captured: false, points: [], missing: 'Layout shifts were not observed in this browser.' };
+    return {
+      id,
+      captured: true,
+      points: (track.layoutShifts ?? []).map((shift) => ({ at: shift.at, value: shift.value, label: 'shift' })),
+    };
   }
   const kind = id === 'perf.long-tasks' ? 'long-task' : 'slow-interaction';
   if (!track) return { id, captured: false, points: [], missing: 'This recording has no performance track.' };
@@ -128,7 +139,11 @@ export function resolveSeries(id: SeriesId, filter: SeriesFilter | undefined, so
     return {
       id,
       captured: true,
-      points: rows.map((request) => ({ at: request.at, value: request.duration ?? 1, label: `${request.method} ${pathOf(request.url)}${request.status ? ` ${request.status}` : ''}` })),
+      points: rows.map((request) => ({
+        at: request.at,
+        value: request.duration ?? 1,
+        label: `${request.method} ${pathOf(request.url)}${request.status ? ` ${request.status}` : ''}`,
+      })),
     };
   }
   const levels = id === 'console.errors' ? ['error'] : id === 'console.warnings' ? ['warn'] : undefined;

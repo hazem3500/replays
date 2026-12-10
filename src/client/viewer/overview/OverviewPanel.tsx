@@ -207,7 +207,14 @@ export function OverviewForRecording(props: {
     steps: bundle.steps,
     console: bundle.console,
     performance: bundle.performance,
-    requests: rows.map((row) => ({ at: row.at, method: row.entry.method, url: row.entry.url, failed: row.failed, status: row.entry.status, duration: row.measured })),
+    requests: rows.map((row) => ({
+      at: row.at,
+      method: row.entry.method,
+      url: row.entry.url,
+      failed: row.failed,
+      status: row.entry.status,
+      duration: row.measured,
+    })),
   };
   return <BlocksPanel bundle={bundle} source={source} spec={spec} focused={focused} side={side} />;
 }

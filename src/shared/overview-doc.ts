@@ -52,7 +52,8 @@ export function applyOverviewWrite(stored: OverviewSpecV2 | undefined, request: 
   let blocks: BlockV2[];
   let kept: string[] = [];
   if (request.op === 'set') {
-    if (request.writer === 'human' || force) blocks = request.blocks.map((block) => (request.writer === 'human' ? block : stamp(block, 'agent')));
+    if (request.writer === 'human' || force)
+      blocks = request.blocks.map((block) => (request.writer === 'human' ? block : stamp(block, 'agent')));
     else ({ blocks, kept } = agentSet(doc.blocks, request.blocks));
   } else if (request.op === 'append') {
     if (at(request.block.id) !== -1) return { ok: false, conflict: 'exists', rev: doc.rev, id: request.block.id };

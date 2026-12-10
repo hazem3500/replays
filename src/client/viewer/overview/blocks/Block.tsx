@@ -34,8 +34,24 @@ const STRINGS = {
  * Plain text a person can edit in place while editing; saved on blur, never parsed as markup. Outside editing, the
  * playback tokens ({step}, {time}, {count}) are filled from the playhead.
  */
-function Editable({ as: Tag = 'span', value, field, ctx, className }: { as?: 'span' | 'h3' | 'p'; value: string; field: keyof BlockPatch; ctx: BlockContext; className?: string }) {
-  const filled = usePlayhead((time) => (ctx.editing || !value.includes('{') ? value : fillTokens(value, { ...ctx.input, time, step: stepIndexAt(ctx.steps, time) }, ctx.steps, ctx.count(time))));
+function Editable({
+  as: Tag = 'span',
+  value,
+  field,
+  ctx,
+  className,
+}: {
+  as?: 'span' | 'h3' | 'p';
+  value: string;
+  field: keyof BlockPatch;
+  ctx: BlockContext;
+  className?: string;
+}) {
+  const filled = usePlayhead((time) =>
+    ctx.editing || !value.includes('{')
+      ? value
+      : fillTokens(value, { ...ctx.input, time, step: stepIndexAt(ctx.steps, time) }, ctx.steps, ctx.count(time)),
+  );
   if (!ctx.editing) return <Tag className={className}>{filled}</Tag>;
   return (
     <Tag
@@ -147,7 +163,10 @@ export function BlockBody({ block, ctx }: { block: BlockV2; ctx: BlockContext })
         <div className="bk-text">
           <Editable as="h3" value={block.title} field="title" ctx={ctx} />
           {block.text ? <Editable as="p" value={block.text} field="text" ctx={ctx} /> : null}
-          <ActionButton action={block.type === 'diff' ? { do: 'compare', at: block.at } : (block.action ?? { do: 'seek', at: block.at })} ctx={ctx} />
+          <ActionButton
+            action={block.type === 'diff' ? { do: 'compare', at: block.at } : (block.action ?? { do: 'seek', at: block.at })}
+            ctx={ctx}
+          />
         </div>
       </div>
     );
@@ -166,6 +185,13 @@ export function BlockBody({ block, ctx }: { block: BlockV2; ctx: BlockContext })
   if (block.type === 'note') return <Note block={block} ctx={ctx} />;
   if (block.type === 'chart') return <ChartBlock block={block} source={ctx.source} duration={ctx.duration} />;
   if (block.type === 'counter')
-    return <CounterBlock block={block} source={ctx.source} actionLabel={block.action ? ctx.actionLabel(block.action) : undefined} onAction={block.action ? () => ctx.act(block.action as BlockAction) : undefined} />;
+    return (
+      <CounterBlock
+        block={block}
+        source={ctx.source}
+        actionLabel={block.action ? ctx.actionLabel(block.action) : undefined}
+        onAction={block.action ? () => ctx.act(block.action as BlockAction) : undefined}
+      />
+    );
   return <TrackBlock block={block} source={ctx.source} duration={ctx.duration} />;
 }
