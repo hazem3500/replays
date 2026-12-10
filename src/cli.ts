@@ -45,6 +45,9 @@ else
     case 'edit':
       await (await import('./edit/cli.ts')).runEditCli(rest, process.env);
       break;
+    case 'overview':
+      await (await import('./edit/overview-cli.ts')).runOverviewCli(rest, process.env);
+      break;
     case 'suite':
       await (await import('./suite/cli.ts')).runSuiteCli(rest, process.env);
       break;

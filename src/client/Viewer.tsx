@@ -28,6 +28,9 @@ import { editingEnabled } from './config.ts';
 import { FeatureProviders } from './plugins/features.tsx';
 import { EditCaption } from './edit-caption.tsx';
 import { hasOverviewContent } from './viewer/overview/has-content.ts';
+import { DEFAULT_STORY } from './viewer/overview/story/default-story.ts';
+import { useStoryFile } from './hooks/use-story-file.ts';
+import type { OverviewSpec } from '../shared/overview.ts';
 import { StepCaption } from './viewer/StepCaption.tsx';
 import type { LoadedEdits } from './edits.ts';
 import { useStepRenamer } from './hooks/use-step-renamer.ts';
@@ -208,14 +211,20 @@ export function Viewer({
   const comparisonContext = Boolean(stage && (comparing?.length ?? 0) > 1);
   const page = usePageView({ replay: bundle, suiteProfile, recordings: comparing?.length ?? 1, comparison: comparisonContext });
   const viewerDefaults = viewDefaults(page);
-  const overview = suite?.overviews?.[bundle.meta.id] ?? bundle.overview;
+  const storyFile = useStoryFile(bundle.meta.id);
+  // why: a saved story wins over the bundle's; with neither, the default story built from the run keeps the tab useful.
+  const authoredOverview: OverviewSpec | undefined = storyFile
+    ? { version: 2, format: 'story', source: storyFile.source, rev: storyFile.rev }
+    : (suite?.overviews?.[bundle.meta.id] ?? bundle.overview);
+  const overview = authoredOverview ?? DEFAULT_STORY;
   const runSummary = suite?.summaries?.[bundle.meta.id];
   const overviewColumns = inspectorColumns?.map((column) => ({
     ...column,
-    overview: column.focused ? overview : (suite?.overviews?.[column.id] ?? column.bundle.overview),
+    overview: column.focused ? overview : (suite?.overviews?.[column.id] ?? column.bundle.overview ?? DEFAULT_STORY),
     summary: suite?.summaries?.[column.id],
   }));
-  const hasOverview = hasOverviewContent([overview, runSummary, suite?.suiteSummary], overviewColumns);
+  const authoredColumns = overviewColumns?.map((column) => ({ ...column, overview: column.overview === DEFAULT_STORY ? undefined : column.overview }));
+  const hasOverview = hasOverviewContent([authoredOverview, runSummary, suite?.suiteSummary], authoredColumns);
   const runFocus = suite?.comparedFocus ?? suite?.runFocus;
   const focus = useMemo(() => (runFocus?.length ? focusTests(runFocus) : undefined), [runFocus]);
   const performanceFocused = isPerformanceFocused({

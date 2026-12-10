@@ -26,6 +26,14 @@ export interface ContextRead {
   edited: { by: string; at: string } | null;
 }
 
+export interface StoryRead {
+  source: string;
+  rev: number;
+  pinned: string[];
+  by: string;
+  at: string;
+}
+
 export interface RenderParams {
   speed: number;
   captions: boolean;
@@ -152,6 +160,29 @@ export class EditClient implements EditsApi {
     if (status === 413) throw new EditError('the edit list is too large for the server (256 KB limit)');
     if (status >= 500) throw new EditError(`the server had a problem (${status}); try again in a moment`);
     throw new EditError(`the server answered ${status}${detail ? `: ${detail}` : ''}`);
+  }
+
+  /**
+   * The replay's story (Overview v2, docs/formats/overview.md), or null when none is saved. With `change` it saves the
+   * whole text against the revision it was read at (PUT) or appends one note at a time (POST, never conflicts).
+   */
+  async story(change?: { source: string; rev: number } | { note: { at: number; text: string } }): Promise<StoryRead | null> {
+    const note = change !== undefined && 'note' in change;
+    const response = await this.#send(this.#url(note ? '/story/notes' : '/story'), {
+      method: change === undefined ? 'GET' : note ? 'POST' : 'PUT',
+      ...(change === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(note ? change.note : change) }),
+    });
+    if (response.status === 400 || response.status === 409) {
+      const body = await jsonBody(response);
+      const reason = isRecord(body) && typeof body.error === 'string' ? body.error : String(response.status);
+      const problems = isRecord(body) && Array.isArray(body.problems) ? body.problems.filter(isRecord) : [];
+      const lines = problems.map((problem) => `  ${String(problem.line)}:${String(problem.column)} ${String(problem.message)}`);
+      const now = isRecord(body) && isRecord(body.story) ? ` (it is at revision ${String(body.story.rev)}; pull it and apply your change again)` : '';
+      throw new EditError([`the server refused the story: ${reason}${now}`, ...lines].join('\n'), 2);
+    }
+    if (!response.ok) return this.#fail(response, 'saved');
+    const body = await jsonBody(response);
+    return isRecord(body) && isRecord(body.story) && typeof body.story.source === 'string' ? (body.story as unknown as StoryRead) : null;
   }
 
   /** The context the viewer shows and who last changed it; with `change`, sets (PUT), merges (PATCH) or clears (DELETE) it. */

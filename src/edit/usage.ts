@@ -49,6 +49,13 @@ Context (the viewer's Context tab: app, test, sources and fields)
                                 replaced by provider and ref, a top-level null removes that part
   context clear                 show no context
 
+Story (the Overview tab: a short text timeline; grammar in \`replays overview schema\`)
+  story show                    print the story and its revision
+  story pull [-o story.md]      print it, or save it to a file
+  story push <story.md> [--rev N]  lint, then save against revision N (default: the current one); a newer save or a
+                                block a person edited in the viewer is refused, never overwritten
+  story note --at <time> <text> add one note at that time; appends, so it never conflicts
+
 Values
   times     12.3s  1:02.5  1500ms  1m30s  start  end        (a bare number is refused: it could be seconds or ms)
   --rect    x,y,w,h as fractions of the recorded frame; each value is 0.25, 25% or 320px (recorded viewport pixels)

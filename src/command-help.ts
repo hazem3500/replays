@@ -106,6 +106,12 @@ a missing optional tool is reported as a warning. --json prints the checks as on
     help: EDIT_USAGE,
   },
   {
+    name: 'overview',
+    summary: "write a replay's Overview story: schema, lint, add a note at a time",
+    captureOnly: true,
+    help: `usage: ${p} overview schema | lint <story.md>... | add <id|link> --at <time> <text>`,
+  },
+  {
     name: 'suite',
     summary: 'create review suites, add runs, record a plan of runs and read results back',
     captureOnly: true,

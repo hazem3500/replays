@@ -1,0 +1,140 @@
+/* Overview v2, the story. One measure, one easing (--ease-out), state shown by colour and weight so nothing moves. */
+.st { gap: 14px; }
+.st > * { width: 100%; max-width: 720px; }
+.st > .st-body { max-width: 1120px; }
+
+/* Narrow: one column in the author's order. Wide: the timeline beside a data column that stays in view. */
+.st-body { display: grid; gap: 14px; align-items: start; }
+.st-flow, .st-aside { display: contents; }
+.st-slot { display: grid; gap: 14px; min-width: 0; }
+.st-flow > .st-verdict { order: 0; }
+@container (min-width: 880px) {
+  .st-body { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 24px; }
+  .st-flow, .st-aside { display: grid; gap: 14px; min-width: 0; }
+  .st-aside { position: sticky; top: 0; }
+  .st-aside .st-counters { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+}
+.st :is(button) { font: inherit; }
+
+.st-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.st-origin { display: grid; gap: 1px; min-width: 0; color: var(--text-tertiary); font-size: var(--text-2xs); }
+.st-origin strong { overflow: hidden; color: var(--text); font-size: var(--text-xs); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.st-head-actions, .st-editor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-head-actions button, .st-editor-actions button, .st-notebox button { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out); }
+.st-head-actions button:hover, .st-editor-actions button:hover { background: var(--surface-hover); color: var(--text); }
+.st .st-primary { border-color: transparent; background: var(--accent); color: var(--accent-contrast, #fff); font-weight: 600; }
+.st .st-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.st button:focus-visible, .st a:focus-visible, .st-strip:focus-visible, .st-source:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* The lyrics: a rail of times on the left, the current moment carries the accent and full text colour. */
+.st-lyrics { position: relative; display: grid; margin: 0; padding: 0; list-style: none; }
+.st-lyrics::before { content: ""; position: absolute; top: 12px; bottom: 12px; left: 42px; width: 1px; background: var(--line); }
+.st-moment { position: relative; display: grid; gap: 6px; padding: 6px 0 10px; color: var(--text-tertiary); transition: color var(--motion) var(--ease-out); }
+.st-moment::before { content: ""; position: absolute; top: 13px; left: 39px; width: 7px; height: 7px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); transition: background-color var(--motion) var(--ease-out), box-shadow var(--motion) var(--ease-out); }
+.st-moment[data-state="past"] { color: var(--text-secondary); }
+.st-moment[data-state="past"]::before { background: var(--line-strong); }
+.st-moment[data-state="current"] { color: var(--text); }
+.st-moment[data-state="current"]::before { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.st-moment-head { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: baseline; gap: 22px; width: 100%; padding: 2px 4px 2px 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.st-moment-head:hover { background: var(--surface-hover); }
+.st-moment-head time { color: var(--text-tertiary); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; text-align: right; }
+.st-moment[data-state="current"] .st-moment-head time { color: var(--accent); }
+.st-moment-title { min-width: 0; font-size: var(--text-sm); font-weight: 500; line-height: 20px; text-wrap: pretty; overflow-wrap: anywhere; }
+.st-moment[data-state="current"] .st-moment-title { font-weight: 600; }
+.st-moment-where { color: var(--text-tertiary); font-size: var(--text-2xs); white-space: nowrap; }
+.st-moment-body { display: grid; gap: 8px; padding-left: 56px; }
+.st-text { margin: 0; line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
+.st code { padding: 0 4px; border-radius: 4px; background: var(--surface-raised); color: var(--text); font-size: 0.95em; }
+.st a { color: var(--accent); }
+.st-bind { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+.st-seek { padding: 0; border: 0; background: none; color: var(--accent); font-variant-numeric: tabular-nums; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+
+/* A condition hides its block without collapsing it, so the text below never jumps while playing. */
+.st-when { display: grid; gap: 8px; opacity: 0; transition: opacity var(--motion) var(--ease-out); }
+.st-when[data-on] { opacity: 1; }
+
+.st-still { display: grid; gap: 4px; justify-items: start; margin: 0; }
+.st-still button { position: relative; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--canvas); cursor: pointer; }
+.st-still-frame { display: block; width: 168px; min-height: 94px; overflow: hidden; }
+.st-still:not([data-drawn]) .st-still-frame { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--line) 50%, transparent) 6px 7px); }
+.st-still-time { position: absolute; right: 4px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--canvas) 80%, transparent); color: var(--text); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; line-height: 16px; }
+.st-still figcaption { color: var(--text-tertiary); font-size: var(--text-2xs); }
+
+.st-action { display: inline-flex; align-items: center; justify-self: start; gap: 8px; max-width: 100%; height: 28px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 999px; background: var(--accent-soft); color: var(--text); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out); }
+.st-action:active { transform: scale(0.97); }
+.st-action:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.st-action:active { background: var(--surface-pressed); }
+.st-action > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-action-where { color: var(--text-tertiary); font-size: var(--text-2xs); white-space: nowrap; }
+
+.st-note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 8px 10px; border-left: 2px solid var(--warning); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: color-mix(in srgb, var(--warning) 7%, transparent); }
+.st-note button { padding: 0; border: 0; background: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; cursor: pointer; }
+.st-note p { margin: 0; color: var(--text); line-height: 1.45; overflow-wrap: anywhere; }
+.st-note-by { color: var(--text-tertiary); font-size: var(--text-2xs); }
+
+.st-notebox { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); }
+.st-notebox label { display: grid; flex: 1 1 200px; gap: 4px; color: var(--text-tertiary); font-size: var(--text-2xs); }
+.st-notebox input { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); }
+
+/* Data blocks: a label, a value at the playhead and a strip on the recording's clock. */
+.st-data { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.st-data-label { color: var(--text-secondary); font-size: var(--text-2xs); font-weight: 500; }
+.st-counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.st-counter { --tone: var(--text); gap: 2px; }
+.st-counter[data-tone="danger"] { --tone: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+.st-counter-value { color: var(--tone); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 26px; transition: color var(--motion) var(--ease-out); }
+.st-counter-value small { color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; }
+.st-chart figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.st-chart-now { color: var(--text); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.st-strip { position: relative; container-type: inline-size; touch-action: none; cursor: ew-resize; border-radius: 4px; }
+.st-chart .st-strip { height: 56px; border-bottom: 1px solid var(--line); }
+.st-chart svg { display: block; width: 100%; height: 100%; }
+.st-chart rect { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.st-chart rect[data-past] { fill: var(--accent); }
+.st-playhead { position: absolute; top: -2px; bottom: -2px; left: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); pointer-events: none; will-change: transform; }
+.st-axis { display: flex; justify-content: space-between; color: var(--text-tertiary); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
+
+.st-track-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+.st-track-names { display: grid; grid-auto-rows: 18px; color: var(--text-tertiary); font-size: var(--text-2xs); line-height: 18px; white-space: nowrap; }
+.st-track-lanes { display: grid; grid-auto-rows: 18px; }
+.st-track-lane { position: relative; border-bottom: 1px dashed var(--line); }
+.st-track-lane i { position: absolute; top: 5px; width: 3px; height: 8px; margin-left: -1px; border-radius: 1px; background: var(--line-strong); }
+.st-track-lane i[data-past] { background: var(--text-secondary); }
+.st-track-lane:is([data-series="network.failed"], [data-series="console.errors"]) i { background: color-mix(in srgb, var(--danger) 45%, transparent); }
+.st-track-lane:is([data-series="network.failed"], [data-series="console.errors"]) i[data-past] { background: var(--danger); }
+.st-track-lane[data-series="console.warnings"] i[data-past] { background: var(--warning); }
+.st-track-empty { color: var(--text-tertiary); font-size: var(--text-2xs); font-style: italic; line-height: 18px; }
+
+.st-missing { border-style: dashed; }
+.st-missing-text { color: var(--text-tertiary); line-height: 1.4; }
+
+.st-error { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); border-radius: var(--radius-sm); color: var(--text-secondary); }
+.st-error strong { color: var(--danger); }
+
+/* The editor: text first, with problems you can click to jump to. */
+.st-editor { display: grid; gap: 8px; }
+.st-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-editor h3 { margin: 0; color: var(--text); font-size: var(--text-sm); }
+.st-source { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; tab-size: 2; }
+.st-source[aria-invalid="true"] { border-color: color-mix(in srgb, var(--danger) 50%, var(--line)); }
+.st-problems { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.st-problems li { color: var(--text-secondary); }
+.st-problems li[data-severity="error"] button { color: var(--danger); }
+.st-problems button { padding: 0; border: 0; background: none; color: var(--warning); font-variant-numeric: tabular-nums; cursor: pointer; }
+.st-hint, .st-save-error { margin: 0; color: var(--text-tertiary); }
+.st-save-error { flex-basis: 100%; color: var(--danger); }
+.st-preview-label { margin: 6px 0 0; color: var(--text-secondary); font-size: var(--text-2xs); font-weight: 500; }
+
+@container (max-width: 420px) {
+  .st-lyrics::before { left: 6px; }
+  .st-moment::before { left: 3px; }
+  .st-moment-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "time where" "title title"; gap: 0 8px; padding-left: 20px; }
+  .st-moment-head time { grid-area: time; text-align: left; }
+  .st-moment-title { grid-area: title; }
+  .st-moment-where { grid-area: where; }
+  .st-moment-body { padding-left: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-moment, .st-moment::before, .st-when, .st-counter-value, .st-action, .st-head-actions button { transition: none; }
+}
