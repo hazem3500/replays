@@ -143,6 +143,9 @@ describe('pacing flags', () => {
     expect(isPacingWait({ kind: 'wait', ms: 5000 })).toBe(false);
     expect(isPacingWait({ kind: 'wait', ms: 60_000, label: 'Wait for the export' })).toBe(false);
     expect(isPacingWait({ kind: 'wait', ms: 60_000, label: '  ' })).toBe(true);
+    expect(isPacingWait({ kind: 'hide', ms: 120_000 })).toBe(true);
+    expect(isPacingWait({ kind: 'hide', ms: 3000 })).toBe(false);
+    expect(isPacingWait({ kind: 'hide', ms: 120_000, label: 'Lunch' })).toBe(false);
     expect(isPacingWait({ kind: 'click' })).toBe(false);
     expect(pacingWaitLabel({ from: 0, to: 20_400 })).toBe('Waited 20 s, sped up here');
 
@@ -327,6 +330,27 @@ describe('capture with --compress-waits', () => {
     expect(metaOf(bundle).duration).toBe(12_000);
     expect(stepLabels(bundle)).toContain('Waited 20 s, sped up here');
     expect(result.shots?.[0]?.at).toBe(5000);
+  });
+
+  it('plays a long hide compressed and keeps its own caption instead of a sped-up marker', async () => {
+    const start = 1_800_000_000_000;
+    let now = start;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    stubSession(start, 130_000);
+    const driver = fakeDriver(emptyLog(), (step) => {
+      if (step.kind === 'hide') now += step.ms;
+    });
+    const result = await capture(
+      {
+        ...(await parseArgs([...argv, '--output', join(await directory(), 'out'), '--compress-waits'])),
+        steps: [{ kind: 'hide', ms: 120_000 }],
+      },
+      driver,
+    );
+    const bundle = await readBundle(result.replayPath);
+    expect(stepLabels(bundle)).toContain('Tab hidden 2 min');
+    expect(stepLabels(bundle)).not.toContain('Waited 120 s, sped up here');
+    expect(metaOf(bundle).duration).toBeLessThan(15_000);
   });
 
   it('leaves waits whole without the flag', async () => {

@@ -6,6 +6,7 @@ export type RawStep =
   | { kind: 'type' | 'fill'; selector: string; text: string; label?: string }
   | { kind: 'press'; key: string; label?: string }
   | { kind: 'wait'; ms: number; label?: string }
+  | { kind: 'hide'; ms: number; label?: string }
   | { kind: 'wait'; selector: string; state?: WaitState; timeout?: number; label?: string }
   | { kind: 'scroll'; direction: 'up' | 'down' | 'left' | 'right'; pixels?: number; label?: string }
   | { kind: 'scroll'; selector: string; label?: string }
