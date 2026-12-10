@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { colouredByTarget, comparisonRuns, positionedRuns, type RecordedRun, runSections, targetColours } from '../src/client/suite/runs.ts';
+import {
+  colouredByTarget,
+  comparisonRuns,
+  positionedRuns,
+  type RecordedRun,
+  runSections,
+  targetColours,
+} from '../src/client/suite/runs.ts';
 import { assertReviewSuite, measureMsOf } from '../src/shared/review-suite.ts';
 import {
   comparesRuns,
