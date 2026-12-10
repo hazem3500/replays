@@ -1,6 +1,6 @@
 import { type RefObject, useRef } from 'react';
 
-import type { OverviewLayoutSpec, OverviewSpec, OverviewSpecV1 } from '../../../shared/overview.ts';
+import { type OverviewLayoutSpec, type OverviewSpec, type OverviewSpecV1, redactOverview } from '../../../shared/overview.ts';
 import { formatClock, type ReplayBundle } from '../../../shared/replay.ts';
 import { useKeepInView } from '../../hooks/use-keep-in-view.ts';
 import { useOverviewDoc } from '../../hooks/use-overview-doc.ts';
@@ -165,7 +165,9 @@ function OverviewV1({
   const { goToStep } = useViewer();
   const panel = useRef<HTMLDivElement>(null);
   const data = overviewData(bundle, rows);
-  const resolved = authored ? resolveOverview(authored, data) : [];
+  // why: a spec stored before guide filters were redacted must not show them, so the panel cleans what it draws.
+  const clean = authored ? redactOverview(authored) : undefined;
+  const resolved = clean?.version === 1 ? resolveOverview(clean, data) : [];
   const groups = groupBlocks(resolved.filter((block) => block.type !== 'verdict'));
   const seek: Seek = (stepIndex, at) => {
     // why: only the focused recording's steps are the viewer's steps, so the others seek by time.

@@ -232,6 +232,30 @@ describe.skipIf(!CHROME)('wait, scroll and shot steps', () => {
     });
   }, 30_000);
 
+  it('hides the tab for a hide step: the page reads hidden, gets the events in order, and sees the tab come back', async () => {
+    await withDriver(async (driver, cdp) => {
+      await evaluate(
+        cdp,
+        `window.__seen = [];
+         const note = (label) => window.__seen.push(label + ':' + document.visibilityState + ':' + document.hidden + ':' + document.hasFocus());
+         document.addEventListener('visibilitychange', () => note('visibilitychange'));
+         window.addEventListener('blur', () => note('blur'));
+         window.addEventListener('focus', () => note('focus'));`,
+      );
+      const during = driver.step({ kind: 'hide', ms: 600 });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(await evaluate(cdp, 'document.visibilityState + ":" + document.hidden')).toBe('hidden:true');
+      await during;
+      expect(await evaluate(cdp, 'document.hidden')).toBe(false);
+      expect(await evaluate(cdp, 'window.__seen')).toEqual([
+        'visibilitychange:hidden:true:false',
+        'blur:hidden:true:false',
+        'visibilitychange:visible:false:true',
+        'focus:visible:false:true',
+      ]);
+    });
+  }, 30_000);
+
   it('loads a storage state into the capture context', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'replays-state-'));
     const state = join(dir, 'state.json');

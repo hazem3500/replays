@@ -3,11 +3,14 @@ export const CAPTURE_USAGE = `Usage: replays capture --url <https-url> --output 
 
   --url <url>              page to open (https, or http on localhost)
   --output <dir>           empty directory for replay.json (and session.mp4)
-  --steps <json|@file>     closed list of steps: click, hover, type, fill, press, wait, scroll, goto, shot
+  --steps <json|@file>     closed list of steps: click, hover, type, fill, press, wait, hide, scroll, goto, shot
                            a selector acts on its first visible match; test one with replays probe
                            wait: {"kind":"wait","ms":500}, or until a selector reaches a state:
                            {"kind":"wait","selector":"#done","state":"visible|attached|hidden","timeout":15000}
                            (state defaults to visible, timeout to 15000 ms, at most 300000)
+                           hide: {"kind":"hide","ms":120000} leaves the tab for that long (the page sees
+                           visibilityState hidden, visibilitychange and blur), then brings it back with
+                           visibilitychange and focus; ms at most 300000
                            scroll: {"kind":"scroll","direction":"down","pixels":720}, or
                            {"kind":"scroll","selector":"#pricing"} to bring it into view
                            shot: {"kind":"shot","name":"after-save"} saves <output>/shots/after-save.png (a
