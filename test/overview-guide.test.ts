@@ -74,6 +74,21 @@ describe('overview guide blocks', () => {
     expect(text).toContain('"filter":"clients"');
     expect(text).toContain('[9,8]');
   });
+
+  it('redacts an email or token typed into a guide filter and keeps the keywords', () => {
+    const token = 'abcdef0123456789abcdef0123456789';
+    const filters = ['ada@example.com', token, 'failed', 'Slow', 'focus', 'error', 'warning', 'clients'];
+    const redacted = redactOverview({
+      version: 1,
+      blocks: [{ type: 'guide', steps: filters.map((filter) => ({ title: 'x', tab: 'network', filter })) }],
+    });
+    const block = redacted.blocks[0];
+    if (block.type !== 'guide') throw new Error('expected a guide block');
+    const kept = block.steps.map((step) => step.filter);
+    expect(JSON.stringify(kept)).not.toContain('ada@example.com');
+    expect(JSON.stringify(kept)).not.toContain(token);
+    expect(kept.slice(2)).toEqual(['failed', 'Slow', 'focus', 'error', 'warning', 'clients']);
+  });
 });
 
 describe('guide steps', () => {
