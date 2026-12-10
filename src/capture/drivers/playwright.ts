@@ -12,6 +12,7 @@ import { findFfmpeg, findSystemBrowser, hasPlaywrightBrowser, NO_BROWSER_MESSAGE
 import { onFirstVisible, STEP_TIMEOUT, waitForSelector } from './locate.ts';
 import type { CaptureDriver, LaunchOptions, RawStep } from './types.ts';
 import { isSameUrl } from './same-url.ts';
+import { HIDE_TAB_SCRIPT, SHOW_TAB_SCRIPT } from './tab-visibility.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -139,6 +140,15 @@ export function playwrightDriver(options: PlaywrightDriverOptions = {}): Capture
         case 'wait':
           if ('selector' in step) await waitForSelector(target, step.selector, step.state ?? 'visible', step.timeout ?? STEP_TIMEOUT);
           else await target.waitForTimeout(step.ms);
+          break;
+        case 'hide':
+          // why: Chrome sends visibilitychange then blur when a person leaves a tab, and the reverse when they return.
+          await target.evaluate(HIDE_TAB_SCRIPT);
+          try {
+            await target.waitForTimeout(step.ms);
+          } finally {
+            await target.evaluate(SHOW_TAB_SCRIPT);
+          }
           break;
         case 'scroll': {
           if ('selector' in step) {

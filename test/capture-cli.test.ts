@@ -88,6 +88,21 @@ describe('capture metadata', () => {
     expect(() => validateSteps([{ kind: 'goto', url: 'http://example.com' }])).toThrow('--steps[0].url must use https');
   });
 
+  it('accepts a hide step with its duration and a label', () => {
+    expect(
+      validateSteps([
+        { kind: 'hide', ms: 120_000 },
+        { kind: 'hide', ms: 0, label: 'Away' },
+      ]),
+    ).toEqual([
+      { kind: 'hide', ms: 120_000 },
+      { kind: 'hide', ms: 0, label: 'Away' },
+    ]);
+    for (const ms of [undefined, -1, 300_001, '5', Number.NaN]) {
+      expect(() => validateSteps([{ kind: 'hide', ms }])).toThrow('--steps[0].ms must be a number of milliseconds between 0 and 300000');
+    }
+  });
+
   it('accepts a selector wait with a state and timeout, a scroll to a selector and a shot', () => {
     expect(
       validateSteps([

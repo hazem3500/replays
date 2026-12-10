@@ -187,6 +187,8 @@ export function assertOverview(value: unknown, name = 'overview'): asserts value
 }
 
 /** The spec with its human text cleaned (URL queries, e-mail addresses, opaque tokens, host rules). Matchers stay as written. */
+export function redactOverviewWith(spec: OverviewSpecV1, rules: CompiledRedaction): OverviewSpecV1;
+export function redactOverviewWith(spec: OverviewSpec, rules: CompiledRedaction): OverviewSpec;
 export function redactOverviewWith(spec: OverviewSpec, rules: CompiledRedaction): OverviewSpec {
   if (spec.version === 2) return redactOverviewV2(spec, rules);
   const clean = (text: string, max: number) => cleanString(text, rules, max);
@@ -211,4 +213,8 @@ export function redactOverviewWith(spec: OverviewSpec, rules: CompiledRedaction)
   };
 }
 
-export const redactOverview = (spec: OverviewSpec, redaction?: RedactionRules) => redactOverviewWith(spec, compileRedaction(redaction));
+export function redactOverview(spec: OverviewSpecV1, redaction?: RedactionRules): OverviewSpecV1;
+export function redactOverview(spec: OverviewSpec, redaction?: RedactionRules): OverviewSpec;
+export function redactOverview(spec: OverviewSpec, redaction?: RedactionRules) {
+  return redactOverviewWith(spec, compileRedaction(redaction));
+}
