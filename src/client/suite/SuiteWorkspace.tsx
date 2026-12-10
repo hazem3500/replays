@@ -28,6 +28,7 @@ import { EditedViewer } from '../Viewer.tsx';
 import { editsQuery } from '../edits.ts';
 import { ViewerSkeleton } from '../ViewerSkeleton.tsx';
 import { LoadingPlayContext } from '../ViewerLoadingParts.tsx';
+import { isEmptyOverview } from '../../shared/overview.ts';
 import { useLoadingPlayKeys, useWantedRun } from '../hooks/use-play-intent.ts';
 import { useRunPrefetch } from '../hooks/use-run-prefetch.ts';
 import { PlayIntent } from './play-intent.ts';
@@ -124,7 +125,7 @@ function workspaceRuns(suite: SuiteWithRuns | undefined): WorkspaceRun[] {
           startedAt,
           ...(summary ? { summary } : {}),
           ...(focus?.length ? { focus } : {}),
-          ...(overview?.blocks.length ? { overview } : {}),
+          ...(overview && !isEmptyOverview(overview) ? { overview } : {}),
           ...(group ? { group } : {}),
           ...(target ? { target } : {}),
           ...(measure ? { measure } : {}),

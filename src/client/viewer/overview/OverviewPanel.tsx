@@ -1,8 +1,9 @@
 import { type RefObject, useRef } from 'react';
 
-import type { OverviewSpec } from '../../../shared/overview.ts';
+import type { OverviewLayoutSpec, OverviewSpec, OverviewSpecV1 } from '../../../shared/overview.ts';
 import { formatClock, type ReplayBundle } from '../../../shared/replay.ts';
 import { useKeepInView } from '../../hooks/use-keep-in-view.ts';
+import { useOverviewDoc } from '../../hooks/use-overview-doc.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 import { useViewer } from '../context.ts';
@@ -13,6 +14,7 @@ import { Scenarios } from './Scenarios.tsx';
 import { Scorecard } from './Scorecard.tsx';
 import { summaryVerdict } from './summary-verdict.ts';
 import { Verdict } from './Verdict.tsx';
+import { LayoutOverview, LayoutSkeleton } from './layout/LayoutOverview.tsx';
 import { currentBeat, type OverviewData, type ResolvedBeat, type ResolvedBlock, resolveOverview, statTone } from './resolve.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
 import './overview.css';
@@ -131,12 +133,20 @@ function LeadVerdict({ blocks, summaries }: { blocks: readonly ResolvedBlock[]; 
 
 const isEmptyBlock = (block: ResolvedBlock) => block.type === 'beats' && block.beats.length === 0;
 
+const overviewData = (bundle: ReplayBundle, rows: readonly NetworkRow[]): OverviewData => ({
+  steps: bundle.steps,
+  requests: rows.map((row) => ({ at: row.at, method: row.entry.method, url: row.entry.url, failed: row.failed, status: row.entry.status })),
+  console: bundle.console,
+});
+
+const DEFAULT_LAYOUT: OverviewLayoutSpec = { version: 2, layout: 'review', slots: {} };
+
 /**
  * One recording's guide, as its author's spec says: the verdict first, then the blocks in order (what changed, where
  * to look, per-scenario results, and the playhead-synced stats, beats and notes), then any markdown summary, folded.
  * A recording without a spec says so (compare columns show it for the side that has none).
  */
-export function OverviewForRecording({
+function OverviewV1({
   bundle,
   rows,
   summary,
@@ -148,23 +158,13 @@ export function OverviewForRecording({
   rows: readonly NetworkRow[];
   summary?: string | undefined;
   suiteSummary?: string | undefined;
-  spec?: OverviewSpec | undefined;
+  spec?: OverviewSpecV1 | undefined;
   focused: boolean;
 }) {
   const player = usePlayer();
   const { goToStep } = useViewer();
   const panel = useRef<HTMLDivElement>(null);
-  const data: OverviewData = {
-    steps: bundle.steps,
-    requests: rows.map((row) => ({
-      at: row.at,
-      method: row.entry.method,
-      url: row.entry.url,
-      failed: row.failed,
-      status: row.entry.status,
-    })),
-    console: bundle.console,
-  };
+  const data = overviewData(bundle, rows);
   const resolved = authored ? resolveOverview(authored, data) : [];
   const groups = groupBlocks(resolved.filter((block) => block.type !== 'verdict'));
   const seek: Seek = (stepIndex, at) => {
@@ -183,5 +183,37 @@ export function OverviewForRecording({
       {summary ? <ReviewSummary summary={summary} heading={STRINGS.run} testId="overview-run-summary" /> : null}
       {empty ? <p className="ov-empty">{STRINGS.empty}</p> : null}
     </div>
+  );
+}
+
+/**
+ * The overview for one recording. The focused one reads the replay's living overview document (agents, the CLI and
+ * people write it while the page is open), which wins over the spec the bundle shipped with; `?overview=default` shows
+ * the layout with every slot on its default. A version 1 spec keeps rendering exactly as before.
+ */
+export function OverviewForRecording(props: {
+  bundle: ReplayBundle;
+  rows: readonly NetworkRow[];
+  summary?: string | undefined;
+  suiteSummary?: string | undefined;
+  spec?: OverviewSpec | undefined;
+  focused: boolean;
+}) {
+  const { bundle, rows, spec: authored, focused } = props;
+  const preview = new URLSearchParams(window.location.search).get('overview') === 'default';
+  const doc = useOverviewDoc(focused && !preview ? bundle.meta.id : undefined);
+  const spec = preview ? DEFAULT_LAYOUT : (doc.spec ?? authored);
+  if (focused && !preview && doc.spec === undefined && authored?.version !== 1) return <LayoutSkeleton />;
+  if (spec?.version !== 2) return <OverviewV1 {...props} spec={spec} />;
+  return (
+    <LayoutOverview
+      bundle={bundle}
+      data={overviewData(bundle, rows)}
+      spec={spec}
+      doc={doc}
+      focused={focused}
+      readOnly={preview}
+      footer={props.suiteSummary || props.summary ? <ReviewSummary summary={(props.suiteSummary ?? props.summary) as string} heading={props.suiteSummary ? STRINGS.review : STRINGS.run} testId="overview-run-summary" /> : null}
+    />
   );
 }

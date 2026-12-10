@@ -2,6 +2,7 @@ import { bulkTrashRoutes } from './bulk-trash.ts';
 import { dataStorageRoutes } from './data-storage.ts';
 import type { RouteDefinition } from '../http/route.ts';
 import { expiredRoutes } from './expired.ts';
+import { overviewDocRoutes } from './overview-doc.ts';
 import { replayContextRoutes } from './replay-context.ts';
 import { replayMetaRoutes } from './replay-meta.ts';
 import { replayRoutes } from './replays.ts';
@@ -23,6 +24,7 @@ export function coreRoutes(services: ApiServices): RouteDefinition[] {
     ...expiredRoutes(services),
     ...replayMetaRoutes(services),
     ...replayContextRoutes(services),
+    ...overviewDocRoutes(services),
     ...uploadRoutes(services),
     ...uploadHandoffRoutes(services),
     ...suiteRoutes(services),

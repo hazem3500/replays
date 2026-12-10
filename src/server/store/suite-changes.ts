@@ -1,5 +1,6 @@
 import { HttpError } from '../../shared/http-error.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
+import { isEmptyOverview } from '../../shared/overview.ts';
 import type { ResolvedSuiteRegistration, ReviewRunRegistration, ReviewSuite, ReviewSuiteRun } from '../../shared/review-suite.ts';
 
 /** What a suite change stores (`next`, or nothing when it leaves the suite as read) and what it answers. */
@@ -88,7 +89,7 @@ export function withRun(suite: ReviewSuite, runId: string, input: ReviewRunRegis
 function storedLists(focus: ReviewSuiteRun['focus'], overview: ReviewSuiteRun['overview']) {
   return {
     ...(focus?.length ? { focus } : {}),
-    ...(overview?.blocks.length ? { overview } : {}),
+    ...(overview && !isEmptyOverview(overview) ? { overview } : {}),
   };
 }
 

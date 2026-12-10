@@ -1,0 +1,175 @@
+import type {
+  LayoutCard,
+  LayoutDataBlock,
+  LayoutHero,
+  LayoutMetric,
+  LayoutMoment,
+  LayoutVerdict,
+  OverviewAnchor,
+  OverviewLayoutName,
+  OverviewLayoutSpec,
+} from '../../../../shared/overview.ts';
+import { formatClock, type ReplayStep } from '../../../../shared/replay.ts';
+import { isStoryStep } from '../resolve.ts';
+import type { LayoutData } from './series.ts';
+
+export type SlotName = 'verdict' | 'hero' | 'lookHere' | 'changes' | 'timeline' | 'data';
+/** Who filled a slot: the author's spec, or the default built from the session's facts. */
+export type SlotSource = 'author' | 'default';
+
+export interface ResolvedLayout {
+  layout: OverviewLayoutName;
+  verdict: LayoutVerdict;
+  hero: LayoutHero;
+  lookHere: LayoutCard[];
+  changes: { id: string; metrics: LayoutMetric[] };
+  timeline: { id: string; moments: (LayoutMoment & { time: number })[] };
+  data: LayoutDataBlock[];
+  sources: Record<SlotName, SlotSource>;
+  pinned: ReadonlySet<string>;
+  revision: number | undefined;
+}
+
+const STRINGS = {
+  failedTitle: (requests: number, errors: number) =>
+    [requests ? `${requests} failed request${requests === 1 ? '' : 's'}` : '', errors ? `${errors} console error${errors === 1 ? '' : 's'}` : '']
+      .filter(Boolean)
+      .join(' and '),
+  failedSummary: (what: string, at: number) => `The first one is ${what} at ${formatClock(at)}.`,
+  passTitle: 'No failed requests or console errors',
+  passSummary: (steps: number, at: number) => `${steps} steps in ${formatClock(at)}.`,
+  heroFailure: 'Where it first went wrong',
+  heroLast: 'How it ended',
+  failedCard: 'The request that failed',
+  errorCard: 'The console error',
+  slowCard: 'The slowest interaction',
+  warnCard: 'The first warning',
+  firstCard: 'Where it starts',
+  lastCard: 'Where it ends',
+  slowWhy: (ms: number) => `Took ${Math.round(ms)} ms to respond.`,
+  requests: 'Requests so far',
+  failed: 'Failed so far',
+  errors: 'Errors so far',
+  steps: 'Steps so far',
+  chart: 'Requests over time',
+};
+
+/** Path only, so a card never shows a host or query. */
+export function shortUrl(url: string) {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url.split('?')[0] ?? url;
+  }
+}
+
+export const anchorTime = (anchor: OverviewAnchor, steps: readonly ReplayStep[]) =>
+  anchor.at ?? (anchor.step === undefined ? 0 : (steps[anchor.step]?.at ?? 0));
+
+const isNamedStep = (step: ReplayStep) => isStoryStep(step) && !(step.kind === 'wait' && /^wait for/i.test(step.label));
+
+function facts(data: LayoutData) {
+  const failed = data.requests.filter((row) => row.failed);
+  const errors = data.console.filter((row) => row.level === 'error');
+  const warns = data.console.filter((row) => row.level === 'warn');
+  const slow = (data.performance?.entries ?? [])
+    .filter((entry) => entry.kind === 'slow-interaction')
+    .toSorted((a, b) => b.value - a.value || a.at - b.at)[0];
+  const named = data.steps.filter(isNamedStep);
+  return { failed, errors, warns, slow, named };
+}
+
+function defaultVerdict(data: LayoutData, duration: number): LayoutVerdict {
+  const { failed, errors, named } = facts(data);
+  if (!failed.length && !errors.length)
+    return { id: 'verdict', result: 'pass', title: STRINGS.passTitle, summary: STRINGS.passSummary(named.length, duration) };
+  const firstRequest = failed[0];
+  const firstError = errors[0];
+  const first =
+    firstRequest && (!firstError || firstRequest.at <= firstError.at)
+      ? { what: `${firstRequest.method} ${shortUrl(firstRequest.url)}`, at: firstRequest.at }
+      : { what: `"${firstError?.message ?? ''}"`, at: firstError?.at ?? 0 };
+  return { id: 'verdict', result: 'fail', title: STRINGS.failedTitle(failed.length, errors.length), summary: STRINGS.failedSummary(first.what, first.at) };
+}
+
+function defaultHero(data: LayoutData, duration: number): LayoutHero {
+  const { failed, errors } = facts(data);
+  const first = [...failed.map((row) => ({ at: row.at, caption: `${row.method} ${shortUrl(row.url)} answered ${row.status ?? 'nothing'}` })), ...errors.map((row) => ({ at: row.at, caption: row.message }))].toSorted(
+    (a, b) => a.at - b.at,
+  )[0];
+  if (first) return { id: 'hero', title: STRINGS.heroFailure, caption: first.caption, at: first.at };
+  return { id: 'hero', title: STRINGS.heroLast, at: Math.max(0, duration - 1) };
+}
+
+function defaultCards(data: LayoutData, duration: number): LayoutCard[] {
+  const { failed, errors, warns, slow, named } = facts(data);
+  const request = failed[0];
+  const error = errors[0];
+  const warn = warns[0];
+  const last = named.at(-1);
+  const candidates: (LayoutCard | undefined)[] = [
+    request && { id: 'look-failed', title: STRINGS.failedCard, why: `${request.method} ${shortUrl(request.url)} answered ${request.status ?? 'nothing'}.`, tab: 'network', filter: 'failed', at: request.at },
+    error && { id: 'look-error', title: STRINGS.errorCard, why: error.message, tab: 'console', filter: 'error', at: error.at },
+    slow && { id: 'look-slow', title: STRINGS.slowCard, why: STRINGS.slowWhy(slow.value), tab: 'performance', at: slow.at },
+    warn && { id: 'look-warn', title: STRINGS.warnCard, why: warn.message, tab: 'console', filter: 'warn', at: warn.at },
+    { id: 'look-first', title: STRINGS.firstCard, why: named[0]?.label ?? '', tab: 'network', at: 0 },
+    { id: 'look-last', title: STRINGS.lastCard, why: last?.label ?? '', tab: 'console', at: last?.at ?? duration },
+  ];
+  return candidates.filter((card): card is LayoutCard => card !== undefined).slice(0, 3);
+}
+
+const DEFAULT_METRICS: LayoutMetric[] = [
+  { id: 'm-requests', label: STRINGS.requests, query: { series: 'network.requests' } },
+  { id: 'm-failed', label: STRINGS.failed, query: { series: 'network.failed' }, good: 'zero' },
+  { id: 'm-errors', label: STRINGS.errors, query: { series: 'console.entries', filter: { level: 'error' } }, good: 'zero' },
+  { id: 'm-steps', label: STRINGS.steps, query: { series: 'steps' } },
+];
+
+function defaultMoments(data: LayoutData): LayoutMoment[] {
+  const { failed, errors, named } = facts(data);
+  const steps = named.map((step): LayoutMoment => ({ id: `step-${data.steps.indexOf(step)}`, title: step.label, step: data.steps.indexOf(step) }));
+  const failures = [
+    ...failed.map((row, index): LayoutMoment => ({ id: `fail-${index}`, title: `${row.method} ${shortUrl(row.url)} answered ${row.status ?? 'nothing'}`, at: row.at, tone: 'danger' })),
+    ...errors.map((row, index): LayoutMoment => ({ id: `error-${index}`, title: row.message, at: row.at, tone: 'danger' })),
+  ];
+  return [...steps, ...failures];
+}
+
+const DEFAULT_DATA: LayoutDataBlock[] = [
+  { id: 'chart-requests', kind: 'chart', title: STRINGS.chart, query: { series: 'network.requests' } },
+  {
+    id: 'tracks',
+    kind: 'tracks',
+    tracks: [{ series: 'steps' }, { series: 'network.requests' }, { series: 'network.failed' }, { series: 'console.entries' }],
+  },
+];
+
+/** The spec's slots, each empty one filled from the session's facts; timeline notes people added always stay. */
+export function resolveLayout(spec: OverviewLayoutSpec, data: LayoutData, duration: number): ResolvedLayout {
+  const { slots } = spec;
+  const authored = slots.timeline?.moments ?? [];
+  const onlyNotes = authored.every((moment) => moment.by === 'human' || moment.by === 'cli');
+  const moments = (onlyNotes ? [...defaultMoments(data), ...authored] : authored)
+    .map((moment) => ({ ...moment, time: anchorTime(moment, data.steps) }))
+    .toSorted((a, b) => a.time - b.time);
+  const source = (filled: boolean): SlotSource => (filled ? 'author' : 'default');
+  return {
+    layout: spec.layout,
+    verdict: slots.verdict ?? defaultVerdict(data, duration),
+    hero: slots.hero ?? defaultHero(data, duration),
+    lookHere: slots.lookHere ?? defaultCards(data, duration),
+    changes: slots.changes ?? { id: 'changes', metrics: DEFAULT_METRICS },
+    timeline: { id: slots.timeline?.id ?? 'timeline', moments },
+    data: slots.data ?? DEFAULT_DATA,
+    sources: {
+      verdict: source(Boolean(slots.verdict)),
+      hero: source(Boolean(slots.hero)),
+      lookHere: source(Boolean(slots.lookHere)),
+      changes: source(Boolean(slots.changes)),
+      timeline: source(!onlyNotes),
+      data: source(Boolean(slots.data)),
+    },
+    pinned: new Set(spec.pinned ?? []),
+    revision: spec.revision,
+  };
+}

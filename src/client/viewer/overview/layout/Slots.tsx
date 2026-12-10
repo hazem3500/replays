@@ -1,0 +1,167 @@
+import { useRef } from 'react';
+
+import { AnimatedIcon } from '../../../components/animated-icon.tsx';
+import { useStill } from '../../../hooks/use-still.ts';
+import { usePlayhead } from '../../../player.ts';
+import { formatClock, type ReplayStep } from '../../../../shared/replay.ts';
+import type { LayoutCard, LayoutHero, LayoutVerdict } from '../../../../shared/overview.ts';
+import { guideWhere } from '../guide-step.ts';
+import { anchorTime, type ResolvedLayout } from './defaults.ts';
+import { SlotEdit, SourceLabel } from './SlotEdit.tsx';
+import { useHolds, useLayout } from './when.ts';
+
+const STRINGS = {
+  result: { pass: 'Passed', fail: 'Failed', partial: 'Partly passed' },
+  verdict: 'verdict',
+  hero: 'the big picture',
+  card: 'card',
+  title: 'Title',
+  summary: 'Summary',
+  caption: 'Caption',
+  why: 'Why it matters',
+  noStill: 'No picture for this recording',
+  lookHere: 'Look here',
+  seek: (title: string, at: number) => `${title}, go to ${formatClock(at)}`,
+  open: (title: string, where: string) => `${title}: open ${where}`,
+  follows: 'Follows the playhead',
+};
+
+/** A masked frame of the recording at `time`, with a skeleton until it lands and a plain note when there is none. */
+export function Still({ time, label }: { time: number; label: string }) {
+  const { source } = useLayout();
+  const host = useRef<HTMLDivElement>(null);
+  const ready = useStill(host, source, time);
+  const viewport = source?.meta.viewport;
+  return (
+    <div
+      className="lo-still"
+      style={{ aspectRatio: viewport ? `${viewport.width} / ${viewport.height}` : '16 / 10' }}
+      data-ready={ready || undefined}
+      role="img"
+      aria-label={label}
+    >
+      {source ? <div ref={host} className="lo-still-frame" /> : <span className="lo-still-none">{STRINGS.noStill}</span>}
+    </div>
+  );
+}
+
+export function VerdictSlot({ verdict }: { verdict: LayoutVerdict }) {
+  return (
+    <section className="lo-verdict" data-tone={verdict.result}>
+      <span className="lo-pill">
+        <AnimatedIcon name={verdict.result === 'pass' ? 'circle-check' : verdict.result === 'fail' ? 'circle-x' : 'circle-alert'} size={14} trigger="none" />
+        {STRINGS.result[verdict.result]}
+      </span>
+      <div className="lo-verdict-body">
+        <h2>{verdict.title}</h2>
+        {verdict.summary ? <p>{verdict.summary}</p> : null}
+        <SourceLabel slot="verdict" id={verdict.id} />
+      </div>
+      <SlotEdit
+        block={verdict.id}
+        what={STRINGS.verdict}
+        base={{ ...verdict }}
+        fields={[
+          { name: 'title', label: STRINGS.title, value: verdict.title },
+          { name: 'summary', label: STRINGS.summary, value: verdict.summary ?? '', long: true },
+        ]}
+      />
+    </section>
+  );
+}
+
+/** The moment the hero shows: its own anchor, or with `bind: timeline` the latest moment the playhead has reached. */
+function heroMoment(hero: LayoutHero, moments: ResolvedLayout['timeline']['moments'], steps: readonly ReplayStep[], time: number) {
+  const own = { title: hero.title, caption: hero.caption, at: anchorTime(hero, steps) };
+  if (hero.bind !== 'timeline') return own;
+  let reached: (typeof moments)[number] | undefined;
+  for (const moment of moments) if (moment.time <= time) reached = moment;
+  return reached ? { title: hero.title, caption: reached.title, at: reached.time } : own;
+}
+
+export function HeroSlot({ hero, moments }: { hero: LayoutHero; moments: ResolvedLayout['timeline']['moments'] }) {
+  const { data, seek } = useLayout();
+  // why: selecting the moment's index keeps the still from redrawing on every clock tick.
+  const index = usePlayhead((time) => (hero.bind === 'timeline' ? moments.filter((moment) => moment.time <= time).length : -1));
+  const shown = heroMoment(hero, moments, data.steps, index < 0 ? 0 : (moments[index - 1]?.time ?? -1));
+  return (
+    <section className="lo-hero">
+      <button type="button" className="lo-hero-still" aria-label={STRINGS.seek(shown.caption ?? shown.title, shown.at)} onClick={() => seek({ at: shown.at })}>
+        <Still time={shown.at} label={shown.caption ?? shown.title} />
+        <span className="lo-hero-time">{formatClock(shown.at)}</span>
+      </button>
+      <div className="lo-hero-text">
+        <h3>{shown.title}</h3>
+        {shown.caption ? (
+          <p className="lo-hero-caption" key={shown.caption}>
+            {shown.caption}
+          </p>
+        ) : null}
+        <div className="lo-meta">
+          <SourceLabel slot="hero" id={hero.id} />
+          {hero.bind === 'timeline' ? <span className="lo-live">{STRINGS.follows}</span> : null}
+        </div>
+      </div>
+      <SlotEdit
+        block={hero.id}
+        what={STRINGS.hero}
+        base={{ ...hero }}
+        fields={[
+          { name: 'title', label: STRINGS.title, value: hero.title },
+          { name: 'caption', label: STRINGS.caption, value: hero.caption ?? '', long: true },
+        ]}
+      />
+    </section>
+  );
+}
+
+function Card({ card, index, editable }: { card: LayoutCard; index: number; editable: boolean }) {
+  const { data, open } = useLayout();
+  const lit = useHolds(card.when);
+  const at = anchorTime(card, data.steps);
+  const where = guideWhere({ title: card.title, tab: card.tab, ...(card.filter ? { filter: card.filter } : {}) }, at);
+  return (
+    <li className="lo-card" data-lit={lit || undefined}>
+      <button type="button" aria-label={STRINGS.open(card.title, where)} onClick={() => open(card)}>
+        <Still time={at} label={card.title} />
+        <span className="lo-card-body">
+          <span className="lo-card-index">{index + 1}</span>
+          <span className="lo-card-title">{card.title}</span>
+          {card.why ? <span className="lo-card-why">{card.why}</span> : null}
+          <span className="lo-card-where">
+            {where}
+            <AnimatedIcon name="arrow-up-right" size={12} />
+          </span>
+        </span>
+      </button>
+      {editable ? (
+        <SlotEdit
+          block={card.id}
+          what={STRINGS.card}
+          base={{ ...card }}
+          fields={[
+            { name: 'title', label: STRINGS.title, value: card.title },
+            { name: 'why', label: STRINGS.why, value: card.why ?? '', long: true },
+          ]}
+        />
+      ) : null}
+    </li>
+  );
+}
+
+export function LookHereSlot({ cards }: { cards: LayoutCard[] }) {
+  const { sources } = useLayout();
+  return (
+    <section className="lo-section">
+      <header className="lo-section-head">
+        <h3>{STRINGS.lookHere}</h3>
+        <SourceLabel slot="lookHere" id={cards[0]?.id ?? 'look'} />
+      </header>
+      <ol className="lo-cards">
+        {cards.map((card, index) => (
+          <Card key={card.id} card={card} index={index} editable={sources.lookHere === 'author'} />
+        ))}
+      </ol>
+    </section>
+  );
+}
