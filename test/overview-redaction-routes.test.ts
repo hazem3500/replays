@@ -36,13 +36,18 @@ const run = (overview: unknown) => ({
   overview,
 });
 
+const closeServer = (server: ReturnType<typeof createServer>) =>
+  new Promise<void>((resolve) => {
+    server.close(() => resolve());
+  });
+
 const send = (method: string, url: string, body: unknown) =>
   fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 describe('guide step filters on every route that accepts an Overview', () => {
   const servers: Array<ReturnType<typeof createServer>> = [];
   afterEach(async () => {
-    await Promise.all(servers.splice(0).map((server) => new Promise<void>((resolve) => server.close(() => resolve()))));
+    await Promise.all(servers.splice(0).map(closeServer));
   });
 
   async function start() {
