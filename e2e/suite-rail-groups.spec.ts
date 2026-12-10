@@ -44,6 +44,26 @@ test('moving to a run inside a folded group opens that group', async ({ page }) 
   await expect(rail.locator(`[data-replay-id="${id('a2')}"]`)).toHaveAttribute('aria-current', 'page');
 });
 
+test('compared runs show their branch square, and a section whose runs failed unrecorded reads failed', async ({ page }) => {
+  const suite = uniqueId('suite');
+  const runs = ['Calendar', 'Tasks'].flatMap((group) =>
+    (['main', '#9926'] as const).map((target) => {
+      const id = `${group.toLowerCase()}-${target === 'main' ? 'main' : 'pr'}`;
+      return group === 'Tasks'
+        ? { id, label: `${target}: ${group}`, status: 'failed' as const, group, target }
+        : { id, label: `${target}: ${group}`, status: 'passed' as const, group, target, replayId: `${suite}-${id}` };
+    }),
+  );
+  await createSuite(page.request, server().origin, suite, runs, undefined, { baseline: 'main' });
+  await openReplay(page, `${server().origin}/s/${suite}/r/${suite}-calendar-main`);
+  await page.getByRole('button', { name: 'Collapse runs sidebar' }).click();
+  const rail = page.getByRole('complementary', { name: 'Review suite' });
+  await expect(rail.locator('.run-branch')).toHaveCount(4);
+  expect((await rail.locator('.run-monogram').allTextContents()).join('')).toBe('');
+  await expect(rail.getByRole('button', { name: /^Tasks, 2 runs, failed$/ })).toBeVisible();
+  await expect(rail.getByRole('button', { name: /^Calendar, 2 runs, passed$/ })).toBeVisible();
+});
+
 test('each inspector tab shows at most one count and speaks the totals', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
   for (const tab of ['console', 'network', 'performance']) {

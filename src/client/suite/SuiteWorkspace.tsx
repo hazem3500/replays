@@ -48,6 +48,7 @@ import {
   type RunMetric,
   runRowMetrics,
   runSections,
+  targetColours,
 } from './runs.ts';
 import { groupRuns, isGrouped, runHeadline } from '../../shared/suite-groups.ts';
 import { GroupedRunList, deltaTone } from './GroupedRunList.tsx';
@@ -169,7 +170,8 @@ function otherStatus(run: ReviewSuiteIndexRun, detailed: boolean) {
 
 function statusTone(run: ReviewSuiteIndexRun, detailed: boolean) {
   if (run.status === 'running') return 'running';
-  if (!playableReplayId(run, detailed)) return 'waiting';
+  // why: a run that failed before it recorded anything still failed; only a run yet to record is waiting.
+  if (!playableReplayId(run, detailed)) return run.status === 'failed' ? 'failed' : 'waiting';
   return run.status;
 }
 
@@ -541,6 +543,7 @@ function SuiteSidebar({
   const subject = subjectLink(suite);
   const selectedIndex = runs.findIndex((run) => playableReplayId(run, detailed) === selected);
   const colours = new Map(recorded.map((run) => [run.replayId, run.colour]));
+  const branches = targetColours(runs, suite.baseline);
   const grouped = !collapsed && isGrouped(runs);
   const names = shortNames(runs.map((run) => run.label));
   const marks = monograms(names);
@@ -567,16 +570,17 @@ function SuiteSidebar({
   };
 
   // why: one item for both rails, so the flat and the grouped slim rail keep the same button, hint and label.
-  const runItem = (run: WorkspaceRun, mark: string, name: string) => {
+  // `branch` is the colour of the run's target on the Compare legend: the slim rail then shows that square, not a mark.
+  const runItem = (run: WorkspaceRun, mark: string, name: string, branch?: number) => {
     const errors = runErrors(run);
     const playable = playableReplayId(run, detailed);
     const expired = isExpired(run, detailed);
     const tone = statusTone(run, detailed);
     const current = playable !== undefined && playable === selected;
-    const colour = playable ? colours.get(playable) : undefined;
+    const colour = branch ?? (playable ? colours.get(playable) : undefined);
     const content = collapsed ? (
-      <span className="run-monogram" aria-hidden="true">
-        {mark}
+      <span className="run-monogram" data-branch={branch === undefined ? undefined : true} aria-hidden="true">
+        {branch === undefined ? mark : <span className="run-branch" />}
         <span className={`status-dot tone-${tone}`} />
       </span>
     ) : (
@@ -617,7 +621,12 @@ function SuiteSidebar({
         </button>
       </Hint>
     ) : (
-      <div className="suite-run-item" aria-disabled="true" title={label}>
+      <div
+        className="suite-run-item"
+        aria-disabled="true"
+        title={label}
+        style={colour === undefined ? undefined : cssVars({ '--run-colour': `var(--tile-${colour}, var(--text-tertiary))` })}
+      >
         {content}
         {collapsed ? <span className="visually-hidden">{label}</span> : null}
       </div>
@@ -691,7 +700,7 @@ function SuiteSidebar({
             selected={selected}
             replayIdOf={(run) => playableReplayId(run, detailed)}
             toneOf={(run) => statusTone(run, detailed)}
-            renderRun={(run, mark) => runItem(run, mark, run.label)}
+            renderRun={(run, mark) => runItem(run, mark, run.label, run.target === undefined ? undefined : branches.get(run.target))}
           />
         ) : (
           runs.map((run, index) => (
