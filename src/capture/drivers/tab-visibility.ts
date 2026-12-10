@@ -1,10 +1,7 @@
 /**
- * Page scripts behind the `hide` step. Headless Chrome has no tab strip, so the tab is never really switched away; the
- * page is told it was instead: the same state (`document.visibilityState`, `hidden`, `hasFocus()`) and the same events,
- * in the order Chrome sends them when a person leaves a tab and comes back.
+ * Makes the page report itself hidden and unfocused, then fires `visibilitychange` and `blur`, the order Chrome sends them
+ * when a person leaves a tab. Headless Chrome has no tab strip, so the page is told instead of the tab being switched. Safe to run twice.
  */
-
-/** Makes the page report itself hidden and unfocused, then fires `visibilitychange` and `blur`. Safe to run twice. */
 export const HIDE_TAB_SCRIPT = `(() => {
   const own = (name, value) => Object.defineProperty(document, name, { configurable: true, get: () => value });
   own('visibilityState', 'hidden');
