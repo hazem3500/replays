@@ -78,3 +78,5 @@ export function parseSuiteKey(key: string): { id: string; kept: boolean } | unde
   const id = match?.[1];
   return id === undefined ? undefined : { id, kept: match?.[2] !== undefined };
 }
+
+export const overviewKey = (id: string): string => replayFile(id, 'overview.json');

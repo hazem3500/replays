@@ -1,12 +1,14 @@
 import { type RefObject, useRef } from 'react';
 
-import type { OverviewSpec } from '../../../shared/overview.ts';
+import type { OverviewSpec, OverviewSpecV1 } from '../../../shared/overview.ts';
+import type { BlockSide } from '../../../shared/overview-v2.ts';
 import { formatClock, type ReplayBundle } from '../../../shared/replay.ts';
 import { useKeepInView } from '../../hooks/use-keep-in-view.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 import { useViewer } from '../context.ts';
 import type { NetworkRow } from '../network/model.ts';
+import { BlocksPanel } from './blocks/BlocksPanel.tsx';
 import { Guide, type Seek } from './Guide.tsx';
 import { ReviewSummary } from './ReviewSummary.tsx';
 import { Scenarios } from './Scenarios.tsx';
@@ -136,7 +138,7 @@ const isEmptyBlock = (block: ResolvedBlock) => block.type === 'beats' && block.b
  * to look, per-scenario results, and the playhead-synced stats, beats and notes), then any markdown summary, folded.
  * A recording without a spec says so (compare columns show it for the side that has none).
  */
-export function OverviewForRecording({
+function LegacyOverview({
   bundle,
   rows,
   summary,
@@ -148,7 +150,7 @@ export function OverviewForRecording({
   rows: readonly NetworkRow[];
   summary?: string | undefined;
   suiteSummary?: string | undefined;
-  spec?: OverviewSpec | undefined;
+  spec?: OverviewSpecV1 | undefined;
   focused: boolean;
 }) {
   const player = usePlayer();
@@ -184,4 +186,28 @@ export function OverviewForRecording({
       {empty ? <p className="ov-empty">{STRINGS.empty}</p> : null}
     </div>
   );
+}
+
+/**
+ * One recording's Overview. A v1 spec keeps its original guide; anything else (a v2 spec, a saved doc, or nothing at
+ * all) is the editable blocks list, which falls back to a default built from the session's facts.
+ */
+export function OverviewForRecording(props: {
+  bundle: ReplayBundle;
+  rows: readonly NetworkRow[];
+  summary?: string | undefined;
+  suiteSummary?: string | undefined;
+  spec?: OverviewSpec | undefined;
+  focused: boolean;
+  side?: BlockSide | undefined;
+}) {
+  const { bundle, rows, spec, focused, side } = props;
+  if (spec?.version === 1) return <LegacyOverview {...props} spec={spec} />;
+  const source = {
+    steps: bundle.steps,
+    console: bundle.console,
+    performance: bundle.performance,
+    requests: rows.map((row) => ({ at: row.at, method: row.entry.method, url: row.entry.url, failed: row.failed, status: row.entry.status, duration: row.measured })),
+  };
+  return <BlocksPanel bundle={bundle} source={source} spec={spec} focused={focused} side={side} />;
 }

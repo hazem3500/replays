@@ -44,7 +44,7 @@ describe('overview specs', () => {
   });
 
   it('rejects what it cannot draw, naming the field', () => {
-    expect(accepted({ version: 2, blocks: [] })).toContain('version');
+    expect(accepted({ version: 3, blocks: [] })).toContain('version');
     expect(accepted({ version: 1, blocks: [{ type: 'script', code: 'x' }] })).toContain('blocks[0].type');
     expect(accepted({ version: 1, blocks: [{ type: 'stat', label: 'x', count: 'tracking' }] })).toContain(
       'steps, network:<pattern> or console:<pattern>',

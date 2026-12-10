@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "blocks": [
+    { "id": "verdict", "type": "verdict", "tone": "fail", "title": "The coupon SPRING10 is rejected", "text": "Checkout works, but applying the coupon gets a 404 and the order goes through at full price." },
+    { "id": "now", "type": "note", "text": "Now: {step}", "live": "none" },
+    { "id": "coupon-count", "type": "counter", "label": "Coupon requests so far", "series": "network.requests", "filter": { "url": "*/api/coupons*" }, "agg": "count", "good": "zero", "action": { "do": "open", "tab": "network", "filter": { "url": "*/api/coupons*" } } },
+    { "id": "coupon-callout", "type": "callout", "tone": "fail", "title": "The coupon API answered 404", "text": "{count} coupon request so far, and it failed. The page shows an error and keeps the full price.", "when": { "from": 7100 }, "action": { "do": "open", "tab": "network", "filter": { "url": "*/api/coupons*" } } },
+    { "id": "requests", "type": "chart", "title": "Requests per second", "series": "network.requests", "agg": "rate" },
+    { "id": "slow", "type": "chart", "title": "Slow interactions", "series": "perf.slow-interactions", "agg": "value", "unit": "ms" },
+    { "id": "fps", "type": "chart", "title": "Frame rate", "series": "perf.fps", "agg": "value", "unit": "fps" },
+    { "id": "tracks", "type": "track", "title": "What happened when", "series": ["steps", "network.requests", "network.failed", "console.errors", "perf.slow-interactions"] },
+    { "id": "error", "type": "moment", "at": 7194, "title": "The error the shopper sees", "text": "Jump to the moment the coupon error appears.", "action": { "do": "seek", "step": "Apply the coupon" } },
+    { "id": "steps", "type": "steps", "title": "Steps", "live": "tick" }
+  ]
+}
