@@ -20,7 +20,10 @@ import './story.css';
 
 type Moments = Extract<StoryNode, { type: 'moment' }>[];
 type Counters = Extract<StoryNode, { type: 'counter' }>[];
-type Group = { kind: 'moments'; id: string; items: Moments } | { kind: 'counters'; id: string; items: Counters } | { kind: 'node'; id: string; node: StoryNode };
+type Group =
+  | { kind: 'moments'; id: string; items: Moments }
+  | { kind: 'counters'; id: string; items: Counters }
+  | { kind: 'node'; id: string; node: StoryNode };
 
 const RESULT_NAMES = { pass: 'Pass', fail: 'Fail', partial: 'Partial', info: 'Summary' } as const;
 
@@ -47,7 +50,17 @@ function parsed(source: string): { doc: StoryDoc } | { error: StorySyntaxError }
   }
 }
 
-function Lyrics({ items, scope, follow, scroller }: { items: Moments; scope: StoryScope; follow: boolean; scroller: RefObject<HTMLElement | null> }) {
+function Lyrics({
+  items,
+  scope,
+  follow,
+  scroller,
+}: {
+  items: Moments;
+  scope: StoryScope;
+  follow: boolean;
+  scroller: RefObject<HTMLElement | null>;
+}) {
   const times = items.map((moment) => targetTime(moment.target, scope.steps) ?? 0);
   const current = usePlayhead((time) => times.findLastIndex((at) => at <= time));
   const { status } = usePlayerState();
@@ -86,7 +99,11 @@ function renderGroup(group: Group, scope: StoryScope, follow: boolean, scroller:
  * column that stays in view on the right. On a narrow panel both columns dissolve and `order` restores the author's.
  */
 export function StoryBody({ doc, scope, scroller }: { doc: StoryDoc; scope: StoryScope; scroller: RefObject<HTMLElement | null> }) {
-  const groups = groupNodes(doc.nodes).map((group, index) => ({ group, index, data: group.kind === 'counters' || (group.kind === 'node' && DATA.has(group.node.type)) }));
+  const groups = groupNodes(doc.nodes).map((group, index) => ({
+    group,
+    index,
+    data: group.kind === 'counters' || (group.kind === 'node' && DATA.has(group.node.type)),
+  }));
   const place = (entry: (typeof groups)[number]) => (
     <div key={entry.group.id} className="st-slot" style={{ order: entry.index + 1 }}>
       {renderGroup(entry.group, scope, doc.follow === 'lyrics', scroller)}

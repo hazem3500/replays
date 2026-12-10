@@ -223,7 +223,10 @@ export function Viewer({
     overview: column.focused ? overview : (suite?.overviews?.[column.id] ?? column.bundle.overview ?? DEFAULT_STORY),
     summary: suite?.summaries?.[column.id],
   }));
-  const authoredColumns = overviewColumns?.map((column) => ({ ...column, overview: column.overview === DEFAULT_STORY ? undefined : column.overview }));
+  const authoredColumns = overviewColumns?.map((column) => ({
+    ...column,
+    overview: column.overview === DEFAULT_STORY ? undefined : column.overview,
+  }));
   const hasOverview = hasOverviewContent([authoredOverview, runSummary, suite?.suiteSummary], authoredColumns);
   const runFocus = suite?.comparedFocus ?? suite?.runFocus;
   const focus = useMemo(() => (runFocus?.length ? focusTests(runFocus) : undefined), [runFocus]);

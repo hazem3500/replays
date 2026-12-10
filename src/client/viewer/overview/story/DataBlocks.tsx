@@ -70,7 +70,11 @@ export function Counter({ block }: { block: Of<'counter'> }) {
   const bad = block.good === 'zero' ? value > 0 : block.good === 'nonzero' ? value === 0 : false;
   const unit = seriesInfo(block.series)?.unit;
   return (
-    <div className="st-data st-counter" data-tone={bad ? 'danger' : block.good && value === total ? 'settled' : undefined} data-testid="story-counter">
+    <div
+      className="st-data st-counter"
+      data-tone={bad ? 'danger' : block.good && value === total ? 'settled' : undefined}
+      data-testid="story-counter"
+    >
       <span className="st-data-label">{block.label}</span>
       <span className="st-counter-value" aria-live="off">
         {formatValue(value)}
@@ -146,15 +150,15 @@ function TrackRow({ series, points, duration }: { series: string; points: readon
   const passed = usePlayhead((time) => points?.filter((point) => point.at <= time).length ?? 0);
   return (
     <span className="st-track-lane" data-series={series}>
-        {points === undefined ? <span className="st-track-empty">not recorded</span> : null}
-        {points?.map((point, index) => (
-          <i
-            // biome-ignore lint/suspicious/noArrayIndexKey: why: two events can share a time; their order is stable.
-            key={`${point.at}-${index}`}
-            style={{ left: `${(point.at / Math.max(1, duration)) * 100}%` }}
-            data-past={index < passed || undefined}
-          />
-        ))}
+      {points === undefined ? <span className="st-track-empty">not recorded</span> : null}
+      {points?.map((point, index) => (
+        <i
+          // biome-ignore lint/suspicious/noArrayIndexKey: why: two events can share a time; their order is stable.
+          key={`${point.at}-${index}`}
+          style={{ left: `${(point.at / Math.max(1, duration)) * 100}%` }}
+          data-past={index < passed || undefined}
+        />
+      ))}
     </span>
   );
 }
@@ -173,7 +177,17 @@ export function Track({ block }: { block: Of<'track'> }) {
             <span key={series}>{TRACK_NAMES[series] ?? series}</span>
           ))}
         </span>
-        <div className="st-strip st-track-lanes" role="slider" tabIndex={0} aria-label="Event tracks: drag to seek" aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={second * 1000} aria-valuetext={formatClock(second * 1000)} {...scrub}>
+        <div
+          className="st-strip st-track-lanes"
+          role="slider"
+          tabIndex={0}
+          aria-label="Event tracks: drag to seek"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration)}
+          aria-valuenow={second * 1000}
+          aria-valuetext={formatClock(second * 1000)}
+          {...scrub}
+        >
           {block.series.map((series) => (
             <TrackRow key={series} series={series} points={seriesPoints(series, undefined, data)} duration={duration} />
           ))}

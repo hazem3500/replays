@@ -25,17 +25,29 @@ export function defaultStory(data: OverviewData, title: string | undefined): str
   const firstFailure = failed[0];
   const lines = ['---', 'story: 1', ...(title ? [`title: ${plain(title)}`] : []), '---', ''];
   if (failed.length || errors.length) {
-    const parts = [failed.length ? `${plural(failed.length, 'request', 'requests')} failed` : '', errors.length ? `${plural(errors.length, 'console error', 'console errors')}` : ''];
+    const parts = [
+      failed.length ? `${plural(failed.length, 'request', 'requests')} failed` : '',
+      errors.length ? `${plural(errors.length, 'console error', 'console errors')}` : '',
+    ];
     lines.push(`::verdict[fail] ${parts.filter(Boolean).join(' and ')} in ${plural(steps.length, 'step', 'steps')}.`);
   } else lines.push(`::verdict[info] ${plural(steps.length, 'step', 'steps')}, no failed requests or console errors.`);
-  lines.push('', '::counter{series=network.failed label="Failed requests" good=zero}', '::counter{series=console.errors label="Console errors" good=zero}');
+  lines.push(
+    '',
+    '::counter{series=network.failed label="Failed requests" good=zero}',
+    '::counter{series=console.errors label="Console errors" good=zero}',
+  );
   lines.push('::track{series="steps network.failed console.errors"}', '');
   for (const { step, index } of steps.slice(0, MAX_MOMENTS)) {
-    const failure = firstFailure && firstFailure.at >= step.at && !steps.some((next) => next.step.at > step.at && next.step.at <= firstFailure.at);
-    lines.push(`::moment[${formatStoryTime(step.at)}]{step=${index}${failure ? ' tab=network filter=failed' : ''}} ${plain(step.label) || `Step ${index + 1}`}`);
+    const failure =
+      firstFailure && firstFailure.at >= step.at && !steps.some((next) => next.step.at > step.at && next.step.at <= firstFailure.at);
+    lines.push(
+      `::moment[${formatStoryTime(step.at)}]{step=${index}${failure ? ' tab=network filter=failed' : ''}} ${plain(step.label) || `Step ${index + 1}`}`,
+    );
     if (failure) {
       lines.push(`::still[${formatStoryTime(firstFailure.at + 40)}]`);
-      lines.push(`\`${plain(`${firstFailure.method} ${new URL(firstFailure.url, 'http://x').pathname}`)}\` answered ${firstFailure.status ?? 'with an error'}.`);
+      lines.push(
+        `\`${plain(`${firstFailure.method} ${new URL(firstFailure.url, 'http://x').pathname}`)}\` answered ${firstFailure.status ?? 'with an error'}.`,
+      );
     }
   }
   if (steps.length > MAX_MOMENTS) lines.push('', `${steps.length - MAX_MOMENTS} more steps are in the steps list.`);

@@ -170,14 +170,17 @@ export class EditClient implements EditsApi {
     const note = change !== undefined && 'note' in change;
     const response = await this.#send(this.#url(note ? '/story/notes' : '/story'), {
       method: change === undefined ? 'GET' : note ? 'POST' : 'PUT',
-      ...(change === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(note ? change.note : change) }),
+      ...(change === undefined
+        ? {}
+        : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(note ? change.note : change) }),
     });
     if (response.status === 400 || response.status === 409) {
       const body = await jsonBody(response);
       const reason = isRecord(body) && typeof body.error === 'string' ? body.error : String(response.status);
       const problems = isRecord(body) && Array.isArray(body.problems) ? body.problems.filter(isRecord) : [];
       const lines = problems.map((problem) => `  ${String(problem.line)}:${String(problem.column)} ${String(problem.message)}`);
-      const now = isRecord(body) && isRecord(body.story) ? ` (it is at revision ${String(body.story.rev)}; pull it and apply your change again)` : '';
+      const now =
+        isRecord(body) && isRecord(body.story) ? ` (it is at revision ${String(body.story.rev)}; pull it and apply your change again)` : '';
       throw new EditError([`the server refused the story: ${reason}${now}`, ...lines].join('\n'), 2);
     }
     if (!response.ok) return this.#fail(response, 'saved');

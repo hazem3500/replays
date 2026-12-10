@@ -47,7 +47,8 @@ describe('story parser', () => {
     expect(errorOf(story('Hello <b onclick="x()">there</b>'))).toMatch(/^4:7 raw HTML is not allowed/);
     expect(errorOf(story('<script>alert(1)</script>'))).toMatch(/^4:1 raw HTML is not allowed/);
     const verdict = errorOf(story('Go [here](javascript:alert(1))'));
-    if (verdict === 'parsed') expect(JSON.stringify(parseStory(story('Go [here](javascript:alert(1))')))).not.toContain('"href":"javascript:');
+    if (verdict === 'parsed')
+      expect(JSON.stringify(parseStory(story('Go [here](javascript:alert(1))')))).not.toContain('"href":"javascript:');
     else expect(verdict).toMatch(/^4:\d+ /);
   });
 
@@ -85,7 +86,13 @@ describe('story data', () => {
     const bundle = JSON.parse(await sample('demo-shop.json')) as ReplayBundle;
     const data = {
       steps: bundle.steps,
-      requests: bundle.network.map((row) => ({ at: row.at, method: row.method, url: row.url, failed: row.status >= 400, status: row.status })),
+      requests: bundle.network.map((row) => ({
+        at: row.at,
+        method: row.method,
+        url: row.url,
+        failed: row.status >= 400,
+        status: row.status,
+      })),
       console: bundle.console.map((entry) => ({ at: entry.at, level: entry.level, message: entry.message })),
     };
     const text = defaultStory(data, bundle.meta.title);
@@ -123,7 +130,8 @@ describe('story authoring kit', () => {
       ':::',
     ];
     expect(errorOf(story(...body))).toBe('parsed');
-    for (const name of ['verdict', 'moment', 'still', 'action', 'note', 'counter', 'chart', 'track', 'when']) expect(STORY_SCHEMA).toContain(`::${name}`);
+    for (const name of ['verdict', 'moment', 'still', 'action', 'note', 'counter', 'chart', 'track', 'when'])
+      expect(STORY_SCHEMA).toContain(`::${name}`);
     expect(STORY_SCHEMA).not.toMatch(/[–—]/);
   });
 });

@@ -41,7 +41,13 @@ export function StoryEditor({
   const jump = (line: number, column: number) => {
     const element = box.current;
     if (!element) return;
-    const offset = draft.split('\n').slice(0, line - 1).reduce((total, text) => total + text.length + 1, 0) + column - 1;
+    const offset =
+      draft
+        .split('\n')
+        .slice(0, line - 1)
+        .reduce((total, text) => total + text.length + 1, 0) +
+      column -
+      1;
     element.focus();
     element.setSelectionRange(offset, offset);
   };

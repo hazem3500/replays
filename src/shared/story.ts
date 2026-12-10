@@ -84,7 +84,16 @@ const RESULTS: readonly StoryResult[] = ['pass', 'fail', 'partial', 'info'];
 const LEAF_TYPES = new Set(['still', 'action', 'counter', 'chart', 'track']);
 const FRONT_KEYS = new Set(['story', 'title', 'follow']);
 
-type Directive = { colons: number; name: string; bracket?: string; attrs?: string; rest: string; bracketCol: number; attrsCol: number; restCol: number };
+type Directive = {
+  colons: number;
+  name: string;
+  bracket?: string;
+  attrs?: string;
+  rest: string;
+  bracketCol: number;
+  attrsCol: number;
+  restCol: number;
+};
 
 function directiveOf(raw: string, line: number): Directive | undefined {
   if (!raw.startsWith('::')) return undefined;
@@ -173,21 +182,35 @@ function dataNode(d: Directive, line: number, attrs: ReturnType<typeof parseAttr
   seriesOf(series.value, line, series.column);
   const aggAttr = attrs.get('agg');
   const agg = (aggAttr?.value ?? (d.name === 'chart' ? 'rate' : 'count')) as StoryAggregation;
-  if (!STORY_AGGREGATIONS.includes(agg)) throw new StorySyntaxError(line, aggAttr?.column ?? d.attrsCol, `agg must be ${STORY_AGGREGATIONS.join(', ')}`);
+  if (!STORY_AGGREGATIONS.includes(agg))
+    throw new StorySyntaxError(line, aggAttr?.column ?? d.attrsCol, `agg must be ${STORY_AGGREGATIONS.join(', ')}`);
   const misfit = aggregationProblem(series.value, agg);
   if (misfit) throw new StorySyntaxError(line, aggAttr?.column ?? d.attrsCol, misfit);
   const filterAttr = attrs.get('filter');
-  if (filterAttr && !seriesInfo(series.value)?.filter) throw new StorySyntaxError(line, filterAttr.column, `${series.value} takes no filter`);
+  if (filterAttr && !seriesInfo(series.value)?.filter)
+    throw new StorySyntaxError(line, filterAttr.column, `${series.value} takes no filter`);
   const filter = filterAttr?.value.slice(0, STORY_LIMITS.label);
   const label = (attrs.get('label')?.value ?? series.value).slice(0, STORY_LIMITS.label);
   if (d.name === 'counter') {
     const good = attrs.get('good');
-    if (good && good.value !== 'zero' && good.value !== 'nonzero') throw new StorySyntaxError(line, good.column, 'good must be zero or nonzero');
-    return { type: 'counter', id, line, end: line, series: series.value, agg, label, ...(filter ? { filter } : {}), ...(good ? { good: good.value as 'zero' } : {}) };
+    if (good && good.value !== 'zero' && good.value !== 'nonzero')
+      throw new StorySyntaxError(line, good.column, 'good must be zero or nonzero');
+    return {
+      type: 'counter',
+      id,
+      line,
+      end: line,
+      series: series.value,
+      agg,
+      label,
+      ...(filter ? { filter } : {}),
+      ...(good ? { good: good.value as 'zero' } : {}),
+    };
   }
   const bucketAttr = attrs.get('bucket');
   const bucket = bucketAttr ? parseStoryTime(bucketAttr.value, line, bucketAttr.column) : 500;
-  if (bucket < 100 || bucket > 60_000) throw new StorySyntaxError(line, bucketAttr?.column ?? d.attrsCol, 'bucket must be between 100ms and 60s');
+  if (bucket < 100 || bucket > 60_000)
+    throw new StorySyntaxError(line, bucketAttr?.column ?? d.attrsCol, 'bucket must be between 100ms and 60s');
   return { type: 'chart', id, line, end: line, series: series.value, agg, bucket, label, ...(filter ? { filter } : {}) };
 }
 
@@ -205,14 +228,20 @@ const ALLOWED: Record<string, readonly string[]> = {
 
 function leafOrBlock(d: Directive, line: number): StoryNode | { type: 'verdict'; result: StoryResult; text: StoryInline[] } {
   const allowed = ALLOWED[d.name];
-  if (!allowed) throw new StorySyntaxError(line, 3, `unknown directive ::${d.name}; use verdict, moment, still, action, note, counter, chart, track or :::when`);
+  if (!allowed)
+    throw new StorySyntaxError(
+      line,
+      3,
+      `unknown directive ::${d.name}; use verdict, moment, still, action, note, counter, chart, track or :::when`,
+    );
   const attrs = parseAttributes(d.attrs ?? '', line, d.attrsCol, allowed);
   const bracketTime = () => (d.bracket ? parseStoryTime(d.bracket, line, d.bracketCol + 1) : undefined);
   const id = (fallback: string) => attrs.get('id')?.value ?? fallback;
   const rest = () => parseInline(d.rest, line, d.restCol);
   switch (d.name) {
     case 'verdict': {
-      if (!RESULTS.includes(d.bracket as StoryResult)) throw new StorySyntaxError(line, d.bracketCol + 1, `verdict must be ${RESULTS.join(', ')}`);
+      if (!RESULTS.includes(d.bracket as StoryResult))
+        throw new StorySyntaxError(line, d.bracketCol + 1, `verdict must be ${RESULTS.join(', ')}`);
       if (!d.rest) throw new StorySyntaxError(line, d.restCol, 'a verdict needs one line of text');
       return { type: 'verdict', result: d.bracket as StoryResult, text: rest() };
     }
@@ -220,7 +249,8 @@ function leafOrBlock(d: Directive, line: number): StoryNode | { type: 'verdict';
       const target = targetOf(attrs, line);
       const at = bracketTime();
       if (at !== undefined) target.at = at;
-      if (target.at === undefined && target.step === undefined) throw new StorySyntaxError(line, d.bracketCol, 'a moment needs a time, ::moment[0:07.1], or step=');
+      if (target.at === undefined && target.step === undefined)
+        throw new StorySyntaxError(line, d.bracketCol, 'a moment needs a time, ::moment[0:07.1], or step=');
       if (!d.rest) throw new StorySyntaxError(line, d.restCol, 'a moment needs a short title after the directive');
       const until = attrs.get('until');
       const by = attrs.get('by')?.value;
@@ -244,7 +274,8 @@ function leafOrBlock(d: Directive, line: number): StoryNode | { type: 'verdict';
     case 'action': {
       if (!d.bracket?.trim()) throw new StorySyntaxError(line, d.bracketCol, 'an action needs a label, ::action[Jump to the failure]');
       const verb = attrs.get('do');
-      if (verb && !['note', 'play', 'pause'].includes(verb.value)) throw new StorySyntaxError(line, verb.column, 'do must be note, play or pause');
+      if (verb && !['note', 'play', 'pause'].includes(verb.value))
+        throw new StorySyntaxError(line, verb.column, 'do must be note, play or pause');
       const target = targetOf(attrs, line);
       if (!verb && target.at === undefined && target.step === undefined && !target.tab)
         throw new StorySyntaxError(line, d.attrsCol, 'an action needs seek=, step=, tab= or do=');
@@ -278,18 +309,21 @@ function conditionOf(d: Directive, line: number): StoryCondition {
     when.steps = [Number(range[1]), Number(range[2] ?? range[1])];
   }
   if (playing) {
-    if (playing.value !== 'true' && playing.value !== 'false') throw new StorySyntaxError(line, playing.column, 'playing must be true or false');
+    if (playing.value !== 'true' && playing.value !== 'false')
+      throw new StorySyntaxError(line, playing.column, 'playing must be true or false');
     when.playing = playing.value === 'true';
   }
   if (side) when.side = side.value;
   if (Object.keys(when).length === 0) throw new StorySyntaxError(line, d.attrsCol, ':::when needs from=, to=, step=, playing= or side=');
-  if (when.from !== undefined && when.to !== undefined && when.to <= when.from) throw new StorySyntaxError(line, to?.column ?? 1, 'to must come after from');
+  if (when.from !== undefined && when.to !== undefined && when.to <= when.from)
+    throw new StorySyntaxError(line, to?.column ?? 1, 'to must come after from');
   return when;
 }
 
 /** Parses a story or throws the first error with its line and column. `lintStory` collects warnings as well. */
 export function parseStory(source: string): StoryDoc {
-  if (new TextEncoder().encode(source).length > STORY_LIMITS.bytes) throw new StorySyntaxError(1, 1, `a story is at most ${STORY_LIMITS.bytes / 1024} KiB`);
+  if (new TextEncoder().encode(source).length > STORY_LIMITS.bytes)
+    throw new StorySyntaxError(1, 1, `a story is at most ${STORY_LIMITS.bytes / 1024} KiB`);
   const lines = source.replaceAll('\r\n', '\n').split('\n');
   const doc: StoryDoc = { follow: 'lyrics', nodes: [] };
   let moment: Extract<StoryNode, { type: 'moment' }> | undefined;
@@ -297,7 +331,8 @@ export function parseStory(source: string): StoryDoc {
   for (let index = frontMatter(lines, doc); index < lines.length; index += 1) {
     const line = index + 1;
     const raw = (lines[index] ?? '').trimEnd();
-    if (raw.length > STORY_LIMITS.line) throw new StorySyntaxError(line, STORY_LIMITS.line + 1, `lines are at most ${STORY_LIMITS.line} characters`);
+    if (raw.length > STORY_LIMITS.line)
+      throw new StorySyntaxError(line, STORY_LIMITS.line + 1, `lines are at most ${STORY_LIMITS.line} characters`);
     if (!raw.trim()) continue;
     if (raw.trim() === ':::') {
       if (!when) throw new StorySyntaxError(line, 1, '::: closes a :::when, but none is open');
@@ -316,7 +351,9 @@ export function parseStory(source: string): StoryDoc {
       continue;
     }
     if (d && d.colons !== 2) throw new StorySyntaxError(line, 1, 'directives start with :: (or ::: for when)');
-    const node = d ? leafOrBlock(d, line) : ({ type: 'text', id: `t-${line}`, line, end: line, inline: parseInline(raw.trim(), line, 1) } as const);
+    const node = d
+      ? leafOrBlock(d, line)
+      : ({ type: 'text', id: `t-${line}`, line, end: line, inline: parseInline(raw.trim(), line, 1) } as const);
     if (node.type === 'verdict') {
       if (doc.verdict) throw new StorySyntaxError(line, 1, 'a story has at most one verdict');
       if (container) throw new StorySyntaxError(line, 1, 'the verdict goes at the top, outside moments and :::when');
@@ -331,7 +368,11 @@ export function parseStory(source: string): StoryDoc {
     }
     if (node.type === 'when') continue;
     // why: a moment owns the sentences, stills and actions under it; data blocks always stand on their own.
-    if (container && (node.type === 'text' || LEAF_TYPES.has(node.type)) && !(moment && !when && /^(counter|chart|track)$/.test(node.type))) {
+    if (
+      container &&
+      (node.type === 'text' || LEAF_TYPES.has(node.type)) &&
+      !(moment && !when && /^(counter|chart|track)$/.test(node.type))
+    ) {
       container.children.push(node);
       container.end = line;
       continue;
@@ -359,19 +400,32 @@ export function lintStory(source: string): StoryProblem[] {
   let last = -1;
   const lines = source.split('\n');
   for (const node of doc.nodes) {
-    if (ids.has(node.id)) problems.push({ line: node.line, column: 1, message: `id "${node.id}" is used twice; writers patch blocks by id`, severity: 'error' });
+    if (ids.has(node.id))
+      problems.push({
+        line: node.line,
+        column: 1,
+        message: `id "${node.id}" is used twice; writers patch blocks by id`,
+        severity: 'error',
+      });
     ids.add(node.id);
     if (node.type === 'moment' && node.target.at !== undefined) {
-      if (node.target.at < last) problems.push({ line: node.line, column: 1, message: 'moments read best in time order', severity: 'warning' });
+      if (node.target.at < last)
+        problems.push({ line: node.line, column: 1, message: 'moments read best in time order', severity: 'warning' });
       last = node.target.at;
     }
   }
   if (!doc.verdict) problems.push({ line: 1, column: 1, message: 'lead with a ::verdict line', severity: 'warning' });
   for (const [index, raw] of lines.entries())
     if (!raw.startsWith('::') && raw.length > STORY_LIMITS.sentence)
-      problems.push({ line: index + 1, column: STORY_LIMITS.sentence + 1, message: 'keep sentences short; split this line', severity: 'warning' });
+      problems.push({
+        line: index + 1,
+        column: STORY_LIMITS.sentence + 1,
+        message: 'keep sentences short; split this line',
+        severity: 'warning',
+      });
   return problems.sort((a, b) => a.line - b.line);
 }
 
 /** `name:line:column: message`, the format editors and the lint command print. */
-export const formatProblem = (name: string, problem: StoryProblem) => `${name}:${problem.line}:${problem.column}: ${problem.severity}: ${problem.message}`;
+export const formatProblem = (name: string, problem: StoryProblem) =>
+  `${name}:${problem.line}:${problem.column}: ${problem.severity}: ${problem.message}`;

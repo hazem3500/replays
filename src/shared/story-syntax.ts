@@ -78,7 +78,11 @@ export function parseAttributes(
     const [whole, key = '', quoted, bare] = match;
     const at = column + start + whole.indexOf(key);
     if (!allowed.includes(key))
-      throw new StorySyntaxError(line, at, allowed.length ? `unknown attribute "${key}"; use ${allowed.join(', ')}` : `this directive takes no attributes`);
+      throw new StorySyntaxError(
+        line,
+        at,
+        allowed.length ? `unknown attribute "${key}"; use ${allowed.join(', ')}` : `this directive takes no attributes`,
+      );
     if (attrs.has(key)) throw new StorySyntaxError(line, at, `"${key}" is set twice`);
     const value = quoted ?? bare ?? '';
     if (/[<>]/.test(value)) throw new StorySyntaxError(line, at, 'attribute values cannot hold < or >');
@@ -127,7 +131,8 @@ export function parseInline(text: string, line: number, column: number): StoryIn
       if (link) {
         const [whole, label = '', href = ''] = link;
         flush();
-        if (href.startsWith('#t=')) out.push({ kind: 'seek', text: label, at: parseStoryTime(href.slice(3), line, col + label.length + 6) });
+        if (href.startsWith('#t='))
+          out.push({ kind: 'seek', text: label, at: parseStoryTime(href.slice(3), line, col + label.length + 6) });
         else if (SAFE_LINK.test(href)) out.push({ kind: 'link', text: label, href });
         else throw new StorySyntaxError(line, col + label.length + 3, 'links go to https:// or http:// pages, or #t=0:07.1 to seek');
         index += whole.length;
