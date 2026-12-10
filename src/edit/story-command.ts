@@ -17,7 +17,9 @@ function output(session: Session, action: string, headline: string, story: Story
       [
         headline ? term.ok(headline) : term.bold('Story'),
         ...extra,
-        ...(story ? [term.dim(`  revision ${story.rev}${story.by ? `, last saved by ${story.by}` : ''}`)] : [term.dim('  none saved; the Overview tab builds one from steps, network and console')]),
+        ...(story
+          ? [term.dim(`  revision ${story.rev}${story.by ? `, last saved by ${story.by}` : ''}`)]
+          : [term.dim('  none saved; the Overview tab builds one from steps, network and console')]),
         `  ${term.dim('Viewer')}  ${term.link(`${client.link}?tab=overview`)}`,
       ].join('\n'),
   };
@@ -31,7 +33,8 @@ async function readStory(path: string) {
     throw usageError(`could not read ${path}: ${messageOf(error)}`);
   }
   const errors = lintStory(source).filter((problem) => problem.severity === 'error');
-  if (errors.length) throw usageError(['the story has errors; nothing was sent', ...errors.map((problem) => formatProblem(path, problem))].join('\n'));
+  if (errors.length)
+    throw usageError(['the story has errors; nothing was sent', ...errors.map((problem) => formatProblem(path, problem))].join('\n'));
   return source;
 }
 
@@ -46,7 +49,10 @@ export async function story(session: Session, args: ParsedArgs): Promise<EditOut
     case 'show': {
       only(args, [], 'story show');
       const read = await client.story();
-      return { ...output(session, 'show', '', read), text: (term) => [read ? read.source.trimEnd() : '', output(session, 'show', '', read).text(term)].filter(Boolean).join('\n\n') };
+      return {
+        ...output(session, 'show', '', read),
+        text: (term) => [read ? read.source.trimEnd() : '', output(session, 'show', '', read).text(term)].filter(Boolean).join('\n\n'),
+      };
     }
     case 'pull': {
       only(args, ['output'], 'story pull');

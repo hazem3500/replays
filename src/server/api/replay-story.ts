@@ -84,7 +84,8 @@ export function replayStoryRoutes(services: ApiServices) {
         const person = request.headers.get('x-story-writer') === 'person';
         const before = now?.source ?? '';
         const blocked = person ? [] : pinnedConflicts(before, source, now?.pinned ?? []);
-        if (blocked.length) return json(409, { error: `a person edited ${blocked.join(', ')}; leave those blocks as they are`, story: now });
+        if (blocked.length)
+          return json(409, { error: `a person edited ${blocked.join(', ')}; leave those blocks as they are`, story: now });
         const pinned = person ? [...new Set([...(now?.pinned ?? []), ...changedBlocks(before, source)])] : (now?.pinned ?? []);
         return write(params.id, { source, rev: input.rev + 1, pinned, by: identity.id, at: new Date().toISOString() });
       },

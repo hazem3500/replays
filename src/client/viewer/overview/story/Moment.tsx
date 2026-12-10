@@ -39,7 +39,8 @@ function Action({ block }: { block: Of<'action'> }) {
     else if (block.do === 'pause') player.pause();
     else go(block.target);
   };
-  const Icon = block.do === 'note' ? MessageSquarePlusIcon : block.do === 'play' ? (status === 'playing' ? PauseIcon : PlayIcon) : ArrowRightIcon;
+  const Icon =
+    block.do === 'note' ? MessageSquarePlusIcon : block.do === 'play' ? (status === 'playing' ? PauseIcon : PlayIcon) : ArrowRightIcon;
   const at = targetTime(block.target, steps);
   const where = block.do ? undefined : guideWhere({ title: block.label, ...block.target }, at);
   return (
