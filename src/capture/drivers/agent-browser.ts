@@ -7,8 +7,9 @@ import { STEP_TIMEOUT } from './locate.ts';
 import { waitForSelectorOverCdp } from './wait-selector.ts';
 import type { CaptureDriver, LaunchOptions, RawStep } from './types.ts';
 import { isSameUrl } from './same-url.ts';
+import { HIDE_TAB_SCRIPT, SHOW_TAB_SCRIPT } from './tab-visibility.ts';
 
-function stepArgs(step: Exclude<RawStep, { kind: 'shot' | 'wait' }>, typeDelayMs: number) {
+function stepArgs(step: Exclude<RawStep, { kind: 'shot' | 'wait' | 'hide' }>, typeDelayMs: number) {
   switch (step.kind) {
     case 'click':
       return ['click', step.selector];
@@ -75,6 +76,16 @@ export function agentBrowserDriver(): CaptureDriver {
         if ('selector' in step && page)
           await waitForSelectorOverCdp(page, step.selector, step.state ?? 'visible', step.timeout ?? STEP_TIMEOUT);
         else if ('ms' in step) await browser.command(['wait', String(step.ms)]);
+        return;
+      }
+      if (step.kind === 'hide') {
+        if (!page) throw new Error('a hide step needs the page connection, which this browser session lacks');
+        await page.send('Runtime.evaluate', { expression: HIDE_TAB_SCRIPT });
+        try {
+          await browser.command(['wait', String(step.ms)]);
+        } finally {
+          await page.send('Runtime.evaluate', { expression: SHOW_TAB_SCRIPT });
+        }
         return;
       }
       if (step.kind === 'goto' && page && (await isOpenPage(page, step.url))) return;

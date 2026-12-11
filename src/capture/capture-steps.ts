@@ -10,6 +10,8 @@ const DIRECTIONS = ['up', 'down', 'left', 'right'] as const;
 const WAIT_STATES: readonly WaitState[] = ['visible', 'attached', 'hidden'];
 /** The longest a selector wait may last: past this a page is stuck, not slow. */
 export const MAX_WAIT_TIMEOUT_MS = 300_000;
+/** The longest a `hide` step may keep the tab away. */
+export const MAX_HIDE_MS = 300_000;
 const SHOT_NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 const isFields = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -51,6 +53,13 @@ function waitStep(step: Fields, index: number, labelled: Labelled): RawStep {
   };
 }
 
+function hideStep(step: Fields, index: number, labelled: Labelled): RawStep {
+  const { ms } = step;
+  if (!isNonNegative(ms) || ms > MAX_HIDE_MS)
+    throw new Error(`--steps[${index}].ms must be a number of milliseconds between 0 and ${MAX_HIDE_MS}`);
+  return { kind: 'hide', ms, ...labelled };
+}
+
 function scrollStep(step: Fields, index: number, labelled: Labelled): RawStep {
   const { direction, pixels } = step;
   if (step.selector !== undefined) {
@@ -88,6 +97,8 @@ function stepOf(kind: string, step: Fields, index: number, labelled: Labelled, s
       return { kind, key: requiredString(step, 'key', index), ...labelled };
     case 'wait':
       return waitStep(step, index, labelled);
+    case 'hide':
+      return hideStep(step, index, labelled);
     case 'scroll':
       return scrollStep(step, index, labelled);
     case 'shot':

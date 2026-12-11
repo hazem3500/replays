@@ -211,17 +211,25 @@ function cleanSides<T extends OverviewSides & { title?: string }>(block: T, clea
   };
 }
 
+/** Words a filter uses as a status or level, not text a person typed: they stay as written. */
+const FILTER_KEYWORDS: ReadonlySet<string> = new Set(['failed', 'slow', 'focus', 'error', 'warn', 'warning', 'info', 'log', 'debug']);
+
+const withFilter = <T extends { filter?: string }>(item: T, clean: Clean): T =>
+  item.filter && !FILTER_KEYWORDS.has(item.filter.trim().toLowerCase())
+    ? { ...item, filter: clean(item.filter, GUIDE_LIMITS.filter) }
+    : item;
+
 const withDetail = <T extends { detail?: string }>(item: T, clean: Clean): T =>
   item.detail ? { ...item, detail: clean(item.detail, GUIDE_LIMITS.detail) } : item;
 
-/** A guide block with the text people read cleaned; numbers, tabs, times and filters stay as written. */
+/** A guide block with the text people read cleaned; numbers, tabs and times stay as written, and a filter keeps its status or level word. */
 export function redactGuideBlock(block: OverviewGuideBlock, clean: Clean): OverviewGuideBlock {
   if (block.type === 'verdict') return withDetail({ ...block, title: clean(block.title, GUIDE_LIMITS.verdictTitle) }, clean);
   if (block.type === 'guide')
     return {
       ...block,
       ...(block.title ? { title: clean(block.title, GUIDE_LIMITS.scenarioLabel) } : {}),
-      steps: block.steps.map((step) => withDetail({ ...step, title: clean(step.title, 80) }, clean)),
+      steps: block.steps.map((step) => withFilter(withDetail({ ...step, title: clean(step.title, 80) }, clean), clean)),
     };
   if (block.type === 'scorecard')
     return {

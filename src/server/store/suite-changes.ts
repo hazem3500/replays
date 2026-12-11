@@ -1,3 +1,4 @@
+import { redactOverview } from '../../shared/overview.ts';
 import { HttpError } from '../../shared/http-error.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
 import type { ResolvedSuiteRegistration, ReviewRunRegistration, ReviewSuite, ReviewSuiteRun } from '../../shared/review-suite.ts';
@@ -70,7 +71,8 @@ export function withRun(suite: ReviewSuite, runId: string, input: ReviewRunRegis
   // why: an empty list clears the markers, so it is never stored.
   const { focus: requestedFocus, overview: requestedOverview, ...rest } = input;
   const focus = requestedFocus ?? existing?.focus;
-  const overview = requestedOverview ?? existing?.overview;
+  // invariant: whatever route registered it, the stored Overview is clean; routes add the host's own rules first.
+  const overview = requestedOverview ? redactOverview(requestedOverview) : existing?.overview;
   const run: ReviewSuiteRun = {
     ...(existing ? grouping(existing) : {}),
     ...rest,

@@ -7,9 +7,9 @@ export interface PacingSpan {
   to: number;
 }
 
-/** Whether `--compress-waits` compresses this step: a fixed wait over the limit that nobody labelled. A selector wait never is. */
+/** Whether `--compress-waits` compresses this step: a fixed wait or a hidden tab over the limit that nobody labelled. A selector wait never is. */
 export function isPacingWait(step: { kind: string; label?: string; ms?: number }): boolean {
-  return step.kind === 'wait' && !step.label?.trim() && step.ms !== undefined && step.ms > PACING_WAIT_LIMIT_MS;
+  return (step.kind === 'wait' || step.kind === 'hide') && !step.label?.trim() && step.ms !== undefined && step.ms > PACING_WAIT_LIMIT_MS;
 }
 
 /** The caption for a compressed wait, so a reader knows the time on screen is not real time. */

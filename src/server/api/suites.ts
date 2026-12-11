@@ -1,5 +1,6 @@
 import { sanitizeUrlFields } from '../../capture/sanitize.ts';
 import { assertReplayContext } from '../../shared/context.ts';
+import { redactOverview } from '../../shared/overview.ts';
 import {
   assertReviewRunRegistration,
   assertReviewSuite,
@@ -91,6 +92,8 @@ export function suiteRoutes(services: ApiServices) {
       async handler({ request, params, identity, hooks }) {
         const input: unknown = sanitizeUrlFields(parseJsonBody((await readBytes(request, 64 * 1024)).toString('utf8')), redaction);
         assertReviewRunRegistration(input, params.run);
+        // invariant: sanitizeUrlFields keeps bare text, so the Overview gets its own pass, whichever client registers the run.
+        if (input.overview) input.overview = redactOverview(input.overview, redaction);
         const adapted = await applyContextAdapters(registry, input.context, { kind: 'run', identity, ...hooks });
         if (adapted) input.context = adapted;
         if (input.context) {
