@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { groupTone, railGroups } from '../src/client/suite/rail-groups.ts';
 
 const run = (label: string, group?: string) => ({ label, ...(group ? { group } : {}) });
+const labels = (runs: readonly { label: string }[]) => runs.map((entry) => entry.label);
 
 describe('slim rail groups', () => {
   it('has no groups for a suite whose runs carry none', () => {
@@ -11,7 +12,7 @@ describe('slim rail groups', () => {
 
   it('puts consecutive runs of one flow under one group, then the ungrouped under Other runs', () => {
     const groups = railGroups([run('a', 'Timer'), run('b', 'Timer'), run('c', 'Calendar'), run('d')]);
-    expect(groups.map((group) => [group.name, group.runs.map((entry) => entry.label)])).toEqual([
+    expect(groups.map((group) => [group.name, labels(group.runs)])).toEqual([
       ['Timer', ['a', 'b']],
       ['Calendar', ['c']],
       ['Other runs', ['d']],
