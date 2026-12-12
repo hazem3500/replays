@@ -1,0 +1,169 @@
+/* Overview layouts (LayoutOverview.tsx): two designed pages; the author fills slots, these rules own every pixel. */
+.ov.lo { gap: 16px; padding: 16px; font-size: var(--text-xs); }
+.ov.lo > * { width: 100%; max-width: 1120px; margin-inline: auto; min-width: 0; }
+.lo h2, .lo h3, .lo p { margin: 0; }
+.lo h3 { color: var(--text); font-size: var(--text-sm); font-weight: 600; text-wrap: balance; }
+.lo button { font: inherit; color: inherit; }
+.lo button:focus-visible, .lo input:focus-visible, .lo textarea:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Verdict and the layout switch share the first row. */
+.lo-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.lo-verdict { --tone: var(--text-secondary); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 14px 44px 14px 14px; border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line)); border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 7%, var(--surface-raised)); }
+.lo-verdict[data-tone="pass"] { --tone: var(--success); }
+.lo-verdict[data-tone="fail"] { --tone: var(--danger); }
+.lo-verdict[data-tone="partial"] { --tone: var(--warning); }
+.lo-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone); font-size: var(--text-xs); font-weight: 600; white-space: nowrap; }
+.lo-verdict-body { display: grid; gap: 4px; min-width: 0; }
+.lo-verdict h2 { color: var(--text); font-size: var(--text-lg); font-weight: 600; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.lo-verdict p { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
+.lo-switch { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); }
+.lo-switch button { height: 26px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer; transition: transform 120ms var(--ease-out); }
+.lo-switch button[aria-pressed="true"] { background: var(--surface-pressed); color: var(--text); font-weight: 500; }
+.lo-switch button:active { transform: scale(0.97); }
+.lo-hint { color: var(--text-tertiary); }
+
+/* Who wrote it: always visible, never loud. */
+.lo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lo-source { color: var(--text-tertiary); font-size: var(--text-2xs); }
+.lo-source[data-kind="author"] { color: var(--text-secondary); }
+.lo-source[data-kind="edited"] { color: var(--accent); font-weight: 500; }
+.lo-live { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: var(--text-2xs); font-weight: 500; }
+.lo-live::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+
+/* Hero row: the big still leads; counters and the change strip sit beside it on a wide dock, under it on a narrow one. */
+.lo-hero-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@container (min-width: 760px) {
+  .lo-hero-row { grid-template-columns: minmax(0, 1.65fr) minmax(240px, 1fr); }
+  .lo[data-layout="story"] .lo-hero-row { grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr); }
+}
+.lo-hero { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); }
+.lo-hero-still { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.lo-hero-time { position: absolute; left: 10px; bottom: 10px; padding: 2px 8px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--text); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; font-weight: 600; }
+.lo-hero-text { display: grid; gap: 4px; padding: 12px 44px 14px 14px; }
+.lo-hero-caption { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; transition: opacity 180ms var(--ease-out); @starting-style { opacity: 0; } }
+
+.lo-still { position: relative; width: 100%; overflow: hidden; background: var(--surface-hover); }
+.lo-still-frame { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease-out); }
+.lo-still[data-ready] .lo-still-frame { opacity: 1; }
+.lo-still-frame iframe { border: 0; pointer-events: none; }
+/* why: a still is a frame of the page, not of the viewer; the recorded pointer would read as a stray mark. */
+.lo-still :is(.replayer-mouse, .replayer-mouse-tail) { display: none !important; }
+.lo-still-none { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; color: var(--text-tertiary); text-align: center; }
+
+.lo-side { display: grid; gap: 12px; align-content: start; }
+.lo-counter { display: grid; gap: 2px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); transition: opacity 180ms var(--ease-out); }
+.lo-counter-label { color: var(--text-secondary); font-weight: 500; }
+.lo-counter-value { display: flex; align-items: baseline; gap: 6px; color: var(--text); font-size: 44px; font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.lo-counter-value small { color: var(--text-tertiary); font-size: var(--text-sm); font-weight: 500; }
+.lo-counter[data-tone="danger"] .lo-counter-value { color: var(--danger); }
+.lo-counter[data-tone="good"] .lo-counter-value { color: var(--success); }
+.lo-counter-foot { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.lo-changes { display: grid; gap: 8px; }
+.lo-changes ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); list-style: none; }
+.lo-metric { display: grid; gap: 2px; padding: 10px 12px; background: var(--surface-raised); transition: opacity 180ms var(--ease-out); }
+.lo-metric-value { color: var(--text); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lo-metric-label { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); text-overflow: ellipsis; white-space: nowrap; }
+.lo-metric[data-tone="danger"] .lo-metric-value { color: var(--danger); }
+
+/* A block whose `when` does not hold is dimmed, never removed, so playback never moves the page. */
+:is(.lo-card, .lo-metric, .lo-counter, .lo-chart):not([data-lit]) { opacity: 0.6; }
+
+/* Look here: exactly three cards, a still each, three across on a wide dock. */
+.lo-section { display: grid; gap: 10px; }
+.lo-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lo-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+@container (min-width: 640px) { .lo-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* why: stacked cards keep only the top of the page, where the content sits, so three cards still fit on a phone screen. */
+@container (max-width: 639px) { .lo-card .lo-still { aspect-ratio: auto !important; height: 140px; } }
+.lo-card { position: relative; display: flex; flex-direction: column; min-width: 0; transition: opacity 180ms var(--ease-out); }
+.lo-card > button:not(.lo-edit) { display: grid; grid-template-rows: auto 1fr; align-content: start; width: 100%; flex: 1; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); text-align: left; cursor: pointer; transition: transform 140ms var(--ease-out); }
+.lo-card > button:not(.lo-edit):active { transform: scale(0.98); }
+.lo-card[data-lit] > button:not(.lo-edit):hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.lo-card-body { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 10px; padding: 12px 40px 12px 12px; }
+.lo-card-index { grid-row: span 3; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: var(--text-2xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lo-card-title { color: var(--text); font-size: var(--text-sm); font-weight: 600; text-wrap: balance; }
+.lo-card-why { color: var(--text-secondary); line-height: 1.4; text-wrap: pretty; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lo-card-where { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--accent); font-size: var(--text-2xs); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Charts and tracks: the playhead line moves by transform only, written outside React. */
+.lo-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@container (min-width: 760px) { .lo-charts { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); } }
+.lo-chart, .lo-tracks { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); transition: opacity 180ms var(--ease-out); }
+.lo figcaption { display: flex; justify-content: space-between; gap: 12px; color: var(--text); font-weight: 600; }
+.lo figcaption span { color: var(--text-tertiary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.lo-chart-plot { position: relative; height: 112px; cursor: col-resize; touch-action: none; user-select: none; }
+.lo-chart-plot svg { display: block; width: 100%; height: 100%; }
+.lo-chart-plot rect { fill: color-mix(in srgb, var(--text-tertiary) 40%, transparent); }
+.lo-chart-plot rect[data-played] { fill: var(--accent); }
+.lo-axis { display: flex; justify-content: space-between; color: var(--text-tertiary); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
+.lo-playhead { position: absolute; inset: 0 auto 0 0; width: 100%; pointer-events: none; transform: translateX(calc(var(--progress, 0) * 100%)); }
+.lo-playhead::before { content: ""; position: absolute; top: -4px; bottom: -4px; left: -1px; width: 2px; border-radius: 1px; background: var(--text); }
+.lo-missing { display: grid; justify-items: center; gap: 8px; padding: 20px 12px; border: 1px dashed var(--line); border-radius: var(--radius-sm); color: var(--text-tertiary); text-align: center; text-wrap: pretty; }
+.lo-tracks-body { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; }
+.lo-track-names { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--text-tertiary); font-size: var(--text-2xs); }
+.lo-track-names li { height: 18px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-track-lanes { position: relative; display: grid; gap: 6px; cursor: col-resize; touch-action: none; user-select: none; }
+.lo-lane { --tick: var(--text-tertiary); position: relative; height: 18px; border-radius: var(--radius-sm); background: var(--surface-hover); }
+.lo-lane[data-series="steps"] { --tick: var(--accent); }
+.lo-lane[data-series="network.failed"] { --tick: var(--danger); }
+.lo-lane[data-series="console.entries"] { --tick: var(--warning); }
+.lo-tick { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--tick); }
+
+/* Timeline: past, current and future read at a glance; people's notes carry a badge. */
+.lo-timeline ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.lo-timeline li button { display: grid; grid-template-columns: 8px 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; cursor: pointer; transition: opacity 180ms var(--ease-out); }
+.lo-timeline li button:hover { background: var(--surface-hover); }
+.lo-timeline li[data-state="current"] button { background: var(--accent-soft); }
+.lo-timeline li[data-state="future"] button { opacity: 0.5; }
+.lo-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--text-tertiary); }
+.lo-timeline li[data-state="current"] .lo-dot { background: var(--accent); }
+.lo-timeline li[data-tone="danger"] .lo-dot { background: var(--danger); }
+.lo-moment-time { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.lo-moment-title { color: var(--text); overflow-wrap: anywhere; }
+.lo-timeline li[data-tone="danger"] .lo-moment-title { color: var(--danger); }
+.lo-badge { padding: 0 6px; border-radius: 999px; background: var(--surface-pressed); color: var(--text-secondary); font-size: var(--text-2xs); line-height: 18px; white-space: nowrap; }
+
+/* Editing: one pencil per slot, its own fields, nothing else. */
+.lo-edit { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-tertiary); cursor: pointer; opacity: 0; transition: opacity 140ms var(--ease-out), transform 120ms var(--ease-out); }
+:is(.lo-verdict, .lo-hero, .lo-card):is(:hover, :focus-within) .lo-edit, .lo-edit:focus-visible { opacity: 1; }
+@media (hover: none) { .lo-edit { opacity: 1; } }
+.lo-edit:hover { background: var(--surface-hover); color: var(--text); }
+.lo-edit:active { transform: scale(0.94); }
+/* why: on the hero and the cards the top corner is the page picture; the pencil sits by the text it edits. */
+:is(.lo-hero, .lo-card) > .lo-edit { top: auto; bottom: 8px; }
+.lo-form { position: relative; z-index: 1; grid-column: 1 / -1; display: grid; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); background: var(--surface-raised); }
+.lo-card > .lo-form { margin-top: -1px; border: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
+.lo-card:has(> .lo-form) > button:not(.lo-edit) { border-radius: var(--radius) var(--radius) 0 0; }
+/* why: while one card is being edited the others keep their own height instead of stretching to match it. */
+.lo-cards:has(.lo-form) { align-items: start; }
+.lo-verdict .lo-form { margin: 4px -44px -14px -14px; border-radius: 0 0 var(--radius) var(--radius); }
+.lo-form label, .lo-note label { display: grid; gap: 4px; color: var(--text-tertiary); font-size: var(--text-2xs); }
+.lo input, .lo textarea { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); resize: vertical; }
+.lo-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.lo-button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); cursor: pointer; white-space: nowrap; transition: transform 120ms var(--ease-out); }
+.lo-button[data-primary] { border-color: var(--accent); background: var(--accent); color: var(--accent-contrast); font-weight: 500; }
+.lo-button:disabled { opacity: 0.5; cursor: default; }
+.lo-button:not(:disabled):active { transform: scale(0.97); }
+.lo-error { color: var(--danger); }
+.lo-note { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; padding-top: 4px; }
+.lo-note .lo-error { grid-column: 1 / -1; }
+
+/* Loading: the same boxes the review layout fills. */
+.lo-skel { border-radius: var(--radius); background: var(--surface-hover); }
+.lo-skel[data-size="verdict"] { height: 84px; }
+.lo-skel[data-size="hero"] { aspect-ratio: 16 / 10; }
+.lo-skel[data-size="side"] { height: 220px; }
+.lo-skel[data-size="card"] { height: 200px; }
+.lo-cards-skel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@container (min-width: 640px) { .lo-cards-skel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+@container (max-width: 520px) {
+  .lo-top { grid-template-columns: minmax(0, 1fr); }
+  .lo-switch { justify-self: start; }
+  .lo-verdict { grid-template-columns: minmax(0, 1fr); }
+  .lo-tracks-body { grid-template-columns: 76px minmax(0, 1fr); }
+  .lo-counter-value { font-size: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo *, .lo *::before { transition: none !important; }
+}
