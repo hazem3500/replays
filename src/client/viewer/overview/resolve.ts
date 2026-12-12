@@ -1,4 +1,4 @@
-import { type OverviewGuideBlock, type OverviewSource, type OverviewSpec, parseOverviewMatch } from '../../../shared/overview.ts';
+import { type OverviewGuideBlock, type OverviewSource, type OverviewSpecV1, parseOverviewMatch } from '../../../shared/overview.ts';
 import type { ReplayStep } from '../../../shared/replay.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 
@@ -76,7 +76,7 @@ export function chipText(count: number, label: string | undefined, match: string
 
 function resolveBeats(
   blockId: string,
-  beats: Extract<OverviewSpec['blocks'][number], { type: 'beats' }>['beats'],
+  beats: Extract<OverviewSpecV1['blocks'][number], { type: 'beats' }>['beats'],
   data: OverviewData,
 ): ResolvedBeat[] {
   const placed = beats.flatMap((beat) => {
@@ -102,7 +102,7 @@ function resolveBeats(
 }
 
 /** The spec's blocks with every matcher already run, so the panel only reads counts at the playhead. */
-export function resolveOverview(spec: OverviewSpec, data: OverviewData): ResolvedBlock[] {
+export function resolveOverview(spec: OverviewSpecV1, data: OverviewData): ResolvedBlock[] {
   return spec.blocks.map((block, position): ResolvedBlock => {
     const id = `block-${position}`;
     if (block.type === 'stat')

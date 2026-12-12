@@ -11,6 +11,8 @@ import { Guide, type Seek } from './Guide.tsx';
 import { ReviewSummary } from './ReviewSummary.tsx';
 import { Scenarios } from './Scenarios.tsx';
 import { Scorecard } from './Scorecard.tsx';
+import { DEFAULT_STORY, defaultStory } from './story/default-story.ts';
+import { StoryPanel } from './story/StoryPanel.tsx';
 import { summaryVerdict } from './summary-verdict.ts';
 import { Verdict } from './Verdict.tsx';
 import { currentBeat, type OverviewData, type ResolvedBeat, type ResolvedBlock, resolveOverview, statTone } from './resolve.ts';
@@ -166,7 +168,8 @@ export function OverviewForRecording({
     console: bundle.console,
   };
   // why: a spec stored before guide filters were redacted must not show them, so the panel cleans what it draws.
-  const resolved = authored ? resolveOverview(redactOverview(authored), data) : [];
+  const clean = authored && authored !== DEFAULT_STORY ? redactOverview(authored) : authored;
+  const resolved = clean?.version === 1 ? resolveOverview(clean, data) : [];
   const groups = groupBlocks(resolved.filter((block) => block.type !== 'verdict'));
   const seek: Seek = (stepIndex, at) => {
     // why: only the focused recording's steps are the viewer's steps, so the others seek by time.
@@ -174,6 +177,11 @@ export function OverviewForRecording({
     else player.seek(at);
   };
   const empty = !summary && !suiteSummary && resolved.every(isEmptyBlock);
+  if (clean?.version === 2) {
+    const builtIn = authored === DEFAULT_STORY;
+    const source = builtIn ? defaultStory(data, bundle.meta.title) : clean.source;
+    return <StoryPanel source={source} bundle={bundle} data={data} seek={seek} focused={focused} rev={clean.rev} builtIn={builtIn} />;
+  }
   return (
     <div className="ov" ref={panel} aria-label={STRINGS.label} data-testid="overview-panel">
       <LeadVerdict blocks={resolved} summaries={[suiteSummary, summary]} />
