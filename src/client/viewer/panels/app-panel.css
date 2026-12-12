@@ -1,5 +1,5 @@
 /* App panels (AppPanel.tsx): text only, in the console's row rhythm. */
-.ap { display: grid; align-content: start; gap: 14px; padding: 12px 14px; font-size: var(--text-xs); color: var(--text-secondary); }
+.ap { min-height: 0; flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 14px; padding: 12px 14px; font-size: var(--text-xs); color: var(--text-secondary); }
 .ap-section h3 { margin: 0 0 6px; color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; }
 .ap-note { margin: 0 0 6px; color: var(--text-tertiary); }
 .ap-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }

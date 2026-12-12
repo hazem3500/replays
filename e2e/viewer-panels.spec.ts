@@ -228,3 +228,21 @@ test('context sources, build and test details are listed, and only https URLs ar
   await expect(panel.getByRole('region', { name: 'Build' })).toContainText('0.1.0');
   await expect(panel.getByRole('region', { name: 'Test' })).toContainText('rejects an unknown coupon');
 });
+
+test('an app panel longer than the inspector scrolls to its last event', async ({ page }) => {
+  const id = uniqueId('app-panel-scroll');
+  const bundle = await cloneBundle(page.request, server().origin, 'demo-shop', id, 'Long app panel fixture');
+  const events = Array.from({ length: 80 }, (_, index) => ({ at: index * 10, label: `command ${index + 1}` }));
+  bundle.panels = { version: 1, items: [{ id: 'commands', title: 'Commands', observedFrom: 0, events }] };
+  await postBundle(page.request, server().origin, bundle);
+  await openReplay(page, `${server().origin}/r/${id}`);
+  await page.getByRole('tab', { name: 'Commands' }).click();
+
+  const panel = page.getByTestId('app-panel-commands');
+  const last = panel.getByRole('button', { name: /command 80$/ });
+  await expect(last).not.toBeInViewport();
+  // why: a wheel scrolls only a scroll container, while scrollIntoView would also move the inspector's clipped box.
+  await panel.getByRole('button', { name: /command 1$/ }).hover();
+  await page.mouse.wheel(0, 5000);
+  await expect(last).toBeInViewport();
+});
