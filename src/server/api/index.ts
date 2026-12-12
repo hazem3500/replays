@@ -4,6 +4,7 @@ import type { RouteDefinition } from '../http/route.ts';
 import { expiredRoutes } from './expired.ts';
 import { replayContextRoutes } from './replay-context.ts';
 import { replayMetaRoutes } from './replay-meta.ts';
+import { replayOverviewRoutes } from './replay-overview.ts';
 import { replayRoutes } from './replays.ts';
 import type { ApiServices } from './services.ts';
 import { sessionRoutes } from './session.ts';
@@ -22,6 +23,7 @@ export function coreRoutes(services: ApiServices): RouteDefinition[] {
     ...replayRoutes(services),
     ...expiredRoutes(services),
     ...replayMetaRoutes(services),
+    ...replayOverviewRoutes(services),
     ...replayContextRoutes(services),
     ...uploadRoutes(services),
     ...uploadHandoffRoutes(services),

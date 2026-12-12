@@ -1,8 +1,7 @@
-type Column = { overview?: unknown; summary?: unknown };
-
-const present = (value: unknown) => value !== undefined && value !== null;
-
-/** Whether the run, the suite or any compared column carries an overview or a summary to show. */
-export function hasOverviewContent(parts: readonly unknown[], columns: readonly Column[] | undefined): boolean {
-  return parts.some(present) || (columns ?? []).some((column) => present(column.overview) || present(column.summary));
+/**
+ * Whether the Overview tab shows. invariant: always, because with no spec or summary the editable blocks fall back to a
+ * default built from the session's facts. The arguments stay so callers keep one call site.
+ */
+export function hasOverviewContent(_parts: readonly unknown[], _columns: readonly unknown[] | undefined): boolean {
+  return true;
 }

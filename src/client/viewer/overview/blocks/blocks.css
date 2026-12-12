@@ -1,0 +1,118 @@
+/* Editable blocks (BlocksPanel.tsx). One easing (--ease-out) for every transition; nothing changes size with the playhead. */
+.bk { gap: 10px; }
+.bk-bar { position: sticky; top: -12px; z-index: 2; display: flex; align-items: center; gap: 8px; margin: -12px -14px 0; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.bk-origin { flex: 1; min-width: 0; overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); text-overflow: ellipsis; white-space: nowrap; }
+.bk-bar button, .bk-tools button, .bk-link { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; font-size: var(--text-2xs); font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out), transform var(--motion-press) var(--ease-out); }
+.bk-bar button:hover, .bk-tools button:hover, .bk-link:hover { background: var(--surface-hover); }
+.bk-bar button:active, .bk-tools button:active, .bk-link:active { transform: scale(0.97); }
+.bk button:focus-visible, .bk [data-editable]:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.bk-insert { font-variant-numeric: tabular-nums; min-width: 92px; justify-content: center; }
+.bk-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+.bk-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-width: 760px; width: 100%; margin-inline: auto; }
+.bk-block { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 10px 10px 10px 4px; border-radius: var(--radius); transition: background-color var(--motion) var(--ease-out), opacity var(--motion) var(--ease-out); }
+.bk-block[data-live="current"] { background: color-mix(in srgb, var(--accent) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+.bk-gutter { display: flex; justify-content: center; padding-top: 3px; }
+.bk-mark { display: grid; place-items: center; width: 14px; height: 14px; border: 1.5px solid var(--line); border-radius: 999px; color: transparent; transition: background-color var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out), color var(--motion) var(--ease-out); }
+.bk-block:not([data-live]) .bk-mark { border-color: transparent; }
+.bk-block[data-live="current"] .bk-mark { border-color: var(--accent); background: var(--accent); }
+.bk-block[data-live="past"] .bk-mark { border-color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.bk-content { display: grid; gap: 6px; min-width: 0; }
+.bk-meta { display: flex; gap: 6px; }
+.bk-chip { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 9px; background: var(--surface-pressed); color: var(--text-secondary); font-size: var(--text-2xs); font-weight: 500; }
+.bk-chip[data-kind="pin"] { background: var(--accent-soft); color: var(--accent); }
+
+.bk h3 { margin: 0; color: var(--text); font-size: var(--text-sm); font-weight: 600; line-height: 20px; text-wrap: pretty; overflow-wrap: anywhere; }
+.bk p { margin: 0; color: var(--text-secondary); line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
+.bk .bk-kicker { color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.bk-text { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.bk-link { height: 24px; margin-top: 4px; padding: 0 8px; border-color: transparent; background: transparent; color: var(--accent); }
+.bk-link:hover { background: var(--accent-soft); }
+
+.bk-verdict, .bk-callout { --tone: var(--text-secondary); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; padding: 12px; border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line)); border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 7%, transparent); }
+.bk-callout { grid-template-columns: minmax(0, 1fr); border-width: 0 0 0 2px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: 8px 12px; }
+:is(.bk-verdict, .bk-callout)[data-tone="pass"] { --tone: var(--success); }
+:is(.bk-verdict, .bk-callout)[data-tone="fail"] { --tone: var(--danger); }
+:is(.bk-verdict, .bk-callout)[data-tone="warn"] { --tone: var(--warning); }
+:is(.bk-verdict, .bk-callout)[data-tone="info"] { --tone: var(--accent); }
+.bk-pill { padding: 0 8px; border: 1px solid currentColor; border-radius: 999px; color: var(--tone); font-size: var(--text-xs); font-weight: 600; line-height: 20px; white-space: nowrap; }
+
+.bk-moment { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 12px; align-items: start; }
+@container (max-width: 420px) { .bk-moment { grid-template-columns: minmax(0, 1fr); } }
+.bk-still { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-pressed); cursor: pointer; }
+.bk-still-frame { display: block; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; pointer-events: none; }
+.bk-still-frame iframe { border: 0; }
+.bk-still time { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
+.bk-frames { display: grid; gap: 8px; }
+.bk-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+
+.bk-steps { display: grid; gap: 6px; }
+.bk-steps ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.bk-steps button { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--motion) var(--ease-out), color var(--motion) var(--ease-out); }
+.bk-steps button:hover { background: var(--surface-hover); }
+.bk-steps time { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.bk-step-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-tick { display: grid; place-items: center; width: 14px; height: 14px; border: 1.5px solid var(--line); border-radius: 999px; color: transparent; transition: background-color var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out), color var(--motion) var(--ease-out); }
+.bk-steps li[data-state="past"] .bk-tick { border-color: var(--success); color: var(--success); }
+.bk-steps li[data-state="past"] .bk-step-label { color: var(--text-secondary); }
+.bk-steps li[data-state="current"] button { background: var(--accent-soft); }
+.bk-steps li[data-state="current"] .bk-tick { border-color: var(--accent); background: var(--accent); }
+.bk-steps li[data-state="future"] .bk-step-label { color: var(--text-tertiary); }
+
+.bk-note { display: flex; align-items: baseline; gap: 8px; }
+.bk-note p { color: var(--text); }
+.bk-time { flex: none; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-2xs); font-variant-numeric: tabular-nums; line-height: 18px; cursor: pointer; }
+
+/* Data blocks: a chart, a counter, a track. The playhead line moves by transform on a CSS variable, never by layout. */
+.bk-chart, .bk-track { display: grid; gap: 6px; margin: 0; }
+.bk-data-title { display: flex; justify-content: space-between; gap: 8px; color: var(--text); font-size: var(--text-xs); font-weight: 600; }
+.bk-data-meta { color: var(--text-tertiary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.bk-plot { --playhead: 0; position: relative; height: 72px; container-type: inline-size; overflow: hidden; border-bottom: 1px solid var(--line); cursor: ew-resize; touch-action: none; }
+.bk-plot svg { display: block; width: 100%; height: 100%; }
+.bk-area { fill: color-mix(in srgb, var(--accent) 16%, transparent); }
+.bk-line { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.bk-stem { stroke: var(--accent); stroke-width: 2; }
+.bk-future { position: absolute; inset: 0; background: color-mix(in srgb, var(--surface) 55%, transparent); transform-origin: right; transform: scaleX(calc(1 - var(--playhead))); pointer-events: none; }
+.bk-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; margin-left: -0.75px; background: var(--text); transform: translateX(calc(var(--playhead) * 100cqw)); pointer-events: none; }
+.bk-axis { display: flex; justify-content: space-between; color: var(--text-tertiary); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
+.bk-empty { margin: 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--radius-sm); color: var(--text-tertiary); font-size: var(--text-2xs); line-height: 1.45; }
+.bk-chart[data-empty] .bk-empty { min-height: 44px; }
+
+.bk-counter { --tone: var(--text); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
+.bk-counter[data-tone="danger"] { --tone: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
+.bk-counter[data-tone="warn"] { --tone: var(--warning); }
+.bk-counter[data-tone="good"] { --tone: var(--success); }
+.bk-counter-label { grid-column: 1; color: var(--text-secondary); font-size: var(--text-2xs); overflow-wrap: anywhere; }
+.bk-counter-value { grid-column: 1; display: flex; align-items: baseline; gap: 6px; color: var(--tone); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 28px; transition: color var(--motion) var(--ease-out); }
+.bk-counter-of { color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 400; }
+.bk-counter .bk-link { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+.bk-counter .bk-empty { grid-column: 1; padding: 4px 0; border: 0; }
+
+.bk-lanes { --playhead: 0; --name: 112px; position: relative; }
+.bk-lanes ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.bk-track-row { display: grid; grid-template-columns: var(--name) minmax(0, 1fr); align-items: center; gap: 0; height: 24px; }
+.bk-track-name { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); text-overflow: ellipsis; white-space: nowrap; }
+.bk-lane { position: relative; height: 100%; border-bottom: 1px solid var(--line); }
+.bk-lane .bk-empty { position: absolute; inset: 3px auto 3px 0; padding: 0 8px; display: flex; align-items: center; }
+.bk-dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border: 1.5px solid var(--text-tertiary); border-radius: 999px; background: var(--surface); cursor: pointer; transition: background-color var(--motion) var(--ease-out), border-color var(--motion) var(--ease-out), transform var(--motion-press) var(--ease-out); }
+.bk-dot::after { content: ""; position: absolute; inset: -6px; }
+.bk-dot:hover { transform: scale(1.3); }
+.bk-dot[data-past] { border-color: var(--accent); background: var(--accent); }
+.bk-track-row:is([data-series="network.failed"], [data-series="console.errors"]) .bk-dot { border-color: var(--danger); }
+.bk-track-row:is([data-series="network.failed"], [data-series="console.errors"]) .bk-dot[data-past] { background: var(--danger); }
+.bk-lane-overlay { position: absolute; inset: 0 0 0 var(--name); container-type: inline-size; pointer-events: none; }
+
+/* Editing: tools sit under the block; hidden blocks stay visible but dimmed so they can be shown again. */
+.bk-tools { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+.bk-tools button { height: 24px; padding: 0 8px; }
+.bk-tools button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.bk-handle { cursor: grab; }
+.bk-handle:active { cursor: grabbing; }
+.bk[data-editing] .bk-block { box-shadow: inset 0 0 0 1px var(--line); }
+.bk-block[data-hidden] { opacity: 0.5; }
+.bk-block[data-dragging] { opacity: 0.4; }
+.bk [data-editable] { border-radius: 4px; outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; cursor: text; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bk *, .bk *::before, .bk *::after { transition: none !important; }
+}

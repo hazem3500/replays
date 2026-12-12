@@ -215,6 +215,7 @@ function OverviewColumn({
       suiteSummary={focused ? suiteSummary : undefined}
       focused={focused}
       spec={column.overview}
+      side={focused ? 'head' : 'base'}
     />
   );
 }
