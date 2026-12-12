@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { colouredByTarget, comparisonRuns, positionedRuns, type RecordedRun, runSections } from '../src/client/suite/runs.ts';
+import {
+  colouredByTarget,
+  comparisonRuns,
+  positionedRuns,
+  type RecordedRun,
+  runSections,
+  targetColours,
+} from '../src/client/suite/runs.ts';
 import { assertReviewSuite, measureMsOf } from '../src/shared/review-suite.ts';
 import {
   comparesRuns,
@@ -180,6 +187,15 @@ describe('sections and comparisons', () => {
     expect(colours.slice(0, 2)).toEqual([1, 2]);
     expect(colours.slice(2)).toEqual([3, 4, 5, 6]);
     expect(runHeadline(mixed, section(3, 'Smoke'), 'main')).toBeUndefined();
+  });
+
+  it('gives every compared target its legend colour, the baseline first, recorded or not', () => {
+    const mixed = [section(1, 'Gap', '#9926'), section(2, 'Gap', 'main'), section(3, 'Smoke')];
+    expect([...targetColours(mixed, 'main')]).toEqual([
+      ['main', 1],
+      ['#9926', 2],
+    ]);
+    expect(targetColours([section(1, 'Smoke'), section(2)], 'main').size).toBe(0);
   });
 
   it('cuts the listed runs into one section per group, then the ungrouped', () => {
