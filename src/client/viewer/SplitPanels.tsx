@@ -163,12 +163,7 @@ export function SplitPanel({
                 <Identity tile={column} />
               </header>
               <div className="split-column-body">
-                <ColumnBody
-                  panel={panel}
-                  column={column}
-                  others={columns.filter((other) => other.id !== column.id)}
-                  extras={extras}
-                />
+                <ColumnBody panel={panel} column={column} others={columns.filter((other) => other.id !== column.id)} extras={extras} />
               </div>
             </section>
             {next ? (
