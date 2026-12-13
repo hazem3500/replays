@@ -1,0 +1,64 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import { resolveLayout } from '../src/client/viewer/overview/layout/defaults.ts';
+import { bucketed, goodTone, seriesPoints, valueAt, type LayoutData } from '../src/client/viewer/overview/layout/series.ts';
+import { assertOverviewLayout } from '../src/shared/overview-layout.ts';
+
+const data: LayoutData = {
+  steps: [
+    { at: 0, kind: 'navigate', label: 'Opens the shop' },
+    { at: 2000, kind: 'click', label: 'Applies the coupon' },
+  ],
+  requests: [
+    { at: 500, method: 'GET', url: 'https://shop.test/api/cart?x=1', failed: false, status: 200 },
+    { at: 2100, method: 'GET', url: 'https://shop.test/api/coupons/SPRING10', failed: true, status: 404 },
+  ],
+  console: [{ at: 2110, level: 'error', message: 'Coupon lookup failed' }],
+};
+
+describe('overview layout series', () => {
+  it('counts what the playhead has reached', () => {
+    const failed = seriesPoints({ series: 'network.failed' }, data);
+    expect(valueAt(failed, undefined, 2000)).toBe(0);
+    expect(valueAt(failed, undefined, 2100)).toBe(1);
+    expect(bucketed(seriesPoints({ series: 'network.requests' }, data), undefined, 3000, 3)).toEqual([1, 0, 1]);
+  });
+
+  it('reports a series the recorder never measured instead of drawing zeros', () => {
+    const fps = seriesPoints({ series: 'perf.fps', agg: 'latest' }, data);
+    expect(fps.captured).toBe(false);
+    expect(valueAt(fps, 'latest', 2000)).toBeUndefined();
+    expect(bucketed(fps, 'latest', 3000, 3)).toEqual([]);
+  });
+
+  it('tones a zero-is-good number', () => {
+    expect(goodTone('zero', 0)).toBe('good');
+    expect(goodTone('zero', 2)).toBe('danger');
+    expect(goodTone(undefined, 2)).toBeUndefined();
+  });
+});
+
+describe('overview layout defaults', () => {
+  it('fills every empty slot from the session and shows paths only', () => {
+    const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, data, 3000);
+    expect(resolved.verdict.result).toBe('fail');
+    expect(resolved.verdict.summary).toContain('GET /api/coupons/SPRING10');
+    expect(resolved.lookHere).toHaveLength(3);
+    expect(resolved.lookHere[0]).toMatchObject({ tab: 'network', filter: 'failed', at: 2100 });
+    expect(Object.values(resolved.sources).every((source) => source === 'default')).toBe(true);
+  });
+
+  it('keeps notes people added beside the default moments', () => {
+    const note = { id: 'n1', title: 'Look here', at: 1000, by: 'human' as const };
+    const resolved = resolveLayout({ version: 2, layout: 'story', slots: { timeline: { id: 'timeline', moments: [note] } } }, data, 3000);
+    expect(resolved.timeline.moments.map((moment) => moment.id)).toContain('n1');
+    expect(resolved.timeline.moments.length).toBeGreaterThan(1);
+  });
+
+  it('accepts the sample review spec', () => {
+    const sample: unknown = JSON.parse(readFileSync(new URL('../sample/overview-layout-review.json', import.meta.url), 'utf8'));
+    expect(() => assertOverviewLayout(sample)).not.toThrow();
+  });
+});

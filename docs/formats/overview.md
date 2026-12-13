@@ -74,3 +74,46 @@ A suite's review summary and a run's own summary are free text, so the Overview 
 "Review notes" for the suite and "Run notes" for the run, closed until clicked. A summary alone makes the tab appear,
 so the tab shows when there is an authored spec or a summary and is hidden when there is neither. In compare mode each
 column shows its own run's verdict and notes.
+
+## Layouts with slots (version 2)
+
+A version 2 spec picks a designed page and fills its named slots with data; the viewer owns every pixel. Version 1 specs
+keep rendering as before. Source of truth: [`src/shared/overview-layout.ts`](../../src/shared/overview-layout.ts).
+Example: [`sample/overview-layout-review.json`](../../sample/overview-layout-review.json).
+
+`{ "version": 2, "layout": "review" | "story", "slots": { ... } }`
+
+| Slot | Holds | Default when empty |
+| --- | --- | --- |
+| `verdict` | result, title, summary | pass, or the first failed request or console error |
+| `hero` | a still at `at` or `step`, or `"bind": "timeline"` to follow the playhead | where it first went wrong, else how it ended |
+| `lookHere` | exactly three cards, each opening a tab with a filter at a moment | failed request, console error, slowest interaction, then first and last step |
+| `changes` | up to four metrics, a fixed `value` or a live `query` | requests, failed, errors and steps so far |
+| `timeline` | moments at `at` or `step`, with an optional tone | named steps plus every failure; notes people add always stay |
+| `data` | `chart`, `counter` and `tracks` blocks reading a series | requests chart and event tracks |
+
+### Playback as input
+
+Any card, metric, moment or data block can carry `when: { from, until, step, playing, side }`. The viewer evaluates it
+against each column's own playhead, so a side-by-side view never shares one clock. A block outside its window stays in
+place, dimmed, so the page never jumps. Clicks run one of three wired actions: `seek`, `open` (tab, filter and time) or
+`note` (adds a moment at the playhead). There are no links and no code.
+
+### Series
+
+`network.requests`, `network.failed`, `console.entries`, `steps`, `perf.fps`, `perf.interactions` and `perf.layoutShift`,
+each with an optional plain filter (`method`, `url`, `status`, `level`, `text`) and a fold (`count`, `rate` or `latest`).
+A series the recorder never measured shows a plain empty state, never a line of zeros.
+
+### Attaching and editing
+
+Attach a spec the same three ways as version 1, or keep it as a living document beside the bundle:
+
+| Call | Does |
+| --- | --- |
+| `GET /api/replays/<id>/overview` | the stored spec, or the bundle's |
+| `PUT /api/replays/<id>/overview` | a whole spec naming its `revision`; a stale one gets 409 with the current spec |
+| `PATCH /api/replays/<id>/overview/blocks/<block>` | `{ revision, by, set }` for one block |
+| `POST /api/replays/<id>/overview/notes` | `{ at, text, by }`; appends, so it never conflicts |
+
+A block a person edits in the viewer is pinned: agent patches to it are refused unless the call passes `force`. Add `?overview=default` to a replay link to see the page with every slot at its default.

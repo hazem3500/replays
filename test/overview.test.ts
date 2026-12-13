@@ -11,6 +11,7 @@ import {
   OVERVIEW_LIMITS,
   type OverviewChip,
   type OverviewSpec,
+  type OverviewSpecV1,
   parseOverviewMatch,
   redactOverview,
 } from '../src/shared/overview.ts';
@@ -18,10 +19,11 @@ import type { ReviewSuite } from '../src/shared/review-suite.ts';
 import { overviewArgument } from '../src/suite/cli-io.ts';
 import { parsePlan } from '../src/suite/plan.ts';
 
-const fixture = async (): Promise<OverviewSpec> => {
+const fixture = async (): Promise<OverviewSpecV1> => {
   const text = await readFile(join(import.meta.dirname, '../sample/overview-live-sync.json'), 'utf8');
   const parsed: unknown = JSON.parse(text);
   assertOverview(parsed);
+  if (parsed.version !== 1) throw new Error('expected a v1 overview');
   return parsed;
 };
 const accepted = (value: unknown) => {
@@ -44,7 +46,7 @@ describe('overview specs', () => {
   });
 
   it('rejects what it cannot draw, naming the field', () => {
-    expect(accepted({ version: 2, blocks: [] })).toContain('version');
+    expect(accepted({ version: 3, blocks: [] })).toContain('version');
     expect(accepted({ version: 1, blocks: [{ type: 'script', code: 'x' }] })).toContain('blocks[0].type');
     expect(accepted({ version: 1, blocks: [{ type: 'stat', label: 'x', count: 'tracking' }] })).toContain(
       'steps, network:<pattern> or console:<pattern>',
@@ -74,6 +76,7 @@ describe('overview specs', () => {
         { type: 'stat', label: 'Polls', count: 'network:GET api/current?x' },
       ],
     });
+    if (spec.version !== 1) throw new Error('expected a v1 overview');
     const [note, stat] = spec.blocks;
     expect(JSON.stringify(note)).not.toContain('ada@example.com');
     expect(JSON.stringify(note)).not.toContain('token=abc');
@@ -120,7 +123,7 @@ const storyData: OverviewData = {
   console: [log(5100, 'error', 'late')],
 };
 
-const beatsOf = (spec: OverviewSpec, data: OverviewData) => {
+const beatsOf = (spec: OverviewSpecV1, data: OverviewData) => {
   const [block] = resolveOverview(spec, data);
   if (block?.type !== 'beats') throw new Error('expected beats');
   return block.beats;

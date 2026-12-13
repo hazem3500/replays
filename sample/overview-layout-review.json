@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "layout": "review",
+  "slots": {
+    "verdict": {
+      "id": "verdict",
+      "result": "fail",
+      "title": "Checkout works, but the coupon lookup fails",
+      "summary": "The order goes through at full price because GET /api/coupons/SPRING10 answers 404 at 0:07.1."
+    },
+    "hero": { "id": "hero", "title": "Follow the run", "bind": "timeline" },
+    "lookHere": [
+      { "id": "card-coupon", "title": "The coupon request", "why": "SPRING10 answers 404, so no discount is applied.", "tab": "network", "filter": "failed", "at": 7174, "when": { "from": 7174 } },
+      { "id": "card-error", "title": "What the shop logged", "why": "The page logs the 404 instead of telling the shopper.", "tab": "console", "filter": "error", "at": 7184, "when": { "from": 7184 } },
+      { "id": "card-slow", "title": "Placing the order", "why": "The click takes 208 ms to answer, the slowest of the run.", "tab": "performance", "at": 8626, "when": { "from": 8599 } }
+    ],
+    "changes": {
+      "id": "changes",
+      "metrics": [
+        { "id": "m-requests", "label": "Requests so far", "query": { "series": "network.requests" } },
+        { "id": "m-failed", "label": "Failed so far", "query": { "series": "network.failed" }, "good": "zero" },
+        { "id": "m-errors", "label": "Errors so far", "query": { "series": "console.entries", "filter": { "level": "error" } }, "good": "zero" },
+        { "id": "m-steps", "label": "Steps so far", "query": { "series": "steps" } }
+      ]
+    },
+    "timeline": {
+      "id": "timeline",
+      "moments": [
+        { "id": "t-shop", "title": "Opens the shop", "step": 1 },
+        { "id": "t-cart", "title": "Adds tea and a mug", "step": 4 },
+        { "id": "t-checkout", "title": "Opens the cart", "step": 8 },
+        { "id": "t-coupon", "title": "Types SPRING10", "step": 12 },
+        { "id": "t-404", "title": "Coupon lookup answers 404", "at": 7174, "tone": "danger" },
+        { "id": "t-order", "title": "Places the order at full price", "step": 16 }
+      ]
+    },
+    "data": [
+      { "id": "counter-coupon", "kind": "counter", "label": "Failed coupon lookups", "query": { "series": "network.failed", "filter": { "url": "/api/coupons" } }, "good": "zero" },
+      { "id": "chart-requests", "kind": "chart", "title": "Requests over time", "query": { "series": "network.requests" } },
+      { "id": "chart-fps", "kind": "chart", "title": "Frames per second", "query": { "series": "perf.fps", "agg": "latest" } },
+      { "id": "tracks", "kind": "tracks", "tracks": [ { "series": "steps" }, { "series": "network.requests" }, { "series": "network.failed" }, { "series": "console.entries" } ] }
+    ]
+  }
+}

@@ -6,7 +6,7 @@ import type { RawStep } from '../capture/drivers/types.ts';
 import { parsePeopleFlags, type ReplayPerson } from '../shared/people.ts';
 import { isProfileId } from '../shared/profiles.ts';
 import { assertReplayId } from '../shared/replay.ts';
-import { assertOverview, type OverviewSpec, redactOverview } from '../shared/overview.ts';
+import { assertOverview, isEmptyOverview, type OverviewSpec, redactOverview } from '../shared/overview.ts';
 import { assertFocus, type FocusMarker, parseFocusSpec } from '../shared/run-focus.ts';
 import { assertSummary, MAX_GROUP_LENGTH, MAX_TARGET_LENGTH } from '../shared/review-suite.ts';
 import { SourceProviders } from '../shared/source-providers.ts';
@@ -188,7 +188,7 @@ function optionalRunFields(parts: { [K in OptionalRunField]?: SuitePlanRun[K] | 
     ...(expect ? { expect } : {}),
     ...(summary ? { summary } : {}),
     ...(focus?.length ? { focus } : {}),
-    ...(overview?.blocks.length ? { overview } : {}),
+    ...(overview && !isEmptyOverview(overview) ? { overview } : {}),
     ...(group ? { group } : {}),
     ...(target ? { target } : {}),
     ...(measure ? { measure } : {}),

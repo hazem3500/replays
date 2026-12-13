@@ -3,8 +3,19 @@ import { cleanString } from './panels.ts';
 import { focusPattern, networkMatcher } from './run-focus.ts';
 import { assertKnownKeys, isRecord, oneOf, wholeNumber } from './validate.ts';
 import { assertText, GUIDE_BLOCK_CHECKS, isTime, type OverviewGuideBlock, redactGuideBlock } from './overview-blocks.ts';
+import { assertOverviewLayout, type OverviewLayoutSpec, redactOverviewLayoutWith } from './overview-layout.ts';
 
 export type * from './overview-blocks.ts';
+export type * from './overview-layout.ts';
+export {
+  assertOverviewLayout,
+  layoutBlockIds,
+  OVERVIEW_AGGS,
+  OVERVIEW_LAYOUT_LIMITS,
+  OVERVIEW_LAYOUTS,
+  OVERVIEW_SERIES,
+  redactOverviewLayoutWith,
+} from './overview-layout.ts';
 
 /**
  * Overview spec: the story a replay's Overview tab tells, as data an agent or author attaches to a recording or a suite
@@ -53,10 +64,13 @@ export type OverviewBlock =
     }
   | OverviewGuideBlock;
 
-export interface OverviewSpec {
+export interface OverviewSpecV1 {
   version: 1;
   blocks: OverviewBlock[];
 }
+
+/** invariant: version 1 keeps rendering as before; version 2 is the slot layout in overview-layout.ts. */
+export type OverviewSpec = OverviewSpecV1 | OverviewLayoutSpec;
 
 export const OVERVIEW_LIMITS = {
   blocks: 12,
@@ -169,8 +183,9 @@ function assertBlock(value: unknown, where: string) {
 
 export function assertOverview(value: unknown, name = 'overview'): asserts value is OverviewSpec {
   if (!isRecord(value)) throw new Error(`${name} must be an object`);
+  if (value.version === 2) return assertOverviewLayout(value, name);
   assertKnownKeys(value, new Set(['version', 'blocks']), name);
-  if (value.version !== 1) throw new Error(`${name}.version must be 1`);
+  if (value.version !== 1) throw new Error(`${name}.version must be 1 or 2`);
   if (!Array.isArray(value.blocks) || value.blocks.length > OVERVIEW_LIMITS.blocks)
     throw new Error(`${name}.blocks must list at most ${OVERVIEW_LIMITS.blocks} blocks`);
   for (const [index, block] of value.blocks.entries()) assertBlock(block, `${name}.blocks[${index}]`);
@@ -182,6 +197,7 @@ export function assertOverview(value: unknown, name = 'overview'): asserts value
 
 /** The spec with its human text cleaned (URL queries, e-mail addresses, opaque tokens, host rules). Matchers stay as written. */
 export function redactOverviewWith(spec: OverviewSpec, rules: CompiledRedaction): OverviewSpec {
+  if (spec.version === 2) return redactOverviewLayoutWith(spec, rules);
   const clean = (text: string, max: number) => cleanString(text, rules, max);
   return {
     version: 1,
@@ -203,5 +219,8 @@ export function redactOverviewWith(spec: OverviewSpec, rules: CompiledRedaction)
     }),
   };
 }
+
+/** True when the spec has nothing to show; a layout is never empty because its slots fall back to session facts. */
+export const isEmptyOverview = (spec: OverviewSpec) => spec.version === 1 && spec.blocks.length === 0;
 
 export const redactOverview = (spec: OverviewSpec, redaction?: RedactionRules) => redactOverviewWith(spec, compileRedaction(redaction));

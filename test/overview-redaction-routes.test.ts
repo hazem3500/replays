@@ -106,6 +106,7 @@ describe('guide step filters on every route that accepts an Overview', () => {
       ],
     };
     const drawn = redactOverview(legacy);
+    if (drawn.version !== 1) throw new Error('expected a v1 overview');
     const block = drawn.blocks[0];
     if (block?.type !== 'guide') throw new Error('expected a guide block');
     const [first, second] = block.steps;
