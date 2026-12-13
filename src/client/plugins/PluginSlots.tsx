@@ -11,7 +11,7 @@ import './plugin-slots.css';
 
 /*
  * Client plugins' slots inside built-in views: timeline tracks under the seek bar (drawn in the scrubber's overlay
- * layer, like the comment markers) and blocks inside the Context tab. Both need the viewer's PluginContexts.
+ * layer, like the comment markers) and blocks inside the Overview's All context. Both need the viewer's PluginContexts.
  */
 
 /** Rows of plugin markers under the seek bar's bars; `width` and `inset` are the scrubber's track geometry. */
@@ -137,7 +137,7 @@ function TrackRow({
   );
 }
 
-/** The plugins' blocks for the Context tab, in order; nothing without a viewer around it. */
+/** The plugins' blocks for the Overview's All context, in order; nothing without a viewer around it. */
 export function usePluginContextSections() {
   const contextFor = useContext(PluginContexts);
   const sections = usePluginSnapshot().contextSections;

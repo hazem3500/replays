@@ -131,7 +131,7 @@ export default defineViewerPlugin((api) => {
         .map((entry) => ({ atMs: entry.at, label: entry.message, tone: entry.level === 'error' ? ('error' as const) : ('warn' as const) })),
   });
 
-  // A block inside the built-in Context tab, which follows the `compact` setting.
+  // A block inside the Overview's All context block, which follows the `compact` setting.
   api.registerContextSection({
     id: 'release',
     title: 'Acme release',

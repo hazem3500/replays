@@ -33,11 +33,11 @@ export interface SourceProvider {
   /** One of the viewer's built-in marks (PROVIDER_MARKS); a template provider whose id is a mark's name gets it by default. */
   mark?: ProviderMark;
   /**
-   * The provider's mark in the viewer (topbar chip, Context tab, index rows): a `data:image/svg+xml` URL or an https URL,
+   * The provider's mark in the viewer (topbar chip, All context, index rows): a `data:image/svg+xml` URL or an https URL,
    * drawn as an image (never inlined as markup). Without one the viewer draws its `mark`, else a link glyph.
    */
   icon?: string;
-  /** What one of its sources is, in a sentence: `Chat thread`, `Jira issue`. Used in accessible names and the Context tab. */
+  /** What one of its sources is, in a sentence: `Chat thread`, `Jira issue`. Used in accessible names and All context. */
   noun?: string;
   /**
    * The link and default label for `ref`, or undefined when `ref` is not one of this provider's. `attrs` are small facts

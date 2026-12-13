@@ -21,7 +21,7 @@ const STRINGS = {
   steps: 'Steps',
   stepCount: (count: number) => `1 of ${count}`,
   time: '0:00.0',
-  tabs: ['Console', 'Network', 'Performance', 'Context'],
+  tabs: ['Overview', 'Console', 'Network', 'Performance'],
   comments: 'Comments',
 };
 

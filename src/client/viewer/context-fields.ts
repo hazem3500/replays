@@ -117,7 +117,7 @@ export function fieldRows(fields: Record<string, unknown>, schema?: FieldSchema)
 }
 
 export interface FieldGroup {
-  /** `x-replays-group`; undefined for the properties without one (the Context tab titles those from the schema). */
+  /** `x-replays-group`; undefined for the properties without one (All context titles those from the schema). */
   title?: string;
   rows: FieldRow[];
 }

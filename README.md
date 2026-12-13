@@ -13,7 +13,7 @@ can host yourself.
 - **One timeline.** rrweb events, agent steps, console, network and performance share the same millisecond clock. Click a
   step, a request or a console line and the page jumps there.
 - **Built for debugging.** Error markers on the scrubber (console errors, failed requests), previous/next error,
-  permalinks (`?t=6.9` or `#step-3`), keyboard shortcuts, a Context tab for test metadata, and Network
+  permalinks (`?t=6.9` or `#step-3`), keyboard shortcuts, an Overview with a context strip for test metadata, and Network
   and Performance tabs that lead with what failed or was slow, and when.
 - **Capture that survives navigations.** The recorder is registered over the Chrome DevTools Protocol before the first
   page loads, pulls chunks every second and flushes on `pagehide`.
@@ -475,7 +475,7 @@ replays capture … --context-file context.json --context-schema context.schema.
 
 It comes from your runner; the CLI never reads the page's storage or an account. With `CONTEXT_SCHEMA_FILE` set, the
 server validates `fields` (JSON Schema 2020-12 via Ajv, with string formats) and `GET /api/config` hands the schema to
-the viewer, which uses `title`, `description`, property order and `format: "uri"` to render the Context tab. Without a
+the viewer, which uses `title`, `description`, property order and `format: "uri"` to render the Overview's All context block. Without a
 schema, fields still render, with humanized key names.
 
 ## Extending replays
@@ -644,10 +644,10 @@ sign-in email to match a person on the replay, or the admin role; every other ed
 The server keeps no edit history, so there is no `undo`; `pull` a backup before a big change. `replays edit --help` has the
 full reference.
 
-The Context tab can change after upload too, for a missing pull request link or a wrong environment:
+The context shown in the Overview can change after upload too, for a missing pull request link or a wrong environment:
 
 ```bash
-replays edit <id> context show              # what the Context tab shows, and who changed it last
+replays edit <id> context show              # what the Overview's context shows, and who changed it last
 replays edit <id> context set context.json  # replace it; the --context-file shape, checked like an upload (16 KB)
 replays edit <id> context merge patch.json  # app, test and fields key by key (null removes one); sources are added
 replays edit <id> context clear             # show no context

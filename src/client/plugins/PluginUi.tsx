@@ -66,7 +66,7 @@ export function usePluginContexts(bundle: ReplayBundle, player: Playback): Plugi
   return useMemo(() => pluginContexts(bundle, player), [bundle, player]);
 }
 
-/** The viewer's PluginContextFor, for parts that do not hold the bundle (the seek bar, the Context tab). */
+/** The viewer's PluginContextFor, for parts that do not hold the bundle (the seek bar, All context). */
 export const PluginContexts = createContext<PluginContextFor | null>(null);
 
 /** Draws a failed plugin view's error line into its container (`data-plugin-error`), after logging the error. */

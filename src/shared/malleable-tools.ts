@@ -38,7 +38,7 @@ Manifest:
 
 Source:
   replays.tab(id, (el, ctx) => { ... })      // draws into el, the inspector tab with that id; may return a cleanup function
-  replays.section(id, (el, ctx) => { ... }) // same, inside the Context tab
+  replays.section(id, (el, ctx) => { ... }) // same, inside the Overview's All context
   replays.track(id, (ctx) => [ ... ])        // at most 500 { atMs, label, durationMs?, tone? }; marker clicks need playback:seek
   replays.panel(id, (el, ctx) => { ... })    // same, in the side drawer
   replays.action(id, async (ctx) => { ... }) // runs once when the person picks the More-menu entry

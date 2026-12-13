@@ -101,7 +101,7 @@ describe('createRuntime: source providers and context schema', () => {
     ).rejects.toThrow(/source provider "jira" is already defined by the config/);
   });
 
-  it('merges adapter schemas into one that validates and drives the Context tab', async () => {
+  it('merges adapter schemas into one that validates and drives All context', async () => {
     const { settings } = await runtime({}, [
       plugin('a', (api) =>
         api.contextAdapter({
