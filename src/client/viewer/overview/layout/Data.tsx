@@ -225,8 +225,7 @@ interface ScopeChartProps {
   duration: number;
 }
 
-const scopeBuckets = ({ chart, points, duration }: ScopeChartProps) =>
-  points?.captured ? bucketsOf(points, chart, duration) : undefined;
+const scopeBuckets = ({ chart, points, duration }: ScopeChartProps) => (points?.captured ? bucketsOf(points, chart, duration) : undefined);
 
 function ChartName(props: ScopeChartProps) {
   const lit = useHolds(props.chart.when);
