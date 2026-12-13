@@ -176,11 +176,12 @@ test.describe('Performance on a phone', () => {
   });
 });
 
-test('an imported recording has an empty Context tab', async ({ page }) => {
+test('an imported recording shows its metadata in Overview without a separate Context tab', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/human-demo`);
   await expect(page.getByTestId('console-tab')).toBeVisible();
-  await page.getByTestId('context-tab').click();
-  await expect(page.getByTestId('context-empty')).toBeVisible();
+  await expect(page.getByTestId('context-tab')).toHaveCount(0);
+  await page.getByTestId('overview-tab').click();
+  await expect(page.getByTestId('overview-context')).toBeVisible();
 });
 
 test('context fields render without a schema: humanized keys, Yes/No, chips, nested lists, text URLs', async ({ page }) => {
@@ -200,7 +201,8 @@ test('context fields render without a schema: humanized keys, Yes/No, chips, nes
   await postBundle(page.request, server().origin, bundle);
 
   await openReplay(page, `${server().origin}/r/${id}`);
-  await page.getByTestId('context-tab').click();
+  await page.getByTestId('overview-tab').click();
+  await page.getByRole('button', { name: 'All context' }).click();
   const fields = page.getByTestId('context-fields');
   const row = (label: string) => fields.locator('.ctx-row', { has: page.locator('.ctx-label', { hasText: new RegExp(`^${label}$`) }) });
   await expect(row('Release channel')).toContainText('beta');
@@ -218,7 +220,8 @@ test('context fields render without a schema: humanized keys, Yes/No, chips, nes
 
 test('context sources, build and test details are listed, and only https URLs are links', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
-  await page.getByTestId('context-tab').click();
+  await page.getByTestId('overview-tab').click();
+  await page.getByRole('button', { name: 'All context' }).click();
   const panel = page.getByTestId('context-panel');
   const sources = panel.getByRole('region', { name: 'Sources' });
   await expect(sources.getByRole('link')).toHaveCount(2);
@@ -227,4 +230,22 @@ test('context sources, build and test details are listed, and only https URLs ar
   await expect(sources).toContainText('GitHub');
   await expect(panel.getByRole('region', { name: 'Build' })).toContainText('0.1.0');
   await expect(panel.getByRole('region', { name: 'Test' })).toContainText('rejects an unknown coupon');
+});
+
+test('an app panel longer than the inspector scrolls to its last event', async ({ page }) => {
+  const id = uniqueId('app-panel-scroll');
+  const bundle = await cloneBundle(page.request, server().origin, 'demo-shop', id, 'Long app panel fixture');
+  const events = Array.from({ length: 80 }, (_, index) => ({ at: index * 10, label: `command ${index + 1}` }));
+  bundle.panels = { version: 1, items: [{ id: 'commands', title: 'Commands', observedFrom: 0, events }] };
+  await postBundle(page.request, server().origin, bundle);
+  await openReplay(page, `${server().origin}/r/${id}`);
+  await page.getByRole('tab', { name: 'Commands' }).click();
+
+  const panel = page.getByTestId('app-panel-commands');
+  const last = panel.getByRole('button', { name: /command 80$/ });
+  await expect(last).not.toBeInViewport();
+  // why: a wheel scrolls only a scroll container, while scrollIntoView would also move the inspector's clipped box.
+  await panel.getByRole('button', { name: /command 1$/ }).hover();
+  await page.mouse.wheel(0, 5000);
+  await expect(last).toBeInViewport();
 });

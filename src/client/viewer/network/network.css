@@ -23,9 +23,6 @@
 .np-range svg, .np-icon svg, .np-search > svg { width: 14px; height: 14px; }
 .np-spacer { flex: 1; }
 .np-shown { color: var(--text-tertiary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
-.np-tally-list { min-width: 0; display: flex; align-items: center; gap: 12px; margin: 0; overflow: hidden; color: var(--text-secondary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
-.np-tally-item { flex: none; display: inline-flex; align-items: center; gap: 6px; }
-.np-tally-item[data-status="failed"] { color: var(--danger); }
 .np-icon { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: transparent; color: var(--text-secondary); cursor: pointer; }
 .np-icon:hover, .np-icon[data-active] { background: var(--surface-hover); color: var(--text); }
 .np-type { flex: none; height: 28px; display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text-secondary); font-size: var(--text-xs); white-space: nowrap; cursor: pointer; }

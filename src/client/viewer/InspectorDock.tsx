@@ -10,7 +10,7 @@ import { useNarrowerThan } from '../hooks/use-narrower-than.ts';
 import { usePanelReveal } from '../hooks/use-panel-reveal.ts';
 import { shortcutLabel } from '../shortcuts.ts';
 import type { InspectorTabItem } from './inspector-tabs.ts';
-import { badgeText } from './tab-badges.ts';
+import { tabSignal } from './tab-badges.ts';
 import { PanelPending } from './PanelPending.tsx';
 import { noteTabSwitch } from './stagger.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the dock's styles load with the lazy inspector chunk, not with every page.
@@ -54,40 +54,26 @@ export function DockPanel({ value, pending = value, children }: { value: string;
 }
 
 function TabBadge({ item }: { item: InspectorTabItem }) {
-  const text = item.badge ? badgeText(item.badge.value) : undefined;
-  const focus = item.badge?.focus ? badgeText(item.badge.focus) : undefined;
-  const failures = item.badge?.failures ? badgeText(item.badge.failures) : undefined;
+  const signal = tabSignal(item.badge);
+  if (!signal) return null;
   return (
-    <>
-      {focus ? (
-        <span className="count count-pill tab-badge tab-focus" aria-hidden="true">
-          {focus}
-        </span>
-      ) : null}
-      {text ? (
-        <span className="count count-pill tab-badge" aria-hidden="true">
-          {text}
-        </span>
-      ) : null}
-      {failures ? (
-        <span className="count tab-problem" data-tone="danger" aria-hidden="true">
-          {failures}
-        </span>
-      ) : null}
-    </>
+    <span className="count count-pill tab-badge" data-tone={signal.tone} aria-hidden="true">
+      {signal.text}
+    </span>
   );
+}
+
+/** The tab's hint: its name with what its track holds ("Network, 13 requests, 2 failed"), and the error shortcut. */
+function tabHint(item: InspectorTabItem) {
+  const name = item.badge ? `${item.label}, ${item.badge.label}` : item.label;
+  return item.errors ? STRINGS.nextError(name) : name;
 }
 
 function TabTrigger({ item, iconOnly, short }: { item: InspectorTabItem; iconOnly: boolean; short: boolean }) {
   const shortcut = item.shortcut ? shortcutLabel(item.shortcut) : undefined;
   const label = short && item.shortLabel ? item.shortLabel : item.label;
   return (
-    <Hint
-      label={item.errors ? STRINGS.nextError(item.label) : item.label}
-      side="top"
-      {...(shortcut ? { shortcut } : {})}
-      disabled={!iconOnly && !shortcut}
-    >
+    <Hint label={tabHint(item)} side="top" {...(shortcut ? { shortcut } : {})} disabled={!iconOnly && !shortcut && !item.badge}>
       <TabsTrigger
         value={item.id}
         id={`${item.id}-tab`}

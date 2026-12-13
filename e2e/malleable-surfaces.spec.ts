@@ -22,7 +22,8 @@ test('a user plugin draws sandboxed context and track surfaces and cannot seek w
   await expect(marker).toBeVisible();
   await marker.click();
   await expect(page.getByText('The marker could not be opened')).toBeVisible();
-  await page.getByTestId('context-tab').click();
+  await page.getByTestId('overview-tab').click();
+  await page.getByRole('button', { name: 'All context' }).click();
   const section = page.getByTestId('plugin:user:surface-test:summary-section');
   await expect(section.frameLocator('iframe').getByText('Sandbox title: Checkout with failures')).toBeVisible();
   await expect(section.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');

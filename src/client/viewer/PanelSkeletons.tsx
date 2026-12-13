@@ -153,46 +153,6 @@ export function ConsoleSkeleton() {
   );
 }
 
-function ContextGroup({ rowsCount, seed }: { rowsCount: number; seed: number }) {
-  return (
-    <div className="sk-ctx-group">
-      <Skeleton w={56} h={9} className="sk-heading" />
-      {rows(rowsCount).map((row, index) => (
-        <div key={row} className="sk-ctx-row">
-          <Skeleton w={at(index + seed, 64, 0.4)} h={8} />
-          <Skeleton w={`${at(index + seed, 70, 0.6)}%`} h={10} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Context: the product and environment line, a sources list, then two columns of label and value rows. */
-export function ContextSkeleton() {
-  return (
-    <SkeletonFrame panel="context" label="Loading context">
-      <div className="sk-ctx">
-        <div className="sk-ctx-summary">
-          <Skeleton w={120} h={11} />
-          <Skeleton w={56} h={20} shape="pill" />
-          <Skeleton w={90} h={8} className="sk-end" />
-        </div>
-        <Skeleton w={56} h={9} className="sk-heading" />
-        {[180, 140].map((width) => (
-          <div key={width} className="sk-ctx-source">
-            <Skeleton w={14} h={14} />
-            <Skeleton w={width} h={10} />
-          </div>
-        ))}
-        <div className="sk-ctx-groups">
-          <ContextGroup rowsCount={4} seed={0} />
-          <ContextGroup rowsCount={4} seed={3} />
-        </div>
-      </div>
-    </SkeletonFrame>
-  );
-}
-
 function CommentThreads() {
   return (
     <ol className="sk-comments">
@@ -260,7 +220,6 @@ const SKELETONS: Record<string, () => ReactNode> = {
   console: () => <ConsoleSkeleton />,
   network: () => <NetworkSkeleton />,
   performance: () => <PerformanceSkeleton />,
-  context: () => <ContextSkeleton />,
   comments: () => <CommentsSkeleton />,
   steps: () => <ListSkeleton label="Loading steps" />,
 };

@@ -1,24 +1,25 @@
 /*
- * InspectorDock.tsx: one flat tab row, evenly spaced; the order already groups the tabs, so no dividers. A badge is the
- * tab's total in a neutral pill; beside it, only when there are some, a red dot and count for failures, the same on
- * every tab (warnings show only inside their panel). Icon tabs keep the same reading in less room: the neutral total on
- * the icon's top-right corner of an equal-width, 44 px or wider cell, the failures' red dot and count on its bottom-right.
+ * InspectorDock.tsx: one flat tab row, evenly spaced; the order already groups the tabs, so no dividers. A tab carries
+ * at most one quiet count (tab-badges.ts tabSignal): what the run marked to look at in accent, else what failed with a
+ * red dot, else a total that matters on its own (comments). A healthy track's total lives in the tab's hint and its
+ * panel. Icon tabs put that one count on the icon's top-right corner of an equal-width, 44 px or wider cell.
  *
  * Pending frames (PanelSkeletons.tsx): a panel before its rows render shows a skeleton built on the loaded panel's own
  * classes, so it has the loaded geometry; only the stand-in blocks are new (components/ui/skeleton.tsx).
  */
-.tab-badge.tab-badge { justify-content: center; color: var(--text-secondary); }
+.tab-badge.tab-badge { justify-content: center; gap: 3px; color: var(--text-secondary); }
 [data-active] > .tab-badge.tab-badge { color: var(--text); }
-.tab-problem.tab-problem { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: -2px; color: var(--text-secondary); }
-.tab-problem::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--tab-tone); }
-.tab-problem[data-tone="danger"] { --tab-tone: var(--danger); }
+.tab-badge.tab-badge:is([data-tone="danger"], [data-tone="focus"]) { padding-left: 5px; }
+.tab-badge:is([data-tone="danger"], [data-tone="focus"])::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; box-sizing: border-box; }
+.tab-badge[data-tone="danger"]::before { background: var(--danger); }
+.tab-badge.tab-badge[data-tone="focus"] { background: var(--accent-soft); color: var(--accent); }
+.tab-badge[data-tone="focus"]::before { border: 1.5px solid currentcolor; }
 /* Icon tabs: equal cells across the row, the count on the icon's corner (a 16 px icon centred in the cell). */
 .inspector-tabs[data-icon-tabs] .inspector-tab.inspector-tab { min-width: 44px; flex: 1 1 0; padding: 0; }
 .inspector-tabs[data-icon-tabs] .tab-badge.tab-badge { position: absolute; top: calc(50% - 17px); left: calc(50% + 3px); min-width: 16px; padding: 0 4px; font-size: 10px; font-weight: 600; box-shadow: 0 0 0 2px var(--surface); }
-.inspector-tabs[data-icon-tabs] .tab-problem[data-tone="danger"] { position: absolute; top: calc(50% + 2px); left: calc(50% + 5px); gap: 2px; margin: 0; font-size: 10px; font-weight: 600; line-height: 12px; }
 @media (forced-colors: active) {
   .tab-badge.tab-badge { border: 1px solid CanvasText; }
-  .tab-problem::before { forced-color-adjust: none; background: Mark; }
+  .tab-badge:is([data-tone="danger"], [data-tone="focus"])::before { forced-color-adjust: none; background: Mark; }
 }
 
 
@@ -32,10 +33,7 @@
 .not-captured-cli-panel { display: grid; justify-items: start; gap: 6px; }
 
 /* Focus markers (src/shared/run-focus.ts): rows the suite run marked to look at carry an accent edge and a crosshair;
-   the tab shows how many beside its own count. */
-.tab-badge.tab-badge.tab-focus { gap: 3px; padding-left: 4px; background: var(--accent-soft); color: var(--accent); }
-.tab-badge.tab-badge.tab-focus::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border: 1.5px solid currentcolor; border-radius: 50%; box-sizing: border-box; }
-.inspector-tabs[data-icon-tabs] .tab-badge.tab-focus { display: none; }
+   the tab's one count is how many, in accent. */
 :is(.np-row, .cp-row, .pp-row)[data-focus] { box-shadow: inset 3px 0 0 var(--accent); }
 .focus-mark { display: inline-flex; flex: none; align-items: center; gap: 4px; min-width: 0; max-width: 40%; margin-left: 8px; color: var(--accent); font-family: var(--font-sans, inherit); font-size: 12px; }
 .focus-mark[data-compact] { margin: 0 6px 0 0; }

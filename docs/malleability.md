@@ -246,7 +246,7 @@ malleable: {
   enabled: true,                                                          // = beta.malleable
   scopes: ['user'],                                                       // where plugins may be kept (default: user only)
   capabilities: { 'comments:write': 'ask', 'export:download': 'deny' },   // allow | ask | deny per capability
-  lockedSurfaces: ['inspector:context'],                                  // user plugins cannot replace or hide these
+  lockedSurfaces: ['inspector:performance'],                                  // user plugins cannot replace or hide these
 },
 distribution: { name: 'acme-replays', version: '2.3.0' },                 // what this deployment is (see Upgrades)
 ```

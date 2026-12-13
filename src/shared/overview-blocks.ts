@@ -8,7 +8,10 @@ import { assertKnownKeys, isRecord, oneOf, wholeNumber } from './validate.ts';
 export type OverviewResult = 'pass' | 'fail' | 'partial';
 /** Which way a number should move: `lower` (requests, errors, milliseconds) or `higher` (frame rate, hits). */
 export type OverviewBetter = 'lower' | 'higher';
-/** Tabs a guide step can open. */
+/**
+ * Tabs a guide step can open. `context` is legacy: stored specs may still name it, and it opens the Overview, where the
+ * context now lives (views.ts `currentTab`).
+ */
 export type OverviewTab = 'network' | 'console' | 'performance' | 'context';
 
 export interface OverviewVerdict {

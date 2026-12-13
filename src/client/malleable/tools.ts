@@ -16,7 +16,7 @@ import { themeVars } from './sandbox.ts';
 
 class ToolError extends Error {}
 
-const BUILTIN_TABS: readonly BuiltinInspectorTab[] = ['console', 'network', 'performance', 'context'];
+const BUILTIN_TABS: readonly BuiltinInspectorTab[] = ['console', 'network', 'performance'];
 
 /** Every surface in the viewer now, by surface id (the ids `malleable.lockedSurfaces` uses), with who owns it. */
 function surfaces() {

@@ -59,15 +59,15 @@ describe('per-view settings', () => {
   it('opens a view on its preset tab until the person picks another there', () => {
     render('review');
     expect(latest.tab).toBe('comments');
-    act(() => latest.setTab('context'));
+    act(() => latest.setTab('console'));
     render('standard');
     render('review');
-    expect(latest.tab).toBe('context');
+    expect(latest.tab).toBe('console');
   });
 
   it('forgets the view’s remembered settings on reset', () => {
     render('review');
-    act(() => latest.setTab('context'));
+    act(() => latest.setTab('console'));
     act(() => latest.reset());
     expect(latest.tab).toBe('comments');
   });

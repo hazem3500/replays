@@ -128,7 +128,11 @@ test.describe('viewer', () => {
 
     await page.getByTestId('network-tab').click();
     await expect(page.locator('[data-request-id]')).toHaveCount(8);
-    // why: the Network tab opens with the failing request already selected.
+    await expect(page.getByTestId('request-detail')).toHaveCount(0);
+    await page
+      .getByTestId('network-list')
+      .getByRole('button', { name: /SPRING10/ })
+      .click();
     await expect(page.getByTestId('request-detail')).toContainText('/api/coupons/SPRING10');
     await expect(page.getByTestId('request-detail')).toContainText('404');
 
@@ -136,7 +140,8 @@ test.describe('viewer', () => {
     await expect(page.getByTestId('performance-vitals')).toContainText('First paint');
     await expect(page.getByTestId('performance-events')).toContainText('Long task');
 
-    await page.getByTestId('context-tab').click();
+    await page.getByTestId('overview-tab').click();
+    await page.getByRole('button', { name: 'All context' }).click();
     const panel = page.getByTestId('context-panel');
     await expect(panel).toContainText('Demo shop');
     await expect(panel.getByRole('link', { name: /^Example pull request/ })).toHaveAttribute(

@@ -68,6 +68,7 @@ export function LayoutOverview({
   doc,
   focused,
   readOnly,
+  context,
   footer,
 }: {
   bundle: ReplayBundle;
@@ -76,6 +77,8 @@ export function LayoutOverview({
   doc: Doc;
   focused: boolean;
   readOnly: boolean;
+  /** The fixed context strip: viewer chrome above the slots, never something an author fills. */
+  context?: ReactNode;
   footer?: ReactNode;
 }) {
   const player = usePlayer();
@@ -131,6 +134,7 @@ export function LayoutOverview({
   return (
     <LayoutContext value={value}>
       <div className="ov lo" data-layout={layout} aria-label={STRINGS.label} data-testid="overview-panel">
+        {context}
         <div className="lo-top">
           <VerdictSlot verdict={resolved.verdict} />
           <LayoutSwitch value={layout} onChange={choose} />

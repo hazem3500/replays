@@ -1,5 +1,5 @@
 import { DEFAULT_LEAD_MS, type ProfileViewerDefaults } from '../../shared/profiles.ts';
-import { COMPARE_VIEW, DEFAULT_VIEW, type ViewInfo, type ViewLayout } from '../../shared/views.ts';
+import { COMPARE_VIEW, currentTab, DEFAULT_VIEW, type ViewInfo, type ViewLayout } from '../../shared/views.ts';
 
 /** Where the page's view came from, first match wins. */
 export type ViewSource = 'url' | 'suite' | 'replay' | 'recordings';
@@ -79,8 +79,9 @@ export interface ViewDefaults {
 type Legacy = ProfileViewerDefaults | undefined;
 
 function inspectorDefaults(view: ViewInfo, legacy: Legacy) {
-  const tabs = view.inspector?.tabs ?? [];
-  return { inspector: legacy?.inspector ?? view.inspector?.state ?? 'open', tabs, tab: view.inspector?.tab ?? tabs[0] };
+  const tabs = (view.inspector?.tabs ?? []).map(currentTab).filter((id, index, all) => all.indexOf(id) === index);
+  const tab = view.inspector?.tab ?? view.inspector?.tabs?.[0];
+  return { inspector: legacy?.inspector ?? view.inspector?.state ?? 'open', tabs, tab: tab === undefined ? undefined : currentTab(tab) };
 }
 
 function stageDefaults(view: ViewInfo, legacy: Legacy) {

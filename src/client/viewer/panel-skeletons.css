@@ -31,12 +31,6 @@
 .sk-table[data-kind="log"] { --sk-cols: 60px minmax(0, 1fr) minmax(0, 160px); }
 .sk-table[data-kind="log"] .sk-row:not(.sk-head) { min-height: 36px; }
 
-.sk-ctx { display: grid; align-content: start; padding: 0 16px 12px; }
-.sk-ctx-summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.sk-ctx > .sk-heading { margin-top: 16px; }
-.sk-ctx-source { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-.sk-ctx-groups { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 24px; padding-top: 12px; }
-.sk-ctx-row { display: grid; grid-template-columns: minmax(0, 92px) minmax(0, 1fr); align-items: center; column-gap: 10px; min-height: 28px; }
 
 .sk-comments-wrap { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0 16px; }
 .sk-comments { flex: 1; margin: 0; padding: 0; list-style: none; }
@@ -57,7 +51,6 @@
   .sk-md { display: none; }
 }
 @container skel (min-width: 720px) {
-  .sk-ctx-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container skel (max-width: 719px) {
   .sk-vitals { padding-left: 44px; }

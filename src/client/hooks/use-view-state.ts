@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { currentTab } from '../../shared/views.ts';
 import { type InspectorTab, isInspectorTab } from '../viewer/context.ts';
 import { initialInspectorHeight } from '../viewer/inspector-size.ts';
 import type { ViewDefaults } from '../views/resolve.ts';
@@ -32,7 +33,8 @@ interface Opening {
 }
 
 function stateFor(view: string, defaults: ViewDefaults, { errorTab, fallbackTab }: Opening): ViewState {
-  const tab = errorTab ?? [readViewSetting(view, 'tab'), defaults.tab].find(isInspectorTab) ?? fallbackTab;
+  const tab =
+    errorTab ?? [readViewSetting(view, 'tab'), defaults.tab].map((id) => id && currentTab(id)).find(isInspectorTab) ?? fallbackTab;
   return {
     view,
     collapsed: errorTab ? false : (readViewFlag(view, 'dock-collapsed') ?? defaults.inspector === 'collapsed'),

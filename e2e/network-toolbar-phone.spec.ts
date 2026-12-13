@@ -67,12 +67,12 @@ test('a selected request opens beside the list on desktop and in its place on a 
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
   const checkout = page.getByTestId('network-list').getByRole('button', { name: /POST \/api\/checkout/ });
-  // why: on desktop the Network tab opens with the failing request already selected.
   const detail = page.getByTestId('request-detail');
+  await expect(detail).toHaveCount(0);
+  await checkout.press('Enter');
   await expect(detail).toContainText('503');
   await expect(detail).toContainText('Unavailable');
   await expect(page.getByTestId('network-list')).toBeVisible();
-  // why: the detail opened on its own, so a keyboard user reaches the list before Escape closes it.
   await checkout.focus();
   await page.keyboard.press('Escape');
   await expect(detail).toBeHidden();
@@ -147,8 +147,7 @@ test('the row under the pointer lights its mark on the timeline', async ({ page 
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
   const ribbon = page.getByTestId('network-ribbon');
-  // why: the failing request opens selected, so its mark is lit until the pointer names another row.
-  await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveAttribute('data-lane', 'failed');
+  await expect(ribbon.locator('.pt-mark[data-lit]')).toHaveCount(0);
   const list = page.getByTestId('network-list');
   // why: only failures draw a mark, so pointing at a healthy row lets the failed one go dark.
   await list.getByRole('button', { name: /GET \/api\/projects/ }).hover();
@@ -209,7 +208,10 @@ test('the request detail shows captured bodies, indented and redacted, and says 
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, `${server().origin}/r/${id}`);
   await page.getByTestId('network-tab').click();
-  // why: the failing request opens selected.
+  await page
+    .getByTestId('network-list')
+    .getByRole('button', { name: /coupons/ })
+    .click();
   const detail = page.getByTestId('request-detail');
   await expect(detail).toContainText('"code": "SPRING10"');
   await expect(detail.locator('.np-redacted')).toHaveText('[redacted]');
@@ -221,6 +223,10 @@ test('the request detail shows captured bodies, indented and redacted, and says 
   await seedNetworkFixture(page, plain);
   await openReplay(page, `${server().origin}/r/${plain}`);
   await page.getByTestId('network-tab').click();
+  await page
+    .getByTestId('network-list')
+    .getByRole('button', { name: /checkout/ })
+    .click();
   await expect(page.getByTestId('request-detail').getByText('Not captured: this recording kept headers only')).toHaveCount(2);
 });
 

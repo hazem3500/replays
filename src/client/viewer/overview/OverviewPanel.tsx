@@ -1,4 +1,4 @@
-import { type RefObject, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 
 import { type OverviewLayoutSpec, type OverviewSpec, type OverviewSpecV1, redactOverview } from '../../../shared/overview.ts';
 import { formatClock, type ReplayBundle } from '../../../shared/replay.ts';
@@ -7,6 +7,9 @@ import { useOverviewDoc } from '../../hooks/use-overview-doc.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 import { useViewer } from '../context.ts';
+import { useContextSchema } from '../context-schema.ts';
+import { usePluginContextSections } from '../../plugins/PluginSlots.tsx';
+import { ContextStrip } from './ContextStrip.tsx';
 import type { NetworkRow } from '../network/model.ts';
 import { Guide, type Seek } from './Guide.tsx';
 import { ReviewSummary } from './ReviewSummary.tsx';
@@ -153,6 +156,7 @@ function OverviewV1({
   suiteSummary,
   spec: authored,
   focused,
+  context,
 }: {
   bundle: ReplayBundle;
   rows: readonly NetworkRow[];
@@ -160,6 +164,8 @@ function OverviewV1({
   suiteSummary?: string | undefined;
   spec?: OverviewSpecV1 | undefined;
   focused: boolean;
+  /** The fixed context strip, drawn above the author's content. */
+  context?: ReactNode;
 }) {
   const player = usePlayer();
   const { goToStep } = useViewer();
@@ -177,6 +183,7 @@ function OverviewV1({
   const empty = !summary && !suiteSummary && resolved.every(isEmptyBlock);
   return (
     <div className="ov" ref={panel} aria-label={STRINGS.label} data-testid="overview-panel">
+      {context}
       <LeadVerdict blocks={resolved} summaries={[suiteSummary, summary]} />
       {groups.map((group) => (
         <Group key={group[0]?.id} group={group} steps={bundle.steps} duration={player.duration} scroller={panel} seek={seek} />
@@ -200,16 +207,22 @@ export function OverviewForRecording(props: {
   suiteSummary?: string | undefined;
   spec?: OverviewSpec | undefined;
   focused: boolean;
+  /** The other compared recordings' contexts, so the strip can mark what differs. */
+  peerContexts?: ReadonlyArray<Pick<ReplayBundle, 'meta' | 'context'>>;
 }) {
-  const { bundle, rows, spec: authored, focused } = props;
+  const { bundle, rows, spec: authored, focused, peerContexts, ...rest } = props;
+  const contextSchema = useContextSchema();
+  const contextSections = usePluginContextSections();
   const preview = new URLSearchParams(window.location.search).get('overview') === 'default';
   const doc = useOverviewDoc(focused && !preview ? bundle.meta.id : undefined);
   const spec = preview ? DEFAULT_LAYOUT : (doc.spec ?? authored);
   if (focused && !preview && doc.spec === undefined && authored?.version !== 1) return <LayoutSkeleton />;
-  if (spec?.version !== 2) return <OverviewV1 {...props} spec={spec} />;
+  const context = <ContextStrip bundle={bundle} peers={peerContexts ?? []} schema={contextSchema} sections={contextSections} />;
+  if (spec?.version !== 2) return <OverviewV1 {...rest} bundle={bundle} rows={rows} focused={focused} spec={spec} context={context} />;
   return (
     <LayoutOverview
       bundle={bundle}
+      context={context}
       data={overviewData(bundle, rows)}
       spec={spec}
       doc={doc}

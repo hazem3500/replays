@@ -2,16 +2,38 @@ import type { ReplayConsoleEntry } from '../../shared/replay.ts';
 import { plural } from '../plural.ts';
 
 /**
- * One compact count on an inspector tab: the whole recording's total in plain ink, then, only when there are some, how
- * many failed (a red dot and its count). Warnings show only inside their panel. Every tab reads the same way, so "8"
- * never stands for eight failures. `label` is its spoken form; the badge itself is decorative.
+ * What an inspector tab knows about its track: the whole recording's total, how many failed, and how many the suite
+ * run marked to look at. The tab shows at most one of them (see `tabSignal`); the rest is in `label`, which the tab
+ * speaks and shows in its hint, so totals stay one hover away instead of crowding the row.
  */
 export interface TabBadge {
   value: number;
   failures?: number;
   label: string;
-  /** How many of them the suite run marked to look at (src/shared/run-focus.ts); shown as its own accent count. */
+  /** How many of them the suite run marked to look at (src/shared/run-focus.ts). */
   focus?: number;
+  /** The total is itself worth seeing (comments people left), so it shows when nothing else does. */
+  notable?: true;
+}
+
+/** The one count a tab shows, and how: `focus` in accent, `danger` with a red dot, `plain` in neutral ink. */
+export interface TabSignal {
+  text: string;
+  tone: 'focus' | 'danger' | 'plain';
+}
+
+/**
+ * The one count worth a glance on a tab, or none: what the suite run marked to look at, else what failed, else a
+ * total that is notable on its own. invariant: a plain total of a healthy track never shows; the panel has it.
+ */
+export function tabSignal(badge: TabBadge | undefined): TabSignal | undefined {
+  if (!badge) return;
+  const focus = badgeText(badge.focus ?? 0);
+  if (focus) return { text: focus, tone: 'focus' };
+  const failures = badgeText(badge.failures ?? 0);
+  if (failures) return { text: failures, tone: 'danger' };
+  const total = badge.notable ? badgeText(badge.value) : undefined;
+  return total ? { text: total, tone: 'plain' } : undefined;
 }
 
 /** The badge with its focus count, spoken after the total: "14 requests, 2 to focus on". */

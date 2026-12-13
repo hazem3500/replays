@@ -77,7 +77,7 @@ export const PanelsPending: Story = {
 export const PendingFrames: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 16, padding: 16 }}>
-      {['console', 'network', 'performance', 'context', 'steps'].map((panel) => (
+      {['console', 'network', 'performance', 'steps'].map((panel) => (
         <div key={panel} style={{ height: 220, display: 'flex', flexDirection: 'column', border: '1px solid var(--line)' }}>
           <PanelPending panel={panel} />
         </div>

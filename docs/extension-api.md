@@ -60,7 +60,7 @@ export default defineConfig({
   sourceProviders: [{ id: 'jira', template: 'https://jira.example.com/browse/{ref}' }],
   beta: { editor: false },
   // Sandboxed user plugins (beta): `enabled` is the same switch as beta.malleable; the rest only narrows. File only.
-  malleable: { enabled: true, scopes: ['user'], capabilities: { 'export:download': 'deny' }, lockedSurfaces: ['inspector:context'] },
+  malleable: { enabled: true, scopes: ['user'], capabilities: { 'export:download': 'deny' }, lockedSurfaces: ['inspector:performance'] },
   distribution: { name: 'acme-replays', version: '2.3.0' }, // shown in /api/config, recorded by kept user plugins. File only.
   auth: 'acme-iap',              // AUTH_MODE: a built-in mode or an adapter a plugin registered
   storage: 'gcs',                // STORAGE: fs, s3 or a backend a plugin registered
@@ -118,7 +118,7 @@ message that starts with the plugin's name. The server prints it and exits; noth
 | Call | Registers | Conflicts |
 | --- | --- | --- |
 | `api.auth(adapter \| { name, create(env) })` | An [`AuthAdapter`](extending.md#auth-adapters) selected by `AUTH_MODE=<name>` or the config's `auth`. With exactly one registered and nothing chosen it is used; with several and nothing chosen the server refuses to start | name taken by another plugin or built in (`none`, `header`, `oidc`, `plugin`) |
-| `api.contextAdapter({ name, schema?, normalize? })` | Runs on every upload and suite registration, **before** validation: `normalize(context, { kind, identity, request })` returns the context to use. `schema` (an object schema) is merged into the deployment's context schema, which validates the result and titles the Context tab | name taken; a field defined differently by two adapters or by the schema file |
+| `api.contextAdapter({ name, schema?, normalize? })` | Runs on every upload and suite registration, **before** validation: `normalize(context, { kind, identity, request })` returns the context to use. `schema` (an object schema) is merged into the deployment's context schema, which validates the result and titles the context fields in the Overview | name taken; a field defined differently by two adapters or by the schema file |
 | `api.sourceProvider(provider)` | A `{ id, label, icon?, noun?, resolve(ref) }` link provider (chat, support, VCS style), usable as `--source id:ref` and in `context.sources`. `icon` (a `data:image/svg+xml` or https URL) and `noun` (`'Chat thread'`) are how the viewer shows its sources; `resolve` may return `attrs` ([details](extending.md#source-link-providers)) | id taken, built in (`github`, `gitlab`, `url`) or defined in the config's `sourceProviders`; an icon that is not a safe image URL |
 | `api.storage({ id, create({ env, dataDir }) })` | An [`ObjectStorage`](extending.md#storage) selected by `STORAGE=<id>` or the config's `storage`. Its `kind` is any string (usually the id); set `listCacheMs` when listing is remote and slow | id taken or built in (`fs`, `s3`, `memory`) |
 | `api.branding({ name?, logoUrl?, theme? })` | Name, logo (https URL or base64 data image) and [theme tokens](extending.md#theming-and-branding) | the same field set to different values by two plugins; the config file and environment override plugins without error |
@@ -375,7 +375,7 @@ views: [
 | `id`, `label`, `order` | Like profiles; the label is the switcher's copy (at most 24 characters) |
 | `layout` | `'single'`, `'grid'` (default) or `'spotlight'` for two or more recordings |
 | `openAt`, `leadMs` | Like a profile's `viewer.openAt` and `viewer.leadMs` |
-| `inspector` | `{ state?: 'open' \| 'collapsed' \| 'hidden', tabs?, tab?, scope?: 'single' \| 'all' }`. `tabs` orders built-in ids (`issues`, `console`, `network`, `performance`, `context`, `comments`) or plugin keys (`plugin:<plugin>:<id>`); unlisted tabs follow |
+| `inspector` | `{ state?: 'open' \| 'collapsed' \| 'hidden', tabs?, tab?, scope?: 'single' \| 'all' }`. `tabs` orders built-in ids (`issues`, `console`, `network`, `performance`, `comments`) or plugin keys (`plugin:<plugin>:<id>`); unlisted tabs follow |
 | `stage` | `{ captions?, steps?: 'open' \| 'collapsed' \| 'hidden', tracks?, chrome?: 'full' \| 'quiet' }` |
 | `headline` | `viewer.headline` slot ids shown above the stage |
 | `speed` | Playback speed on open, 0.25 to 4 |
@@ -937,7 +937,7 @@ Host browser entries can call `api.configureSlot('viewer.inspector.tabs', {
 })` and `api.registerSlotItem(slot, descriptor)`. Explicitly ordered ids precede unspecified items;
 `hide` removes items. Configuration replaces the previous configuration for that slot. Unknown ids
 are retained so configuration can precede lazy registration. Locked surfaces reject configuration
-before it changes anything. Hosts can lock legacy ids such as `inspector:context`, or any slot/item
+before it changes anything. Hosts can lock ids such as `inspector:performance`, or any slot/item
 pair such as `index.filters/core:owner`. Sandboxed user plugins cannot configure host slots.
 
 Built-in viewer items and their default order:

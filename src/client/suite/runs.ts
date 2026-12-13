@@ -155,17 +155,37 @@ export function colouredByTarget(
   runs: ReadonlyArray<Pick<ReviewSuiteIndexRun, 'sequence' | 'replayId' | 'group' | 'target' | 'measure' | 'measureMs'>>,
   baseline: string | undefined,
 ): RecordedRun[] {
-  const compared = groupRuns(runs, baseline)
-    .groups.filter((group) => group.comparison)
-    .flatMap((group) => group.runs);
-  if (!compared.length) return [...recorded];
-  const targets = [...new Set(compared.map(targetOf))];
-  const order = [...targets.filter((name) => name === baseline), ...targets.filter((name) => name !== baseline)];
-  const targetByReplay = new Map(compared.map((run) => [run.replayId, targetOf(run)]));
+  const colours = targetColours(runs, baseline);
+  if (!colours.size) return [...recorded];
+  const targetByReplay = new Map(comparedRuns(runs, baseline).map((run) => [run.replayId, targetOf(run)]));
   return recorded.map((run) => {
     const target = targetByReplay.get(run.replayId);
-    return target === undefined ? run : { ...run, colour: tileColour(Math.max(0, order.indexOf(target))) };
+    const colour = target === undefined ? undefined : colours.get(target);
+    return colour === undefined ? run : { ...run, colour };
   });
+}
+
+function comparedRuns<T extends Pick<ReviewSuiteIndexRun, 'sequence' | 'group' | 'target' | 'measure' | 'measureMs'>>(
+  runs: readonly T[],
+  baseline: string | undefined,
+) {
+  return groupRuns(runs, baseline)
+    .groups.filter((group) => group.comparison)
+    .flatMap((group) => group.runs);
+}
+
+/**
+ * Each compared target's colour, the baseline first: the colour its Compare tile and legend show. Every run of that
+ * target has it, recorded or not, so the slim rail can mark a run by its branch even when the run left no recording.
+ * Empty for a suite without a comparison group.
+ */
+export function targetColours(
+  runs: ReadonlyArray<Pick<ReviewSuiteIndexRun, 'sequence' | 'group' | 'target' | 'measure' | 'measureMs'>>,
+  baseline: string | undefined,
+): Map<string, number> {
+  const targets = [...new Set(comparedRuns(runs, baseline).map(targetOf))];
+  const order = [...targets.filter((name) => name === baseline), ...targets.filter((name) => name !== baseline)];
+  return new Map(order.map((name, index) => [name, tileColour(index)]));
 }
 
 /**

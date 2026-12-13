@@ -17,7 +17,7 @@ import {
  *     enabled: true,                                    same switch as beta.malleable (either one; they must agree)
  *     scopes: ['user'],                                 where plugins may be kept (default: user only)
  *     capabilities: { 'export:download': 'deny' },      per capability: allow | ask | deny
- *     lockedSurfaces: ['inspector:context'],            surfaces no user plugin may replace or hide
+ *     lockedSurfaces: ['inspector:performance'],            surfaces no user plugin may replace or hide
  *   }
  *
  * The host can only NARROW what a user plugin may do: a read-only capability may be `allow` (the default), `ask` or `deny`;
@@ -85,7 +85,7 @@ export function closedPolicy(): MalleablePolicy {
 const NAME = '[a-z][a-z0-9-]{0,39}';
 const LOCAL = '[a-z][a-z0-9-]{0,31}';
 /**
- * A surface id. Built-in inspector tabs are `inspector:<tab>` (`inspector:console`, `inspector:context`, …); a host plugin's
+ * A surface id. Built-in inspector tabs are `inspector:<tab>` (`inspector:console`, `inspector:performance`, …); a host plugin's
  * contributions are `inspector:<plugin>:<tab>`, `panel:<plugin>:<id>` and `action:<plugin>:<id>`. A user plugin's own
  * surfaces (`user:<id>`) cannot be locked: a user plugin only ever owns them.
  */

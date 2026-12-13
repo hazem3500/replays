@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ViewerRegistry } from '../src/client/plugins/registry.ts';
 import { inspectorTabItems, type InspectorTabContext, type TabResolver } from '../src/client/viewer/inspector-tabs.ts';
-import { badgeText, consoleBadge, tabBadge } from '../src/client/viewer/tab-badges.ts';
+import { badgeText, consoleBadge, tabBadge, tabSignal, withFocus } from '../src/client/viewer/tab-badges.ts';
 import type { ReplayConsoleEntry } from '../src/shared/replay.ts';
 
 const context = (overrides: Partial<InspectorTabContext> = {}): InspectorTabContext => ({
@@ -19,10 +19,10 @@ const log = (level: ReplayConsoleEntry['level']): ReplayConsoleEntry => ({ at: 0
 
 describe('inspector tab row', () => {
   it('gives steps no tab while the steps rail is on screen', () => {
-    expect(ids(inspectorTabItems(context({ rail: true })))).toEqual(['overview', 'console', 'network', 'performance', 'context']);
+    expect(ids(inspectorTabItems(context({ rail: true })))).toEqual(['overview', 'console', 'network', 'performance']);
   });
 
-  it('has no overview tab for a recording without an authored spec', () => {
+  it('leaves the overview tab out when the viewer says it has none', () => {
     expect(ids(inspectorTabItems(context({ overview: false })))).not.toContain('overview');
   });
 
@@ -38,7 +38,7 @@ describe('inspector tab row', () => {
     const registry = new ViewerRegistry();
     registry.configureSlot('viewer.inspector.tabs', { order: ['core:network'], hide: ['core:performance'] });
     const resolve: TabResolver = (name, builtins, input) => registry.resolveSlot(name, builtins, input);
-    expect(ids(inspectorTabItems(context(), resolve))).toEqual(['network', 'overview', 'console', 'context']);
+    expect(ids(inspectorTabItems(context(), resolve))).toEqual(['network', 'overview', 'console']);
   });
 
   it('places plugin tabs after the built-in feature tabs', () => {
@@ -85,5 +85,33 @@ describe('tab badges', () => {
 
   it('shows nothing for a zero count', () => {
     expect(badgeText(0)).toBeUndefined();
+  });
+});
+
+describe('tab signal', () => {
+  it('shows nothing for a healthy track, whatever its total', () => {
+    expect(tabSignal(tabBadge(42, ['request', 'requests']))).toBeUndefined();
+  });
+
+  it('shows only the failures when some failed, not the total beside them', () => {
+    expect(tabSignal(tabBadge(42, ['slow moment', 'slow moments'], { failures: [19, 'poor'] }))).toEqual({ text: '19', tone: 'danger' });
+  });
+
+  it('shows what the run marked to look at ahead of failures', () => {
+    const badge = withFocus(tabBadge(13, ['request', 'requests'], { failures: [2, 'failed'] }), 4);
+    expect(tabSignal(badge)).toEqual({ text: '4', tone: 'focus' });
+  });
+
+  it('keeps the totals in the spoken label once the badge drops them', () => {
+    const badge = withFocus(tabBadge(13, ['request', 'requests'], { failures: [2, 'failed'] }), 4);
+    expect(badge?.label).toBe('13 requests, 2 failed, 4 to focus on');
+  });
+
+  it('shows a notable total such as comments in plain ink', () => {
+    expect(tabSignal({ value: 3, label: '3', notable: true })).toEqual({ text: '3', tone: 'plain' });
+  });
+
+  it('caps a large signal at 99+', () => {
+    expect(tabSignal(tabBadge(400, ['entry', 'entries'], { failures: [180, 'errors'] }))?.text).toBe('99+');
   });
 });

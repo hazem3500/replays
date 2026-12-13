@@ -6,14 +6,10 @@ import { usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { type InspectorTab, useViewer } from './context.ts';
 import type { OverviewSpec } from '../../shared/overview.ts';
-import { hasOverviewContent } from './overview/has-content.ts';
 import { OverviewForRecording } from './overview/OverviewPanel.tsx';
 import { PluginContexts, PluginMount, usePluginContexts, usePluginSnapshot } from '../plugins/PluginUi.tsx';
-import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
 import { StepList } from './StepRail.tsx';
-import { ContextPanel } from './ContextPanel.tsx';
 import { activeFeatures, useFeatureBadges } from '../plugins/features.tsx';
-import { useContextSchema } from './context-schema.ts';
 import { readStorage, writeStorage } from '../storage.ts';
 import { useFilledAfterTransition } from '../hooks/use-filled-after-transition.ts';
 import type { EditTimeline } from '../../shared/edits.ts';
@@ -172,7 +168,7 @@ export const Inspector = memo(function Inspector({
   runSummary?: string | undefined;
   /** The suite's review summary, which leads the focused recording's Overview. */
   suiteSummary?: string | undefined;
-  /** The authored overview spec of the focused recording; none (and none in any column) means no Overview tab. */
+  /** The authored overview spec of the focused recording; the Overview tab always exists, because the recording's own page, viewport and context live there. */
   overview?: OverviewSpec | undefined;
   /** Original captured data: measured spans must be mapped, including starts inside cuts. */
   sourceBundle?: ReplayBundle;
@@ -203,7 +199,6 @@ export const Inspector = memo(function Inspector({
   const featureBadges = useFeatureBadges();
   // Rows fill once the page transition has landed (hooks/use-filled-after-transition.ts); until then each panel shows its pending frame.
   const filled = useFilledAfterTransition();
-  const contextSchema = useContextSchema();
   const human = bundle.meta.source === 'human';
   const consoleTrack = useMemo(() => sortByAt(bundle.console), [bundle]);
 
@@ -229,10 +224,9 @@ export const Inspector = memo(function Inspector({
   // Each plugin gets its own context (its settings); the viewer's when there is one, else made here.
   const ownContexts = usePluginContexts(bundle, player);
   const pluginContextFor = useContext(PluginContexts) ?? ownContexts;
-  const contextSections = usePluginContextSections();
   const resolved = inspectorTabItems(
     {
-      overview: hasOverviewContent([overview, runSummary, suiteSummary], compare?.columns),
+      overview: true,
       stepCount: bundle.steps.length,
       rail: !mobile,
       badges: {
@@ -248,7 +242,7 @@ export const Inspector = memo(function Inspector({
         label: featureTab.label,
         Icon: featureTab.Icon,
         ...(featureTab.shortcut ? { shortcut: featureTab.shortcut } : {}),
-        ...(featureBadges[id] ? { badge: { value: featureBadges[id], label: String(featureBadges[id]) } } : {}),
+        ...(featureBadges[id] ? { badge: { value: featureBadges[id], label: String(featureBadges[id]), notable: true } } : {}),
       })),
       panels: appPanels,
       plugins: pluginTabs.map((pluginTab) => ({ key: pluginTab.key, label: pluginTab.definition.label })),
@@ -327,9 +321,6 @@ export const Inspector = memo(function Inspector({
               }}
             />
           )}
-        </DockPanel>
-        <DockPanel value="context">
-          {split('context') ?? <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} />}
         </DockPanel>
         {appPanels.map((appPanel) => (
           <DockPanel key={panelTabId(appPanel.id)} value={panelTabId(appPanel.id)}>
