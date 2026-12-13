@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { boundaryTop, countAtEdges, snapToRowTop, type RowEdge } from '../src/client/viewer/now-boundary.ts';
 
-// Row 1 wraps to two lines, so the rows are 30, 60 and 30 px tall below a 28 px header.
+// why: row 1 wraps to two lines, so the rows are 30, 60 and 30 px tall below a 28 px header.
 const edges: RowEdge[] = [
   { index: 0, top: 28, bottom: 58 },
   { index: 1, top: 58, bottom: 118 },

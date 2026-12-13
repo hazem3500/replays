@@ -4,22 +4,22 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ReplayContext } from '../src/shared/context.ts';
-import type { ReplayBundle } from '../src/shared/replay.ts';
+import { replay } from './fixtures.ts';
 import { ContextStrip } from '../src/client/viewer/overview/ContextStrip.tsx';
 
 let root: Root;
 let host: HTMLDivElement;
 
-const META = { id: 'r', url: 'https://shop.test/', viewport: { width: 1280, height: 720 } } as ReplayBundle['meta'];
+const META = { ...replay('r').meta, url: 'https://shop.test/', viewport: { width: 1280, height: 720 } };
 
-const withContext = (app: NonNullable<ReplayContext['app']>): Pick<ReplayBundle, 'meta' | 'context'> => ({
+const withContext = (app: NonNullable<ReplayContext['app']>): { meta: typeof META; context: ReplayContext } => ({
   meta: META,
   context: { version: 1, capturedAt: '2026-10-10T12:00:00.000Z', app },
 });
 
-function render(own: NonNullable<ReplayContext['app']> | undefined, peer?: NonNullable<ReplayContext['app']>) {
-  const bundle = own ? withContext(own) : ({ meta: META } as Pick<ReplayBundle, 'meta' | 'context'>);
-  act(() => root.render(createElement(ContextStrip, { bundle, peers: peer ? [withContext(peer)] : [], schema: undefined })));
+function render(own?: NonNullable<ReplayContext['app']>, peer?: NonNullable<ReplayContext['app']>) {
+  const bundle = own ? withContext(own) : { meta: META };
+  act(() => root.render(createElement(ContextStrip, { bundle, peers: peer ? [withContext(peer)] : [] })));
 }
 
 describe('the Overview context strip', () => {
@@ -49,7 +49,7 @@ describe('the Overview context strip', () => {
   });
 
   it('still shows the page and viewport, and says so, when no context was captured', () => {
-    render(undefined);
+    render();
     expect(host.textContent).toContain('No context captured');
     expect(host.textContent).toContain('1280\u00d7720');
     expect(host.querySelector('.ov-ctx-toggle')).toBeNull();

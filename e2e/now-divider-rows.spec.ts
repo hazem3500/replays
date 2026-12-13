@@ -45,7 +45,10 @@ test('the now line sits between rows, never through a tall one, while it plays a
         if (at <= header + 2 || at >= element.getBoundingClientRect().bottom - 2) continue;
         lines.push(at - origin());
       }
-      const stray = lines.filter((y) => ![...edgesEver].some((edge) => Math.abs(edge - y) <= 1.5));
+      const stray = [];
+      for (const y of lines) {
+        if (![...edgesEver].some((edge) => Math.abs(edge - y) <= 1.5)) stray.push(y);
+      }
       return { worst: stray.length, seen: lines.length };
     });
     // why: on a phone the line is mostly pinned or held at an edge, so only the wide layout must show it between rows.

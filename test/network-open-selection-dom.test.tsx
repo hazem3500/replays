@@ -5,10 +5,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PlayerContext, ReplayController } from '@/player.ts';
-import { ViewerContext, type ViewerActions } from '@/viewer/context.ts';
+import { ViewerContext } from '@/viewer/context.ts';
 import type { NetworkRow } from '@/viewer/network/model.ts';
 import { NetworkPanel } from '@/viewer/network/NetworkPanel.tsx';
-import { waterfallFixture } from './waterfall-fixture.ts';
+import { networkViewer, waterfallFixture } from './waterfall-fixture.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -45,7 +45,7 @@ function mount(selected: string | undefined, onSelect: (id?: string) => void) {
     root.render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <PlayerContext value={new ReplayController(waterfallFixture())}>
-          <ViewerContext value={{ steps: [], errors: [], captions: false, captionNumbers: false } as unknown as ViewerActions}>
+          <ViewerContext value={networkViewer}>
             <NetworkPanel
               rows={[failedRow('a', 0), failedRow('b', 100)]}
               steps={[]}
@@ -75,7 +75,7 @@ describe('opening the Network tab', () => {
   });
 
   it('selects nothing on its own when the recording has failed requests', async () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(id?: string) => void>();
     mount(undefined, onSelect);
     await act(async () => {
       await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -85,12 +85,12 @@ describe('opening the Network tab', () => {
   });
 
   it('opens the request that is selected, such as one reached by a deep link', () => {
-    mount('b', vi.fn());
+    mount('b', vi.fn<(id?: string) => void>());
     expect(host.querySelector('.np[data-open]')).not.toBeNull();
   });
 
   it('selects a request when its row is clicked', () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<(id?: string) => void>();
     mount(undefined, onSelect);
     const row = host.querySelector<HTMLElement>('[data-request-id="a"] button, button#request-switch-a');
     act(() => row?.click());

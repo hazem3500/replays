@@ -1,3 +1,4 @@
+import type { ViewerActions } from '../src/client/viewer/context.ts';
 import type { ReplayEdits } from '../src/shared/edits.ts';
 import type { ReplayNetworkEntry } from '../src/shared/replay.ts';
 import { replay } from './fixtures.ts';
@@ -31,4 +32,25 @@ export const waterfallEdits: ReplayEdits = {
   trim: { start: 1000, end: 9000 },
   cuts: [{ id: 'wait', from: 3000, to: 4000 }],
   speeds: [{ id: 'fast', from: 4000, to: 8000, rate: 2 }],
+};
+
+const noop = () => {};
+export const networkViewer: ViewerActions = {
+  steps: [],
+  errors: [],
+  captions: false,
+  captionNumbers: false,
+  setTab: noop,
+  setExpandedRequest: noop,
+  goToStep: noop,
+  goToNextStep: noop,
+  goToPreviousStep: noop,
+  jumpToError: noop,
+  goToNextError: noop,
+  goToPreviousError: noop,
+  copyLink: noop,
+  switchFullscreen: noop,
+  openShortcuts: noop,
+  notify: noop,
+  switchCaptions: noop,
 };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ReplayContext } from '../src/shared/context.ts';
-import type { ReplayBundle } from '../src/shared/replay.ts';
+import { replay } from './fixtures.ts';
 import { contextFacts, differingKeys } from '../src/client/viewer/overview/context-facts.ts';
 import { currentTab } from '../src/shared/views.ts';
 
@@ -12,18 +12,18 @@ const context = (app: NonNullable<ReplayContext['app']>, test?: ReplayContext['t
   ...(test ? { test } : {}),
 });
 
-const meta = { id: 'r', url: 'https://shop.test/cart?token=x#top', viewport: { width: 1280, height: 720 } } as ReplayBundle['meta'];
-const of = (value: ReplayContext | undefined) => ({ meta, ...(value ? { context: value } : {}) });
+const meta = { ...replay('r').meta, url: 'https://shop.test/cart?token=x#top', viewport: { width: 1280, height: 720 } };
+const of = (value?: ReplayContext) => ({ meta, ...(value ? { context: value } : {}) });
 const facts = (app: NonNullable<ReplayContext['app']>) => contextFacts(of(context(app)));
-const keyed = (value: ReplayContext | undefined) => Object.fromEntries(contextFacts(of(value)).map((fact) => [fact.key, fact.value]));
+const keyed = (value?: ReplayContext) => Object.fromEntries(contextFacts(of(value)).map((fact) => [fact.key, fact.value]));
 
 describe('contextFacts', () => {
   it('still gives the page and viewport for a recording without context', () => {
-    expect(keyed(undefined)).toEqual({ url: 'shop.test/cart', viewport: '1280\u00d7720' });
+    expect(keyed()).toEqual({ url: 'shop.test/cart', viewport: '1280\u00d7720' });
   });
 
   it('never carries the query string or fragment of the page', () => {
-    expect(JSON.stringify(contextFacts(of(undefined)))).not.toMatch(/token|top/);
+    expect(JSON.stringify(contextFacts(of()))).not.toMatch(/token|top/);
   });
 
   it('reads browser, user, org and flags from the context fields', () => {

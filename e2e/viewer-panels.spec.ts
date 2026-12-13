@@ -176,11 +176,12 @@ test.describe('Performance on a phone', () => {
   });
 });
 
-test('an imported recording has no Context tab and no Overview', async ({ page }) => {
+test('an imported recording shows its metadata in Overview without a separate Context tab', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/human-demo`);
   await expect(page.getByTestId('console-tab')).toBeVisible();
   await expect(page.getByTestId('context-tab')).toHaveCount(0);
-  await expect(page.getByTestId('overview-tab')).toHaveCount(0);
+  await page.getByTestId('overview-tab').click();
+  await expect(page.getByTestId('overview-context')).toBeVisible();
 });
 
 test('context fields render without a schema: humanized keys, Yes/No, chips, nested lists, text URLs', async ({ page }) => {

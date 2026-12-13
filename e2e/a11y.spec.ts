@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
-import { createSuite, openReplay, uniqueId, serveApp, useTheme, gotoHydrated } from './support.ts';
+import { cloneBundle, createSuite, openReplay, uniqueId, serveApp, useTheme, gotoHydrated } from './support.ts';
 
 // axe-core over the main surfaces and overlays, in both colour schemes. Serious and critical violations fail
 // the test; moderate and minor ones are printed.
@@ -98,7 +98,11 @@ for (const theme of THEMES) {
         await audit(page, `viewer, ${tab} tab`);
       }
       await page.getByTestId('network-tab').click();
-      // why: the Network tab opens with the failing request already selected.
+      await expect(page.getByTestId('request-detail')).toHaveCount(0);
+      await page
+        .getByTestId('network-list')
+        .getByRole('button', { name: /SPRING10/ })
+        .click();
       await expect(page.getByTestId('request-detail')).toBeVisible();
       await audit(page, 'viewer, request detail');
 
@@ -127,9 +131,7 @@ for (const theme of THEMES) {
       test.slow();
       const origin = server().origin;
       const id = uniqueId('a11y-comments');
-      const bundle = (await (await page.request.get(`${origin}/api/replays/demo-shop`)).json()) as { meta: { id: string; title: string } };
-      bundle.meta.id = id;
-      bundle.meta.title = 'Comments review';
+      const bundle = await cloneBundle(page.request, origin, 'demo-shop', id, 'Comments review');
       expect((await page.request.post(`${origin}/api/replays`, { data: bundle })).status()).toBe(201);
       await openReplay(page, `${origin}/r/${id}`);
       await page.getByTestId('comments-tab').click();

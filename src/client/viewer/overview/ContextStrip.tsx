@@ -60,7 +60,7 @@ function Fact({ fact, differs }: { fact: ContextFact; differs: boolean }) {
   return (
     <div className="ov-ctx-fact" data-differs={differs || undefined} data-testid="overview-context-fact" data-key={fact.key}>
       <dt>{fact.label}</dt>
-      <dd data-mono={fact.mono || undefined}>
+      <dd data-mono={fact.mono}>
         {fact.value}
         {differs ? <span className="ov-ctx-dot" role="img" aria-label={STRINGS.differs} title={STRINGS.differs} /> : null}
       </dd>

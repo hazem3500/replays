@@ -5,11 +5,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PlayerContext, ReplayController } from '@/player.ts';
-import { ViewerContext, type ViewerActions } from '@/viewer/context.ts';
+import { ViewerContext } from '@/viewer/context.ts';
 import type { NetworkRow } from '@/viewer/network/model.ts';
 import { NetworkPanel } from '@/viewer/network/NetworkPanel.tsx';
 import { SharedFilterScope } from '@/viewer/SplitPanels.tsx';
-import { waterfallFixture } from './waterfall-fixture.ts';
+import { networkViewer, waterfallFixture } from './waterfall-fixture.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -66,7 +66,7 @@ describe('the Network header of compared recordings', () => {
       root.render(
         <QueryClientProvider client={new QueryClient()}>
           <PlayerContext value={new ReplayController(waterfallFixture())}>
-            <ViewerContext value={{ steps: [], errors: [], captions: false, captionNumbers: false } as unknown as ViewerActions}>
+            <ViewerContext value={networkViewer}>
               <SharedFilterScope active>
                 <Column name="baseline" rows={BASELINE} />
                 <Column name="candidate" rows={CANDIDATE} />

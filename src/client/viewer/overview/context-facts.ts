@@ -41,16 +41,20 @@ function flagsText(value: unknown) {
       .filter(([, state]) => state === true)
       .map(([name]) => name);
   }
-  if (!on) return undefined;
+  if (!on) return;
   return on.length ? on.toSorted().join(', ') : 'none on';
 }
 
 function browserText(value: unknown) {
   const text = Array.isArray(value) ? value.map(scalar).filter(Boolean).join(', ') : scalar(value);
-  if (!text) return undefined;
+  if (!text) return;
   const agent = /(Edg|Firefox|Chrome|Version)\/(\d+)/.exec(text);
   if (!agent) return text;
-  return `${agent[1] === 'Edg' ? 'Edge' : agent[1] === 'Version' ? 'Safari' : agent[1]} ${agent[2]}`;
+  const names = new Map([
+    ['Edg', 'Edge'],
+    ['Version', 'Safari'],
+  ]);
+  return `${names.get(agent[1] ?? '') ?? agent[1]} ${agent[2]}`;
 }
 
 /** The page the recording is of, without its query string or fragment. */
@@ -59,7 +63,7 @@ function pageText(url: string) {
     const { host, pathname } = new URL(url);
     return `${host}${pathname === '/' ? '' : pathname}`;
   } catch {
-    return undefined;
+    return;
   }
 }
 
@@ -80,7 +84,7 @@ function changeText(context: ReplayContext | undefined) {
 export function contextFacts(bundle: FactBundle | undefined): ContextFact[] {
   if (!bundle) return [];
   const { meta, context } = bundle;
-  const { app, test, fields } = context ?? {};
+  const { app = {}, test = {}, fields } = context ?? {};
   const page = meta.url ? pageText(meta.url) : undefined;
   const change = changeText(context);
   const pick = (pattern: RegExp, text: (value: unknown) => string | undefined) => {
@@ -91,26 +95,26 @@ export function contextFacts(bundle: FactBundle | undefined): ContextFact[] {
   const user = pick(FIELD_KEYS.user, scalar);
   const org = pick(FIELD_KEYS.org, scalar);
   const flags = pick(FIELD_KEYS.flags, flagsText);
-  const sameOrigin = Boolean(app?.origin && page && app.origin.endsWith(`//${page.split('/')[0]}`));
-  const facts: Array<ContextFact | undefined> = [
-    page ? { key: 'url', label: 'Page', value: page, mono: true } : undefined,
-    meta.viewport?.width
-      ? { key: 'viewport', label: 'Viewport', value: `${meta.viewport.width}\u00d7${meta.viewport.height}`, mono: true }
-      : undefined,
-    browser ? { key: 'browser', label: 'Browser', value: browser } : undefined,
-    app?.name ? { key: 'app', label: 'App', value: app.name } : undefined,
-    app?.environment ? { key: 'environment', label: 'Environment', value: app.environment } : undefined,
-    app?.version ? { key: 'version', label: 'Version', value: app.version, mono: true } : undefined,
-    app?.commit ? { key: 'commit', label: 'Commit', value: short(app.commit), mono: true } : undefined,
-    change ? { key: 'change', label: change.label, value: change.value, mono: true } : undefined,
-    app?.origin && !sameOrigin ? { key: 'origin', label: 'Origin', value: app.origin, mono: true } : undefined,
-    user ? { key: 'user', label: 'User', value: user } : undefined,
-    org ? { key: 'org', label: 'Org', value: org } : undefined,
-    flags ? { key: 'flags', label: 'Flags', value: flags } : undefined,
-    test?.suite ? { key: 'suite', label: 'Suite', value: test.suite } : undefined,
-    test?.case ? { key: 'case', label: 'Case', value: test.case } : undefined,
-  ];
-  return facts.filter((fact) => fact !== undefined);
+  const sameOrigin = Boolean(app.origin && page && app.origin.endsWith(`//${page.split('/')[0]}`));
+  const facts: ContextFact[] = [];
+  function add(key: string, label: string, value?: string, mono = false) {
+    if (value) facts.push({ key, label, value, ...(mono ? { mono } : {}) });
+  }
+  add('url', 'Page', page, true);
+  if (meta.viewport?.width) add('viewport', 'Viewport', `${meta.viewport.width}×${meta.viewport.height}`, true);
+  add('browser', 'Browser', browser);
+  add('app', 'App', app.name);
+  add('environment', 'Environment', app.environment);
+  add('version', 'Version', app.version, true);
+  if (app.commit) add('commit', 'Commit', short(app.commit), true);
+  if (change) add('change', change.label, change.value, true);
+  if (!sameOrigin) add('origin', 'Origin', app.origin, true);
+  add('user', 'User', user);
+  add('org', 'Org', org);
+  add('flags', 'Flags', flags);
+  add('suite', 'Suite', test.suite);
+  add('case', 'Case', test.case);
+  return facts;
 }
 
 /**
