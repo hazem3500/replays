@@ -2,6 +2,7 @@ import { type CompiledRedaction, compileRedaction, type RedactionRules } from '.
 import { cleanString } from './panels.ts';
 import { focusPattern, networkMatcher } from './run-focus.ts';
 import { assertKnownKeys, isRecord, oneOf, wholeNumber } from './validate.ts';
+import { parseStory, redactStorySource, StorySyntaxError } from './story.ts';
 import { assertText, GUIDE_BLOCK_CHECKS, isTime, type OverviewGuideBlock, redactGuideBlock } from './overview-blocks.ts';
 
 export type * from './overview-blocks.ts';
@@ -53,10 +54,24 @@ export type OverviewBlock =
     }
   | OverviewGuideBlock;
 
-export interface OverviewSpec {
+export interface OverviewSpecV1 {
   version: 1;
   blocks: OverviewBlock[];
 }
+
+/**
+ * Version 2: a story, short text with time-anchored directives (story.ts). Kept as its source so writers can patch it
+ * line by line and the parser's line:column errors point into what they wrote. `rev` counts saved edits.
+ */
+export interface OverviewStorySpec {
+  version: 2;
+  format: 'story';
+  source: string;
+  rev?: number;
+}
+
+/** v1 keeps rendering as blocks; v2 renders as a story. Readers switch on `version`. */
+export type OverviewSpec = OverviewSpecV1 | OverviewStorySpec;
 
 export const OVERVIEW_LIMITS = {
   blocks: 12,
@@ -167,10 +182,24 @@ function assertBlock(value: unknown, where: string) {
   check(value, where);
 }
 
+function assertStorySpec(value: Record<string, unknown>, name: string) {
+  assertKnownKeys(value, new Set(['version', 'format', 'source', 'rev']), name);
+  if (value.format !== 'story') throw new Error(`${name}.format must be story`);
+  if (typeof value.source !== 'string') throw new Error(`${name}.source must be the story text`);
+  if (value.rev !== undefined && !wholeNumber(0, 1_000_000)(value.rev)) throw new Error(`${name}.rev must be a whole number`);
+  try {
+    parseStory(value.source);
+  } catch (error) {
+    if (error instanceof StorySyntaxError) throw new Error(`${name}.source:${error.message}`);
+    throw error;
+  }
+}
+
 export function assertOverview(value: unknown, name = 'overview'): asserts value is OverviewSpec {
   if (!isRecord(value)) throw new Error(`${name} must be an object`);
+  if (value.version === 2) return assertStorySpec(value, name);
   assertKnownKeys(value, new Set(['version', 'blocks']), name);
-  if (value.version !== 1) throw new Error(`${name}.version must be 1`);
+  if (value.version !== 1) throw new Error(`${name}.version must be 1 or 2`);
   if (!Array.isArray(value.blocks) || value.blocks.length > OVERVIEW_LIMITS.blocks)
     throw new Error(`${name}.blocks must list at most ${OVERVIEW_LIMITS.blocks} blocks`);
   for (const [index, block] of value.blocks.entries()) assertBlock(block, `${name}.blocks[${index}]`);
@@ -183,6 +212,7 @@ export function assertOverview(value: unknown, name = 'overview'): asserts value
 /** The spec with its human text cleaned (URL queries, e-mail addresses, opaque tokens, host rules). Matchers stay as written. */
 export function redactOverviewWith(spec: OverviewSpec, rules: CompiledRedaction): OverviewSpec {
   const clean = (text: string, max: number) => cleanString(text, rules, max);
+  if (spec.version === 2) return { ...spec, source: redactStorySource(spec.source, (line) => clean(line, line.length + 64)) };
   return {
     version: 1,
     blocks: spec.blocks.map((block): OverviewBlock => {

@@ -12,6 +12,7 @@ import { exportVideo } from './export-command.ts';
 import { inspect } from './inspect-command.ts';
 import { pull, push, show } from './read-commands.ts';
 import { type EditOutput, only, type Session } from './session.ts';
+import { story } from './story-command.ts';
 import { caption, highlight } from './text-commands.ts';
 
 export type { EditOutput } from './session.ts';
@@ -49,6 +50,7 @@ const VALUE_FLAGS = [
   'hide-when-idle',
   'click-feedback',
   'selector',
+  'rev',
 ];
 
 const BOOLEAN_FLAGS = ['json', 'force', 'dry-run', 'reset', 'captions', 'full', 'help'];
@@ -75,6 +77,7 @@ const HANDLERS: Record<string, Handler> = {
   cursor,
   export: exportVideo,
   context,
+  story,
 };
 
 const undoError = () =>

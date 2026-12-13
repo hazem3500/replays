@@ -74,3 +74,59 @@ A suite's review summary and a run's own summary are free text, so the Overview 
 "Review notes" for the suite and "Run notes" for the run, closed until clicked. A summary alone makes the tab appear,
 so the tab shows when there is an authored spec or a summary and is hidden when there is neither. In compare mode each
 column shows its own run's verdict and notes.
+
+## Version 2: a story (concept)
+
+`{ "version": 2, "format": "story", "source": "<text>", "rev"?: N }`. Version 1 specs keep rendering as blocks; readers
+switch on `version`. The source is a short text file, not JSON, so an agent writes it the way it writes a commit message
+and a person can read it in a diff. Run `replays overview schema` for the grammar and `replays overview lint` to check a
+file. Source of truth: [`src/shared/story.ts`](../../src/shared/story.ts); example:
+[`sample/demo-shop.story.md`](../../sample/demo-shop.story.md).
+
+```text
+---
+story: 1
+title: Checkout with a bad coupon
+---
+::verdict[fail] The coupon SPRING10 is rejected: its lookup answers 404.
+::counter{series=network.failed agg=count label="Failed requests" good=zero}
+::moment[0:07.1]{step=14 tab=network filter=failed} The coupon lookup fails
+`GET /api/coupons/SPRING10` answers 404 in 7 ms.
+::action[Show the console error]{seek=0:07.2 tab=console filter=error}
+::chart{series=network.requests agg=count bucket=250ms label="Requests over time"}
+```
+
+**Reading it.** Moments render as a lyrics timeline: the one under the playhead is accented, past ones dim, and the
+panel scrolls to keep it in view while playing (`follow: none` turns that off). `::still` shows the recording's own
+thumbnail for that time. Counters and charts read the series below up to the playhead; a click or drag on a chart seeks.
+
+**Playback as input.** `{{currentTime}}`, `{{remaining}}`, `{{duration}}`, `{{playing}}`, `{{focusedSide}}` and
+`{{currentStep.index|label|id}}` fill in live. `:::when{from to step playing side}` shows its lines only while true and
+keeps their space, so nothing below moves. Actions are the only way a story does something: seek, open a tab with a
+filter, play, pause, or open the note box at the playhead. There are no scripts and no expressions.
+
+**Series.** Events (`steps`, `network.requests`, `network.failed`, `console.errors`, `console.warnings`,
+`console.entries`) take `count` or `rate`. Values (`perf.fps`, `perf.longtasks`, `perf.interactions`,
+`perf.layoutShifts`, `perf.paints`, `perf.cpu`, `perf.memory`, `panel.<id>`) also take `latest`, `max` or `sum`.
+`filter` narrows a network series by URL text and a console series by message text. A series the recording did not
+capture renders "Not recorded"; the viewer never draws a made-up line.
+
+**Writing it.** Three ways, none of them a model inside the viewer:
+
+| Who | How |
+| --- | --- |
+| An agent | `replays edit <id> story push story.md` (whole text, against the revision it read) or `replays overview add <id> --at 1:23 "..."` (one note) |
+| A person | "Note at playhead" or "Edit" in the Overview tab; problems show with line and column while typing |
+| Nobody | Without a story the tab builds one from steps, failed requests and console errors, the same text every time |
+
+**Conflicts.** The story is stored beside the bundle as `{ source, rev, pinned }`. A save sends the `rev` it read;
+a stale one gets 409 with the current story. Notes append and never conflict. Every block has an id (written as
+`id=` or derived from its line); blocks a person changes in the viewer are pinned, and an agent save that changes a
+pinned block gets 409 naming it.
+
+**Safety.** Raw HTML is an error at its line and column. Links go to `#t=<time>` (a seek) or `http(s)`; anything else is
+plain text. Sentences pass through the deployment's redaction rules before they are stored. A story is at most 32 KiB,
+80 blocks, 400 characters a line.
+
+**Compare view.** Each column reads its own run's story with its own playhead; `side=` on a `:::when` limits lines to
+one column, and `{{focusedSide}}` names the column the reader last touched.
