@@ -53,11 +53,7 @@ export function VerdictSlot({ verdict }: { verdict: LayoutVerdict }) {
     <section className="lo-verdict" data-tone={verdict.result}>
       <div className="lo-meta">
         <span className="lo-pill">
-          <AnimatedIcon
-            name={RESULT_ICON[verdict.result]}
-            size={14}
-            trigger="none"
-          />
+          <AnimatedIcon name={RESULT_ICON[verdict.result]} size={14} trigger="none" />
           {STRINGS.result[verdict.result]}
         </span>
         <PageSource />

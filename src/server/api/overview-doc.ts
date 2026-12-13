@@ -66,7 +66,8 @@ async function body(request: Request) {
 
 const stale = (current: OverviewLayoutSpec, revision: unknown) => revision !== (current.revision ?? 0);
 
-const invalid = (error: unknown) => json(400, { error: 'invalid overview', message: error instanceof Error ? error.message : String(error) });
+const invalid = (error: unknown) =>
+  json(400, { error: 'invalid overview', message: error instanceof Error ? error.message : String(error) });
 
 interface Docs {
   read: (id: string) => Promise<OverviewLayoutSpec>;

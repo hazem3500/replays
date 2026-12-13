@@ -38,7 +38,9 @@ function NoteForm() {
     if (!failure) setText('');
   };
   return (
-    <form className="lo-note" onSubmit={(event) => {
+    <form
+      className="lo-note"
+      onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
