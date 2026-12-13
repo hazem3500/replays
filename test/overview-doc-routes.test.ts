@@ -49,7 +49,7 @@ const call = async (method: string, url: string, body: unknown): Promise<Reply> 
   return { status: response.status, body: bodyOf(parsed) };
 };
 
-const stored = async (url: string): Promise<Reply['body']> => {
+const readSpec = async (url: string): Promise<Reply['body']> => {
   const parsed: unknown = await (await fetch(url)).json();
   return bodyOf(parsed);
 };
@@ -141,7 +141,7 @@ describe('the living overview routes', () => {
       const { url } = await start();
       const notes = await Promise.all([1, 2, 3, 4, 5].map((n) => call('POST', `${url}/notes`, { at: n, text: `note ${n}`, by: 'cli' })));
       expect(notes.map((reply) => reply.status)).toEqual([201, 201, 201, 201, 201]);
-      const read = await stored(url);
+      const read = await readSpec(url);
       const titles = read.spec?.slots.timeline?.moments.map((moment) => moment.title).sort();
       expect(titles).toEqual(['note 1', 'note 2', 'note 3', 'note 4', 'note 5']);
       expect(read.spec?.revision).toBe(5);
@@ -156,7 +156,7 @@ describe('the living overview routes', () => {
       const failed = await send('POST', `${url}/notes`, { at: 1, text: 'lost', by: 'cli' });
       expect(failed.status).toBeGreaterThanOrEqual(500);
       store.storage.read = read;
-      const after = await stored(url);
+      const after = await readSpec(url);
       expect(after.spec?.revision).toBe(1);
       expect(after.spec?.slots.timeline?.moments).toEqual([]);
     });
@@ -208,7 +208,7 @@ describe('the living overview routes', () => {
       await call('PUT', url, base(0));
       for (const n of [1, 2, 3]) await call('POST', `${url}/notes`, { at: n, text: `note ${n}`, by: 'human' });
       expect((await pin(url, 'note-2', 4)).status).toBe(200);
-      const current = await stored(url);
+      const current = await readSpec(url);
       const moments = current.spec?.slots.timeline?.moments.filter((moment) => moment.id !== 'note-2');
       const reply = await call('PUT', url, { ...current.spec, slots: { ...current.spec?.slots, timeline: { id: 'timeline', moments } } });
       expect(reply.status).toBe(200);
