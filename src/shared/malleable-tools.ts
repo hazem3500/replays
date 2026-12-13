@@ -137,7 +137,7 @@ export const BRIDGE_TOOLS: readonly BridgeTool[] = [
   {
     name: 'open_tab',
     description:
-      'Bring an inspector tab to the front: a built-in (console, network, performance, context) or a plugin’s (its key from get_app_state).',
+      'Bring an inspector tab to the front: a built-in (console, network, performance) or a plugin’s (its key from get_app_state).',
     inputSchema: object({ tab: { type: 'string' } }, ['tab']),
     annotations: { readOnlyHint: false },
   },

@@ -17,10 +17,7 @@ import { Identity } from '../compare/Identity.tsx';
 import { usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { readSplitWidths, writeSplitWidths } from '../views/settings.ts';
-import { usePluginContextSections } from '../plugins/PluginSlots.tsx';
 import { CarriedFilters, createFilterCarry, SharedFilters } from './carried-filters.ts';
-import { ContextPanel } from './ContextPanel.tsx';
-import { useContextSchema } from './context-schema.ts';
 import { useViewer } from './context.ts';
 import { ConsoleCapture } from './console/ConsoleCapture.tsx';
 import { buildNetworkRows, markFocus } from './network/model.ts';
@@ -47,7 +44,7 @@ export interface InspectorColumn {
   summary?: string | undefined;
 }
 
-export type SplitPanelName = 'overview' | 'console' | 'network' | 'performance' | 'context' | `panel:${string}`;
+export type SplitPanelName = 'overview' | 'console' | 'network' | 'performance' | `panel:${string}`;
 
 /** What only the focused recording has: its unedited source, its edits, the suite's review summary, the open request. */
 export interface FocusedExtras {
@@ -199,10 +196,12 @@ export function SplitPanel({
 /** One recording's Overview; only the focused column leads with the suite's review summary. */
 function OverviewColumn({
   column,
+  others,
   rows,
   suiteSummary,
 }: {
   column: InspectorColumn;
+  others: readonly InspectorColumn[];
   rows: ComponentProps<typeof OverviewForRecording>['rows'];
   suiteSummary: string | undefined;
 }) {
@@ -215,6 +214,7 @@ function OverviewColumn({
       suiteSummary={focused ? suiteSummary : undefined}
       focused={focused}
       spec={column.overview}
+      peerContexts={others.map((other) => other.bundle)}
     />
   );
 }
@@ -235,8 +235,6 @@ function ColumnBody({
 }) {
   const { setExpandedRequest, setTab, focus } = useViewer();
   const { duration } = usePlayer();
-  const contextSchema = useContextSchema();
-  const contextSections = usePluginContextSections();
   const { bundle, focused } = column;
   // invariant: request ids are positional per recording, so only the focused column shares the viewer's open request;
   // every other column keeps its own, and one column's request never opens another's.
@@ -258,12 +256,11 @@ function ColumnBody({
   }
   // why: the compared runs' markers apply to every column, so a baseline marks what the other run points at.
   const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
-  if (panel === 'overview') return <OverviewColumn column={column} rows={requests} suiteSummary={extras.suiteSummary} />;
+  if (panel === 'overview') return <OverviewColumn column={column} others={others} rows={requests} suiteSummary={extras.suiteSummary} />;
   if (panel === 'console')
     return (
       <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} focusChip={Boolean(focus?.has.console)} />
     );
-  if (panel === 'context') return <ContextPanel bundle={bundle} schema={contextSchema} sections={contextSections} />;
   if (panel === 'network')
     return (
       <NetworkPanel

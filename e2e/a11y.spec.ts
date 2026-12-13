@@ -92,7 +92,7 @@ for (const theme of THEMES) {
       test.slow();
       await openReplay(page, `${server().origin}/r/demo-shop`);
       await page.getByRole('slider', { name: 'Seek' }).press('End');
-      for (const tab of ['console', 'network', 'performance', 'context']) {
+      for (const tab of ['overview', 'console', 'network', 'performance']) {
         await page.getByTestId(`${tab}-tab`).click();
         await expect(page.getByTestId(`${tab}-tab`)).toHaveAttribute('aria-selected', 'true');
         await audit(page, `viewer, ${tab} tab`);
@@ -217,7 +217,7 @@ for (const theme of THEMES) {
       await page.keyboard.press('Escape');
 
       await openReplay(page, `${server().origin}/r/demo-shop`);
-      for (const tab of ['steps', 'console', 'network', 'performance', 'context', 'comments']) {
+      for (const tab of ['steps', 'console', 'network', 'performance', 'comments']) {
         await page.getByTestId(`${tab}-tab`).click();
         await expect(page.getByTestId(`${tab}-tab`)).toHaveAttribute('aria-selected', 'true');
         await audit(page, `phone viewer, ${tab} tab`);

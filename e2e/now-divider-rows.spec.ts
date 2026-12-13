@@ -14,7 +14,10 @@ test('the now line sits between rows, never through a tall one, while it plays a
     url: 'https://shop.test/',
   }));
   await postBundle(page.request, server().origin, bundle);
-  for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 390, height: 844 },
+  ]) {
     await page.setViewportSize(size);
     await openReplay(page, `${server().origin}/r/${id}?t=3`);
     await page.getByRole('tab', { name: /^Console/ }).click();

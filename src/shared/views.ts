@@ -6,7 +6,13 @@ export type ViewLayout = 'single' | 'grid' | 'spotlight';
 export const VIEW_LAYOUTS: readonly ViewLayout[] = ['single', 'grid', 'spotlight'];
 
 /** The inspector's built-in tabs; plugin tabs are named `plugin:<plugin>:<id>`. */
-export const VIEW_TABS = ['issues', 'console', 'network', 'performance', 'context', 'comments'] as const;
+export const VIEW_TABS = ['issues', 'console', 'network', 'performance', 'comments'] as const;
+
+/**
+ * A tab id as the inspector knows it today: the retired Context tab now lives in the Overview, so a stored view, a
+ * configured view or a guide step that still names `context` opens `overview` (docs/extension-api.md#views).
+ */
+export const currentTab = (id: string) => (id === 'context' ? 'overview' : id);
 
 /**
  * A way to look at a replay or a set of recordings: which panels lead, where playback starts, how a set is laid out.
@@ -88,7 +94,7 @@ export const BUILT_IN_VIEWS: readonly ViewPreset[] = [
     order: 3,
     openAt: 'first-error',
     leadMs: 1000,
-    inspector: { state: 'open', tabs: ['issues', 'console', 'network', 'context'] },
+    inspector: { state: 'open', tabs: ['issues', 'console', 'network'] },
     stage: { tracks: ['core:errors', 'core:steps'] },
     headline: ['core:issues'],
   },
@@ -103,7 +109,7 @@ export const BUILT_IN_VIEWS: readonly ViewPreset[] = [
     id: 'review',
     label: 'Review',
     order: 5,
-    inspector: { state: 'open', tabs: ['comments', 'context'] },
+    inspector: { state: 'open', tabs: ['comments'] },
     stage: { steps: 'collapsed', tracks: ['core:comments', 'core:steps'] },
     headline: ['core:comments'],
   },
@@ -112,7 +118,7 @@ export const BUILT_IN_VIEWS: readonly ViewPreset[] = [
     label: 'Support',
     order: 6,
     openAt: 'first-error',
-    inspector: { state: 'open', tabs: ['context', 'console', 'network'] },
+    inspector: { state: 'open', tabs: ['console', 'network'] },
   },
 ];
 

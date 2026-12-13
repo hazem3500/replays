@@ -136,7 +136,8 @@ test.describe('viewer', () => {
     await expect(page.getByTestId('performance-vitals')).toContainText('First paint');
     await expect(page.getByTestId('performance-events')).toContainText('Long task');
 
-    await page.getByTestId('context-tab').click();
+    await page.getByTestId('overview-tab').click();
+    await page.getByRole('button', { name: 'All context' }).click();
     const panel = page.getByTestId('context-panel');
     await expect(panel).toContainText('Demo shop');
     await expect(panel.getByRole('link', { name: /^Example pull request/ })).toHaveAttribute(

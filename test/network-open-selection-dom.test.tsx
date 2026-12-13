@@ -44,19 +44,19 @@ function mount(selected: string | undefined, onSelect: (id?: string) => void) {
   act(() => {
     root.render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PlayerContext value={new ReplayController(waterfallFixture())}>
-<ViewerContext value={{ steps: [], errors: [], captions: false, captionNumbers: false } as unknown as ViewerActions}>
-      <NetworkPanel
-        rows={[failedRow('a', 0), failedRow('b', 100)]}
-        steps={[]}
-        duration={1000}
-        human={false}
-        selected={selected}
-        onSelect={onSelect}
-      />
-      </ViewerContext>
-</PlayerContext>
-</QueryClientProvider>,
+        <PlayerContext value={new ReplayController(waterfallFixture())}>
+          <ViewerContext value={{ steps: [], errors: [], captions: false, captionNumbers: false } as unknown as ViewerActions}>
+            <NetworkPanel
+              rows={[failedRow('a', 0), failedRow('b', 100)]}
+              steps={[]}
+              duration={1000}
+              human={false}
+              selected={selected}
+              onSelect={onSelect}
+            />
+          </ViewerContext>
+        </PlayerContext>
+      </QueryClientProvider>,
     );
   });
 }

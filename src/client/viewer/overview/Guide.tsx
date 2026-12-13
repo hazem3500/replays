@@ -3,8 +3,9 @@ import { useId } from 'react';
 
 import type { OverviewGuide, OverviewGuideStep } from '../../../shared/overview.ts';
 import type { ReplayStep } from '../../../shared/replay.ts';
+import { currentTab } from '../../../shared/views.ts';
 import { useApplyFilters } from '../carried-filters.ts';
-import { useViewer } from '../context.ts';
+import { type InspectorTab, useViewer } from '../context.ts';
 import { guideFilters, guideWhere } from './guide-step.ts';
 
 export type Seek = (stepIndex: number | undefined, at: number) => void;
@@ -20,7 +21,7 @@ export function Guide({ block, steps, seek }: { block: OverviewGuide; steps: rea
   const go = (step: OverviewGuideStep, at: number | undefined) => {
     applyFilters(guideFilters(step));
     if (at !== undefined) seek(step.step, at);
-    if (step.tab) setTab(step.tab);
+    if (step.tab) setTab(currentTab(step.tab) as InspectorTab);
   };
   return (
     <section className="ov-card" aria-labelledby={id} data-testid="overview-guide">

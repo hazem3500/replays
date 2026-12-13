@@ -57,14 +57,6 @@ describe('panel skeletons', () => {
     expect(count('.sk-table .sk-cell .skel[data-shape="dot"]')).toBe(6);
   });
 
-  it('context mirrors the summary, sources and two columns of label and value rows', () => {
-    render('context');
-    expect(count('.sk-ctx-summary .skel')).toBe(3);
-    expect(count('.sk-ctx-source')).toBe(2);
-    expect(count('.sk-ctx-group')).toBe(2);
-    expect(count('.sk-ctx-row')).toBe(8);
-  });
-
   it('comments draw threads with an avatar each over the composer', () => {
     render('comments');
     expect(count('.sk-comments > li')).toBe(3);
