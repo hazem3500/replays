@@ -21,13 +21,30 @@ export interface EditField {
   long?: boolean;
 }
 
-/** Who wrote this slot, in a word: the reader always knows whether a sentence came from an agent, a person or the facts. */
-export function SourceLabel({ slot, id }: { slot: SlotName; id: string }) {
+const text = (kind: 'author' | 'default' | 'edited') =>
+  kind === 'edited' ? STRINGS.edited : kind === 'author' ? STRINGS.author : STRINGS.default;
+
+/** Who wrote the page, said once at the top: the verdict's source stands for every slot that shares it. */
+export function PageSource() {
+  const { sources } = useLayout();
+  return (
+    <span className="lo-source" data-kind={sources.verdict}>
+      {text(sources.verdict)}
+    </span>
+  );
+}
+
+/**
+ * Who wrote this slot, in a word, only where it differs from the page: a default among authored slots, or a person's
+ * edit. The reader still knows where every sentence came from without the same label on every block.
+ */
+export function SourceLabel({ slot, id }: { slot: SlotName; id?: string }) {
   const { sources, pinned } = useLayout();
-  const kind = pinned.has(id) ? 'edited' : sources[slot];
+  const kind = id && pinned.has(id) ? 'edited' : sources[slot];
+  if (kind === sources.verdict) return null;
   return (
     <span className="lo-source" data-kind={kind}>
-      {kind === 'edited' ? STRINGS.edited : kind === 'author' ? STRINGS.author : STRINGS.default}
+      {text(kind)}
     </span>
   );
 }

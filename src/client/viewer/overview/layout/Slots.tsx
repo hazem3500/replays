@@ -7,7 +7,7 @@ import { formatClock, type ReplayStep } from '../../../../shared/replay.ts';
 import type { LayoutCard, LayoutHero, LayoutVerdict } from '../../../../shared/overview.ts';
 import { guideWhere } from '../guide-step.ts';
 import { anchorTime, type ResolvedLayout } from './defaults.ts';
-import { SlotEdit, SourceLabel } from './SlotEdit.tsx';
+import { PageSource, SlotEdit, SourceLabel } from './SlotEdit.tsx';
 import { useHolds, useLayout } from './when.ts';
 
 const STRINGS = {
@@ -45,22 +45,24 @@ export function Still({ time, label }: { time: number; label: string }) {
   );
 }
 
+/** The outcome in one line and one sentence, with who wrote the page said once, here, for every slot that shares it. */
 export function VerdictSlot({ verdict }: { verdict: LayoutVerdict }) {
   return (
     <section className="lo-verdict" data-tone={verdict.result}>
-      <span className="lo-pill">
-        <AnimatedIcon
-          name={verdict.result === 'pass' ? 'circle-check' : verdict.result === 'fail' ? 'circle-x' : 'circle-alert'}
-          size={14}
-          trigger="none"
-        />
-        {STRINGS.result[verdict.result]}
-      </span>
-      <div className="lo-verdict-body">
-        <h2>{verdict.title}</h2>
-        {verdict.summary ? <p>{verdict.summary}</p> : null}
+      <div className="lo-meta">
+        <span className="lo-pill">
+          <AnimatedIcon
+            name={verdict.result === 'pass' ? 'circle-check' : verdict.result === 'fail' ? 'circle-x' : 'circle-alert'}
+            size={14}
+            trigger="none"
+          />
+          {STRINGS.result[verdict.result]}
+        </span>
+        <PageSource />
         <SourceLabel slot="verdict" id={verdict.id} />
       </div>
+      <h2>{verdict.title}</h2>
+      {verdict.summary ? <p>{verdict.summary}</p> : null}
       <SlotEdit
         block={verdict.id}
         what={STRINGS.verdict}
@@ -100,16 +102,13 @@ export function HeroSlot({ hero, moments }: { hero: LayoutHero; moments: Resolve
         <span className="lo-hero-time">{formatClock(shown.at)}</span>
       </button>
       <div className="lo-hero-text">
-        <h3>{shown.title}</h3>
-        {shown.caption ? (
-          <p className="lo-hero-caption" key={shown.caption}>
-            {shown.caption}
-          </p>
-        ) : null}
         <div className="lo-meta">
-          <SourceLabel slot="hero" id={hero.id} />
+          <h3>{shown.title}</h3>
           {hero.bind === 'timeline' ? <span className="lo-live">{STRINGS.follows}</span> : null}
+          <SourceLabel slot="hero" id={hero.id} />
         </div>
+        {/* invariant: the caption box keeps two lines whatever moment it shows, so playback never moves the page. */}
+        <p className="lo-hero-caption">{shown.caption}</p>
       </div>
       <SlotEdit
         block={hero.id}
@@ -125,22 +124,20 @@ export function HeroSlot({ hero, moments }: { hero: LayoutHero; moments: Resolve
 }
 
 function Card({ card, index, editable }: { card: LayoutCard; index: number; editable: boolean }) {
-  const { data, open } = useLayout();
+  const { data, open, pinned } = useLayout();
   const lit = useHolds(card.when);
   const at = anchorTime(card, data.steps);
   const where = guideWhere({ title: card.title, tab: card.tab, ...(card.filter ? { filter: card.filter } : {}) }, at);
   return (
     <li className="lo-card" data-lit={lit || undefined}>
       <button type="button" aria-label={STRINGS.open(card.title, where)} onClick={() => open(card)}>
-        <Still time={at} label={card.title} />
-        <span className="lo-card-body">
-          <span className="lo-card-index">{index + 1}</span>
-          <span className="lo-card-title">{card.title}</span>
-          {card.why ? <span className="lo-card-why">{card.why}</span> : null}
-          <span className="lo-card-where">
-            {where}
-            <AnimatedIcon name="arrow-up-right" size={12} />
-          </span>
+        <span className="lo-card-index">{index + 1}</span>
+        <span className="lo-card-title">{card.title}</span>
+        {card.why ? <span className="lo-card-why">{card.why}</span> : null}
+        <span className="lo-card-where">
+          {where}
+          <AnimatedIcon name="arrow-up-right" size={12} />
+          {pinned.has(card.id) ? <SourceLabel slot="lookHere" id={card.id} /> : null}
         </span>
       </button>
       {editable ? (
@@ -158,13 +155,14 @@ function Card({ card, index, editable }: { card: LayoutCard; index: number; edit
   );
 }
 
+/** Where to look next, as short rows that open the right tab: the hero already shows the page, so rows carry no stills. */
 export function LookHereSlot({ cards }: { cards: LayoutCard[] }) {
   const { sources } = useLayout();
   return (
     <section className="lo-section">
       <header className="lo-section-head">
         <h3>{STRINGS.lookHere}</h3>
-        <SourceLabel slot="lookHere" id={cards[0]?.id ?? 'look'} />
+        <SourceLabel slot="lookHere" />
       </header>
       <ol className="lo-cards">
         {cards.map((card, index) => (
