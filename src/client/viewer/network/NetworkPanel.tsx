@@ -5,7 +5,6 @@ import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { cssVars } from '../../lib/css-vars.ts';
 
 import type { ReplayCaptured, ReplayStep } from '../../../shared/replay.ts';
-import { useFailedRequestOnOpen } from '../../hooks/use-failed-request-on-open.ts';
 import { useNarrowerThan } from '../../hooks/use-narrower-than.ts';
 import { Button } from '@/components/ui/button.tsx';
 import { Empty } from '../Empty.tsx';
@@ -56,7 +55,7 @@ function emptyCopy(total: number, human: boolean) {
 }
 
 /**
- * The Network tab: what failed or was slow, and when. Status chips (the filters and the summary), a timeline for "when" (collapsible), the list for "how long", and the selected
+ * The Network tab: what failed or was slow, and when. It opens with no request selected; only a click, Enter or a deep link opens one. Status chips (the filters and the summary), a timeline for "when" (collapsible), the list for "how long", and the selected
  * request's detail beside it or, on a narrow panel, in its place.
  */
 export function NetworkPanel({
@@ -76,7 +75,7 @@ export function NetworkPanel({
   duration: number;
   human: boolean;
   selected: string | undefined;
-  onSelect: (id?: string, auto?: boolean) => void;
+  onSelect: (id?: string) => void;
   peers?: readonly NetworkPeer[] | undefined;
   /** What the recording kept (`meta.captured`), for the detail's body sections. */
   captured?: ReplayCaptured | undefined;
@@ -87,7 +86,6 @@ export function NetworkPanel({
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
-  useFailedRequestOnOpen({ panel, rows, selected, onSelect, sideWidth: SIDE_DETAIL_MIN_WIDTH });
   const panelWidth = useElementWidth(panel, SIDE_DETAIL_MIN_WIDTH);
   const [detailWidth, setDetailWidth] = useState(400);
   const [chosen, setFilter] = useCarriedFilter('network', NO_FILTER, withoutRange);

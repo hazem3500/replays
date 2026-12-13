@@ -241,6 +241,13 @@ function ColumnBody({
   // invariant: request ids are positional per recording, so only the focused column shares the viewer's open request;
   // every other column keeps its own, and one column's request never opens another's.
   const [ownRequest, setOwnRequest] = useState<string | undefined>();
+  const [ownBundleId, setOwnBundleId] = useState(bundle.meta.id);
+  if (ownBundleId !== bundle.meta.id) {
+    setOwnBundleId(bundle.meta.id);
+    setOwnRequest(undefined);
+  }
+  // invariant: leaving Network forgets a column's own open request, as it does the viewer's, so the tab reopens on its list.
+  if (panel !== 'network' && ownRequest !== undefined) setOwnRequest(undefined);
   const source = focused ? extras.sourceBundle : bundle;
   const timeline = focused ? extras.timeline : undefined;
   const human = bundle.meta.source === 'human';

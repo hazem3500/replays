@@ -319,8 +319,12 @@ export function Viewer({
   }, [collapsed]);
   // why: stacked layouts share one panel, with Steps selected until a diagnostics tab is chosen.
   const [stepsSelected, setStepsSelected] = useState(!hasOverview);
+  const [expandedRequest, setExpandedRequest] = useState<string>();
   const setTab = useCallback(
     (next: InspectorTab, persist = true) => {
+      // invariant: a request is open only by an explicit choice (click, Enter, deep link); leaving Network forgets it so
+      // coming back shows the list, never a row picked earlier.
+      if (next !== 'network') setExpandedRequest(undefined);
       storeTab(next, persist);
       setStepsSelected(false);
       onTabChange?.(next);
@@ -337,15 +341,12 @@ export function Viewer({
         : undefined,
     [stacked, stepsSelected],
   );
-  // invariant: `auto` marks the failed request Network selects on its own; only a person's pick grows the panel.
-  const [request, setRequest] = useState<{ id: string; auto: boolean }>();
-  const expandedRequest = request?.id;
   // invariant: request ids are positional per recording, so an open request never carries over when compare focus
   // moves this viewer to another recording (state adjusted during render, no stale frame).
   const [expandedFor, setExpandedFor] = useState(bundle.meta.id);
   if (expandedFor !== bundle.meta.id) {
     setExpandedFor(bundle.meta.id);
-    setRequest(undefined);
+    setExpandedRequest(undefined);
   }
   // An expanded request needs room: a short desktop panel grows to 45% of the window while it is open (not
   // persisted) and goes back to the person's height when it closes or the tab changes, unless they resized it
@@ -355,7 +356,7 @@ export function Viewer({
   useEffect(() => {
     inspectorHeightRef.current = inspectorHeight;
   }, [inspectorHeight]);
-  const roomForRequest = Boolean(request && !request.auto) && tab === 'network' && !stacked && !collapsed;
+  const roomForRequest = expandedRequest !== undefined && tab === 'network' && !stacked && !collapsed;
   useEffect(() => {
     const element = shell.current;
     const animate = () => {
@@ -417,7 +418,6 @@ export function Viewer({
   const renamed = useStepRenaming();
   const steps = labelledSteps(bundle.steps, renamed);
   const actions = useMemo<ViewerActions>(() => {
-    const setExpandedRequest = (id: string | undefined, auto = false) => setRequest(id ? { id, auto } : undefined);
     // Shortcuts and jumps that land in the panel unfold it first, transiently. Playback, seeks and steps never do.
     const showPanel = () => {
       if (collapsedRef.current) setCollapsed(false, false);
