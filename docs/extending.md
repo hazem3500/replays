@@ -85,7 +85,7 @@ Run `describeAuthAdapter` from `@hazem3500/replays/server/testing` against your 
 
 Set `CONTEXT_SCHEMA_FILE` on the server (and pass the same file to `replays capture --context-schema` to fail
 before the browser starts). Uploads violating it get `400 context.fields.plan must be equal to one of the allowed
-values`. The viewer renders the Context tab from the schema: `title` as the label, `description` as help text,
+values`. The viewer renders the Overview's All context block from the schema: `title` as the label, `description` as help text,
 property order, booleans as Yes/No, scalar arrays as chips, nested objects as indented lists, `format: "uri"` as a link
 (`https:` only). Limits independent of the schema: 16 KB per context, depth 6, 100 keys per object.
 
@@ -149,17 +149,17 @@ api.sourceProvider({
 });
 ```
 
-- `icon` is shown on the topbar's source chip, in the Context tab's Sources and on the index row. It must be a
+- `icon` is shown on the topbar's source chip, in All context's Sources and on the index row. It must be a
   `data:image/svg+xml` URL or an https URL (checked at start; at most 8 KB) and is always drawn as an `<img>`, never inlined as
   markup, so an SVG cannot run script. Without one the viewer draws the provider's `mark`.
 - `mark` names one of the viewer's built-in monochrome marks, drawn in the text colour so it follows the theme: `github`,
   `gitlab`, `slack`, `linear`, `jira`, `notion` or `link` (the default). The built-in providers carry theirs, and a
   config-file provider whose id is a mark's name (`"id": "jira"`) gets that mark without saying so.
 - `noun` is short text naming what a source is; it joins the chip's and index link's accessible names and leads the source's line in
-  the Context tab.
+  All context.
 - `attrs` returned by `resolve` are kept on the stored source (`context.sources[].attrs`: at most 8 entries, keys like
   `[A-Za-z][\w-]*`, values short text or finite numbers; anything else is dropped) and, capped to 4 entries of 80 characters, on the
-  index summary's `sources`. The Context tab lists their values after the noun; client plugins read them from
+  index summary's `sources`. All context lists their values after the noun; client plugins read them from
   `ctx.replay.context.sources`. A producer that sends an already resolved source (with a `url`) may send `attrs` too.
 - Config-file providers accept `icon`, `mark` and `noun` as well: `{ "id": "tickets", "template": "…", "noun": "Jira issue", "mark": "jira" }`.
 

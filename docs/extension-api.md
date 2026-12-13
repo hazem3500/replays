@@ -581,7 +581,7 @@ export default defineViewerPlugin((api) => {
 });
 ```
 
-- **Inspector tabs** join Console / Network / Performance / Context in the bottom panel (`data-testid="plugin:<plugin>:<id>-tab"`,
+- **Inspector tabs** join Overview / Console / Network / Performance in the bottom panel (`data-testid="plugin:<plugin>:<id>-tab"`,
   content `…-panel`).
 - **Viewer actions** are items in the header's **More** menu (`data-testid="plugin-action:<plugin>:<id>"`); `when` can hide one per replay.
   `placement: 'bar'` makes one an icon button in the header, after the built-in actions, with its label as the tooltip and accessible
@@ -595,7 +595,7 @@ export default defineViewerPlugin((api) => {
   draws a range. Hover or focus shows the label; a click seeks to `atMs`; a track is one tab stop and the arrow keys walk its marks.
   Markers outside the replay, without a label or a finite `atMs`, and past `MAX_TRACK_MARKERS` (500, exported) are left out with a
   console warning (`data-testid="plugin-track:<plugin>:<id>"`, each mark `plugin-track-marker`).
-- **Context sections** draw a block inside the built-in **Context** tab, after its own groups, under a heading with your `title`
+- **Context sections** draw a block inside the Overview's **All context** block, after its own groups, under a heading with your `title`
   (`data-testid="plugin:<plugin>:<id>-section"`); not a tab of their own. They show even for a replay without context.
 - **Settings** are per-person preferences at the bottom of the **More** menu: `type: 'boolean'` is a check item, `type: 'choice'`
   (at least two `options`, `label` defaulting to the value) a labelled group of radio items. Values are kept in the browser's
@@ -944,7 +944,7 @@ Built-in viewer items and their default order:
 
 | Slot | Built-in items |
 | --- | --- |
-| `viewer.inspector.tabs` | `core:steps` (only without the steps rail, so on phones), `core:console`, `core:network`, `core:performance`, `core:context`, then built-in feature tabs such as `core:comments` |
+| `viewer.inspector.tabs` | `core:overview`, `core:steps` (only without the steps rail, so on phones), `core:console`, `core:network`, `core:performance`, then built-in feature tabs such as `core:comments` |
 | `viewer.actions` | `core:view` (view choices in More at every width; still hideable through this slot), `core:compare`, `core:edit` (when editing is on), `core:info`, `core:link`, `core:download`; phones show `core:compare` and `core:edit` in the bar and the rest in More |
 | `viewer.headline` | `core:compare-summary`, `core:issues`, `core:vitals`, `core:comments`; only the ids the open view lists show ([views](#headline-tiles)) |
 | `viewer.context.sections` | `core:summary`, `core:sources` (when the replay has sources), `core:fields` |

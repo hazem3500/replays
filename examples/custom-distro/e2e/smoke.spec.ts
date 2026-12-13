@@ -147,12 +147,13 @@ test.describe('context adapter, source provider, hooks, custom tab, action and p
     expect(summary.sources[0]).toMatchObject({ provider: 'acme-chat', attrs: { channel: 'C123' } });
   });
 
-  test('the chat provider’s icon is drawn as an image on the topbar chip, in the Context tab and on the index row', async ({ page }) => {
+  test('the chat provider’s icon is drawn as an image on the topbar chip, in All context and on the index row', async ({ page }) => {
     await page.goto(`${origin}${BASE}/r/${id}`);
     const chip = page.getByTestId('source-chip');
     await expect(chip).toHaveAttribute('aria-label', /Acme Chat thread/);
     await expect(chip.locator('img[data-provider-icon="acme-chat"]')).toHaveAttribute('src', /^data:image\/svg\+xml/);
-    await page.getByTestId('context-tab').click();
+    await page.getByTestId('overview-tab').click();
+    await page.getByRole('button', { name: 'All context' }).click();
     const row = page.locator('.ctx-source').first();
     await expect(row.locator('img[data-provider-icon="acme-chat"]')).toBeVisible();
     await expect(row).toContainText('Acme Chat thread · C123');
@@ -179,10 +180,11 @@ test.describe('context adapter, source provider, hooks, custom tab, action and p
     expect((await request.get(`${origin}${BASE}/_distro/stats`, { headers: { [IDENTITY_HEADER]: 'nope' } })).status()).toBe(403);
   });
 
-  test('the Context tab renders the adapter’s fields with the schema’s titles', async ({ page }) => {
+  test('All context renders the adapter’s fields with the schema’s titles', async ({ page }) => {
     await page.goto(`${origin}${BASE}/r/${id}`);
     await expect(page.getByTestId('replay-player').locator('iframe')).toBeAttached();
-    await page.getByTestId('context-tab').click();
+    await page.getByTestId('overview-tab').click();
+    await page.getByRole('button', { name: 'All context' }).click();
     const panel = page.getByTestId('context-fields');
     await expect(panel.locator('> dl > .ctx-row > dt')).toHaveText(['Environment', 'Uploaded by']);
     await expect(panel).toContainText('staging');
@@ -281,10 +283,11 @@ test.describe('context adapter, source provider, hooks, custom tab, action and p
     await expect(page.locator('.plugin-drawer')).toContainText(/Seeked to \d+ ms/);
   });
 
-  test('the Context section draws inside the Context tab and follows a boolean setting from the More menu', async ({ page }) => {
+  test('the Context section draws inside All context and follows a boolean setting from the More menu', async ({ page }) => {
     await page.goto(`${origin}${BASE}/r/${id}`);
     await expect(page.getByTestId('replay-player').locator('iframe')).toBeAttached();
-    await page.getByTestId('context-tab').click();
+    await page.getByTestId('overview-tab').click();
+    await page.getByRole('button', { name: 'All context' }).click();
     const section = page.getByTestId('plugin:acme-distro:release-section');
     await expect(section).toContainText('Acme release');
     await expect(section.getByTestId('acme-release')).toHaveText(/^Released to staging, recorded /);
@@ -300,7 +303,8 @@ test.describe('context adapter, source provider, hooks, custom tab, action and p
 
     // Stored per person in this browser: still on after a reload.
     await page.reload();
-    await page.getByTestId('context-tab').click();
+    await page.getByTestId('overview-tab').click();
+    await page.getByRole('button', { name: 'All context' }).click();
     await expect(page.getByTestId('plugin:acme-distro:release-section').getByTestId('acme-release')).toHaveText('staging');
   });
 
@@ -371,7 +375,7 @@ test.describe('comments work through the plugin surface with the distribution’
   test('the custom tab, the Comments tab and the built-in tabs live side by side', async ({ page }) => {
     await page.goto(`${origin}${BASE}/r/${id}`);
     await expect(page.getByTestId('replay-player').locator('iframe')).toBeAttached();
-    for (const tab of ['console-tab', 'context-tab', 'comments-tab', 'plugin:acme-distro:build-tab'])
+    for (const tab of ['overview-tab', 'console-tab', 'comments-tab', 'plugin:acme-distro:build-tab'])
       await expect(page.getByTestId(tab)).toBeVisible();
   });
 });

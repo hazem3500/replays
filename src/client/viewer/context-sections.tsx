@@ -17,7 +17,7 @@ function slotId(node: ReactNode) {
 }
 
 /**
- * The Context tab's blocks as one ordered `viewer.context.sections` list: the built-ins (`core:*`, each marked with its
+ * All context's blocks as one ordered `viewer.context.sections` list: the built-ins (`core:*`, each marked with its
  * slot id) and the plugin sections the plugin renderer drew, placed where the slot's order puts them; hidden ids drop
  * out. Plugin nodes the registry does not know (late registrations) follow at the end.
  */

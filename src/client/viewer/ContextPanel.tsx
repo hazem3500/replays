@@ -33,7 +33,7 @@ import { Badge } from '@/components/ui/badge.tsx';
 import './context-panel.css';
 
 /*
- * The Context tab: a properties panel for the opt-in replay context (see README "Capture a replay").
+ * The Overview's All context block: a properties panel for the opt-in replay context (see README "Capture a replay").
  * A summary line (app, environment, snapshot age), the source links that explain why the replay exists, then
  * App / Test groups of label–value rows and one group for the deployment's own `fields`, rendered from the
  * configured JSON Schema (context-fields.ts). Groups and rows with no data are omitted.
@@ -101,7 +101,7 @@ const CORE_SECTIONS: readonly SlotDescriptor<SectionContext, ReactNode>[] = [
   { id: 'core:fields', order: 300, render: ({ context, schema }) => <Groups context={context} schema={schema} /> },
 ];
 
-/** One plugin block in the Context tab: the same heading as a built-in group, the plugin's DOM below it. */
+/** One plugin block in All context: the same heading as a built-in group, the plugin's DOM below it. */
 export function ContextSection({ title, testId, children }: { title: string; testId: string; children: ReactNode }) {
   const heading = useId();
   return (

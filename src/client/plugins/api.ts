@@ -209,7 +209,7 @@ export interface TimelineTrackDefinition {
 
 export interface ContextSectionDefinition {
   id: string;
-  /** The block's heading inside the Context tab. */
+  /** The block's heading inside the Overview's All context. */
   title: string;
   /** Lower first; sections come after the built-in groups. Default 0. */
   order?: number;
@@ -240,7 +240,7 @@ export interface ViewerPluginApi {
   registerIndexSection(definition: IndexSectionDefinition): void;
   /** A row of markers or ranges under the seek bar. */
   registerTimelineTrack(definition: TimelineTrackDefinition): void;
-  /** A block inside the built-in Context tab (not a tab of its own). */
+  /** A block inside the Overview's All context block (not a tab of its own). */
   registerContextSection(definition: ContextSectionDefinition): void;
   /** A per-person preference in the More menu, stored in the browser; read it with `context.settings`. */
   registerSetting(definition: SettingDefinition): void;

@@ -205,7 +205,7 @@ menu, and `registerIndexSection({ id, title, render(el, { summaries, me, apiUrl 
 
 Already: inspector tabs, side panels and More-menu actions drawing into a DOM node. New: `placement: 'bar'` for actions; timeline tracks
 (`markers(ctx)` returns `{ atMs, durationMs?, label, tone }[]`, drawn as a row on the seek bar, click seeks); context sections (a block
-inside the built-in Context tab, and schema hints `x-replays-widget: 'signals'` for tri-state flag lists, `x-replays-group` and
+inside the Overview's All context block, and schema hints `x-replays-widget: 'signals'` for tri-state flag lists, `x-replays-group` and
 `x-replays-order`); settings (a typed toggle or choice in the More menu, stored per person, readable as `ctx.settings`).
 
 ### 5.8 Theme and brand

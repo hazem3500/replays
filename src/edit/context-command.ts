@@ -33,7 +33,7 @@ function output(session: Session, action: string, headline: string, read: Contex
   };
 }
 
-/** `replays edit <id> context ...`: what the viewer's Context tab shows, changed after upload. */
+/** `replays edit <id> context ...`: what the Overview's context shows, changed after upload. */
 export async function context(session: Session, args: ParsedArgs): Promise<EditOutput> {
   only(args, [], 'context');
   const [action, file] = positionals(args, { min: 1, max: 2 }, USAGE);
@@ -47,7 +47,7 @@ export async function context(session: Session, args: ParsedArgs): Promise<EditO
     case 'merge':
       return output(session, 'merge', 'Context updated', await client.context({ method: 'PATCH', body: await contextFile(file) }));
     case 'clear':
-      return output(session, 'clear', 'Context cleared: the Context tab shows nothing', await client.context({ method: 'DELETE' }));
+      return output(session, 'clear', 'Context cleared: the Overview shows no context', await client.context({ method: 'DELETE' }));
     default:
       throw usageError(`unknown context command "${action}"; usage: replays edit <id> ${USAGE}`);
   }

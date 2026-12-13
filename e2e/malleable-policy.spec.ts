@@ -16,7 +16,7 @@ import {
 } from './malleable-support.ts';
 import { serveApp } from './support.ts';
 
-// A host that narrows user plugins: personal plugins only, no downloads, the Context tab locked, and a named distribution.
+// A host that narrows user plugins: personal plugins only, no downloads, the context surface locked, and a named distribution.
 const configFile = join(mkdtempSync(join(tmpdir(), 'replays-policy-e2e-')), 'replays.config.json');
 writeFileSync(
   configFile,

@@ -45,7 +45,7 @@ export interface ContextInfo {
  */
 export interface ContextAdapter {
   readonly name: string;
-  /** Schema of the `fields` this adapter owns. Merged into the deployment's schema (it drives validation and the Context tab). */
+  /** Schema of the `fields` this adapter owns. Merged into the deployment's schema (it drives validation and the Overview's All context). */
   readonly schema?: ContextFieldsSchema;
   /** Returns the context to use (the input may be `undefined` when the producer sent none). */
   normalize?(context: ReplayContext | undefined, info: ContextInfo): ReplayContext | undefined | Promise<ReplayContext | undefined>;

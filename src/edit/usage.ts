@@ -42,7 +42,7 @@ Export
                                 render the edited video on the server and download it, with progress.
                                 --speed is one of 0.25 0.5 1 1.5 2 4 8; --full plays idle gaps instead of skipping them
 
-Context (the viewer's Context tab: app, test, sources and fields)
+Context (the Overview's context: app, test, sources and fields)
   context show                  the context the viewer shows, and who last changed it
   context set <context.json>    replace it; the file has the --context-file shape (at most 16 KB, checked like an upload)
   context merge <patch.json>    merge into it: app, test and fields key by key (null removes a key), sources added or
