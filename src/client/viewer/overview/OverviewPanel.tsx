@@ -6,6 +6,9 @@ import { useKeepInView } from '../../hooks/use-keep-in-view.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 import { useViewer } from '../context.ts';
+import { useContextSchema } from '../context-schema.ts';
+import { usePluginContextSections } from '../../plugins/PluginSlots.tsx';
+import { ContextStrip } from './ContextStrip.tsx';
 import type { NetworkRow } from '../network/model.ts';
 import { Guide, type Seek } from './Guide.tsx';
 import { ReviewSummary } from './ReviewSummary.tsx';
@@ -143,6 +146,7 @@ export function OverviewForRecording({
   suiteSummary,
   spec: authored,
   focused,
+  peerContexts = [],
 }: {
   bundle: ReplayBundle;
   rows: readonly NetworkRow[];
@@ -150,10 +154,14 @@ export function OverviewForRecording({
   suiteSummary?: string | undefined;
   spec?: OverviewSpec | undefined;
   focused: boolean;
+  /** The other compared recordings' contexts, so the strip can mark what differs. */
+  peerContexts?: ReadonlyArray<Pick<ReplayBundle, 'meta' | 'context'>>;
 }) {
   const player = usePlayer();
   const { goToStep } = useViewer();
   const panel = useRef<HTMLDivElement>(null);
+  const contextSchema = useContextSchema();
+  const contextSections = usePluginContextSections();
   const data: OverviewData = {
     steps: bundle.steps,
     requests: rows.map((row) => ({
@@ -176,6 +184,7 @@ export function OverviewForRecording({
   const empty = !summary && !suiteSummary && resolved.every(isEmptyBlock);
   return (
     <div className="ov" ref={panel} aria-label={STRINGS.label} data-testid="overview-panel">
+      <ContextStrip bundle={bundle} peers={peerContexts} schema={contextSchema} sections={contextSections} />
       <LeadVerdict blocks={resolved} summaries={[suiteSummary, summary]} />
       {groups.map((group) => (
         <Group key={group[0]?.id} group={group} steps={bundle.steps} duration={player.duration} scroller={panel} seek={seek} />

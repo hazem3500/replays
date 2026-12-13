@@ -264,7 +264,7 @@ malleable: {
   enabled: true,
   scopes: ['user', 'workspace'],
   capabilities: { 'comments:write': 'ask', 'export:download': 'deny' },  // the host can narrow, never widen
-  lockedSurfaces: ['inspector:context'],                                // user plugins cannot replace or hide these
+  lockedSurfaces: ['inspector:performance'],                                // user plugins cannot replace or hide these
 },
 ```
 

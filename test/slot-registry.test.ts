@@ -40,9 +40,9 @@ describe('unified slots', () => {
   });
 
   it('enforces both legacy and slot/item locked surfaces before changing configuration', () => {
-    const policy = parseMalleablePolicy({ lockedSurfaces: ['inspector:context', 'index.filters/core:owner'] });
+    const policy = parseMalleablePolicy({ lockedSurfaces: ['inspector:console', 'index.filters/core:owner'] });
     const registry = new ViewerRegistry(() => policy);
-    expect(() => registry.configureSlot('viewer.inspector.tabs', { hide: ['core:context'] })).toThrow(/locked/);
+    expect(() => registry.configureSlot('viewer.inspector.tabs', { hide: ['core:console'] })).toThrow(/locked/);
     expect(() => registry.configureSlot('index.filters', { order: ['core:owner'] })).toThrow(/locked/);
   });
 

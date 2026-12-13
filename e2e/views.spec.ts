@@ -35,8 +35,9 @@ test('switching views keeps the player and the playhead, and the address names t
   await pickView(page, 'Review');
   await expect(page).toHaveURL(/\?t=3&view=review$/);
   await expect(shell(page)).toHaveAttribute('data-view', 'review');
-  // why: Review leads with Comments (on in this server), then Context.
-  await expect(page.getByRole('tab').first()).toHaveAttribute('id', 'comments-tab');
+  // why: Overview stays pinned ahead of the view's preferred tab.
+  await expect(page.getByRole('tab').first()).toHaveAttribute('id', 'overview-tab');
+  await expect(page.getByRole('tab').nth(1)).toHaveAttribute('id', 'comments-tab');
   await expect(page.getByTestId('comments-tab')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByTestId('replay-player').locator('iframe[data-marked]')).toHaveCount(1);
   await expect(page.getByTestId('playhead')).toHaveText('0:03.0');

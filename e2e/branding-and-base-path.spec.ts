@@ -108,7 +108,8 @@ test.describe('context fields through a configured JSON Schema', () => {
     await postBundle(page.request, origin(), bundle);
 
     await openReplay(page, `${origin()}/r/${id}`);
-    await page.getByTestId('context-tab').click();
+    await page.getByTestId('overview-tab').click();
+    await page.getByRole('button', { name: 'All context' }).click();
     const panel = page.getByTestId('context-fields');
     const labels = panel.locator('> dl > .ctx-row > dt');
     // Schema order first (ticket, channel, internal, labels, owner), then keys the schema does not describe.

@@ -5,7 +5,6 @@ import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { cssVars } from '../../lib/css-vars.ts';
 
 import type { ReplayCaptured, ReplayStep } from '../../../shared/replay.ts';
-import { useFailedRequestOnOpen } from '../../hooks/use-failed-request-on-open.ts';
 import { useNarrowerThan } from '../../hooks/use-narrower-than.ts';
 import { Button } from '@/components/ui/button.tsx';
 import { Empty } from '../Empty.tsx';
@@ -26,7 +25,6 @@ import { NetworkList } from './NetworkList.tsx';
 import { searchWords } from './request-label.ts';
 import { NetworkTimeline } from './NetworkTimeline.tsx';
 import { sortNetworkRows, type NetworkSort } from './sort.ts';
-import { NetworkTally } from './NetworkTally.tsx';
 import { NetworkToolbar } from './NetworkToolbar.tsx';
 import { type NetworkPeer, RequestDetail } from './RequestDetail.tsx';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
@@ -56,7 +54,7 @@ function emptyCopy(total: number, human: boolean) {
 }
 
 /**
- * The Network tab: what failed or was slow, and when. Status chips (the filters and the summary), a timeline for "when" (collapsible), the list for "how long", and the selected
+ * The Network tab: what failed or was slow, and when. It opens with no request selected; only a click, Enter or a deep link opens one. Status chips (the filters and the summary), a timeline for "when" (collapsible), the list for "how long", and the selected
  * request's detail beside it or, on a narrow panel, in its place.
  */
 export function NetworkPanel({
@@ -68,7 +66,6 @@ export function NetworkPanel({
   onSelect,
   peers,
   captured,
-  controls = true,
   focusChip = false,
 }: {
   rows: readonly NetworkRow[];
@@ -76,18 +73,15 @@ export function NetworkPanel({
   duration: number;
   human: boolean;
   selected: string | undefined;
-  onSelect: (id?: string, auto?: boolean) => void;
+  onSelect: (id?: string) => void;
   peers?: readonly NetworkPeer[] | undefined;
   /** What the recording kept (`meta.captured`), for the detail's body sections. */
   captured?: ReplayCaptured | undefined;
-  /** False in a compare column beside the one holding the shared filters: this column shows only its own counts. */
-  controls?: boolean;
   /** A comparison column: Focus shows even at 0, because another compared run has markers. */
   focusChip?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
-  useFailedRequestOnOpen({ panel, rows, selected, onSelect, sideWidth: SIDE_DETAIL_MIN_WIDTH });
   const panelWidth = useElementWidth(panel, SIDE_DETAIL_MIN_WIDTH);
   const [detailWidth, setDetailWidth] = useState(400);
   const [chosen, setFilter] = useCarriedFilter('network', NO_FILTER, withoutRange);
@@ -124,18 +118,14 @@ export function NetworkPanel({
       data-stacked={stacked || undefined}
       data-open={open ? '' : undefined}
     >
-      {controls ? (
-        <NetworkToolbar
-          counts={counts}
-          types={typeCounts(rows)}
-          filter={filter}
-          shown={shown.length}
-          onFilter={setFilter}
-          focusChip={focusChip}
-        />
-      ) : (
-        <NetworkTally counts={counts} shown={shown.length} text={filter.text} onText={(text) => setFilter({ ...filter, text })} />
-      )}
+      <NetworkToolbar
+        counts={counts}
+        types={typeCounts(rows)}
+        filter={filter}
+        shown={shown.length}
+        onFilter={setFilter}
+        focusChip={focusChip}
+      />
       {rows.length ? (
         <NetworkTimeline
           rows={unranged}

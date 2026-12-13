@@ -176,11 +176,12 @@ test.describe('Performance on a phone', () => {
   });
 });
 
-test('an imported recording has an empty Context tab', async ({ page }) => {
+test('an imported recording shows its metadata in Overview without a separate Context tab', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/human-demo`);
   await expect(page.getByTestId('console-tab')).toBeVisible();
-  await page.getByTestId('context-tab').click();
-  await expect(page.getByTestId('context-empty')).toBeVisible();
+  await expect(page.getByTestId('context-tab')).toHaveCount(0);
+  await page.getByTestId('overview-tab').click();
+  await expect(page.getByTestId('overview-context')).toBeVisible();
 });
 
 test('context fields render without a schema: humanized keys, Yes/No, chips, nested lists, text URLs', async ({ page }) => {
@@ -200,7 +201,8 @@ test('context fields render without a schema: humanized keys, Yes/No, chips, nes
   await postBundle(page.request, server().origin, bundle);
 
   await openReplay(page, `${server().origin}/r/${id}`);
-  await page.getByTestId('context-tab').click();
+  await page.getByTestId('overview-tab').click();
+  await page.getByRole('button', { name: 'All context' }).click();
   const fields = page.getByTestId('context-fields');
   const row = (label: string) => fields.locator('.ctx-row', { has: page.locator('.ctx-label', { hasText: new RegExp(`^${label}$`) }) });
   await expect(row('Release channel')).toContainText('beta');
@@ -218,7 +220,8 @@ test('context fields render without a schema: humanized keys, Yes/No, chips, nes
 
 test('context sources, build and test details are listed, and only https URLs are links', async ({ page }) => {
   await openReplay(page, `${server().origin}/r/demo-shop`);
-  await page.getByTestId('context-tab').click();
+  await page.getByTestId('overview-tab').click();
+  await page.getByRole('button', { name: 'All context' }).click();
   const panel = page.getByTestId('context-panel');
   const sources = panel.getByRole('region', { name: 'Sources' });
   await expect(sources.getByRole('link')).toHaveCount(2);

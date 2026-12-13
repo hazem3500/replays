@@ -8,7 +8,7 @@ import type { FocusTests } from '../../shared/run-focus.ts';
 import type { FocusSpot } from './focus-marks.ts';
 import type { ThumbSource } from './scrubber/thumb.ts';
 
-export type BuiltinInspectorTab = 'overview' | 'console' | 'network' | 'waterfall' | 'performance' | 'context';
+export type BuiltinInspectorTab = 'overview' | 'console' | 'network' | 'waterfall' | 'performance';
 /** A tab a client plugin registered: `plugin:<plugin>:<id>` (src/client/plugins/). */
 export type PluginInspectorTab = `plugin:${string}`;
 /** A tab a built-in viewer feature registered (src/client/plugins/features.tsx): comments. */
@@ -17,7 +17,7 @@ export type FeatureInspectorTab = 'comments';
 export type AppPanelInspectorTab = `panel:${string}`;
 export type InspectorTab = BuiltinInspectorTab | PluginInspectorTab | FeatureInspectorTab | AppPanelInspectorTab;
 
-const NAMED_TABS: readonly string[] = ['overview', 'console', 'network', 'waterfall', 'performance', 'context', 'comments'];
+const NAMED_TABS: readonly string[] = ['overview', 'console', 'network', 'waterfall', 'performance', 'comments'];
 
 /** A stored or preset tab id the inspector can show; anything else falls back to another tab. */
 export function isInspectorTab(value: string | undefined): value is InspectorTab {
@@ -33,8 +33,7 @@ export interface ViewerActions {
   steps: ReplayStep[];
   errors: ReplayError[];
   setTab: (tab: InspectorTab) => void;
-  /** `auto` is the selection Network makes on its own when it opens on a failure. */
-  setExpandedRequest: (id: string | undefined, auto?: boolean) => void;
+  setExpandedRequest: (id: string | undefined) => void;
   goToStep: (index: number) => void;
   goToNextStep: () => void;
   goToPreviousStep: () => void;

@@ -1,14 +1,4 @@
-import {
-  BadgeInfoIcon,
-  GaugeIcon,
-  GlobeIcon,
-  ListOrderedIcon,
-  type LucideIcon,
-  PuzzleIcon,
-  RouteIcon,
-  SquareTerminalIcon,
-  TableIcon,
-} from 'lucide-react';
+import { GaugeIcon, GlobeIcon, ListOrderedIcon, type LucideIcon, PuzzleIcon, RouteIcon, SquareTerminalIcon, TableIcon } from 'lucide-react';
 
 import type { SlotDescriptor } from '../plugins/slots.ts';
 import type { ShortcutAction } from '../shortcuts.ts';
@@ -23,11 +13,10 @@ const STRINGS = {
   network: 'Network',
   performance: 'Performance',
   performanceShort: 'Perf',
-  context: 'Context',
 };
 
 /** Which kind of tab it is; the row keeps each kind together, in this order. */
-export type InspectorTabGroup = 'journey' | 'diagnostics' | 'context' | 'more';
+export type InspectorTabGroup = 'journey' | 'diagnostics' | 'more';
 
 export interface InspectorTabItem {
   /** The panel value and the trigger's id stem (`network`, `comments`, `plugin:<owner>:<id>`). */
@@ -54,7 +43,7 @@ export interface InspectorFeatureTab {
 }
 
 export interface InspectorTabContext {
-  /** invariant: the Overview tab exists only when the replay or suite carries an authored overview spec. */
+  /** invariant: every recording has an Overview, since its context strip needs only the recording's own meta. */
   overview: boolean;
   stepCount: number;
   /** invariant: steps have one home at a time. With the steps rail on screen there is no Steps tab. */
@@ -140,11 +129,6 @@ export const CORE_INSPECTOR_TABS: readonly TabDescriptor[] = [
         },
         badges.performance,
       ),
-  },
-  {
-    id: 'core:context',
-    order: 500,
-    render: () => ({ id: 'context', slotId: 'core:context', label: STRINGS.context, Icon: BadgeInfoIcon, group: 'context' }),
   },
 ];
 

@@ -12,6 +12,8 @@ import { formatClock, formatClockPrecise } from '../../shared/replay.ts';
 import { usePlayer, usePlayerState } from '../player.ts';
 import { createSpring } from '../spring.ts';
 import { useViewerPresenceMotion } from '../hooks/use-viewer-presence-motion.ts';
+import { useRowBoundary } from '../hooks/use-row-boundary.ts';
+import { countAtEdges, readRowEdges, snapToRowTop } from './now-boundary.ts';
 import { useNowDividerPositionMotion } from '../hooks/use-now-divider-position-motion.ts';
 import { Button } from '@/components/ui/button.tsx';
 
@@ -86,7 +88,9 @@ export function TrackList({
       }),
     [player],
   );
-  const dividerTop = nowOffset(reached, total, rowHeight, extraIndex, extraHeight);
+  // why: rows wrap to different heights, so the divider sits on the rendered boundary; the uniform estimate covers rows outside the window.
+  const measured = useRowBoundary(scroller, reached, total);
+  const dividerTop = measured ?? nowOffset(reached, total, rowHeight, extraIndex, extraHeight);
   // Between entries the divider always shows; at either end (no entries on one side) only while the pointer is
   // over the panel (data-now-end + CSS), and never as an edge tint.
   // A drag that reaches either end keeps the divider (it is what is being dragged) until release.
@@ -186,7 +190,9 @@ export function TrackList({
     const top = dividerTop;
     if (top >= element.scrollTop + HEADER_HEIGHT + 8 && top <= element.scrollTop + element.clientHeight - 8) return;
     // invariant: the target lands on a row edge, so no row is left half under the sticky header.
-    const target = Math.max(0, Math.round((top - element.clientHeight * 0.75 - TRACK_GAP) / rowHeight) * rowHeight + TRACK_GAP);
+    const desired = top - element.clientHeight * 0.75 - TRACK_GAP;
+    const target =
+      snapToRowTop(readRowEdges(element), desired, HEADER_HEIGHT) ?? Math.max(0, Math.round(desired / rowHeight) * rowHeight + TRACK_GAP);
     if (target === element.scrollTop) return;
     glideListTo(element, target);
     ours.current = Math.min(target, element.scrollHeight - element.clientHeight);
@@ -218,6 +224,7 @@ export function TrackList({
             top={dividerTop}
             reached={reached}
             ats={ats}
+            scroller={scroller}
             rowHeight={rowHeight}
             extraIndex={extraIndex}
             extraHeight={extraHeight}
@@ -363,6 +370,7 @@ function NowDivider({
   top,
   reached,
   ats,
+  scroller,
   rowHeight,
   extraIndex,
   extraHeight,
@@ -374,6 +382,7 @@ function NowDivider({
   top: number;
   reached: number;
   ats: readonly number[];
+  scroller: RefObject<HTMLDivElement | null>;
   rowHeight: number;
   extraIndex: number;
   extraHeight: number;
@@ -385,7 +394,6 @@ function NowDivider({
   onDragChange: (dragging: boolean) => void;
 }) {
   const player = usePlayer();
-  const { status } = usePlayerState();
   const line = useRef<HTMLDivElement>(null);
   const drag = useRef<
     | {
@@ -477,15 +485,7 @@ function NowDivider({
   // Unmounted (the playhead left the middle of the list): no edge tint either.
   useLayoutEffect(() => () => onEdge(undefined), [onEdge]);
 
-  const cancelPositionMotion = useNowDividerPositionMotion(line, drag, springs, {
-    shown,
-    reached,
-    playing: status === 'playing',
-    viewTop: view.top,
-    viewHeight: view.height,
-    pinned: Boolean(pinned),
-    dragging,
-  });
+  const cancelPositionMotion = useNowDividerPositionMotion(drag, springs, { shown, dragging });
 
   /** The playhead for "now after `count` entries": the start, an entry's time, or the end. */
   const timeFor = (count: number) =>
@@ -497,6 +497,8 @@ function NowDivider({
   };
   /** Which boundary a content y falls on (rounded to the nearest), allowing for an expanded request. */
   const countAt = (y: number) => {
+    const rendered = scroller.current ? countAtEdges(readRowEdges(scroller.current), y) : undefined;
+    if (rendered !== undefined) return Math.min(total, Math.max(0, rendered));
     let offset = y - HEADER_HEIGHT - TRACK_GAP;
     if (extraIndex >= 0 && offset > (extraIndex + 1) * rowHeight) offset -= Math.min(extraHeight, offset - (extraIndex + 1) * rowHeight);
     return Math.min(total, Math.max(0, Math.round(offset / Math.max(1, rowHeight))));
