@@ -189,7 +189,7 @@ export interface ReplayBundle {
   context?: ReplayContext;
   /** Optional app panels: state the app chose to expose (see src/shared/panels.ts). */
   panels?: ReplayPanels;
-  /** Optional Overview tab story the author attached (see src/shared/overview.ts); absent, the replay has no Overview tab. */
+  /** Optional Overview tab story the author attached (see src/shared/overview.ts); absent, the Overview tab shows the default layout. */
   overview?: OverviewSpec;
   /** Optional runner correlation for an explicitly registered review suite run. */
   suiteRun?: { suiteId: string; runId: string };

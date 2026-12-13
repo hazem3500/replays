@@ -26,6 +26,7 @@ import { buildPerformance } from './performance.ts';
 import { vitalsOf } from './performance/model.ts';
 import { PerformancePanel } from './performance/PerformancePanel.tsx';
 import type { OverviewSpec } from '../../shared/overview.ts';
+import type { OverviewDoc } from '../hooks/use-overview-doc.ts';
 import { OverviewForRecording } from './overview/OverviewPanel.tsx';
 import { PanelForRecording } from './panels/AppPanel.tsx';
 import { panelIdOfTab, panelOf, panelTabs } from './panels/model.ts';
@@ -38,7 +39,7 @@ export interface InspectorColumn {
   label: string;
   bundle: ReplayBundle;
   focused: boolean;
-  /** The overview spec this recording carries (its run's, else its bundle's); none means no Overview for it. */
+  /** The overview spec this recording carries (its run's, else its bundle's); none means the Overview falls back to the default layout. */
   overview?: OverviewSpec | undefined;
   /** The summary of this recording's suite run, shown first in its Overview. */
   summary?: string | undefined;
@@ -52,6 +53,7 @@ export interface FocusedExtras {
   timeline: EditTimeline | undefined;
   suiteSummary: string | undefined;
   expandedRequest: string | undefined;
+  overviewDoc?: OverviewDoc | undefined;
 }
 
 /** The inspector's filters, shared by every column: one change filters them all. */
@@ -193,11 +195,13 @@ function OverviewColumn({
   others,
   rows,
   suiteSummary,
+  doc,
 }: {
   column: InspectorColumn;
   others: readonly InspectorColumn[];
   rows: ComponentProps<typeof OverviewForRecording>['rows'];
   suiteSummary: string | undefined;
+  doc: OverviewDoc | undefined;
 }) {
   const { bundle, focused } = column;
   return (
@@ -208,6 +212,7 @@ function OverviewColumn({
       suiteSummary={focused ? suiteSummary : undefined}
       focused={focused}
       spec={column.overview}
+      doc={focused ? doc : undefined}
       peerContexts={others.map((other) => other.bundle)}
     />
   );
@@ -252,7 +257,8 @@ function ColumnBody({
   }
   // why: the compared runs' markers apply to every column, so a baseline marks what the other run points at.
   const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
-  if (panel === 'overview') return <OverviewColumn column={column} others={others} rows={requests} suiteSummary={extras.suiteSummary} />;
+  if (panel === 'overview')
+    return <OverviewColumn column={column} others={others} rows={requests} suiteSummary={extras.suiteSummary} doc={extras.overviewDoc} />;
   if (panel === 'console')
     return (
       <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} focusChip={Boolean(focus?.has.console)} />

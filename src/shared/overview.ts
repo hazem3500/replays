@@ -20,7 +20,7 @@ export {
 /**
  * Overview spec: the story a replay's Overview tab tells, as data an agent or author attaches to a recording or a suite
  * run. A small fixed vocabulary of blocks, no code: a `verdict`, a `scorecard`, a `guide` checklist and `scenarios` lead the
- * tab; `stat`, `beats` and `note` follow and stay in step with the playhead. A recording with no spec has no Overview tab.
+ * tab; `stat`, `beats` and `note` follow and stay in step with the playhead. The tab is always there: a recording with no spec shows the default layout.
  *
  * A count names what to tally with a focus-style matcher: `steps`, `network:[METHOD ]pattern` (`network:failed` for failed
  * requests, `network:*` for all) or `console:pattern` (a bare level, `error`, `warn`, `info`, `log` or `debug`, matches the level).

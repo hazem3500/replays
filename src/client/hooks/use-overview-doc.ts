@@ -28,22 +28,31 @@ async function call(path: string, init?: RequestInit): Promise<DocReply> {
   }
 }
 
-/** The reply's spec when it is valid and newer than `current`; otherwise undefined, so polling never re-renders for nothing. */
+/**
+ * The reply's spec when it is valid and strictly newer than the latest one known; otherwise undefined, so polling never
+ * re-renders for nothing and a slow, older reply never replaces a newer write. With nothing known yet, any valid spec is new.
+ */
 function newer(current: OverviewLayoutSpec | null | undefined, value: unknown): OverviewLayoutSpec | undefined {
   try {
     assertOverviewLayout(value);
   } catch {
     return;
   }
-  return current && current.revision === value.revision ? undefined : value;
+  return current && (value.revision ?? 0) <= (current.revision ?? 0) ? undefined : value;
 }
+
+/** Whether the viewer was opened on `?overview=default`, which shows the layout's defaults and never touches the document. */
+export const previewsDefaultOverview = () => new URLSearchParams(window.location.search).get('overview') === 'default';
 
 /**
  * The replay's living overview (`/api/replays/<id>/overview`): read on open and every few seconds while the tab is
  * visible, so an agent's or another viewer's change lands without a reload. Writes send the revision they started from.
+ * `loading` is true until the first read settles; `failed` means it settled without a usable document (a refused,
+ * unreadable or unreachable reply) and a later poll may still recover it.
  */
 export function useOverviewDoc(replayId: string | undefined) {
   const [spec, setSpec] = useState<OverviewLayoutSpec | null>();
+  const [failed, setFailed] = useState(false);
   const latest = useRef<OverviewLayoutSpec | null | undefined>(undefined);
   const accept = (value: unknown) => {
     const next = newer(latest.current, value);
@@ -59,16 +68,20 @@ export function useOverviewDoc(replayId: string | undefined) {
     const load = async () => {
       if (document.visibilityState !== 'visible') return;
       const reply = await call(path, { headers: { accept: 'application/json' } });
-      if (stopped || !reply.ok) return;
-      if (reply.spec === null) {
+      if (stopped) return;
+      if (reply.ok && reply.spec === null) {
         if (latest.current === undefined) setSpec(null);
         latest.current ??= null;
+        setFailed(false);
         return;
       }
-      const next = newer(latest.current, reply.spec);
-      if (!next) return;
-      latest.current = next;
-      setSpec(next);
+      const next = reply.ok ? newer(latest.current, reply.spec) : undefined;
+      if (next) {
+        latest.current = next;
+        setSpec(next);
+      }
+      // why: a reply older than what is shown is fine; only a first read with nothing usable counts as a failure.
+      setFailed(latest.current === undefined);
     };
     const refresh = () => {
       void load();
@@ -97,6 +110,8 @@ export function useOverviewDoc(replayId: string | undefined) {
 
   return {
     spec,
+    loading: Boolean(replayId) && spec === undefined && !failed,
+    failed,
     patch: (block: string, set: Record<string, unknown>) =>
       send(`/blocks/${encodeURIComponent(block)}`, 'PATCH', { revision: latest.current?.revision ?? 0, by: 'human', set }),
     layout: (layout: OverviewLayoutSpec['layout'], shown: OverviewLayoutSpec) => {
@@ -106,3 +121,17 @@ export function useOverviewDoc(replayId: string | undefined) {
     note: (at: number, words: string) => send('/notes', 'POST', { at, text: words, by: 'human' }),
   };
 }
+
+export type OverviewDoc = ReturnType<typeof useOverviewDoc>;
+
+const unavailable = async (): Promise<OverviewDocWrite> => ({ ok: false, message: 'This recording cannot be edited.' });
+
+/** The document of a recording that has none to read or write: a compared column that is not the focused one. */
+export const IDLE_OVERVIEW_DOC: OverviewDoc = {
+  spec: undefined,
+  loading: false,
+  failed: false,
+  patch: unavailable,
+  layout: unavailable,
+  note: unavailable,
+};

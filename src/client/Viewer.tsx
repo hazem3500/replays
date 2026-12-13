@@ -66,7 +66,7 @@ import { InspectorSplit, RailEdgeTab, RailSplit } from './viewer/ViewerSplits.ts
 import { usePageView } from './hooks/use-page-view.ts';
 import { useQuietPlaying } from './hooks/use-quiet-chrome.ts';
 import { useWindowKeydown } from './hooks/use-window-keydown.ts';
-import { useOverviewDoc } from './hooks/use-overview-doc.ts';
+import { previewsDefaultOverview, useOverviewDoc } from './hooks/use-overview-doc.ts';
 import { useViewerKeys } from './hooks/use-viewer-keys.ts';
 import { usePaletteSections } from './hooks/use-command-palette.ts';
 import { viewerPaletteSections } from './viewer/palette-items.ts';
@@ -210,7 +210,8 @@ export function Viewer({
   const page = usePageView({ replay: bundle, suiteProfile, recordings: comparing?.length ?? 1, comparison: comparisonContext });
   const viewerDefaults = viewDefaults(page);
   // why: a layout an agent or a person stored on the server opens the Overview tab even when the bundle carries none.
-  const storedOverview = useOverviewDoc(comparisonContext ? undefined : bundle.meta.id).spec;
+  const overviewDoc = useOverviewDoc(previewsDefaultOverview() ? undefined : bundle.meta.id);
+  const storedOverview = comparisonContext ? undefined : overviewDoc.spec;
   const overview = suite?.overviews?.[bundle.meta.id] ?? storedOverview ?? bundle.overview;
   const runSummary = suite?.summaries?.[bundle.meta.id];
   const overviewColumns = inspectorColumns?.map((column) => ({
@@ -807,6 +808,7 @@ export function Viewer({
             runSummary={runSummary}
             suiteSummary={suite?.suiteSummary}
             overview={overview}
+            overviewDoc={overviewDoc}
             {...(mobilePanel ? { mobile: mobilePanel } : {})}
             compare={
               inspectorScope || inspectorPeers ? { scope: inspectorScope, peers: inspectorPeers, columns: overviewColumns } : undefined

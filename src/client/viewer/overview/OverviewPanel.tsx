@@ -3,7 +3,7 @@ import { type ReactNode, type RefObject, useRef } from 'react';
 import { type OverviewLayoutSpec, type OverviewSpec, type OverviewSpecV1, redactOverview } from '../../../shared/overview.ts';
 import { formatClock, type ReplayBundle } from '../../../shared/replay.ts';
 import { useKeepInView } from '../../hooks/use-keep-in-view.ts';
-import { useOverviewDoc } from '../../hooks/use-overview-doc.ts';
+import { IDLE_OVERVIEW_DOC, type OverviewDoc, previewsDefaultOverview } from '../../hooks/use-overview-doc.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 import { useViewer } from '../context.ts';
@@ -147,7 +147,7 @@ const DEFAULT_LAYOUT: OverviewLayoutSpec = { version: 2, layout: 'review', slots
 /**
  * One recording's guide, as its author's spec says: the verdict first, then the blocks in order (what changed, where
  * to look, per-scenario results, and the playhead-synced stats, beats and notes), then any markdown summary, folded.
- * A recording without a spec says so (compare columns show it for the side that has none).
+ * A recording without a spec shows the defaults (compare columns show the empty note for a side that has none).
  */
 function OverviewV1({
   bundle,
@@ -213,16 +213,19 @@ export function OverviewForRecording(props: {
   suiteSummary?: string | undefined;
   spec?: OverviewSpec | undefined;
   focused: boolean;
+  /** The focused recording's living overview, read once by the viewer; other columns have none. */
+  doc?: OverviewDoc | undefined;
   /** The other compared recordings' contexts, so the strip can mark what differs. */
   peerContexts?: ReadonlyArray<Pick<ReplayBundle, 'meta' | 'context'>>;
 }) {
   const { bundle, rows, spec: authored, focused, peerContexts, suiteSummary, summary } = props;
+  const doc = props.doc ?? IDLE_OVERVIEW_DOC;
   const contextSchema = useContextSchema();
   const contextSections = usePluginContextSections();
-  const preview = new URLSearchParams(window.location.search).get('overview') === 'default';
-  const doc = useOverviewDoc(focused && !preview ? bundle.meta.id : undefined);
-  const spec = preview ? DEFAULT_LAYOUT : (doc.spec ?? authored);
-  if (focused && !preview && doc.spec === undefined && authored?.version !== 1) return <LayoutSkeleton />;
+  const preview = previewsDefaultOverview();
+  // why: a read that settled without a document falls back to what the author shipped, or the defaults, never a skeleton.
+  const spec = preview ? DEFAULT_LAYOUT : (doc.spec ?? authored ?? (doc.failed ? DEFAULT_LAYOUT : undefined));
+  if (focused && !preview && doc.loading && authored?.version !== 1) return <LayoutSkeleton />;
   const context = <ContextStrip bundle={bundle} peers={peerContexts ?? []} schema={contextSchema} sections={contextSections} />;
   if (spec?.version !== 2)
     return (

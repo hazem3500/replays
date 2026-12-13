@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 
 import type { LayoutCard, OverviewAnchor, OverviewLayoutName, OverviewLayoutSpec } from '../../../../shared/overview.ts';
 import type { ReplayBundle } from '../../../../shared/replay.ts';
-import type { useOverviewDoc } from '../../../hooks/use-overview-doc.ts';
+import type { OverviewDoc } from '../../../hooks/use-overview-doc.ts';
 import { usePlayer } from '../../../player.ts';
 import { useApplyFilters } from '../../carried-filters.ts';
 import { useViewer } from '../../context.ts';
@@ -26,7 +26,7 @@ const STRINGS = {
   loading: 'Loading the overview',
 };
 
-type Doc = ReturnType<typeof useOverviewDoc>;
+type Doc = OverviewDoc;
 
 function LayoutSwitch({ value, onChange }: { value: OverviewLayoutName; onChange: (name: OverviewLayoutName) => void }) {
   return (
@@ -178,15 +178,23 @@ export function LayoutOverview({
   footer?: ReactNode;
 }) {
   const player = usePlayer();
-  const [picked, setPicked] = useState<OverviewLayoutName>();
+  const { notify } = useViewer();
+  // invariant: a pick holds only while the stored spec is the one it was made against; any later revision (our own write
+  // landing, or someone else's) ends it, so the stored layout always wins.
+  const [picked, setPicked] = useState<{ name: OverviewLayoutName; revision: number }>();
+  const revision = spec.revision ?? 0;
   const data = { ...base, performance: bundle.performance };
   const resolved = resolveLayout(spec, data, player.duration);
-  const layout = picked ?? resolved.layout;
+  const layout = picked?.revision === revision ? picked.name : resolved.layout;
   const editable = focused && !readOnly;
   const value = useLayoutValue({ bundle, data, resolved, doc, focused, editable });
-  const choose = (name: OverviewLayoutName) => {
-    setPicked(name);
-    if (editable) void doc.layout(name, spec);
+  const choose = async (name: OverviewLayoutName) => {
+    setPicked({ name, revision });
+    if (!editable) return;
+    const result = await doc.layout(name, spec);
+    if (result.ok) return;
+    setPicked(undefined);
+    notify(result.message);
   };
   return (
     <LayoutContext value={value}>
@@ -194,7 +202,7 @@ export function LayoutOverview({
         {context}
         <div className="lo-top">
           <VerdictSlot verdict={resolved.verdict} />
-          <LayoutSwitch value={layout} onChange={choose} />
+          <LayoutSwitch value={layout} onChange={(name) => void choose(name)} />
         </div>
         {readOnly ? <p className="lo-hint">{STRINGS.readOnly}</p> : null}
         {layout === 'review' ? <ReviewBody resolved={resolved} /> : <StoryBody resolved={resolved} />}
