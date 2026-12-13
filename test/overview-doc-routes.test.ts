@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/server/app.ts';
 import { ReplayStore } from '../src/server/store.ts';
 import type { OverviewLayoutSpec } from '../src/shared/overview.ts';
+import { isRecord } from '../src/shared/plugin-validation.ts';
 import { appDefaults, replay } from './fixtures.ts';
 
 const EMAIL = 'jane.doe@example.com';
@@ -40,9 +41,17 @@ interface Reply {
   status: number;
   body: { spec?: OverviewLayoutSpec; error?: string };
 }
+const isBody = (value: unknown): value is Reply['body'] => isRecord(value);
+const bodyOf = (value: unknown): Reply['body'] => (isBody(value) ? value : {});
 const call = async (method: string, url: string, body: unknown): Promise<Reply> => {
   const response = await send(method, url, body);
-  return { status: response.status, body: await response.json() };
+  const parsed: unknown = await response.json();
+  return { status: response.status, body: bodyOf(parsed) };
+};
+
+const stored = async (url: string): Promise<Reply['body']> => {
+  const parsed: unknown = await (await fetch(url)).json();
+  return bodyOf(parsed);
 };
 
 const dirty = (spec: OverviewLayoutSpec): OverviewLayoutSpec => ({
@@ -132,10 +141,10 @@ describe('the living overview routes', () => {
       const { url } = await start();
       const notes = await Promise.all([1, 2, 3, 4, 5].map((n) => call('POST', `${url}/notes`, { at: n, text: `note ${n}`, by: 'cli' })));
       expect(notes.map((reply) => reply.status)).toEqual([201, 201, 201, 201, 201]);
-      const read = await (await fetch(url)).json();
-      const titles = read.spec.slots.timeline.moments.map((moment: { title: string }) => moment.title).sort();
+      const read = await stored(url);
+      const titles = read.spec?.slots.timeline?.moments.map((moment) => moment.title).sort();
       expect(titles).toEqual(['note 1', 'note 2', 'note 3', 'note 4', 'note 5']);
-      expect(read.spec.revision).toBe(5);
+      expect(read.spec?.revision).toBe(5);
     });
 
     it('does not overwrite the stored document when the storage read fails', async () => {
@@ -147,9 +156,9 @@ describe('the living overview routes', () => {
       const failed = await send('POST', `${url}/notes`, { at: 1, text: 'lost', by: 'cli' });
       expect(failed.status).toBeGreaterThanOrEqual(500);
       store.storage.read = read;
-      const after = await (await fetch(url)).json();
-      expect(after.spec.revision).toBe(1);
-      expect(after.spec.slots.timeline.moments).toEqual([]);
+      const after = await stored(url);
+      expect(after.spec?.revision).toBe(1);
+      expect(after.spec?.slots.timeline?.moments).toEqual([]);
     });
 
     it('falls back to a fresh document when the stored one is not valid JSON, and replaces it', async () => {
@@ -199,9 +208,9 @@ describe('the living overview routes', () => {
       await call('PUT', url, base(0));
       for (const n of [1, 2, 3]) await call('POST', `${url}/notes`, { at: n, text: `note ${n}`, by: 'human' });
       expect((await pin(url, 'note-2', 4)).status).toBe(200);
-      const current = await (await fetch(url)).json();
-      const moments = current.spec.slots.timeline.moments.filter((moment: { id: string }) => moment.id !== 'note-2');
-      const reply = await call('PUT', url, { ...current.spec, slots: { ...current.spec.slots, timeline: { id: 'timeline', moments } } });
+      const current = await stored(url);
+      const moments = current.spec?.slots.timeline?.moments.filter((moment) => moment.id !== 'note-2');
+      const reply = await call('PUT', url, { ...current.spec, slots: { ...current.spec?.slots, timeline: { id: 'timeline', moments } } });
       expect(reply.status).toBe(200);
       expect(reply.body.spec?.slots.timeline?.moments.map((moment) => moment.id)).toEqual(['note-1', 'note-2', 'note-3']);
     });

@@ -50,7 +50,8 @@ function locate(spec: OverviewLayoutSpec, id: string): Found | undefined {
 
 /** Puts a block back where it was: its slot, or its list position (clamped when the list got shorter). */
 function restore(spec: OverviewLayoutSpec, from: OverviewLayoutSpec, { block, place }: Found) {
-  const slots = spec.slots as Record<string, unknown>;
+  const slots = spec.slots;
+  if (!isRecord(slots)) return;
   if (place.index === undefined) {
     slots[place.slot] = structuredClone(block);
     return;
@@ -58,18 +59,18 @@ function restore(spec: OverviewLayoutSpec, from: OverviewLayoutSpec, { block, pl
   let holder: unknown = slots[place.slot];
   if (place.key !== undefined) {
     if (!isRecord(holder)) {
-      const original: unknown = (from.slots as Record<string, unknown>)[place.slot];
+      const original = isRecord(from.slots) ? from.slots[place.slot] : undefined;
       holder = { id: isBlock(original) ? original.id : place.slot };
       slots[place.slot] = holder;
     }
-    const fields = holder as Record<string, unknown>;
+    const fields: Record<string, unknown> = isRecord(holder) ? holder : {};
     if (!Array.isArray(fields[place.key])) fields[place.key] = [];
     holder = fields[place.key];
   } else if (!Array.isArray(holder)) {
     holder = [];
     slots[place.slot] = holder;
   }
-  const list = holder as unknown[];
+  const list: unknown[] = Array.isArray(holder) ? holder : [];
   list.splice(Math.min(place.index, list.length), 0, structuredClone(block));
 }
 

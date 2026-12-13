@@ -59,15 +59,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const idle = (layout: (name: 'review' | 'story') => Promise<{ ok: boolean; message?: string }>) =>
-  ({
-    spec: doc(1),
-    loading: false,
-    failed: false,
-    patch: async () => ({ ok: true }),
-    layout,
-    note: async () => ({ ok: true }),
-  }) as unknown as OverviewDoc;
+const idle = (layout: OverviewDoc['layout']): OverviewDoc => ({
+  spec: doc(1),
+  loading: false,
+  failed: false,
+  patch: () => Promise.resolve({ ok: true as const }),
+  layout,
+  note: () => Promise.resolve({ ok: true as const }),
+});
 const layoutOf = () => host.querySelector('[data-testid="overview-panel"]')?.getAttribute('data-layout');
 const click = (name: string) =>
   act(async () => {
@@ -129,7 +128,9 @@ describe('the Overview tab when the document cannot be read', () => {
 describe('choosing a layout', () => {
   it('rolls back and says so when the write is refused', async () => {
     const bundle = waterfallFixture();
-    mount(<OverviewForRecording bundle={bundle} rows={[]} focused doc={idle(async () => ({ ok: false, message: 'Nope' }))} />);
+    mount(
+      <OverviewForRecording bundle={bundle} rows={[]} focused doc={idle(() => Promise.resolve({ ok: false as const, message: 'Nope' }))} />,
+    );
     expect(layoutOf()).toBe('review');
     await click('Story');
     await flush();
@@ -139,7 +140,7 @@ describe('choosing a layout', () => {
 
   it('follows a later stored layout over an earlier pick', async () => {
     const bundle = waterfallFixture();
-    const keep = idle(async () => ({ ok: true }));
+    const keep = idle(() => Promise.resolve({ ok: true as const }));
     mount(<OverviewForRecording bundle={bundle} rows={[]} focused doc={keep} />);
     await click('Story');
     expect(layoutOf()).toBe('story');
