@@ -108,21 +108,21 @@ describe('the overview document hook', () => {
   });
 });
 
+const byUrl = (docs: Record<string, unknown>, writes: Array<{ url: string; body: string }> = []) =>
+  vi.fn<typeof fetch>((input, init) => {
+    const url = String(input);
+    if (init?.method === 'PUT') writes.push({ url, body: String(init.body) });
+    const key = Object.keys(docs).find((id) => url.includes(`/replays/${id}/`));
+    return Promise.resolve(reply(key ? docs[key] : null));
+  });
+const track = () => {
+  const seen: { current?: OverviewDoc } = {};
+  const render = (id: string | undefined) => mount(<Probe id={id} onDoc={(value) => void (seen.current = value)} />);
+  return { seen, render };
+};
+
 describe('the overview document hook across recordings', () => {
   useHost();
-  const byUrl = (docs: Record<string, unknown>, writes: Array<{ url: string; body: string }> = []) =>
-    vi.fn<typeof fetch>((input, init) => {
-      const url = String(input);
-      if (init?.method === 'PUT') writes.push({ url, body: String(init.body) });
-      const key = Object.keys(docs).find((id) => url.includes(`/replays/${id}/`));
-      return Promise.resolve(reply(key ? docs[key] : null));
-    });
-  const track = () => {
-    const seen: { current?: OverviewDoc } = {};
-    const render = (id: string | undefined) => mount(<Probe id={id} onDoc={(value) => void (seen.current = value)} />);
-    return { seen, render };
-  };
-
   it("drops the previous recording's document when focus moves to a lower revision or to none", async () => {
     vi.stubGlobal('fetch', byUrl({ a: doc(5, 'story'), b: doc(2) }));
     const { seen, render } = track();
@@ -163,10 +163,10 @@ describe('the overview document hook across recordings', () => {
   });
 
   it('ignores a write reply that lands after focus moved', async () => {
-    let release: (value: Response) => void = () => undefined;
+    const release: { current: (value: Response) => void } = { current: () => undefined };
     const fetchMock = vi.fn<typeof fetch>((input, init) => {
       const url = String(input);
-      if (init?.method === 'PUT') return new Promise<Response>((resolve) => void (release = resolve));
+      if (init?.method === 'PUT') return new Promise<Response>((resolve) => void (release.current = resolve));
       return Promise.resolve(reply(url.includes('/replays/a/') ? doc(1) : doc(2)));
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -178,7 +178,7 @@ describe('the overview document hook across recordings', () => {
     await flush();
     expect(seen.current?.spec?.revision).toBe(2);
     await act(async () => {
-      release(reply(doc(9, 'story')));
+      release.current(reply(doc(9, 'story')));
       await pending;
     });
     expect(seen.current?.spec?.revision).toBe(2);

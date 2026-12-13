@@ -65,7 +65,6 @@ export function useOverviewDoc(replayId: string | undefined) {
 
   useEffect(() => {
     if (latest.current.owner !== replayId) latest.current = { owner: replayId, spec: undefined };
-    setHeld((prev) => (prev.owner === replayId ? prev : { owner: replayId, spec: undefined, failed: false }));
     if (!replayId) return;
     let stopped = false;
     const path = `replays/${encodeURIComponent(replayId)}/overview`;
@@ -80,14 +79,14 @@ export function useOverviewDoc(replayId: string | undefined) {
       const before = latest.current.owner === replayId ? latest.current.spec : undefined;
       if (reply.ok && reply.spec === null) {
         if (before === undefined) store(null);
-        setHeld((prev) => ({ ...prev, owner: replayId, failed: false }));
+        setHeld((prev) => ({ owner: replayId, spec: prev.owner === replayId ? prev.spec : undefined, failed: false }));
         return;
       }
       const next = reply.ok ? newer(before, reply.spec) : undefined;
       if (next) store(next);
       // why: a reply older than what is shown is fine; only a first read with nothing usable counts as a failure.
       const after = latest.current.owner === replayId ? latest.current.spec : undefined;
-      setHeld((prev) => ({ ...prev, owner: replayId, failed: after === undefined }));
+      setHeld((prev) => ({ owner: replayId, spec: prev.owner === replayId ? prev.spec : undefined, failed: after === undefined }));
     };
     const refresh = () => {
       void load();
