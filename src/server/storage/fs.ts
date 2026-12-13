@@ -19,6 +19,21 @@ import {
 const DIR_MODE = 0o750;
 const FILE_MODE = 0o640;
 
+/** Writers waiting their turn per key: a conditional write checks the version and renames as one step within this process. */
+const turns = new Map<string, Promise<unknown>>();
+
+async function inTurn<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const previous = turns.get(key) ?? Promise.resolve();
+  const next = previous.then(run, run);
+  const tail = next.catch(() => undefined);
+  turns.set(key, tail);
+  try {
+    return await next;
+  } finally {
+    if (turns.get(key) === tail) turns.delete(key);
+  }
+}
+
 const temporaryName = (path: string) => `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
 
 /**
@@ -41,8 +56,14 @@ export class FsStorage implements ObjectStorage {
     return join(this.root, ...assertKey(key).split('/'));
   }
 
-  private info(key: string, info: { size: number; mtimeMs: number }): ObjectInfo {
-    return { key, size: info.size, version: Math.floor(info.mtimeMs).toString(36), updatedMs: info.mtimeMs, createdMs: info.mtimeMs };
+  private info(key: string, info: { size: number; mtimeMs: number; ino: number }): ObjectInfo {
+    return {
+      key,
+      size: info.size,
+      version: `${Math.floor(info.mtimeMs).toString(36)}-${info.size.toString(36)}-${info.ino.toString(36)}`,
+      updatedMs: info.mtimeMs,
+      createdMs: info.mtimeMs,
+    };
   }
 
   async stat(key: string) {
@@ -63,7 +84,12 @@ export class FsStorage implements ObjectStorage {
     return createReadStream(path, range ? { start: range.start, end: range.end } : {});
   }
 
-  private async place(key: string, fill: (temporary: string) => Promise<void>, options: WriteOptions) {
+  private place(key: string, fill: (temporary: string) => Promise<void>, options: WriteOptions) {
+    // why: ifVersion is a compare-and-swap; without a turn two writers could both pass the check before either renames.
+    return options.ifVersion === undefined ? this.put(key, fill, options) : inTurn(this.path(key), () => this.put(key, fill, options));
+  }
+
+  private async put(key: string, fill: (temporary: string) => Promise<void>, options: WriteOptions) {
     const path = this.path(key);
     await mkdir(dirname(path), { recursive: true, mode: DIR_MODE });
     if (options.ifVersion !== undefined && (await this.stat(key))?.version !== options.ifVersion) throw new PreconditionFailedError(key);

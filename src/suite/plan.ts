@@ -33,7 +33,7 @@ export interface SuitePlanRun {
   summary?: string;
   /** What to look at in the recording (src/shared/run-focus.ts): marker objects or `panel:pattern # note` strings. */
   focus?: FocusMarker[];
-  /** The Overview tab's story (src/shared/overview.ts); absent, the run has no Overview tab. */
+  /** The Overview tab's story (src/shared/overview.ts); absent, the Overview tab shows the default layout. */
   overview?: OverviewSpec;
   /** The flow this run exercises: a section of the suite, compared by target when its runs name targets or a measure. */
   group?: string;

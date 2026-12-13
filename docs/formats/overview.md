@@ -18,7 +18,7 @@ Source of truth: [`src/shared/overview.ts`](../../src/shared/overview.ts) and
 | A run you register by hand | `replays suite run add\|set <suite> <run> --overview @spec.json`; `--overview none` removes it, and the tab with it |
 | A replay bundle | the optional `overview` block of `replay.json` |
 
-A run's spec wins over the bundle's. With neither there is no Overview tab and the inspector opens as it always did. In compare view the tab shows when any side has a spec; a side without one says so in its column.
+A run's spec wins over the bundle's. The Overview tab is always there: with neither spec it shows the default layout. In compare view a side without a spec shows the default layout in its column.
 
 ## Shape
 

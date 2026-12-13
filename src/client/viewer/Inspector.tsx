@@ -6,6 +6,7 @@ import { usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { type InspectorTab, useViewer } from './context.ts';
 import type { OverviewSpec } from '../../shared/overview.ts';
+import type { OverviewDoc } from '../hooks/use-overview-doc.ts';
 import { OverviewForRecording } from './overview/OverviewPanel.tsx';
 import { PluginContexts, PluginMount, usePluginContexts, usePluginSnapshot } from '../plugins/PluginUi.tsx';
 import { StepList } from './StepRail.tsx';
@@ -162,6 +163,7 @@ export const Inspector = memo(function Inspector({
   runSummary,
   suiteSummary,
   overview,
+  overviewDoc,
 }: {
   bundle: ReplayBundle;
   /** The suite run's summary, shown in the Overview tab. */
@@ -170,6 +172,8 @@ export const Inspector = memo(function Inspector({
   suiteSummary?: string | undefined;
   /** The authored overview spec of the focused recording; the Overview tab always exists, because the recording's own page, viewport and context live there. */
   overview?: OverviewSpec | undefined;
+  /** The focused recording's living overview, read once by the viewer. */
+  overviewDoc?: OverviewDoc | undefined;
   /** Original captured data: measured spans must be mapped, including starts inside cuts. */
   sourceBundle?: ReplayBundle;
   timeline?: EditTimeline | undefined;
@@ -252,7 +256,7 @@ export const Inspector = memo(function Inspector({
   const items = orderTabs(resolved, order);
   const split = (panel: SplitPanelName) =>
     compare?.columns ? (
-      <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, suiteSummary, expandedRequest }} />
+      <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, suiteSummary, expandedRequest, overviewDoc }} />
     ) : null;
   const stepsTab = items.some((item) => item.id === 'steps');
   const current = stepsTab && mobile?.stepsSelected ? 'steps' : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
@@ -284,6 +288,7 @@ export const Inspector = memo(function Inspector({
               summary={runSummary}
               suiteSummary={suiteSummary}
               spec={overview}
+              doc={overviewDoc}
               focused
             />
           )}

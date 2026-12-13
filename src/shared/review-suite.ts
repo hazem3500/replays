@@ -49,7 +49,7 @@ export interface ReviewSuiteRun {
   summary?: string;
   /** What to look at in the recording (src/shared/run-focus.ts): the viewer accents the matching rows. */
   focus?: FocusMarker[];
-  /** The story the Overview tab tells (src/shared/overview.ts); absent, the run has no Overview tab. */
+  /** The story the Overview tab tells (src/shared/overview.ts); absent, the Overview tab shows the default layout. */
   overview?: OverviewSpec;
   /** The flow this run exercises (plan `group`): a section of the suite, compared by target when `comparesRuns` holds. */
   group?: string;
