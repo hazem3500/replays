@@ -123,7 +123,7 @@ describe('the overview document hook across recordings', () => {
     return { seen, render };
   };
 
-  it('drops the previous recording\'s document when focus moves to a lower revision or to none', async () => {
+  it("drops the previous recording's document when focus moves to a lower revision or to none", async () => {
     vi.stubGlobal('fetch', byUrl({ a: doc(5, 'story'), b: doc(2) }));
     const { seen, render } = track();
     render('a');
@@ -148,7 +148,7 @@ describe('the overview document hook across recordings', () => {
     expect(seen.current?.spec).toBeNull();
   });
 
-  it('writes the new recording\'s own document, never the previous one\'s', async () => {
+  it("writes the new recording's own document, never the previous one's", async () => {
     const writes: Array<{ url: string; body: string }> = [];
     vi.stubGlobal('fetch', byUrl({ a: doc(5, 'story'), b: doc(2) }, writes));
     const { seen, render } = track();

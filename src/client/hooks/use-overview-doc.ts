@@ -110,7 +110,8 @@ export function useOverviewDoc(replayId: string | undefined) {
       body: JSON.stringify(payload),
     });
     // why: focus may have moved to another recording while this write was in flight; its reply is no longer ours to show.
-    if (latest.current.owner !== replayId) return reply.ok ? { ok: true } : { ok: false, message: reply.error ?? 'Could not save. Try again.' };
+    if (latest.current.owner !== replayId)
+      return reply.ok ? { ok: true } : { ok: false, message: reply.error ?? 'Could not save. Try again.' };
     const next = newer(known(), reply.spec);
     if (next) {
       latest.current = { owner: replayId, spec: next };
