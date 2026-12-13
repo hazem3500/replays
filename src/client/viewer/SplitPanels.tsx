@@ -168,7 +168,6 @@ export function SplitPanel({
                   column={column}
                   others={columns.filter((other) => other.id !== column.id)}
                   extras={extras}
-                  lead={index === 0}
                 />
               </div>
             </section>
@@ -224,14 +223,11 @@ function ColumnBody({
   column,
   others,
   extras,
-  lead,
 }: {
   panel: SplitPanelName;
   column: InspectorColumn;
   others: readonly InspectorColumn[];
   extras: FocusedExtras;
-  /** The first column, which carries the shared filters for every column. */
-  lead: boolean;
 }) {
   const { setExpandedRequest, setTab, focus } = useViewer();
   const { duration } = usePlayer();
@@ -272,7 +268,6 @@ function ColumnBody({
         onSelect={focused ? setExpandedRequest : setOwnRequest}
         peers={others.map((other) => ({ ...other, rows: buildNetworkRows(other.bundle) }))}
         captured={source.meta.captured}
-        controls={lead}
         focusChip={Boolean(focus?.has.network)}
       />
     );

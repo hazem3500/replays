@@ -25,7 +25,6 @@ import { NetworkList } from './NetworkList.tsx';
 import { searchWords } from './request-label.ts';
 import { NetworkTimeline } from './NetworkTimeline.tsx';
 import { sortNetworkRows, type NetworkSort } from './sort.ts';
-import { NetworkTally } from './NetworkTally.tsx';
 import { NetworkToolbar } from './NetworkToolbar.tsx';
 import { type NetworkPeer, RequestDetail } from './RequestDetail.tsx';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel's styles load with the lazy inspector chunk, not with every page.
@@ -67,7 +66,6 @@ export function NetworkPanel({
   onSelect,
   peers,
   captured,
-  controls = true,
   focusChip = false,
 }: {
   rows: readonly NetworkRow[];
@@ -79,8 +77,6 @@ export function NetworkPanel({
   peers?: readonly NetworkPeer[] | undefined;
   /** What the recording kept (`meta.captured`), for the detail's body sections. */
   captured?: ReplayCaptured | undefined;
-  /** False in a compare column beside the one holding the shared filters: this column shows only its own counts. */
-  controls?: boolean;
   /** A comparison column: Focus shows even at 0, because another compared run has markers. */
   focusChip?: boolean;
 }) {
@@ -122,18 +118,14 @@ export function NetworkPanel({
       data-stacked={stacked || undefined}
       data-open={open ? '' : undefined}
     >
-      {controls ? (
-        <NetworkToolbar
-          counts={counts}
-          types={typeCounts(rows)}
-          filter={filter}
-          shown={shown.length}
-          onFilter={setFilter}
-          focusChip={focusChip}
-        />
-      ) : (
-        <NetworkTally counts={counts} shown={shown.length} text={filter.text} onText={(text) => setFilter({ ...filter, text })} />
-      )}
+      <NetworkToolbar
+        counts={counts}
+        types={typeCounts(rows)}
+        filter={filter}
+        shown={shown.length}
+        onFilter={setFilter}
+        focusChip={focusChip}
+      />
       {rows.length ? (
         <NetworkTimeline
           rows={unranged}
