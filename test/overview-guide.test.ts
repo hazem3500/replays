@@ -82,6 +82,7 @@ describe('overview guide blocks', () => {
       version: 1,
       blocks: [{ type: 'guide', steps: filters.map((filter) => ({ title: 'x', tab: 'network', filter })) }],
     });
+    if (redacted.version !== 1) throw new Error('expected a v1 overview');
     const block = redacted.blocks.find((candidate) => candidate.type === 'guide');
     const kept = (block && 'steps' in block ? block.steps : []).map((step) => step.filter);
     expect(JSON.stringify(kept)).not.toContain('ada@example.com');

@@ -169,6 +169,8 @@ const DEFAULT_DATA: LayoutDataBlock[] = [
   },
 ];
 
+const source = (filled: boolean): SlotSource => (filled ? 'author' : 'default');
+
 /** The spec's slots, each empty one filled from the session's facts; timeline notes people added always stay. */
 export function resolveLayout(spec: OverviewLayoutSpec, data: LayoutData, duration: number): ResolvedLayout {
   const { slots } = spec;
@@ -177,7 +179,6 @@ export function resolveLayout(spec: OverviewLayoutSpec, data: LayoutData, durati
   const moments = (onlyNotes ? [...defaultMoments(data), ...authored] : authored)
     .map((moment) => ({ ...moment, time: anchorTime(moment, data.steps) }))
     .toSorted((a, b) => a.time - b.time);
-  const source = (filled: boolean): SlotSource => (filled ? 'author' : 'default');
   return {
     layout: spec.layout,
     verdict: slots.verdict ?? defaultVerdict(data, duration),

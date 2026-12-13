@@ -1,20 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { apiUrl } from '../api/fetch.ts';
+import { apiFetch } from '../api/request.ts';
 import { assertOverviewLayout, type OverviewLayoutSpec } from '../../shared/overview.ts';
+import { isRecord } from '../../shared/plugin-validation.ts';
 
 const POLL_MS = 4000;
 
 export type OverviewDocWrite = { ok: true } | { ok: false; message: string };
+
+interface DocReply {
+  ok: boolean;
+  spec: unknown;
+  error: string | undefined;
+}
+
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+/** One call to the overview endpoint; a network or parse failure reads as an empty, not-ok reply. */
+async function call(path: string, init?: RequestInit): Promise<DocReply> {
+  try {
+    const response = await apiFetch(path, init);
+    const body: unknown = await response.json().catch(() => null);
+    const fields = isRecord(body) ? body : {};
+    return { ok: response.ok, spec: fields.spec, error: text(fields.message) ?? text(fields.error) };
+  } catch {
+    return { ok: false, spec: undefined, error: undefined };
+  }
+}
 
 /**
  * The replay's living overview (`/api/replays/<id>/overview`): read on open and every few seconds while the tab is
  * visible, so an agent's or another viewer's change lands without a reload. Writes send the revision they started from.
  */
 export function useOverviewDoc(replayId: string | undefined) {
-  const [spec, setSpec] = useState<OverviewLayoutSpec | null | undefined>(undefined);
+  const [spec, setSpec] = useState<OverviewLayoutSpec | null>();
   const latest = useRef<OverviewLayoutSpec | null | undefined>(undefined);
-  const accept = (value: unknown) => {
+  const accept = useCallback((value: unknown) => {
     try {
       assertOverviewLayout(value);
     } catch {
@@ -24,46 +45,46 @@ export function useOverviewDoc(replayId: string | undefined) {
     if (latest.current && latest.current.revision === value.revision) return;
     latest.current = value;
     setSpec(value);
-  };
+  }, []);
 
   useEffect(() => {
     if (!replayId) return;
     let stopped = false;
-    const url = apiUrl(`replays/${encodeURIComponent(replayId)}/overview`);
+    const path = `replays/${encodeURIComponent(replayId)}/overview`;
     const load = async () => {
       if (document.visibilityState !== 'visible') return;
-      const response = await fetch(url, { headers: { accept: 'application/json' } }).catch(() => undefined);
-      if (stopped || !response?.ok) return;
-      const body = (await response.json().catch(() => undefined)) as { spec?: unknown } | undefined;
-      if (stopped) return;
-      if (body?.spec === null) {
+      const reply = await call(path, { headers: { accept: 'application/json' } });
+      if (stopped || !reply.ok) return;
+      if (reply.spec === null) {
         if (latest.current === undefined) setSpec(null);
-        latest.current = latest.current ?? null;
+        latest.current ??= null;
         return;
       }
-      accept(body?.spec);
+      accept(reply.spec);
     };
-    void load();
-    const timer = window.setInterval(load, POLL_MS);
-    document.addEventListener('visibilitychange', load);
+    const refresh = () => {
+      void load();
+    };
+    refresh();
+    const timer = window.setInterval(refresh, POLL_MS);
+    document.addEventListener('visibilitychange', refresh);
     return () => {
       stopped = true;
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', load);
+      document.removeEventListener('visibilitychange', refresh);
     };
-  }, [replayId]);
+  }, [replayId, accept]);
 
   const send = async (path: string, method: string, payload: unknown): Promise<OverviewDocWrite> => {
     if (!replayId) return { ok: false, message: 'This recording cannot be edited.' };
-    const response = await fetch(apiUrl(`replays/${encodeURIComponent(replayId)}/overview${path}`), {
+    const reply = await call(`replays/${encodeURIComponent(replayId)}/overview${path}`, {
       method,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
-    }).catch(() => undefined);
-    const body = (await response?.json().catch(() => undefined)) as { spec?: unknown; error?: string; message?: string } | undefined;
-    if (body?.spec) accept(body.spec);
-    if (response?.ok) return { ok: true };
-    return { ok: false, message: body?.message ?? body?.error ?? 'Could not save. Try again.' };
+    });
+    if (reply.spec) accept(reply.spec);
+    if (reply.ok) return { ok: true };
+    return { ok: false, message: reply.error ?? 'Could not save. Try again.' };
   };
 
   return {

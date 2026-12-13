@@ -26,7 +26,9 @@ const STRINGS = {
   follows: 'Follows the playhead',
 };
 
-/** A masked frame of the recording at `time`, with a skeleton until it lands and a plain note when there is none. */
+const RESULT_ICON = { pass: 'circle-check', fail: 'circle-x', partial: 'circle-alert' } as const;
+
+/** A masked frame at `time`, with a skeleton until it lands and a plain note when there is none. */
 export function Still({ time, label }: { time: number; label: string }) {
   const { source } = useLayout();
   const host = useRef<HTMLDivElement>(null);
@@ -52,7 +54,7 @@ export function VerdictSlot({ verdict }: { verdict: LayoutVerdict }) {
       <div className="lo-meta">
         <span className="lo-pill">
           <AnimatedIcon
-            name={verdict.result === 'pass' ? 'circle-check' : verdict.result === 'fail' ? 'circle-x' : 'circle-alert'}
+            name={RESULT_ICON[verdict.result]}
             size={14}
             trigger="none"
           />

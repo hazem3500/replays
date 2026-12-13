@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { AnimatedIcon } from '../../../components/animated-icon.tsx';
 import { type SlotName } from './defaults.ts';
@@ -21,8 +21,8 @@ export interface EditField {
   long?: boolean;
 }
 
-const text = (kind: 'author' | 'default' | 'edited') =>
-  kind === 'edited' ? STRINGS.edited : kind === 'author' ? STRINGS.author : STRINGS.default;
+const KIND_TEXT = { author: STRINGS.author, default: STRINGS.default, edited: STRINGS.edited };
+const text = (kind: 'author' | 'default' | 'edited') => KIND_TEXT[kind];
 
 /** Who wrote the page, said once at the top: the verdict's source stands for every slot that shares it. */
 export function PageSource() {
@@ -67,7 +67,17 @@ export function SlotEdit({
   const { editable, edit } = useLayout();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<string>();
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    form.current?.querySelector<HTMLElement>('input, textarea')?.focus();
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [open]);
   if (!editable) return null;
   if (!open)
     return (
@@ -75,8 +85,14 @@ export function SlotEdit({
         <AnimatedIcon name="pencil" size={14} />
       </button>
     );
-  const submit = async (form: HTMLFormElement) => {
-    const values = Object.fromEntries(fields.map((field) => [field.name, String(new FormData(form).get(field.name) ?? '').trim()]));
+  const submit = async (target: HTMLFormElement) => {
+    const entries = new FormData(target);
+    const values = Object.fromEntries(
+      fields.map((field) => {
+        const value = entries.get(field.name);
+        return [field.name, typeof value === 'string' ? value.trim() : ''];
+      }),
+    );
     const set = Object.fromEntries(Object.entries({ ...base, ...values }).filter(([, value]) => value !== ''));
     setSaving(true);
     const problem = await edit(block, set);
@@ -86,22 +102,20 @@ export function SlotEdit({
   };
   return (
     <form
+      ref={form}
       className="lo-form"
       onSubmit={(event) => {
         event.preventDefault();
         void submit(event.currentTarget);
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setOpen(false);
-      }}
     >
-      {fields.map((field, index) => (
+      {fields.map((field) => (
         <label key={field.name}>
           <span>{field.label}</span>
           {field.long ? (
-            <textarea name={field.name} defaultValue={field.value} rows={2} maxLength={240} autoFocus={index === 0} />
+            <textarea name={field.name} defaultValue={field.value} rows={2} maxLength={240} />
           ) : (
-            <input name={field.name} defaultValue={field.value} maxLength={80} autoFocus={index === 0} />
+            <input name={field.name} defaultValue={field.value} maxLength={80} />
           )}
         </label>
       ))}

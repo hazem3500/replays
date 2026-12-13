@@ -153,38 +153,40 @@ function optional(value: unknown, where: string, max: number) {
   if (value !== undefined) assertText(value, where, max);
 }
 
-function assertOne(record: Record<string, unknown>, key: string, check: (value: unknown) => boolean, where: string, message: string) {
+type Rule = readonly [check: (value: unknown) => boolean, message: string];
+
+function assertOne(record: Record<string, unknown>, key: string, where: string, [check, message]: Rule) {
   if (record[key] !== undefined && !check(record[key])) throw new Error(`${where}.${key} ${message}`);
 }
 
 function assertAnchor(record: Record<string, unknown>, where: string) {
-  assertOne(record, 'at', isTime, where, 'must be milliseconds on the replay clock');
-  assertOne(record, 'step', wholeNumber(0, 9999), where, 'must be a step index');
+  assertOne(record, 'at', where, [isTime, 'must be milliseconds on the replay clock']);
+  assertOne(record, 'step', where, [wholeNumber(0, 9999), 'must be a step index']);
 }
 
 function assertWhen(value: unknown, where: string) {
   if (value === undefined) return;
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
   assertKnownKeys(value, new Set(['from', 'until', 'step', 'playing', 'side']), where);
-  assertOne(value, 'from', isTime, where, 'must be milliseconds');
-  assertOne(value, 'until', isTime, where, 'must be milliseconds');
-  assertOne(value, 'step', wholeNumber(0, 9999), where, 'must be a step index');
-  assertOne(value, 'playing', (item) => typeof item === 'boolean', where, 'must be true or false');
-  assertOne(value, 'side', oneOf(['left', 'right']), where, 'must be left or right');
+  assertOne(value, 'from', where, [isTime, 'must be milliseconds']);
+  assertOne(value, 'until', where, [isTime, 'must be milliseconds']);
+  assertOne(value, 'step', where, [wholeNumber(0, 9999), 'must be a step index']);
+  assertOne(value, 'playing', where, [(item) => typeof item === 'boolean', 'must be true or false']);
+  assertOne(value, 'side', where, [oneOf(['left', 'right']), 'must be left or right']);
 }
 
 function assertQuery(value: unknown, where: string) {
   if (!isRecord(value)) throw new Error(`${where} must be an object`);
   assertKnownKeys(value, new Set(['series', 'filter', 'agg']), where);
   if (!oneOf(OVERVIEW_SERIES)(value.series)) throw new Error(`${where}.series must be ${OVERVIEW_SERIES.join(', ')}`);
-  assertOne(value, 'agg', oneOf(OVERVIEW_AGGS), where, `must be ${OVERVIEW_AGGS.join(', ')}`);
+  assertOne(value, 'agg', where, [oneOf(OVERVIEW_AGGS), `must be ${OVERVIEW_AGGS.join(', ')}`]);
   if (value.filter === undefined) return;
   const filter = value.filter;
   if (!isRecord(filter)) throw new Error(`${where}.filter must be an object`);
   assertKnownKeys(filter, new Set(['method', 'url', 'status', 'level', 'text']), `${where}.filter`);
-  assertOne(filter, 'method', oneOf(METHODS), `${where}.filter`, `must be ${METHODS.join(', ')}`);
-  assertOne(filter, 'status', wholeNumber(100, 599), `${where}.filter`, 'must be an HTTP status');
-  assertOne(filter, 'level', oneOf(LEVELS), `${where}.filter`, `must be ${LEVELS.join(', ')}`);
+  assertOne(filter, 'method', `${where}.filter`, [oneOf(METHODS), `must be ${METHODS.join(', ')}`]);
+  assertOne(filter, 'status', `${where}.filter`, [wholeNumber(100, 599), 'must be an HTTP status']);
+  assertOne(filter, 'level', `${where}.filter`, [oneOf(LEVELS), `must be ${LEVELS.join(', ')}`]);
   optional(filter.url, `${where}.filter.url`, L.filter);
   optional(filter.text, `${where}.filter.text`, L.filter);
 }
@@ -206,71 +208,89 @@ function assertList(value: unknown, where: string, min: number, max: number): as
 const TONES = ['danger', 'warn', 'good'];
 const GOOD = ['zero', 'nonzero'];
 
+function assertVerdictSlot(slots: Record<string, unknown>, where: string, ids: Set<string>) {
+  if (slots.verdict === undefined) return;
+  const at = `${where}.verdict`;
+  assertBlock(slots.verdict, at, ['result', 'title', 'summary'], ids);
+  if (!oneOf(['pass', 'fail', 'partial'])(slots.verdict.result)) throw new Error(`${at}.result must be pass, fail or partial`);
+  assertText(slots.verdict.title, `${at}.title`, L.title);
+  optional(slots.verdict.summary, `${at}.summary`, L.text);
+}
+
+function assertHeroSlot(slots: Record<string, unknown>, where: string, ids: Set<string>) {
+  if (slots.hero === undefined) return;
+  const at = `${where}.hero`;
+  assertBlock(slots.hero, at, ['title', 'caption', 'at', 'step', 'bind'], ids);
+  assertText(slots.hero.title, `${at}.title`, L.title);
+  optional(slots.hero.caption, `${at}.caption`, L.text);
+  assertAnchor(slots.hero, at);
+  assertOne(slots.hero, 'bind', at, [oneOf(['timeline']), 'must be timeline']);
+}
+
+function assertLookHereSlot(slots: Record<string, unknown>, where: string, ids: Set<string>) {
+  if (slots.lookHere === undefined) return;
+  assertList(slots.lookHere, `${where}.lookHere`, 3, 3);
+  for (const [index, card] of slots.lookHere.entries()) {
+    const at = `${where}.lookHere[${index}]`;
+    assertBlock(card, at, ['title', 'why', 'tab', 'filter', 'at', 'step', 'when'], ids);
+    assertText(card.title, `${at}.title`, L.title);
+    optional(card.why, `${at}.why`, L.text);
+    if (!oneOf(OVERVIEW_TABS)(card.tab)) throw new Error(`${at}.tab must be ${OVERVIEW_TABS.join(', ')}`);
+    optional(card.filter, `${at}.filter`, L.filter);
+    assertAnchor(card, at);
+    assertWhen(card.when, `${at}.when`);
+  }
+}
+
+function assertChangesSlot(slots: Record<string, unknown>, where: string, ids: Set<string>) {
+  if (slots.changes === undefined) return;
+  const at = `${where}.changes`;
+  assertBlock(slots.changes, at, ['metrics'], ids);
+  assertList(slots.changes.metrics, `${at}.metrics`, 1, L.metrics);
+  for (const [index, metric] of slots.changes.metrics.entries()) {
+    const here = `${at}.metrics[${index}]`;
+    assertBlock(metric, here, ['label', 'value', 'query', 'good', 'when'], ids);
+    assertText(metric.label, `${here}.label`, L.label);
+    optional(metric.value, `${here}.value`, L.label);
+    if ((metric.value === undefined) === (metric.query === undefined)) throw new Error(`${here} needs exactly one of value or query`);
+    if (metric.query !== undefined) assertQuery(metric.query, `${here}.query`);
+    assertOne(metric, 'good', here, [oneOf(GOOD), 'must be zero or nonzero']);
+    assertWhen(metric.when, `${here}.when`);
+  }
+}
+
+function assertTimelineSlot(slots: Record<string, unknown>, where: string, ids: Set<string>) {
+  if (slots.timeline === undefined) return;
+  const at = `${where}.timeline`;
+  assertBlock(slots.timeline, at, ['moments'], ids);
+  assertList(slots.timeline.moments, `${at}.moments`, 0, L.moments);
+  for (const [index, moment] of slots.timeline.moments.entries()) {
+    const here = `${at}.moments[${index}]`;
+    assertBlock(moment, here, ['title', 'note', 'tone', 'by', 'at', 'step', 'when'], ids);
+    assertText(moment.title, `${here}.title`, L.title);
+    optional(moment.note, `${here}.note`, L.text);
+    assertOne(moment, 'tone', here, [oneOf(TONES), 'must be danger, warn or good']);
+    assertOne(moment, 'by', here, [oneOf(['agent', 'human', 'cli']), 'must be agent, human or cli']);
+    if (moment.at === undefined && moment.step === undefined) throw new Error(`${here} needs at or step`);
+    assertAnchor(moment, here);
+    assertWhen(moment.when, `${here}.when`);
+  }
+}
+
+function assertDataSlot(slots: Record<string, unknown>, where: string, ids: Set<string>) {
+  if (slots.data === undefined) return;
+  assertList(slots.data, `${where}.data`, 0, L.data);
+  for (const [index, block] of slots.data.entries()) assertData(block, `${where}.data[${index}]`, ids);
+}
+
 function assertSlots(slots: Record<string, unknown>, where: string, ids: Set<string>) {
   assertKnownKeys(slots, new Set(['verdict', 'hero', 'lookHere', 'changes', 'timeline', 'data']), where);
-  if (slots.verdict !== undefined) {
-    const at = `${where}.verdict`;
-    assertBlock(slots.verdict, at, ['result', 'title', 'summary'], ids);
-    if (!oneOf(['pass', 'fail', 'partial'])(slots.verdict.result)) throw new Error(`${at}.result must be pass, fail or partial`);
-    assertText(slots.verdict.title, `${at}.title`, L.title);
-    optional(slots.verdict.summary, `${at}.summary`, L.text);
-  }
-  if (slots.hero !== undefined) {
-    const at = `${where}.hero`;
-    assertBlock(slots.hero, at, ['title', 'caption', 'at', 'step', 'bind'], ids);
-    assertText(slots.hero.title, `${at}.title`, L.title);
-    optional(slots.hero.caption, `${at}.caption`, L.text);
-    assertAnchor(slots.hero, at);
-    assertOne(slots.hero, 'bind', oneOf(['timeline']), at, 'must be timeline');
-  }
-  if (slots.lookHere !== undefined) {
-    assertList(slots.lookHere, `${where}.lookHere`, 3, 3);
-    for (const [index, card] of slots.lookHere.entries()) {
-      const at = `${where}.lookHere[${index}]`;
-      assertBlock(card, at, ['title', 'why', 'tab', 'filter', 'at', 'step', 'when'], ids);
-      assertText(card.title, `${at}.title`, L.title);
-      optional(card.why, `${at}.why`, L.text);
-      if (!oneOf(OVERVIEW_TABS)(card.tab)) throw new Error(`${at}.tab must be ${OVERVIEW_TABS.join(', ')}`);
-      optional(card.filter, `${at}.filter`, L.filter);
-      assertAnchor(card, at);
-      assertWhen(card.when, `${at}.when`);
-    }
-  }
-  if (slots.changes !== undefined) {
-    const at = `${where}.changes`;
-    assertBlock(slots.changes, at, ['metrics'], ids);
-    assertList(slots.changes.metrics, `${at}.metrics`, 1, L.metrics);
-    for (const [index, metric] of slots.changes.metrics.entries()) {
-      const here = `${at}.metrics[${index}]`;
-      assertBlock(metric, here, ['label', 'value', 'query', 'good', 'when'], ids);
-      assertText(metric.label, `${here}.label`, L.label);
-      optional(metric.value, `${here}.value`, L.label);
-      if ((metric.value === undefined) === (metric.query === undefined)) throw new Error(`${here} needs exactly one of value or query`);
-      if (metric.query !== undefined) assertQuery(metric.query, `${here}.query`);
-      assertOne(metric, 'good', oneOf(GOOD), here, 'must be zero or nonzero');
-      assertWhen(metric.when, `${here}.when`);
-    }
-  }
-  if (slots.timeline !== undefined) {
-    const at = `${where}.timeline`;
-    assertBlock(slots.timeline, at, ['moments'], ids);
-    assertList(slots.timeline.moments, `${at}.moments`, 0, L.moments);
-    for (const [index, moment] of slots.timeline.moments.entries()) {
-      const here = `${at}.moments[${index}]`;
-      assertBlock(moment, here, ['title', 'note', 'tone', 'by', 'at', 'step', 'when'], ids);
-      assertText(moment.title, `${here}.title`, L.title);
-      optional(moment.note, `${here}.note`, L.text);
-      assertOne(moment, 'tone', oneOf(TONES), here, 'must be danger, warn or good');
-      assertOne(moment, 'by', oneOf(['agent', 'human', 'cli']), here, 'must be agent, human or cli');
-      if (moment.at === undefined && moment.step === undefined) throw new Error(`${here} needs at or step`);
-      assertAnchor(moment, here);
-      assertWhen(moment.when, `${here}.when`);
-    }
-  }
-  if (slots.data !== undefined) {
-    assertList(slots.data, `${where}.data`, 0, L.data);
-    for (const [index, block] of slots.data.entries()) assertData(block, `${where}.data[${index}]`, ids);
-  }
+  assertVerdictSlot(slots, where, ids);
+  assertHeroSlot(slots, where, ids);
+  assertLookHereSlot(slots, where, ids);
+  assertChangesSlot(slots, where, ids);
+  assertTimelineSlot(slots, where, ids);
+  assertDataSlot(slots, where, ids);
 }
 
 function assertData(block: unknown, at: string, ids: Set<string>) {
@@ -283,7 +303,7 @@ function assertData(block: unknown, at: string, ids: Set<string>) {
     assertBlock(block, at, ['kind', 'label', 'query', 'good', 'when'], ids);
     assertText(block.label, `${at}.label`, L.label);
     assertQuery(block.query, `${at}.query`);
-    assertOne(block, 'good', oneOf(GOOD), at, 'must be zero or nonzero');
+    assertOne(block, 'good', at, [oneOf(GOOD), 'must be zero or nonzero']);
   } else if (block.kind === 'tracks') {
     assertBlock(block, at, ['kind', 'title', 'tracks', 'when'], ids);
     optional(block.title, `${at}.title`, L.title);
@@ -298,7 +318,7 @@ export function assertOverviewLayout(value: unknown, name = 'overview'): asserts
   assertKnownKeys(value, new Set(['version', 'layout', 'revision', 'pinned', 'slots']), name);
   if (value.version !== 2) throw new Error(`${name}.version must be 2`);
   if (!oneOf(OVERVIEW_LAYOUTS)(value.layout)) throw new Error(`${name}.layout must be ${OVERVIEW_LAYOUTS.join(' or ')}`);
-  assertOne(value, 'revision', wholeNumber(0, Number.MAX_SAFE_INTEGER), name, 'must be a whole number');
+  assertOne(value, 'revision', name, [wholeNumber(0, Number.MAX_SAFE_INTEGER), 'must be a whole number']);
   if (value.pinned !== undefined) {
     assertList(value.pinned, `${name}.pinned`, 0, L.pinned);
     if (!value.pinned.every((id) => typeof id === 'string' && ID.test(id))) throw new Error(`${name}.pinned must list block ids`);
@@ -311,8 +331,8 @@ export function assertOverviewLayout(value: unknown, name = 'overview'): asserts
 /** The layout with its human text cleaned. Ids, series names, tabs and numbers stay as written. */
 export function redactOverviewLayoutWith(spec: OverviewLayoutSpec, rules: CompiledRedaction): OverviewLayoutSpec {
   const clean = (text: string, max: number) => cleanString(text, rules, max);
-  const maybe = <K extends string>(key: K, text: string | undefined, max: number) =>
-    (text === undefined ? {} : { [key]: clean(text, max) }) as Partial<Record<K, string>>;
+  const maybe = (key: string, text: string | undefined, max: number): Record<string, string> =>
+    text === undefined ? {} : { [key]: clean(text, max) };
   const query = (item: OverviewSeriesQuery): OverviewSeriesQuery =>
     item.filter?.url || item.filter?.text
       ? { ...item, filter: { ...item.filter, ...maybe('url', item.filter.url, L.filter), ...maybe('text', item.filter.text, L.filter) } }

@@ -4,7 +4,7 @@ import { AnimatedIcon } from '../../../components/animated-icon.tsx';
 import { usePlayheadProgress } from '../../../hooks/use-playhead-progress.ts';
 import { usePlayer, usePlayhead } from '../../../player.ts';
 import { formatClock } from '../../../../shared/replay.ts';
-import type { LayoutDataBlock, LayoutMetric, OverviewSeriesQuery } from '../../../../shared/overview.ts';
+import type { LayoutDataBlock, LayoutMetric, OverviewAgg, OverviewSeriesQuery } from '../../../../shared/overview.ts';
 import { bucketed, goodTone, seriesPoints, valueAt, type SeriesPoints } from './series.ts';
 import { SourceLabel } from './SlotEdit.tsx';
 import { useHolds, useLayout } from './when.ts';
@@ -72,6 +72,11 @@ function Metric({ metric }: { metric: LayoutMetric }) {
   );
 }
 
+function counterUnit(agg: OverviewAgg, points: Captured, duration: number) {
+  if (agg === 'count') return STRINGS.of(valueAt(points, 'count', duration) ?? 0);
+  return agg === 'rate' ? STRINGS.perSecond : points.unit;
+}
+
 /** An author's counter, read like the change metrics beside it, with its whole-recording total as the small print. */
 function Counter({ block }: { block: CounterBlock }) {
   const { data, duration } = useLayout();
@@ -90,7 +95,7 @@ function Counter({ block }: { block: CounterBlock }) {
       </li>
     );
   const agg = block.query.agg ?? 'count';
-  const small = agg === 'count' ? STRINGS.of(valueAt(points, 'count', duration) ?? 0) : agg === 'rate' ? STRINGS.perSecond : points.unit;
+  const small = counterUnit(agg, points, duration);
   return (
     <li className="lo-stat" data-lit={lit || undefined} data-tone={goodTone(block.good, value)}>
       <span className="lo-stat-value" data-text={value === undefined || undefined}>
@@ -137,7 +142,7 @@ function useScrub(title: string) {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') return player.getTime() - step;
     if (event.key === 'Home') return 0;
     if (event.key === 'End') return duration;
-    return undefined;
+    return;
   };
   return {
     role: 'slider',
@@ -180,25 +185,48 @@ function Bars({ buckets }: { buckets: number[] }) {
   // why: the played edge moves one bucket at a time, so bars re-render 48 times a recording, not on every tick.
   const reached = usePlayhead((time) => Math.floor((time / Math.max(1, duration)) * BUCKETS));
   const peak = Math.max(1, ...buckets);
+  const bars = buckets.map((value, index) => ({ value, index })).filter((bar) => bar.value > 0);
   return (
     <svg className="lo-bars" viewBox={`0 0 ${BUCKETS} 100`} preserveAspectRatio="none" aria-hidden="true">
-      {buckets.map((value, index) =>
-        value > 0 ? (
-          <rect
-            key={index}
-            x={index + 0.15}
-            width={0.7}
-            y={100 - (value / peak) * 100}
-            height={(value / peak) * 100}
-            data-played={index <= reached || undefined}
-          />
-        ) : null,
-      )}
+      {bars.map(({ value, index }) => (
+        <rect
+          key={index}
+          x={index + 0.15}
+          width={0.7}
+          y={100 - (value / peak) * 100}
+          height={(value / peak) * 100}
+          data-played={index <= reached || undefined}
+        />
+      ))}
     </svg>
   );
 }
 
 const bucketsOf = (points: Captured, block: ChartBlock, duration: number) => bucketed(points, block.query.agg, duration, BUCKETS);
+
+const trackKey = (query: OverviewSeriesQuery) => `${query.series}:${JSON.stringify(query.filter ?? {})}`;
+
+function Lane({ query, lit }: { query: OverviewSeriesQuery; lit: boolean }) {
+  const { data, duration } = useLayout();
+  const lane = seriesPoints(query, data);
+  const ticks = lane.captured ? lane.times.map((at, tick) => ({ at, tick })) : [];
+  return (
+    <div className="lo-lane" data-lit={lit || undefined} data-series={query.series} data-empty={!lane.captured || undefined}>
+      {ticks.map(({ at, tick }) => (
+        <span key={tick} className="lo-tick" style={{ left: `${(at / Math.max(1, duration)) * 100}%` }} />
+      ))}
+    </div>
+  );
+}
+
+function ChartName({ chart, buckets, lit }: { chart: ChartBlock; buckets: number[] | undefined; lit: boolean }) {
+  return (
+    <span className="lo-scope-chart-name" title={chart.title} data-lit={lit || undefined}>
+      <b>{chart.title}</b>
+      {buckets ? <span>{STRINGS.peak(Math.max(0, ...buckets))}</span> : null}
+    </span>
+  );
+}
 
 /**
  * The page's instrument: one chart and the event tracks on a shared time axis with one playhead through both, so the
@@ -211,18 +239,14 @@ export function Scope({ chart, tracks }: { chart?: ChartBlock | undefined; track
   const scrub = useScrub(chart?.title ?? tracks?.title ?? STRINGS.tracks);
   const points = chart ? seriesPoints(chart.query, data) : undefined;
   const buckets = chart && points?.captured ? bucketsOf(points, chart, duration) : undefined;
+  const queries = tracks?.tracks ?? [];
   return (
     <figure className="lo-scope">
       {tracks?.title ? <figcaption>{tracks.title}</figcaption> : null}
       <div className="lo-scope-names" aria-hidden="true">
-        {chart ? (
-          <span className="lo-scope-chart-name" title={chart.title} data-lit={lit || undefined}>
-            <b>{chart.title}</b>
-            {buckets ? <span>{STRINGS.peak(Math.max(0, ...buckets))}</span> : null}
-          </span>
-        ) : null}
-        {tracks?.tracks.map((query, index) => (
-          <span className="lo-track-name" title={label(query)} data-lit={tracksLit || undefined} key={index}>
+        {chart ? <ChartName chart={chart} buckets={buckets} lit={lit} /> : null}
+        {queries.map((query) => (
+          <span className="lo-track-name" title={label(query)} data-lit={tracksLit || undefined} key={trackKey(query)}>
             {label(query)}
           </span>
         ))}
@@ -233,24 +257,9 @@ export function Scope({ chart, tracks }: { chart?: ChartBlock | undefined; track
             {buckets ? <Bars buckets={buckets} /> : null}
           </div>
         ) : null}
-        {tracks?.tracks.map((query, index) => {
-          const lane = seriesPoints(query, data);
-          return (
-            <div
-              key={index}
-              className="lo-lane"
-              data-lit={tracksLit || undefined}
-              data-series={query.series}
-              data-empty={!lane.captured || undefined}
-            >
-              {lane.captured
-                ? lane.times.map((at, tick) => (
-                    <span key={`${at}-${tick}`} className="lo-tick" style={{ left: `${(at / Math.max(1, duration)) * 100}%` }} />
-                  ))
-                : null}
-            </div>
-          );
-        })}
+        {queries.map((query) => (
+          <Lane key={trackKey(query)} query={query} lit={tracksLit} />
+        ))}
         <Playhead />
       </div>
       <div className="lo-axis" aria-hidden="true">

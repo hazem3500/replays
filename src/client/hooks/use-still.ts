@@ -7,10 +7,16 @@ import type { ThumbSource } from '../viewer/scrubber/thumb.ts';
 export function useStill(host: RefObject<HTMLElement | null>, source: ThumbSource | undefined, time: number) {
   const [ready, setReady] = useState(false);
   const still = useRef<ReturnType<typeof createStill>>(undefined);
+  const wanted = useRef(time);
+  useEffect(() => {
+    wanted.current = time;
+  }, [time]);
   useEffect(() => {
     const element = host.current;
     if (!element || !source) return;
     still.current = createStill(element, source, () => setReady(true));
+    // why: a new source starts blank, so draw the frame the playhead is already on.
+    still.current.show(wanted.current);
     return () => {
       still.current?.destroy();
       still.current = undefined;
@@ -19,6 +25,6 @@ export function useStill(host: RefObject<HTMLElement | null>, source: ThumbSourc
   }, [host, source]);
   useEffect(() => {
     still.current?.show(time);
-  }, [time, source]);
+  }, [time]);
   return ready;
 }

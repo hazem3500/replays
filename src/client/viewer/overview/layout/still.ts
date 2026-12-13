@@ -15,7 +15,7 @@ const MAX_EVENTS = 20_000;
  */
 export function createStill(host: HTMLElement, source: ThumbSource, onReady: () => void) {
   const { events, meta } = source;
-  if (events.length === 0 || events.length > MAX_EVENTS) return undefined;
+  if (events.length === 0 || events.length > MAX_EVENTS) return;
   let replayer: Replayer;
   try {
     replayer = new Replayer(rrwebEvents(withoutForeignMediaEvents(withDottedMasks(events))), {
@@ -27,7 +27,7 @@ export function createStill(host: HTMLElement, source: ThumbSource, onReady: () 
       UNSAFE_replayCanvas: false,
     });
   } catch {
-    return undefined;
+    return;
   }
   let size = { width: meta.viewport.width, height: meta.viewport.height };
   const fit = () => {

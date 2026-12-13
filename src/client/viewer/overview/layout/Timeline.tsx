@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 
 import { AnimatedIcon } from '../../../components/animated-icon.tsx';
 import { usePlayhead } from '../../../player.ts';
@@ -16,6 +16,11 @@ const STRINGS = {
   seek: (title: string, at: number) => `${title}, go to ${formatClock(at)}`,
 };
 
+function momentState(index: number, reached: number) {
+  if (index === reached - 1) return 'current';
+  return index >= reached ? 'future' : 'past';
+}
+
 type Moment = ResolvedLayout['timeline']['moments'][number];
 
 function NoteForm() {
@@ -24,8 +29,7 @@ function NoteForm() {
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const submit = async () => {
     if (!text.trim() || busy) return;
     setBusy(true);
     const failure = await note(text.trim());
@@ -34,7 +38,11 @@ function NoteForm() {
     if (!failure) setText('');
   };
   return (
-    <form className="lo-note" onSubmit={submit}>
+    <form className="lo-note" onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
       <label>
         <span>{STRINGS.add(at)}</span>
         <input value={text} maxLength={140} placeholder={STRINGS.placeholder} onChange={(event) => setText(event.target.value)} />
@@ -64,7 +72,7 @@ export function TimelineSlot({ id, moments }: { id: string; moments: Moment[] })
       </header>
       <ol>
         {moments.map((moment, index) => (
-          <li key={moment.id} data-state={index === reached - 1 ? 'current' : index >= reached ? 'future' : 'past'} data-tone={moment.tone}>
+          <li key={moment.id} data-state={momentState(index, reached)} data-tone={moment.tone}>
             <button
               type="button"
               aria-label={STRINGS.seek(moment.title, moment.time)}

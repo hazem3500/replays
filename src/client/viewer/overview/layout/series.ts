@@ -28,30 +28,30 @@ function withValues(rows: readonly { at: number; value: number }[], unit: string
   return { captured: true, times: sorted.map((row) => row.at), values: sorted.map((row) => row.value), unit };
 }
 
-/** The rows a query names, in time order. */
-export function seriesPoints(query: OverviewSeriesQuery, data: LayoutData): SeriesPoints {
+function networkPoints(query: OverviewSeriesQuery, data: LayoutData): SeriesPoints {
   const filter = query.filter ?? {};
   const urlPart = filter.url?.toLowerCase();
+  const rows = data.requests.filter(
+    (row) =>
+      (query.series === 'network.requests' || row.failed) &&
+      (!filter.method || row.method.toUpperCase() === filter.method) &&
+      (!urlPart || row.url.toLowerCase().includes(urlPart)) &&
+      (filter.status === undefined || row.status === filter.status),
+  );
+  return { captured: true, times: sortedTimes(rows), unit: 'requests' };
+}
+
+function consolePoints(query: OverviewSeriesQuery, data: LayoutData): SeriesPoints {
+  const filter = query.filter ?? {};
   const textPart = filter.text?.toLowerCase();
-  if (query.series === 'network.requests' || query.series === 'network.failed') {
-    const rows = data.requests.filter(
-      (row) =>
-        (query.series === 'network.requests' || row.failed) &&
-        (!filter.method || row.method.toUpperCase() === filter.method) &&
-        (!urlPart || row.url.toLowerCase().includes(urlPart)) &&
-        (filter.status === undefined || row.status === filter.status),
-    );
-    return { captured: true, times: sortedTimes(rows), unit: 'requests' };
-  }
-  if (query.series === 'console.entries') {
-    const rows = data.console.filter(
-      (row) => (!filter.level || row.level === filter.level) && (!textPart || row.message.toLowerCase().includes(textPart)),
-    );
-    return { captured: true, times: sortedTimes(rows), unit: 'entries' };
-  }
-  if (query.series === 'steps') return { captured: true, times: sortedTimes(data.steps.filter(isStoryStep)), unit: 'steps' };
-  const perf = data.performance;
-  if (query.series === 'perf.fps') {
+  const rows = data.console.filter(
+    (row) => (!filter.level || row.level === filter.level) && (!textPart || row.message.toLowerCase().includes(textPart)),
+  );
+  return { captured: true, times: sortedTimes(rows), unit: 'entries' };
+}
+
+function performancePoints(series: OverviewSeriesQuery['series'], perf: ReplayPerformanceTrack | undefined): SeriesPoints {
+  if (series === 'perf.fps') {
     const frames = perf?.frames ?? [];
     if (!frames.length) return { captured: false, reason: STRINGS.fps };
     return withValues(
@@ -59,12 +59,11 @@ export function seriesPoints(query: OverviewSeriesQuery, data: LayoutData): Seri
       'fps',
     );
   }
-  if (query.series === 'perf.interactions') {
+  if (series === 'perf.interactions') {
     const measured = perf?.interactions?.length
       ? perf.interactions.map((item) => ({ at: item.at, value: item.duration }))
       : (perf?.entries ?? []).filter((entry) => entry.kind === 'slow-interaction').map((entry) => ({ at: entry.at, value: entry.value }));
-    const supported = perf?.supported.includes('event') || measured.length > 0;
-    if (!supported) return { captured: false, reason: STRINGS.interactions };
+    if (measured.length === 0 && perf?.supported.includes('event') !== true) return { captured: false, reason: STRINGS.interactions };
     return withValues(measured, 'ms');
   }
   const shifts = perf?.layoutShifts;
@@ -73,6 +72,14 @@ export function seriesPoints(query: OverviewSeriesQuery, data: LayoutData): Seri
     shifts.map((shift) => ({ at: shift.at, value: shift.value })),
     'CLS',
   );
+}
+
+/** The rows a query names, in time order. */
+export function seriesPoints(query: OverviewSeriesQuery, data: LayoutData): SeriesPoints {
+  if (query.series === 'network.requests' || query.series === 'network.failed') return networkPoints(query, data);
+  if (query.series === 'console.entries') return consolePoints(query, data);
+  if (query.series === 'steps') return { captured: true, times: sortedTimes(data.steps.filter(isStoryStep)), unit: 'steps' };
+  return performancePoints(query.series, data.performance);
 }
 
 /** The series folded at `time`: everything so far, the last second's rate, or the latest measured value. */
@@ -98,5 +105,7 @@ export function bucketed(points: SeriesPoints, agg: OverviewAgg | undefined, dur
 }
 
 /** The number's tone: `zero` is good at 0 and flagged above it, `nonzero` the other way round. */
-export const goodTone = (good: 'zero' | 'nonzero' | undefined, value: number | undefined) =>
-  value === undefined || !good ? undefined : (good === 'zero') === value > 0 ? 'danger' : 'good';
+export function goodTone(good: 'zero' | 'nonzero' | undefined, value: number | undefined): 'danger' | 'good' | undefined {
+  if (value === undefined || !good) return;
+  return (good === 'zero') === value > 0 ? 'danger' : 'good';
+}

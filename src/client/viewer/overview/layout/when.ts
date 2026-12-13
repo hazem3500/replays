@@ -12,25 +12,22 @@ import type { LayoutData } from './series.ts';
 export interface PlaybackInputs {
   time: number;
   playing: boolean;
+  steps: readonly ReplayStep[];
+  duration: number;
+  side: OverviewSide;
 }
 
 /**
  * invariant: `when` only lights or dims a block; it never adds or removes one, so playing a recording never moves the
  * page under the reader. Every field that is set must hold.
  */
-export function holds(
-  when: OverviewWhen | undefined,
-  input: PlaybackInputs,
-  steps: readonly ReplayStep[],
-  duration: number,
-  side: OverviewSide,
-) {
+export function holds(when: OverviewWhen | undefined, input: PlaybackInputs) {
   if (!when) return true;
-  if (when.side !== undefined && when.side !== side) return false;
+  if (when.side !== undefined && when.side !== input.side) return false;
   if (when.playing !== undefined && when.playing !== input.playing) return false;
   if (when.from !== undefined && input.time < when.from) return false;
   if (when.until !== undefined && input.time >= when.until) return false;
-  if (when.step !== undefined && activeStepIndex(steps, input.time, duration) !== when.step) return false;
+  if (when.step !== undefined && activeStepIndex(input.steps, input.time, input.duration) !== when.step) return false;
   return true;
 }
 
@@ -60,5 +57,5 @@ export function useLayout() {
 export function useHolds(when: OverviewWhen | undefined) {
   const { data, duration, side } = useLayout();
   const playing = usePlayerState().status === 'playing';
-  return usePlayhead((time) => holds(when, { time, playing }, data.steps, duration, side));
+  return usePlayhead((time) => holds(when, { time, playing, steps: data.steps, duration, side }));
 }
