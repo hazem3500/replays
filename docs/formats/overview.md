@@ -15,7 +15,7 @@ Source of truth: [`src/shared/overview.ts`](../../src/shared/overview.ts) and
 | Where | How |
 | --- | --- |
 | A suite plan run | `"overview": { ... }` next to `focus` (`replays suite record --plan`) |
-| A run you register by hand | `replays suite run add\|set <suite> <run> --overview @spec.json`; `--overview none` removes it, and the tab with it |
+| A run you register by hand | `replays suite run add\|set <suite> <run> --overview @spec.json`; `--overview none` removes the spec, and the Overview falls back to the default layout |
 | A replay bundle | the optional `overview` block of `replay.json` |
 
 A run's spec wins over the bundle's. The Overview tab is always there: with neither spec it shows the default layout. In compare view a side without a spec shows the default layout in its column.

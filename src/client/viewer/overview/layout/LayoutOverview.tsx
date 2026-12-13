@@ -179,17 +179,17 @@ export function LayoutOverview({
 }) {
   const player = usePlayer();
   const { notify } = useViewer();
-  // invariant: a pick holds only while the stored spec is the one it was made against; any later revision (our own write
+  // invariant: a pick holds only while the stored spec (this replay's, at this revision) is the one it was made against; any later revision (our own write
   // landing, or someone else's) ends it, so the stored layout always wins.
-  const [picked, setPicked] = useState<{ name: OverviewLayoutName; revision: number }>();
+  const [picked, setPicked] = useState<{ name: OverviewLayoutName; revision: number; replay: string }>();
   const revision = spec.revision ?? 0;
   const data = { ...base, performance: bundle.performance };
   const resolved = resolveLayout(spec, data, player.duration);
-  const layout = picked?.revision === revision ? picked.name : resolved.layout;
+  const layout = picked?.replay === bundle.meta.id && picked.revision === revision ? picked.name : resolved.layout;
   const editable = focused && !readOnly;
   const value = useLayoutValue({ bundle, data, resolved, doc, focused, editable });
   const choose = async (name: OverviewLayoutName) => {
-    setPicked({ name, revision });
+    setPicked({ name, revision, replay: bundle.meta.id });
     if (!editable) return;
     const result = await doc.layout(name, spec);
     if (result.ok) return;

@@ -51,37 +51,43 @@ export const previewsDefaultOverview = () => new URLSearchParams(window.location
  * unreadable or unreachable reply) and a later poll may still recover it.
  */
 export function useOverviewDoc(replayId: string | undefined) {
-  const [spec, setSpec] = useState<OverviewLayoutSpec | null>();
-  const [failed, setFailed] = useState(false);
-  const latest = useRef<OverviewLayoutSpec | null | undefined>(undefined);
-  const accept = (value: unknown) => {
-    const next = newer(latest.current, value);
-    if (!next) return;
-    latest.current = next;
-    setSpec(next);
-  };
+  // invariant: everything held here belongs to `owner`; a different replayId reads as nothing known yet, so one replay's
+  // document is never shown for, or written to, another (a compare focus switch changes the id in place).
+  const [held, setHeld] = useState<{ owner: string | undefined; spec: OverviewLayoutSpec | null | undefined; failed: boolean }>({
+    owner: replayId,
+    spec: undefined,
+    failed: false,
+  });
+  const latest = useRef<{ owner: string | undefined; spec: OverviewLayoutSpec | null | undefined }>({ owner: replayId, spec: undefined });
+  const known = () => (latest.current.owner === replayId ? latest.current.spec : undefined);
+  const spec = held.owner === replayId ? held.spec : undefined;
+  const failed = held.owner === replayId && held.failed;
 
   useEffect(() => {
+    if (latest.current.owner !== replayId) latest.current = { owner: replayId, spec: undefined };
+    setHeld((prev) => (prev.owner === replayId ? prev : { owner: replayId, spec: undefined, failed: false }));
     if (!replayId) return;
     let stopped = false;
     const path = `replays/${encodeURIComponent(replayId)}/overview`;
+    const store = (next: OverviewLayoutSpec | null) => {
+      latest.current = { owner: replayId, spec: next };
+      setHeld((prev) => ({ owner: replayId, spec: next, failed: prev.owner === replayId && prev.failed }));
+    };
     const load = async () => {
       if (document.visibilityState !== 'visible') return;
       const reply = await call(path, { headers: { accept: 'application/json' } });
       if (stopped) return;
+      const before = latest.current.owner === replayId ? latest.current.spec : undefined;
       if (reply.ok && reply.spec === null) {
-        if (latest.current === undefined) setSpec(null);
-        latest.current ??= null;
-        setFailed(false);
+        if (before === undefined) store(null);
+        setHeld((prev) => ({ ...prev, owner: replayId, failed: false }));
         return;
       }
-      const next = reply.ok ? newer(latest.current, reply.spec) : undefined;
-      if (next) {
-        latest.current = next;
-        setSpec(next);
-      }
+      const next = reply.ok ? newer(before, reply.spec) : undefined;
+      if (next) store(next);
       // why: a reply older than what is shown is fine; only a first read with nothing usable counts as a failure.
-      setFailed(latest.current === undefined);
+      const after = latest.current.owner === replayId ? latest.current.spec : undefined;
+      setHeld((prev) => ({ ...prev, owner: replayId, failed: after === undefined }));
     };
     const refresh = () => {
       void load();
@@ -103,7 +109,13 @@ export function useOverviewDoc(replayId: string | undefined) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (reply.spec) accept(reply.spec);
+    // why: focus may have moved to another recording while this write was in flight; its reply is no longer ours to show.
+    if (latest.current.owner !== replayId) return reply.ok ? { ok: true } : { ok: false, message: reply.error ?? 'Could not save. Try again.' };
+    const next = newer(known(), reply.spec);
+    if (next) {
+      latest.current = { owner: replayId, spec: next };
+      setHeld((prev) => ({ owner: replayId, spec: next, failed: prev.owner === replayId && prev.failed }));
+    }
     if (reply.ok) return { ok: true };
     return { ok: false, message: reply.error ?? 'Could not save. Try again.' };
   };
@@ -113,9 +125,9 @@ export function useOverviewDoc(replayId: string | undefined) {
     loading: Boolean(replayId) && spec === undefined && !failed,
     failed,
     patch: (block: string, set: Record<string, unknown>) =>
-      send(`/blocks/${encodeURIComponent(block)}`, 'PATCH', { revision: latest.current?.revision ?? 0, by: 'human', set }),
+      send(`/blocks/${encodeURIComponent(block)}`, 'PATCH', { revision: known()?.revision ?? 0, by: 'human', set }),
     layout: (layout: OverviewLayoutSpec['layout'], shown: OverviewLayoutSpec) => {
-      const base = latest.current ?? shown;
+      const base = known() ?? shown;
       return send('', 'PUT', { ...base, layout, revision: base.revision ?? 0 });
     },
     note: (at: number, words: string) => send('/notes', 'POST', { at, text: words, by: 'human' }),

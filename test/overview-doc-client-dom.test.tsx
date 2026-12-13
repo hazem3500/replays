@@ -21,8 +21,8 @@ const doc = (revision: number, layout: 'review' | 'story' = 'review'): OverviewL
   slots: { verdict: { id: 'verdict', result: 'fail', title: 'Broke' }, timeline: { id: 'timeline', moments: [] } },
 });
 
-function Probe({ onDoc }: { onDoc: (value: OverviewDoc) => void }) {
-  const value = useOverviewDoc('r');
+function Probe({ onDoc, id }: { onDoc: (value: OverviewDoc) => void; id: string | undefined }) {
+  const value = useOverviewDoc(id);
   useEffect(() => {
     onDoc(value);
   });
@@ -93,7 +93,7 @@ describe('the overview document hook', () => {
     vi.stubGlobal('fetch', fetchMock);
     const seen: { current?: OverviewDoc } = {};
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    mount(<Probe onDoc={(value) => void (seen.current = value)} />);
+    mount(<Probe id="r" onDoc={(value) => void (seen.current = value)} />);
     await flush();
     expect(seen.current?.spec?.revision).toBe(1);
     act(() => void vi.advanceTimersByTime(4000));
@@ -105,6 +105,83 @@ describe('the overview document hook', () => {
     });
     expect(seen.current?.spec?.revision).toBe(3);
     vi.useRealTimers();
+  });
+});
+
+describe('the overview document hook across recordings', () => {
+  useHost();
+  const byUrl = (docs: Record<string, unknown>, writes: Array<{ url: string; body: string }> = []) =>
+    vi.fn<typeof fetch>((input, init) => {
+      const url = String(input);
+      if (init?.method === 'PUT') writes.push({ url, body: String(init.body) });
+      const key = Object.keys(docs).find((id) => url.includes(`/replays/${id}/`));
+      return Promise.resolve(reply(key ? docs[key] : null));
+    });
+  const track = () => {
+    const seen: { current?: OverviewDoc } = {};
+    const render = (id: string | undefined) => mount(<Probe id={id} onDoc={(value) => void (seen.current = value)} />);
+    return { seen, render };
+  };
+
+  it('drops the previous recording\'s document when focus moves to a lower revision or to none', async () => {
+    vi.stubGlobal('fetch', byUrl({ a: doc(5, 'story'), b: doc(2) }));
+    const { seen, render } = track();
+    render('a');
+    await flush();
+    expect(seen.current?.spec?.revision).toBe(5);
+    render('b');
+    expect(seen.current?.spec).toBeUndefined();
+    await flush();
+    expect(seen.current?.spec?.revision).toBe(2);
+    render(undefined);
+    expect(seen.current?.spec).toBeUndefined();
+    expect(seen.current?.loading).toBe(false);
+  });
+
+  it('shows no document for a recording that has none instead of the previous one', async () => {
+    vi.stubGlobal('fetch', byUrl({ a: doc(5, 'story') }));
+    const { seen, render } = track();
+    render('a');
+    await flush();
+    render('c');
+    await flush();
+    expect(seen.current?.spec).toBeNull();
+  });
+
+  it('writes the new recording\'s own document, never the previous one\'s', async () => {
+    const writes: Array<{ url: string; body: string }> = [];
+    vi.stubGlobal('fetch', byUrl({ a: doc(5, 'story'), b: doc(2) }, writes));
+    const { seen, render } = track();
+    render('a');
+    await flush();
+    render('b');
+    await flush();
+    await act(async () => void (await seen.current?.layout('story', doc(2))));
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.url).toContain('/replays/b/');
+    expect(JSON.parse(writes[0]?.body ?? '{}')).toMatchObject({ revision: 2 });
+  });
+
+  it('ignores a write reply that lands after focus moved', async () => {
+    let release: (value: Response) => void = () => undefined;
+    const fetchMock = vi.fn<typeof fetch>((input, init) => {
+      const url = String(input);
+      if (init?.method === 'PUT') return new Promise<Response>((resolve) => void (release = resolve));
+      return Promise.resolve(reply(url.includes('/replays/a/') ? doc(1) : doc(2)));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { seen, render } = track();
+    render('a');
+    await flush();
+    const pending = seen.current?.layout('story', doc(1));
+    render('b');
+    await flush();
+    expect(seen.current?.spec?.revision).toBe(2);
+    await act(async () => {
+      release(reply(doc(9, 'story')));
+      await pending;
+    });
+    expect(seen.current?.spec?.revision).toBe(2);
   });
 });
 
