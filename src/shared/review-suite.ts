@@ -45,7 +45,7 @@ export interface ReviewSuiteRun {
   status: ReviewRunStatus;
   startedAt: string;
   finishedAt?: string;
-  /** What this run checked and found, as plain text (see `assertSummary`); shown in the run's Context tab. */
+  /** What this run checked and found, as plain text (see `assertSummary`); shown in the run's Overview tab. */
   summary?: string;
   /** What to look at in the recording (src/shared/run-focus.ts): the viewer accents the matching rows. */
   focus?: FocusMarker[];
