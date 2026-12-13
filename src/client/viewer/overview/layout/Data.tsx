@@ -219,12 +219,33 @@ function Lane({ query, lit }: { query: OverviewSeriesQuery; lit: boolean }) {
   );
 }
 
-function ChartName({ chart, buckets, lit }: { chart: ChartBlock; buckets: number[] | undefined; lit: boolean }) {
+interface ScopeChartProps {
+  chart: ChartBlock;
+  points: SeriesPoints | undefined;
+  duration: number;
+}
+
+const scopeBuckets = ({ chart, points, duration }: ScopeChartProps) =>
+  points?.captured ? bucketsOf(points, chart, duration) : undefined;
+
+function ChartName(props: ScopeChartProps) {
+  const lit = useHolds(props.chart.when);
+  const buckets = scopeBuckets(props);
   return (
-    <span className="lo-scope-chart-name" title={chart.title} data-lit={lit || undefined}>
-      <b>{chart.title}</b>
+    <span className="lo-scope-chart-name" title={props.chart.title} data-lit={lit || undefined}>
+      <b>{props.chart.title}</b>
       {buckets ? <span>{STRINGS.peak(Math.max(0, ...buckets))}</span> : null}
     </span>
+  );
+}
+
+function ScopeChart(props: ScopeChartProps) {
+  const lit = useHolds(props.chart.when);
+  const buckets = scopeBuckets(props);
+  return (
+    <div className="lo-scope-chart" data-lit={lit || undefined} data-empty={!buckets || undefined}>
+      {buckets ? <Bars buckets={buckets} /> : null}
+    </div>
   );
 }
 
@@ -234,17 +255,15 @@ function ChartName({ chart, buckets, lit }: { chart: ChartBlock; buckets: number
  */
 export function Scope({ chart, tracks }: { chart?: ChartBlock | undefined; tracks?: TracksBlock | undefined }) {
   const { data, duration } = useLayout();
-  const lit = useHolds(chart?.when);
   const tracksLit = useHolds(tracks?.when);
   const scrub = useScrub(chart?.title ?? tracks?.title ?? STRINGS.tracks);
   const points = chart ? seriesPoints(chart.query, data) : undefined;
-  const buckets = chart && points?.captured ? bucketsOf(points, chart, duration) : undefined;
   const queries = tracks?.tracks ?? [];
   return (
     <figure className="lo-scope">
       {tracks?.title ? <figcaption>{tracks.title}</figcaption> : null}
       <div className="lo-scope-names" aria-hidden="true">
-        {chart ? <ChartName chart={chart} buckets={buckets} lit={lit} /> : null}
+        {chart ? <ChartName chart={chart} points={points} duration={duration} /> : null}
         {queries.map((query) => (
           <span className="lo-track-name" title={label(query)} data-lit={tracksLit || undefined} key={trackKey(query)}>
             {label(query)}
@@ -252,11 +271,7 @@ export function Scope({ chart, tracks }: { chart?: ChartBlock | undefined; track
         ))}
       </div>
       <div className="lo-scope-plot" {...scrub}>
-        {chart ? (
-          <div className="lo-scope-chart" data-lit={lit || undefined} data-empty={!buckets || undefined}>
-            {buckets ? <Bars buckets={buckets} /> : null}
-          </div>
-        ) : null}
+        {chart ? <ScopeChart chart={chart} points={points} duration={duration} /> : null}
         {queries.map((query) => (
           <Lane key={trackKey(query)} query={query} lit={tracksLit} />
         ))}

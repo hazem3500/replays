@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { apiFetch } from '../api/request.ts';
 import { assertOverviewLayout, type OverviewLayoutSpec } from '../../shared/overview.ts';
@@ -28,6 +28,20 @@ async function call(path: string, init?: RequestInit): Promise<DocReply> {
   }
 }
 
+type Adopt = (value: OverviewLayoutSpec | null) => void;
+
+/** Take a reply's spec when it is valid and newer, so polling never re-renders the page for nothing. */
+function adopt(latest: { current: OverviewLayoutSpec | null | undefined }, setSpec: Adopt, value: unknown) {
+  try {
+    assertOverviewLayout(value);
+  } catch {
+    return;
+  }
+  if (latest.current && latest.current.revision === value.revision) return;
+  latest.current = value;
+  setSpec(value);
+}
+
 /**
  * The replay's living overview (`/api/replays/<id>/overview`): read on open and every few seconds while the tab is
  * visible, so an agent's or another viewer's change lands without a reload. Writes send the revision they started from.
@@ -35,17 +49,7 @@ async function call(path: string, init?: RequestInit): Promise<DocReply> {
 export function useOverviewDoc(replayId: string | undefined) {
   const [spec, setSpec] = useState<OverviewLayoutSpec | null>();
   const latest = useRef<OverviewLayoutSpec | null | undefined>(undefined);
-  const accept = useCallback((value: unknown) => {
-    try {
-      assertOverviewLayout(value);
-    } catch {
-      return;
-    }
-    // why: polling must not re-render the page when nothing changed.
-    if (latest.current && latest.current.revision === value.revision) return;
-    latest.current = value;
-    setSpec(value);
-  }, []);
+  const accept = (value: unknown) => adopt(latest, setSpec, value);
 
   useEffect(() => {
     if (!replayId) return;
@@ -60,7 +64,7 @@ export function useOverviewDoc(replayId: string | undefined) {
         latest.current ??= null;
         return;
       }
-      accept(reply.spec);
+      adopt(latest, setSpec, reply.spec);
     };
     const refresh = () => {
       void load();
@@ -73,7 +77,7 @@ export function useOverviewDoc(replayId: string | undefined) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [replayId, accept]);
+  }, [replayId]);
 
   const send = async (path: string, method: string, payload: unknown): Promise<OverviewDocWrite> => {
     if (!replayId) return { ok: false, message: 'This recording cannot be edited.' };
@@ -95,6 +99,6 @@ export function useOverviewDoc(replayId: string | undefined) {
       const base = latest.current ?? shown;
       return send('', 'PUT', { ...base, layout, revision: base.revision ?? 0 });
     },
-    note: (at: number, text: string) => send('/notes', 'POST', { at, text, by: 'human' }),
+    note: (at: number, words: string) => send('/notes', 'POST', { at, text: words, by: 'human' }),
   };
 }

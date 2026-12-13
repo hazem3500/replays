@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
+import { useDismissableForm } from '../../../hooks/use-dismissable-form.ts';
 import { AnimatedIcon } from '../../../components/animated-icon.tsx';
 import { type SlotName } from './defaults.ts';
 import { useLayout } from './when.ts';
@@ -68,16 +69,7 @@ export function SlotEdit({
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    form.current?.querySelector<HTMLElement>('input, textarea')?.focus();
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
-  }, [open]);
+  const form = useDismissableForm(open, () => setOpen(false));
   if (!editable) return null;
   if (!open)
     return (

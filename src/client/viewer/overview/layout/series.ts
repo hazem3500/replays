@@ -50,22 +50,26 @@ function consolePoints(query: OverviewSeriesQuery, data: LayoutData): SeriesPoin
   return { captured: true, times: sortedTimes(rows), unit: 'entries' };
 }
 
+function fpsPoints(perf: ReplayPerformanceTrack | undefined): SeriesPoints {
+  const frames = perf?.frames ?? [];
+  if (!frames.length) return { captured: false, reason: STRINGS.fps };
+  return withValues(
+    frames.map((frame) => ({ at: frame.at, value: frame.elapsed > 0 ? Math.round((frame.frames * 1000) / frame.elapsed) : 0 })),
+    'fps',
+  );
+}
+
+function interactionPoints(perf: ReplayPerformanceTrack | undefined): SeriesPoints {
+  const measured = perf?.interactions?.length
+    ? perf.interactions.map((item) => ({ at: item.at, value: item.duration }))
+    : (perf?.entries ?? []).filter((entry) => entry.kind === 'slow-interaction').map((entry) => ({ at: entry.at, value: entry.value }));
+  if (measured.length === 0 && perf?.supported.includes('event') !== true) return { captured: false, reason: STRINGS.interactions };
+  return withValues(measured, 'ms');
+}
+
 function performancePoints(series: OverviewSeriesQuery['series'], perf: ReplayPerformanceTrack | undefined): SeriesPoints {
-  if (series === 'perf.fps') {
-    const frames = perf?.frames ?? [];
-    if (!frames.length) return { captured: false, reason: STRINGS.fps };
-    return withValues(
-      frames.map((frame) => ({ at: frame.at, value: frame.elapsed > 0 ? Math.round((frame.frames * 1000) / frame.elapsed) : 0 })),
-      'fps',
-    );
-  }
-  if (series === 'perf.interactions') {
-    const measured = perf?.interactions?.length
-      ? perf.interactions.map((item) => ({ at: item.at, value: item.duration }))
-      : (perf?.entries ?? []).filter((entry) => entry.kind === 'slow-interaction').map((entry) => ({ at: entry.at, value: entry.value }));
-    if (measured.length === 0 && perf?.supported.includes('event') !== true) return { captured: false, reason: STRINGS.interactions };
-    return withValues(measured, 'ms');
-  }
+  if (series === 'perf.fps') return fpsPoints(perf);
+  if (series === 'perf.interactions') return interactionPoints(perf);
   const shifts = perf?.layoutShifts;
   if (!shifts) return { captured: false, reason: STRINGS.layoutShift };
   return withValues(
