@@ -224,7 +224,18 @@ export function OverviewForRecording(props: {
   const spec = preview ? DEFAULT_LAYOUT : (doc.spec ?? authored);
   if (focused && !preview && doc.spec === undefined && authored?.version !== 1) return <LayoutSkeleton />;
   const context = <ContextStrip bundle={bundle} peers={peerContexts ?? []} schema={contextSchema} sections={contextSections} />;
-  if (spec?.version !== 2) return <OverviewV1 bundle={bundle} rows={rows} focused={focused} spec={spec} context={context} summary={summary} suiteSummary={suiteSummary} />;
+  if (spec?.version !== 2)
+    return (
+      <OverviewV1
+        bundle={bundle}
+        rows={rows}
+        focused={focused}
+        spec={spec}
+        context={context}
+        summary={summary}
+        suiteSummary={suiteSummary}
+      />
+    );
   return (
     <LayoutOverview
       bundle={bundle}
