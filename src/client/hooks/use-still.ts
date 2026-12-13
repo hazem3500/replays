@@ -14,9 +14,10 @@ export function useStill(host: RefObject<HTMLElement | null>, source: ThumbSourc
   useEffect(() => {
     const element = host.current;
     if (!element || !source) return;
-    still.current = createStill(element, source, () => setReady(true));
+    const created = createStill(element, source, () => setReady(true));
+    still.current = created;
     // why: a new source starts blank, so draw the frame the playhead is already on.
-    still.current.show(wanted.current);
+    created?.show(wanted.current);
     return () => {
       still.current?.destroy();
       still.current = undefined;

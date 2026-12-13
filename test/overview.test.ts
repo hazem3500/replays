@@ -23,6 +23,7 @@ const fixture = async (): Promise<OverviewSpecV1> => {
   const text = await readFile(join(import.meta.dirname, '../sample/overview-live-sync.json'), 'utf8');
   const parsed: unknown = JSON.parse(text);
   assertOverview(parsed);
+  if (parsed.version !== 1) throw new Error('expected a v1 overview');
   return parsed;
 };
 const accepted = (value: unknown) => {

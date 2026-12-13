@@ -80,7 +80,7 @@ function docsOf({ store }: Pick<ApiServices['deployment'], 'store'>): Docs {
       if (!(await store.locate(id))) throw new HttpError(404, 'replay not found');
       let stored: unknown;
       try {
-        stored = JSON.parse((await store.storage.read(key(id))).toString('utf8'));
+        stored = JSON.parse((await store.storage.read(key(id)))?.toString('utf8') ?? 'null');
       } catch {
         stored = null;
       }
