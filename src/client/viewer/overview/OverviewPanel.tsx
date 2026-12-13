@@ -195,6 +195,12 @@ function OverviewV1({
   );
 }
 
+function RunSummary({ suiteSummary, summary }: { suiteSummary: string | undefined; summary: string | undefined }) {
+  const text = suiteSummary || summary;
+  if (!text) return null;
+  return <ReviewSummary summary={text} heading={suiteSummary ? STRINGS.review : STRINGS.run} testId="overview-run-summary" />;
+}
+
 /**
  * The overview for one recording. The focused one reads the replay's living overview document (agents, the CLI and
  * people write it while the page is open), which wins over the spec the bundle shipped with; `?overview=default` shows
@@ -210,7 +216,7 @@ export function OverviewForRecording(props: {
   /** The other compared recordings' contexts, so the strip can mark what differs. */
   peerContexts?: ReadonlyArray<Pick<ReplayBundle, 'meta' | 'context'>>;
 }) {
-  const { bundle, rows, spec: authored, focused, peerContexts, ...rest } = props;
+  const { bundle, rows, spec: authored, focused, peerContexts, suiteSummary, summary } = props;
   const contextSchema = useContextSchema();
   const contextSections = usePluginContextSections();
   const preview = new URLSearchParams(window.location.search).get('overview') === 'default';
@@ -218,7 +224,7 @@ export function OverviewForRecording(props: {
   const spec = preview ? DEFAULT_LAYOUT : (doc.spec ?? authored);
   if (focused && !preview && doc.spec === undefined && authored?.version !== 1) return <LayoutSkeleton />;
   const context = <ContextStrip bundle={bundle} peers={peerContexts ?? []} schema={contextSchema} sections={contextSections} />;
-  if (spec?.version !== 2) return <OverviewV1 {...rest} bundle={bundle} rows={rows} focused={focused} spec={spec} context={context} />;
+  if (spec?.version !== 2) return <OverviewV1 bundle={bundle} rows={rows} focused={focused} spec={spec} context={context} summary={summary} suiteSummary={suiteSummary} />;
   return (
     <LayoutOverview
       bundle={bundle}
@@ -228,15 +234,7 @@ export function OverviewForRecording(props: {
       doc={doc}
       focused={focused}
       readOnly={preview}
-      footer={
-        props.suiteSummary || props.summary ? (
-          <ReviewSummary
-            summary={(props.suiteSummary ?? props.summary) as string}
-            heading={props.suiteSummary ? STRINGS.review : STRINGS.run}
-            testId="overview-run-summary"
-          />
-        ) : null
-      }
+      footer={<RunSummary suiteSummary={suiteSummary} summary={summary} />}
     />
   );
 }

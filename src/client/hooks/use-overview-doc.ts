@@ -28,18 +28,14 @@ async function call(path: string, init?: RequestInit): Promise<DocReply> {
   }
 }
 
-type Adopt = (value: OverviewLayoutSpec | null) => void;
-
-/** Take a reply's spec when it is valid and newer, so polling never re-renders the page for nothing. */
-function adopt(latest: { current: OverviewLayoutSpec | null | undefined }, setSpec: Adopt, value: unknown) {
+/** The reply's spec when it is valid and newer than `current`; otherwise undefined, so polling never re-renders for nothing. */
+function newer(current: OverviewLayoutSpec | null | undefined, value: unknown): OverviewLayoutSpec | undefined {
   try {
     assertOverviewLayout(value);
   } catch {
     return;
   }
-  if (latest.current && latest.current.revision === value.revision) return;
-  latest.current = value;
-  setSpec(value);
+  return current && current.revision === value.revision ? undefined : value;
 }
 
 /**
@@ -49,7 +45,12 @@ function adopt(latest: { current: OverviewLayoutSpec | null | undefined }, setSp
 export function useOverviewDoc(replayId: string | undefined) {
   const [spec, setSpec] = useState<OverviewLayoutSpec | null>();
   const latest = useRef<OverviewLayoutSpec | null | undefined>(undefined);
-  const accept = (value: unknown) => adopt(latest, setSpec, value);
+  const accept = (value: unknown) => {
+    const next = newer(latest.current, value);
+    if (!next) return;
+    latest.current = next;
+    setSpec(next);
+  };
 
   useEffect(() => {
     if (!replayId) return;
@@ -64,7 +65,10 @@ export function useOverviewDoc(replayId: string | undefined) {
         latest.current ??= null;
         return;
       }
-      adopt(latest, setSpec, reply.spec);
+      const next = newer(latest.current, reply.spec);
+      if (!next) return;
+      latest.current = next;
+      setSpec(next);
     };
     const refresh = () => {
       void load();
