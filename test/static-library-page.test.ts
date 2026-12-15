@@ -11,7 +11,7 @@ import { replay } from './fixtures.ts';
 import { setupMockApi } from './msw/server.ts';
 
 const { mock } = setupMockApi();
-const loadLibrary = () => new QueryClient().fetchInfiniteQuery(libraryQuery('library=1'));
+const loadLibrary = () => new QueryClient().infiniteQuery(libraryQuery('library=1'));
 
 function recording(id: string, capturedAt: string) {
   const bundle = replay(id);
