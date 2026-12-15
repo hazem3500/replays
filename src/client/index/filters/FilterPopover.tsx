@@ -119,7 +119,12 @@ export function FilterMenu(state: FilterState) {
 
   return (
     <>
-      <FilterTokens tokens={activeFilterTokens(state, plugins)} onOpen={openAt} onClear={state.clearFilters} />
+      <FilterTokens
+        // why: the Failed chip beside Filter already shows the errors switch, so it gets no second token.
+        tokens={activeFilterTokens(state, plugins).filter((token) => token.id !== 'core:errors')}
+        onOpen={openAt}
+        onClear={state.clearFilters}
+      />
       <Popover
         open={open}
         onOpenChange={(next, details) => {

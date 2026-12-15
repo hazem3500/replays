@@ -28,6 +28,7 @@ import { useAutoRetry } from './hooks/use-auto-retry.ts';
 import { useStickyStack } from './hooks/use-sticky-stack.ts';
 import { usePluginSnapshot } from './plugins/PluginUi.tsx';
 import { Feed, type FeedView, FeedSkeleton } from './index/Feed.tsx';
+import { FailedChip } from './index/FailedChip.tsx';
 import { ViewSwitch } from './index/ViewSwitch.tsx';
 import { feedTransition, staggerIn } from './index/feed-transition.ts';
 import { useHydrated } from './hooks/use-hydrated.ts';
@@ -568,6 +569,7 @@ export function ReplayIndex({
               ) : undefined
             }
           >
+            <FailedChip pressed={Boolean(filters.errors)} onChange={(on) => update('errors', on ? true : undefined)} />
             {compact ? <FilterSheet {...filterState} /> : <FilterMenu {...filterState} />}
             <SortMenu sort={sort} onChange={changeSort} />
             {compact ? null : <ViewSwitch view={view} onChange={chooseView} />}

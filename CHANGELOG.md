@@ -5,6 +5,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
+- Library: replay rows lead with their error count in red, next to the duration on the thumbnail. A "Failed" chip beside Filter keeps only replays with errors in one tap (the same switch as "Has errors" in the filter menu).
 - Site: the public demo's replay list loads again. The demo now serves the list in the shape the viewer asks for, and a host that answers a data request with an HTML page shows the "didn't load" message (keeping any list already on screen) instead of a parse error.
 - Viewer: the Context tab is gone; its facts now lead the Overview as a quiet strip (app, environment, version, commit, origin, suite, case) with an "All context" button for the full panel. When runs are compared, a fact that differs from the other recording is marked. The Overview now shows for any recording that has context. Saved views, links and guide steps that named the Context tab open the Overview instead, and `core:context` and `inspector:context` no longer exist as tabs.
 - Viewer: the Network tab no longer opens with a failed request selected, and the now line in the track list sits between rows even when rows wrap to different heights.

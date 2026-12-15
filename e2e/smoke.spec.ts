@@ -46,10 +46,14 @@ test.describe('index', () => {
     await expect(page.getByRole('status').first()).toHaveText('1 replay');
   });
 
-  test('the errors filter keeps only replays with errors', async ({ page }) => {
-    await gotoHydrated(page, `${origin()}/?errors=1`);
+  test('the Failed chip keeps only replays with errors and the row says how many', async ({ page }) => {
+    await gotoHydrated(page, `${origin()}/`);
+    await page.getByRole('button', { name: 'Failed' }).click();
+    await expect(page).toHaveURL(/[?&]errors=1/);
+    await expect(page.getByRole('button', { name: 'Failed' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('status').first()).toHaveText('1 replay');
     await expect(page.getByRole('link', { name: /^Demo shop/ })).toBeVisible();
+    await expect(page.locator('.feed-session .index-status-failed')).toHaveText(/^\d+ errors?$/);
   });
 
   test('the human import is filtered by source', async ({ page }) => {
