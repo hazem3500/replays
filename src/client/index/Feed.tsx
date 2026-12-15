@@ -205,6 +205,7 @@ function SessionItem({
   const href = replayHref(summary.id);
   const playing = usePreviewActive(`session:${summary.id}`);
   const name = sessionName(summary, showId);
+  const errors = errorTotal(summary);
   const menu = useRowMenu();
   const deletion = useReplayDeletion(summary.id, summary.title);
   return (
@@ -241,6 +242,7 @@ function SessionItem({
         <div className="feed-meta">
           <SourceLead sources={summary.sources} origin={summary.source} />
           <PeopleStack people={summary.people} />
+          {errors ? <StatusLabel tone="failed" label={plural(errors, 'error')} /> : null}
           <span className="feed-facts">
             <span>
               <Relative at={summary.capturedAt} narrow={view === 'grid'} />
@@ -256,7 +258,7 @@ function SessionItem({
         </div>
         {/* Plugins' fields (registerIndexColumn), drawn from summary.ext. */}
         <IndexColumns summary={summary} />
-        {history ? <LibraryHistory history={history} status={errorTotal(summary) ? 'Errors recorded' : 'No errors recorded'} /> : null}
+        {history ? <LibraryHistory history={history} status={errors ? 'Errors recorded' : 'No errors recorded'} /> : null}
       </div>
       {view === 'list' ? <RowColumns at={summary.capturedAt} host={summary.host} /> : null}
     </MotionFeedItem>

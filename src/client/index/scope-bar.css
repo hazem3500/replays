@@ -22,6 +22,10 @@
 /* The profile tabs share the toolbar row: no row of their own, the indicator sits on the row's bottom edge. */
 .scope-bar .profile-bar { min-width: 0; min-height: 0; flex: 0 1 auto; align-self: stretch; padding: 0; }
 .scope-bar-end { min-width: 0; }
+/* The Failed preset: quiet like its neighbours until pressed, then the danger colour on a soft danger fill. */
+.scope-chip[aria-pressed="true"] { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+.scope-chip[aria-pressed="true"] svg { color: var(--danger); }
+@media (hover: hover) { .scope-chip:hover { color: var(--text); } .scope-chip[aria-pressed="true"]:hover { color: var(--danger); } }
 
 /* ---------- Active filters ---------- */
 .filter-tokens { min-width: 0; display: flex; flex: 0 1 auto; align-items: center; gap: 4px; margin-right: 6px; }
