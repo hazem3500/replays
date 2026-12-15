@@ -24,7 +24,8 @@ async function loadShared() {
   const result = await build({
     stdin: {
       contents: `export { PRODUCT_NAME, PRODUCT_SLUG } from './src/shared/brand.ts';
-export { summarizeReplay } from './src/shared/replay.ts';`,
+export { summarizeReplay } from './src/shared/replay.ts';
+export { staticLibraryPage } from './src/shared/library-page.ts';`,
       resolveDir: root,
       loader: 'ts',
     },
@@ -38,7 +39,7 @@ export { summarizeReplay } from './src/shared/replay.ts';`,
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 }
 
-const { PRODUCT_NAME, PRODUCT_SLUG, summarizeReplay } = await loadShared();
+const { PRODUCT_NAME, PRODUCT_SLUG, summarizeReplay, staticLibraryPage } = await loadShared();
 
 const fill = (text) =>
   text.replaceAll('__PRODUCT_NAME__', PRODUCT_NAME).replaceAll('__PRODUCT_SLUG__', PRODUCT_SLUG).replaceAll('__PRODUCT_LOGO__', '');
@@ -101,10 +102,8 @@ for (const id of SAMPLES) bundles.push(JSON.parse(await readFile(join(root, 'sam
 await writeApi('me', { id: 'demo' });
 await writeApi('config', { name: PRODUCT_NAME, sourceProviders: [], auth: 'none' });
 await writeApi('suites', []);
-await writeApi(
-  'replays',
-  bundles.map((bundle) => summarizeReplay(bundle)),
-);
+// The viewer's one list request is `GET /api/replays?library=1`; a static host ignores the query.
+await writeApi('replays', staticLibraryPage(bundles.map((bundle) => summarizeReplay(bundle))));
 for (const bundle of bundles) {
   await writeApi(`replays/${bundle.meta.id}`, bundle);
   // `committed`: a sample that never expires and cannot be kept, so the viewer offers no Keep action.
