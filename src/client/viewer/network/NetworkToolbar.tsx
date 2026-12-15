@@ -14,7 +14,7 @@ import {
 import { usePanelSearch } from '../carried-filters.ts';
 import { toggleRibbonCollapsed, useRibbonCollapsed } from '../ribbon-collapse.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
-import { type NetworkFilter, REQUEST_TYPES, type RequestType, type StatusFilter } from './model.ts';
+import { type NetworkFilter, REQUEST_TYPES, type RequestType, STATUS_CLASSES, type StatusFilter } from './model.ts';
 
 const STATUS_CHIPS: ReadonlyArray<{ id: StatusFilter; label: string }> = [
   { id: 'all', label: 'All' },
@@ -22,7 +22,13 @@ const STATUS_CHIPS: ReadonlyArray<{ id: StatusFilter; label: string }> = [
   { id: 'failed', label: 'Failed' },
   { id: 'slow', label: 'Slow' },
   { id: 'pending', label: 'No response' },
+  { id: '2xx', label: '2xx' },
+  { id: '3xx', label: '3xx' },
+  { id: '4xx', label: '4xx' },
+  { id: '5xx', label: '5xx' },
 ];
+
+const isStatusClass = (id: StatusFilter) => STATUS_CLASSES.some((name) => name === id);
 
 const TYPE_LABELS: Readonly<Record<RequestType | 'all', string>> = {
   all: 'All types',
@@ -226,7 +232,7 @@ function StatusChips({
           onClick={() => onChange(value === chip.id ? 'all' : chip.id)}
           onKeyDown={keepKeys}
         >
-          {chip.id === 'all' ? null : <span className="np-dot" data-status={chip.id} aria-hidden="true" />}
+          {chip.id === 'all' || isStatusClass(chip.id) ? null : <span className="np-dot" data-status={chip.id} aria-hidden="true" />}
           {chip.id === 'all' ? chip.label : <span className="np-chip-label">{chip.label}</span>}
           <span className="np-chip-count">{counts[chip.id]}</span>
         </button>

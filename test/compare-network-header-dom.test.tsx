@@ -83,8 +83,8 @@ describe('the Network header of compared recordings', () => {
   });
 
   it('gives every column the same filter chips, each counting its own recording', () => {
-    expect(chips('baseline')).toEqual(['All4', 'Failed1']);
-    expect(chips('candidate')).toEqual(['All3', 'Failed2']);
+    expect(chips('baseline')).toEqual(['All4', 'Failed1', '2xx3', '5xx1']);
+    expect(chips('candidate')).toEqual(['All3', 'Failed2', '2xx1', '5xx2']);
     for (const name of ['baseline', 'candidate']) {
       expect(column(name)?.querySelector('[data-testid="network-toolbar"]')).not.toBeNull();
       expect(column(name)?.querySelector('[data-testid="network-timeline-toggle"]')).not.toBeNull();

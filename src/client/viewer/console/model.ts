@@ -17,10 +17,17 @@ export interface ConsoleRow {
   focus?: FocusMarker;
 }
 
-/** Folds runs of identical consecutive entries, in time order. */
+const SEVERITY: Readonly<Record<ConsoleLevel, number>> = { error: 0, warn: 1, info: 2, log: 2, debug: 3 };
+
+/** Time order; messages sharing a timestamp put the more severe first, and equals keep their captured order. */
+function inTimeOrder(entries: readonly ReplayConsoleEntry[]): ReplayConsoleEntry[] {
+  return entries.toSorted((a, b) => a.at - b.at || SEVERITY[a.level] - SEVERITY[b.level]);
+}
+
+/** Folds runs of identical consecutive entries, in time order (errors before warnings at the same instant). */
 export function groupRepeats(entries: readonly ReplayConsoleEntry[], focus?: FocusTests): ConsoleRow[] {
   const rows: ConsoleRow[] = [];
-  for (const [index, entry] of entries.entries()) {
+  for (const [index, entry] of inTimeOrder(entries).entries()) {
     const last = rows.at(-1);
     if (last && last.entry.level === entry.level && last.entry.message === entry.message) {
       last.ats.push(entry.at);

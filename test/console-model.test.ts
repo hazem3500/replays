@@ -26,6 +26,26 @@ const THROWN = [
 ].join('\n');
 
 describe('console rows', () => {
+  it('puts errors before warnings, then info and log, when messages share a timestamp', () => {
+    const rows = groupRepeats([
+      entry(7184, 'log', 'coupon form opened'),
+      entry(7184, 'warn', 'coupon lookup failed 404'),
+      entry(7184, 'error', 'Coupon service answered 404'),
+      entry(7000, 'info', 'earlier'),
+    ]);
+    expect(rows.map((row) => row.entry.message)).toEqual([
+      'earlier',
+      'Coupon service answered 404',
+      'coupon lookup failed 404',
+      'coupon form opened',
+    ]);
+  });
+
+  it('keeps captured order for same-time messages of one level', () => {
+    const rows = groupRepeats([entry(5, 'warn', 'b'), entry(5, 'warn', 'a')]);
+    expect(rows.map((row) => row.entry.message)).toEqual(['b', 'a']);
+  });
+
   it('folds identical consecutive messages into one row with a count and every time', () => {
     const rows = groupRepeats([entry(1, 'log', 'poll'), entry(2, 'log', 'poll'), entry(3, 'warn', 'poll'), entry(4, 'log', 'poll')]);
     expect(rows.map((row) => [row.entry.level, row.count, row.ats])).toEqual([

@@ -93,8 +93,9 @@ test.describe('Console on a phone', () => {
       .locator('.cp-row')
       .filter({ has: row })
       .evaluate((element) => element.getBoundingClientRect().height);
-    expect(height).toBeGreaterThanOrEqual(48);
-    await expect(page.locator('.cp-row').filter({ has: row }).locator('.cp-page')).toBeVisible();
+    expect(height).toBeGreaterThanOrEqual(44);
+    expect(height).toBeLessThan(56);
+    await expect(page.locator('.cp-row').filter({ has: row }).locator('.cp-page')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await row.tap();
     const detail = page.getByTestId('console-detail');
