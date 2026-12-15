@@ -64,7 +64,7 @@ function createRender(ctx: EngineContext, targets: Targets, shown: () => string)
     }
     const error = key.startsWith('e') ? errorMarks[index] : undefined;
     if (error) {
-      bubble.write(error.at, error.label, 'error');
+      bubble.write(error.at, error.label, error.kind === 'slow' ? 'slow' : 'error');
       bubble.show(error.x);
       hoverAt(error.at);
       return;

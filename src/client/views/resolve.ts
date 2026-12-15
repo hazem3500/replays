@@ -68,6 +68,8 @@ export interface ViewDefaults {
   tab: string | undefined;
   captions: boolean;
   steps: 'open' | 'collapsed' | 'hidden';
+  /** Whether the view chose `steps` itself; otherwise wide screens open the rail and narrower ones fold it. */
+  stepsExplicit: boolean;
   /** Built-in seek bar tracks to show; undefined shows all. */
   tracks: readonly string[] | undefined;
   chrome: 'full' | 'quiet';
@@ -89,6 +91,7 @@ function stageDefaults(view: ViewInfo, legacy: Legacy) {
   return {
     captions: legacy?.captions ?? stage.captions ?? false,
     steps: stage.steps ?? 'collapsed',
+    stepsExplicit: stage.steps !== undefined,
     tracks: stage.tracks,
     chrome: stage.chrome ?? 'full',
   };

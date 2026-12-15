@@ -3,7 +3,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { resolveLayout } from '../src/client/viewer/overview/layout/defaults.ts';
-import { bucketed, goodTone, seriesPoints, valueAt, type LayoutData } from '../src/client/viewer/overview/layout/series.ts';
+import {
+  bucketed,
+  goodTone,
+  seriesPoints,
+  totalWithProgress,
+  valueAt,
+  type LayoutData,
+} from '../src/client/viewer/overview/layout/series.ts';
 import { assertOverviewLayout } from '../src/shared/overview-layout.ts';
 
 const data: LayoutData = {
@@ -24,6 +31,17 @@ describe('overview layout series', () => {
     expect(valueAt(failed, undefined, 2000)).toBe(0);
     expect(valueAt(failed, undefined, 2100)).toBe(1);
     expect(bucketed(seriesPoints({ series: 'network.requests' }, data), undefined, 3000, 3)).toEqual([1, 0, 1]);
+  });
+
+  it('leads with the recording total and trails the playhead count', () => {
+    const failed = seriesPoints({ series: 'network.failed' }, data);
+    expect(totalWithProgress(failed, undefined, 1000, 3000)).toEqual({ total: 1, soFar: 0 });
+    expect(totalWithProgress(failed, undefined, 2500, 3000)).toEqual({ total: 1, soFar: undefined });
+  });
+
+  it('leaves a series the recorder never measured without a total', () => {
+    const fps = seriesPoints({ series: 'perf.fps', agg: 'latest' }, data);
+    expect(totalWithProgress(fps, 'latest', 2000, 3000).total).toBeUndefined();
   });
 
   it('reports a series the recorder never measured instead of drawing zeros', () => {

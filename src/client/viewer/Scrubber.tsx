@@ -1,4 +1,5 @@
 import type { FocusSpot } from './focus-marks.ts';
+import type { SlowSpot } from './slow-spots.ts';
 import { useRef, useState } from 'react';
 
 import type { ReplayStep } from '../../shared/replay.ts';
@@ -16,7 +17,7 @@ import { resolveSlot } from '../plugins/registry.ts';
 import type { SlotDescriptor } from '../plugins/slots.ts';
 import { useViewer } from './context.ts';
 import { barBox, ERROR_NOTCH_GAP, notchX, scrubberMarks, scrubberSegments } from './scrubber-marks.ts';
-import { ErrorNotches, FocusNotches, HighlightMarks, Segments } from './ScrubberParts.tsx';
+import { FocusNotches, HighlightMarks, MarkLanes, Segments } from './ScrubberParts.tsx';
 import './scrubber.css';
 
 export { HOVER_INTENT_MS } from './scrubber/engine.ts';
@@ -39,6 +40,7 @@ const NO_STEPS: ReplayStep[] = [];
 const NO_ERRORS: ReplayError[] = [];
 const NO_HIGHLIGHTS: ProjectedHighlight[] = [];
 const NO_SPOTS: readonly FocusSpot[] = [];
+const NO_SLOW: readonly SlowSpot[] = [];
 
 /**
  * The seek bar's built-in tracks as `viewer.scrubber.tracks` items, so a host's hide applies to them as to plugin tracks
@@ -52,7 +54,7 @@ const BUILTIN_TRACKS: readonly SlotDescriptor<undefined, null>[] = [
 ];
 
 export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: ReplayStep[]; errors: ReplayError[] }) {
-  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS, source } = useViewer();
+  const { highlights: allHighlights = NO_HIGHLIGHTS, tracks: viewTracks, focusSpots = NO_SPOTS, slowSpots = NO_SLOW, source } = useViewer();
   // why: a host's slot configuration changes the registry snapshot; reading it re-renders the bar with it.
   usePluginSnapshot();
   const tracks = new Set(
@@ -72,12 +74,11 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const [selectedHighlight, setSelectedHighlight] = useState<string>();
 
   const segments = scrubberSegments(steps, player.duration, width);
-  // Error notches: merged within 4 px, and moved out of any gap onto the nearest bar.
   const notchBoxes = segments.map((segment, index) => barBox(segment, index, segments.length, player.duration, width));
-  const errorMarks = scrubberMarks([], errors, player.duration, width, ERROR_NOTCH_GAP).map((mark) => ({
-    ...mark,
-    x: notchX(mark.x, notchBoxes),
-  }));
+  // Error and slow ticks sit in lanes under the bars, so they keep their own x and merge within 4 px.
+  const laneMarks = scrubberMarks([], errors, player.duration, width, ERROR_NOTCH_GAP, tracks.has('core:errors') ? slowSpots : NO_SLOW);
+  const errorMarks = laneMarks.filter((mark) => mark.kind === 'error');
+  const slowMarks = laneMarks.filter((mark) => mark.kind === 'slow');
 
   // why: focus notches merge like error notches so a dense run stays readable; a merged notch names the first marker.
   const focusMarks = scrubberMarks(focusSpots, [], player.duration, width, ERROR_NOTCH_GAP).map((mark) => ({
@@ -89,7 +90,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
     player,
     steps,
     segments,
-    errorMarks,
+    errorMarks: laneMarks,
     width,
     inset: INSET,
     source,
@@ -101,9 +102,9 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
         <div className="scrubber-key-ring" />
         <div ref={bars} className="scrubber-bars">
           <Segments segments={segments} width={width} />
-          <ErrorNotches marks={errorMarks} />
           <FocusNotches marks={focusMarks} />
         </div>
+        <MarkLanes errors={errorMarks} slow={slowMarks} />
       </div>
       <input
         ref={input}

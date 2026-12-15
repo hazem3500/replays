@@ -11,7 +11,7 @@ export interface BubbleElements {
   label: HTMLElement;
 }
 
-export type BubbleKind = 'time' | 'step' | 'error' | 'highlight';
+export type BubbleKind = 'time' | 'step' | 'error' | 'slow' | 'highlight';
 
 /**
  * The scrubber's one bubble: writes its time and label only when they change (so it measures rarely), and eases its

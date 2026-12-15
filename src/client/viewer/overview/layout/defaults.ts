@@ -50,10 +50,10 @@ const STRINGS = {
   firstCard: 'Where it starts',
   lastCard: 'Where it ends',
   slowWhy: (ms: number) => `Took ${Math.round(ms)} ms to respond.`,
-  requests: 'Requests so far',
-  failed: 'Failed so far',
-  errors: 'Errors so far',
-  steps: 'Steps so far',
+  requests: 'Requests',
+  failed: 'Failed requests',
+  errors: 'Console errors',
+  steps: 'Steps',
   chart: 'Requests over time',
 };
 

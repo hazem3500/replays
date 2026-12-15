@@ -4,7 +4,7 @@
  * Geometry: a 28 px hit area (44 px on touch) with the bars' centre line at --center. Bars are drawn 6 px
  * tall with fully rounded caps and rest at scaleY(2/3) = 4 px, so growing under the pointer is one transform
  * about the centre line: no layout, no shift. On a whole-pixel centre both 4 and 6 px land on whole pixels.
- * Errors are red notches on the bars. Motion: transform and opacity only, ease-out,
+ * Failures and slow moments are thin ticks in lanes under the bars. Motion: transform and opacity only, ease-out,
  * ≤ 200 ms; reduced motion zeroes it all (styles.css).
  */
 /* Cascade-layer order (tailwind.css); repeated so whichever stylesheet loads first sets the same order. */
@@ -115,18 +115,31 @@
     box-shadow: none;
   }
 
-  /* Errors: 3 px red notches standing a little proud of the bars (red is allowed here, as small marks on a
-     timeline), above the fill and below the knob, cut out by a hairline of the surface so they read on a filled bar
-     too. Always shown: a failure is the first thing to find on the track. */
-  .error-notch {
+  /* Lanes under the bars: failures (red) then slow moments (amber), 3 px tall and 2 px wide, drawn only when they
+     have marks. Inert and below the knob; the slider keeps the hit area. */
+  .scrubber-lanes {
     position: absolute;
-    z-index: 1;
-    top: -2px;
-    bottom: -2px;
-    width: 3px;
-    border-radius: 1.5px;
+    top: calc(100% + 3px);
+    right: 0;
+    left: 0;
+    display: grid;
+    gap: 2px;
+    pointer-events: none;
+  }
+  .scrubber-lane {
+    position: relative;
+    height: 3px;
+  }
+  .scrubber-tick {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 3px;
+    border-radius: 1px;
     background: var(--danger);
-    box-shadow: 0 0 0 1px var(--surface);
+  }
+  .scrubber-lane[data-kind="slow"] .scrubber-tick {
+    background: var(--warning);
   }
 
   /* Focus: the suite run's marked requests and messages, accent notches that stay visible (they are why the run
@@ -267,6 +280,11 @@
     height: 5px;
     background: var(--danger);
   }
+  .scrubber-bubble[data-kind="slow"] .scrubber-bubble-label::before {
+    width: 5px;
+    height: 5px;
+    background: var(--warning);
+  }
   .scrubber-bubble[data-kind="highlight"] .scrubber-bubble-label::before {
     width: 6px;
     height: 6px;
@@ -362,7 +380,8 @@
       box-shadow: none;
       outline: 2px solid Highlight;
     }
-    .error-notch,
+    .scrubber-tick,
+    .scrubber-bubble[data-kind="slow"] .scrubber-bubble-label::before,
     .scrubber-bubble[data-kind="highlight"] .scrubber-bubble-label::before,
     .scrubber-bubble[data-kind="error"] .scrubber-bubble-label::before {
       forced-color-adjust: none;
