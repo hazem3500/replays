@@ -6,7 +6,18 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test('a fresh viewer opens with Steps collapsed, and opening them is remembered after a reload', async ({ page }) => {
+test('a fresh viewer at 1280 px opens with Steps open, and closing them is remembered after a reload', async ({ page }) => {
+  await openReplay(page, `${origin()}/r/demo-shop`);
+  await expect(page.getByRole('complementary', { name: 'Steps' })).toBeVisible();
+  const seam = page.getByRole('separator', { name: 'Resize steps panel' });
+  await seam.press('Enter');
+  await expect(seam).toHaveAttribute('aria-valuenow', '0');
+  await page.reload();
+  await expect(page.getByRole('complementary', { name: 'Steps' })).toBeHidden();
+});
+
+test('a fresh viewer below 1280 px opens with Steps collapsed, and opening them is remembered after a reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
   await openReplay(page, `${origin()}/r/demo-shop`);
   const viewer = page.locator('[data-rail-collapsed]');
   await expect(viewer).toHaveCount(1);
@@ -40,6 +51,7 @@ test('dragging Steps closed and reopening restores its saved width', async ({ pa
 });
 
 test('the collapsed Steps separator stays inside the viewport and can be dragged open', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
   await openReplay(page, `${origin()}/r/demo-shop`);
   const seam = page.getByRole('separator', { name: 'Resize steps panel' });
   await expect(seam).toHaveAttribute('aria-valuenow', '0');
