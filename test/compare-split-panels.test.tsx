@@ -125,7 +125,7 @@ describe('focus markers across compared runs', () => {
   });
 
   it('shows the Focus chip at 0 only when another compared run has markers', () => {
-    const counts = { all: 1, focus: 0, failed: 0, slow: 0, pending: 0 };
+    const counts = { all: 1, focus: 0, failed: 0, slow: 0, pending: 0, '2xx': 0, '3xx': 0, '4xx': 0, '5xx': 0 };
     const levels = { all: 1, focus: 0, error: 0, warn: 0, info: 0, debug: 0 };
     const render = (chip: boolean) => {
       act(() =>

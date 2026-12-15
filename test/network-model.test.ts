@@ -91,7 +91,13 @@ describe('network filters', () => {
   const rows = buildNetworkRows(busy());
 
   it('counts each status filter', () => {
-    expect(statusCounts(rows)).toEqual({ all: 6, failed: 2, slow: 1, pending: 1, focus: 0 });
+    expect(statusCounts(rows)).toEqual({ all: 6, failed: 2, slow: 1, pending: 1, focus: 0, '2xx': 3, '3xx': 0, '4xx': 1, '5xx': 0 });
+  });
+
+  it('filters by status class and leaves unanswered requests out of every class', () => {
+    expect(filtered({ status: '4xx' })).toEqual(['coupon']);
+    expect(filtered({ status: '2xx' })).toEqual(['doc', 'img', 'slow']);
+    expect(filtered({ status: '5xx' })).toEqual([]);
   });
 
   it('combines status, type, words and a time range', () => {

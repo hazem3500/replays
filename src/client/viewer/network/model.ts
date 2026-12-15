@@ -117,7 +117,10 @@ export function buildNetworkRows(bundle: ReplayBundle, timeline?: EditTimeline, 
     });
 }
 
-export type StatusFilter = 'all' | 'focus' | 'failed' | 'slow' | 'pending';
+export type StatusClass = '2xx' | '3xx' | '4xx' | '5xx';
+export const STATUS_CLASSES: readonly StatusClass[] = ['2xx', '3xx', '4xx', '5xx'];
+
+export type StatusFilter = 'all' | 'focus' | 'failed' | 'slow' | 'pending' | StatusClass;
 
 export interface TimeRange {
   from: number;
@@ -140,7 +143,15 @@ const STATUS_TESTS: Readonly<Record<StatusFilter, (row: NetworkRow) => boolean>>
   failed: (row) => row.failed,
   slow: (row) => row.slow,
   pending: (row) => row.pending,
+  '2xx': (row) => inStatusClass(row, 2),
+  '3xx': (row) => inStatusClass(row, 3),
+  '4xx': (row) => inStatusClass(row, 4),
+  '5xx': (row) => inStatusClass(row, 5),
 };
+
+function inStatusClass(row: NetworkRow, hundreds: number) {
+  return !row.pending && Math.floor(row.entry.status / 100) === hundreds;
+}
 
 function matchesText(row: NetworkRow, words: readonly string[]) {
   if (!words.length) return true;
@@ -173,6 +184,10 @@ export function statusCounts(rows: readonly NetworkRow[]): Record<StatusFilter, 
     failed: rows.filter(STATUS_TESTS.failed).length,
     slow: rows.filter(STATUS_TESTS.slow).length,
     pending: rows.filter(STATUS_TESTS.pending).length,
+    '2xx': rows.filter(STATUS_TESTS['2xx']).length,
+    '3xx': rows.filter(STATUS_TESTS['3xx']).length,
+    '4xx': rows.filter(STATUS_TESTS['4xx']).length,
+    '5xx': rows.filter(STATUS_TESTS['5xx']).length,
   };
 }
 
