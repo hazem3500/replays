@@ -1,4 +1,4 @@
-import type { IndexEntry, Sort } from './library-entries.ts';
+import { buildIndexEntries, DEFAULT_SORT, type IndexEntry, type Sort, sortEntries } from './library-entries.ts';
 import type { ReplaySourceLink, ReplaySummary } from './replay.ts';
 
 export const LIBRARY_PAGE_SIZE = 50;
@@ -118,4 +118,21 @@ export function compareLibraryPositions(a: LibraryPosition, b: LibraryPosition, 
     a.kind.localeCompare(b.kind) ||
     a.id.localeCompare(b.id)
   );
+}
+
+/**
+ * The whole library as one `GET /api/replays?library=1` page, newest first and without a date range, for a static host
+ * that cannot run the server's paging or filters (the site demo's samples are older than any recent range).
+ */
+export function staticLibraryPage(summaries: ReplaySummary[]): LibraryPage {
+  const entries = groupLibraryEntries(sortEntries(buildIndexEntries(summaries, [], {}), DEFAULT_SORT));
+  return {
+    entries,
+    hosts: [...new Set(summaries.map((summary) => summary.host).filter(Boolean))].sort(),
+    tags: [...new Set(summaries.flatMap((summary) => summary.tags ?? []))].sort(),
+    counts: { all: entries.length },
+    totals: { replays: entries.reduce((sum, entry) => sum + libraryReplayCount(entry), 0), suites: 0, rows: entries.length },
+    emptyLibrary: entries.length === 0,
+    archived: false,
+  };
 }

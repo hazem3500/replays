@@ -16,6 +16,15 @@ const libraryPageSchema = z.object({
   archived: z.boolean(),
 }) satisfies z.ZodMiniType<LibraryPage>;
 
+/** invariant: a host's HTML fallback page answering a data request is a failure, never an empty list. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
 export const libraryQuery = (request: string) =>
   infiniteQueryOptions({
     queryKey: [...LIBRARY_KEY, request],
@@ -25,7 +34,7 @@ export const libraryQuery = (request: string) =>
       if (pageParam) params.set('cursor', pageParam);
       const response = await apiFetch(`replays?${params}`, { signal });
       if (!response.ok) throw new Error(`Replays failed to load (${response.status})`);
-      const result = libraryPageSchema.safeParse(await response.json());
+      const result = libraryPageSchema.safeParse(parseJson(await response.text()));
       if (!result.success) throw new Error('Replays library data is unavailable');
       return result.data;
     },
