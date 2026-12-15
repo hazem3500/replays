@@ -10,7 +10,11 @@
 /* why: with the search open on a phone the chips share the row with it; a status chip shrinks to its dot and count, and keeps its name for screen readers. */
 @container network (max-width: 600px) {
   .np-toolbar[data-searching] .np-chips { flex: none; }
-  .np-toolbar[data-searching] .np-chip-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .np-toolbar[data-searching] .np-chip:not([data-status$="xx"]) .np-chip-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* why: a phone toolbar has room for All, Failed, the type menu and two icons; the class chips would clip, so they show there only once chosen. */
+@container network (max-width: 559px) {
+  .np-chip[data-status$="xx"]:not([aria-pressed="true"]) { display: none; }
 }
 .np-chip-count { color: var(--text-tertiary); font-variant-numeric: tabular-nums; font-weight: 600; }
 .np-chip[aria-pressed="true"] .np-chip-count { color: var(--text); }
@@ -108,25 +112,17 @@
 @container network (max-width: 879px) {
   .np-grip { display: none; }
 }
-/* Phones and narrow panels: two lines. Request and status on top; time, step and duration below. */
+/* Phones and narrow panels: one line a row, like a feed. Method and path, then status and duration. The time and the
+   step it happened during are in the request's detail. */
 @container network (max-width: 559px) {
-  .np { --np-row: 48px; }
-  .np-table { --np-cols: auto minmax(0, 1fr) auto; }
-  .np-row:not(.np-head) { grid-template-areas: "request request status" "time step duration"; row-gap: 2px; padding: 5px 16px; }
-  /* invariant: the request button covers both lines, so the whole row is one 48 px target; only the time seeks. */
-  .np-row:not(.np-head) .np-request { grid-area: 1 / 1 / 3 / -1; align-self: stretch; margin: -5px -16px; }
-  .np-row:not(.np-head) .np-request button { height: 100%; align-items: flex-start; padding: 7px 16px 0; border-radius: 0; }
-  .np-row:not(.np-head) > :not(.np-request) { z-index: 1; pointer-events: none; }
-  .np-row:not(.np-head) .seek-time { pointer-events: auto; }
-  .np-row:not(.np-head) .np-time { grid-area: time; }
-  .np-row:not(.np-head) .np-status { grid-area: status; justify-self: end; }
-  .np-row:not(.np-head) .np-duration { grid-area: duration; }
-  .np-row:not(.np-head) .np-step { grid-area: step; display: block; }
-  .np-head { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 16px; }
-  .np-head > :is(:first-child, .np-duration, .np-step) { display: none; }
-  .np-row:not(.np-head) .np-status { align-self: start; }
-  .np-duration { --np-duration-bar-width: 32px; }
-  .np-host { display: none; }
+  .np { --np-row: 40px; }
+  .np-table { --np-cols: minmax(0, 1fr) auto auto; }
+  .np-row:not(.np-head) { gap: 0 12px; }
+  .np-row:not(.np-head) :is(.np-time, .np-step, .np-bar, .np-host) { display: none; }
+  .np-row:not(.np-head) .np-duration { --np-duration-gap: 0; min-width: 6ch; }
+  .np-head { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .np-head > :is(:first-child, .np-step) { display: none; }
+  .np-head > .np-duration { padding-inline-end: 0; }
 }
 @media (pointer: coarse), (max-width: 600px) {
   .np-chip { height: 36px; padding-inline: 12px; border-radius: 18px; }

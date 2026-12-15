@@ -80,9 +80,17 @@ const TIMELINE_COLLAPSED_KEYS: Readonly<Record<TimelineTab, string>> = {
   network: 'replays-network-timeline-collapsed',
 };
 
-/** Whether a tab's timeline is collapsed to its toggle, one choice per tab for every replay; false until first collapsed. */
+const PHONE_QUERY = '(max-width: 600px)';
+
+/** Network's timeline starts folded on a phone, where it would push the list below the fold; elsewhere it starts open. */
+function opensFolded(tab: TimelineTab) {
+  return tab === 'network' && typeof matchMedia === 'function' && matchMedia(PHONE_QUERY).matches;
+}
+
+/** Whether a tab's timeline is collapsed to its toggle, one choice per tab for every replay; until chosen, only phones fold Network. */
 export function readTimelineCollapsed(tab: TimelineTab) {
-  return readStorage(TIMELINE_COLLAPSED_KEYS[tab]) === '1';
+  const saved = readStorage(TIMELINE_COLLAPSED_KEYS[tab]);
+  return saved === null || saved === undefined ? opensFolded(tab) : saved === '1';
 }
 
 export function writeTimelineCollapsed(tab: TimelineTab, value: boolean) {

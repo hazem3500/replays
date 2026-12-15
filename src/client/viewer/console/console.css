@@ -1,5 +1,5 @@
 /* Console tab (ConsolePanel.tsx). Shares network.css's frame, toolbar and detail (.np, .np-toolbar, .np-detail); rows
-   are two lines of the message so a long or multi-line log is readable at a glance, and the whole of it opens beside. */
+   are two lines of the message (one on a phone) so a long or multi-line log is readable at a glance, and the whole of it opens beside. */
 .cp { container: console / inline-size; }
 .cp-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--text-tertiary); }
 .cp-dot[data-level="error"] { background: var(--danger); }
@@ -48,6 +48,19 @@
   .cp-row:not(.cp-head) .cp-page { grid-area: page; padding-top: 0; }
   .cp-head { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
   .cp-head > :is(:first-child, .cp-page) { display: none; }
+}
+/* why: on a phone the list reads like a feed, one line a message with its time at the end; the page it was logged on
+   is in the detail. A narrow panel on a desktop keeps the two-line layout above so multi-line logs stay readable. */
+@media (max-width: 600px) {
+  @container console (max-width: 559px) {
+    .cp-table { --cp-cols: minmax(0, 1fr) auto; }
+    .cp-row:not(.cp-head) { grid-template-areas: "message time"; row-gap: 0; min-height: 40px; padding: 0 16px; }
+    .cp-row:not(.cp-head) .cp-message { margin-inline: 0; }
+    .cp-row:not(.cp-head) .cp-message button { min-height: 40px; padding: 0; }
+    .cp-row:not(.cp-head) .cp-text { -webkit-line-clamp: 1; line-clamp: 1; }
+    .cp-row:not(.cp-head) .cp-badge:not(.cp-count) { display: none; }
+    .cp-row:not(.cp-head) .cp-page { display: none; }
+  }
 }
 @media (pointer: coarse) {
   .cp-row:not(.cp-head) { min-height: 48px; }
