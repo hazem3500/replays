@@ -4,10 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 and the project aims to follow [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
 ## [Unreleased]
-
+<<<<<<< HEAD
 - Library: replay rows lead with their error count in red, next to the duration on the thumbnail. A "Failed" chip beside Filter keeps only replays with errors in one tap (the same switch as "Has errors" in the filter menu).
-- Site: the public demo's replay list loads again. The demo now serves the list in the shape the viewer asks for, and a host that answers a data request with an HTML page shows the "didn't load" message (keeping any list already on screen) instead of a parse error.
-- Viewer: the Overview stat tiles lead with the recording's total ("Failed requests", "Console errors") and show the count at the playhead as small print ("0 by 0:07"), so they no longer contradict the headline. The seek bar gets two thin lanes under the step bars, red for console errors and failed requests and amber for slow requests, long tasks and slow interactions, each shown only when it has marks, with a tooltip on hover. They replace the old red notches and follow the `core:errors` track. At 1280 px and wider the Steps panel opens by default; a collapse you chose still stays.
+=======
+>>>>>>> 9a6e8ba3 (fix(viewer): "so far" small print on one line and slightly larger lane ticks)
 - Viewer: the Context tab is gone; its facts now lead the Overview as a quiet strip (app, environment, version, commit, origin, suite, case) with an "All context" button for the full panel. When runs are compared, a fact that differs from the other recording is marked. The Overview now shows for any recording that has context. Saved views, links and guide steps that named the Context tab open the Overview instead, and `core:context` and `inspector:context` no longer exist as tabs.
 - Viewer: the Network tab no longer opens with a failed request selected, and the now line in the track list sits between rows even when rows wrap to different heights.
 - Viewer: when two recordings are compared, both Network panes show the same filter bar. A filter chip in either pane filters both, and each pane keeps its own counts.

@@ -115,7 +115,7 @@
     box-shadow: none;
   }
 
-  /* Lanes under the bars: failures (red) then slow moments (amber), 3 px tall and 2 px wide, drawn only when they
+  /* Lanes under the bars: failures (red) then slow moments (amber), 4 px tall and 3 px wide, drawn only when they
      have marks. Inert and below the knob; the slider keeps the hit area. */
   .scrubber-lanes {
     position: absolute;
@@ -128,14 +128,14 @@
   }
   .scrubber-lane {
     position: relative;
-    height: 3px;
+    height: 4px;
   }
   .scrubber-tick {
     position: absolute;
     top: 0;
-    width: 2px;
-    height: 3px;
-    border-radius: 1px;
+    width: 3px;
+    height: 4px;
+    border-radius: 1.5px;
     background: var(--danger);
   }
   .scrubber-lane[data-kind="slow"] .scrubber-tick {

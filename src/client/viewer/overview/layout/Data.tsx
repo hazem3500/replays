@@ -24,7 +24,7 @@ const STRINGS = {
   of: (total: number) => `of ${total}`,
   perSecond: '/s',
   none: 'None yet',
-  soFar: (count: number, time: number) => `${count} by ${formatClock(Math.floor(time / 1000) * 1000)}`,
+  soFar: (count: number) => `${count} so far`,
   notRecorded: 'Not recorded',
   openPerformance: 'Open Performance',
   changes: 'At the playhead',
@@ -62,7 +62,7 @@ function Metric({ metric }: { metric: LayoutMetric }) {
   const live = usePlayhead((time) => (points ? totalWithProgress(points, agg, time, duration).total : undefined));
   const soFar = usePlayhead((time) => {
     const { soFar: count } = points ? totalWithProgress(points, agg, time, duration) : { soFar: undefined };
-    return count === undefined ? undefined : STRINGS.soFar(count, time);
+    return count === undefined ? undefined : STRINGS.soFar(count);
   });
   const missing = points !== undefined && !points.captured;
   const shown = metric.value ?? (missing ? STRINGS.notRecorded : String(live ?? STRINGS.none));
