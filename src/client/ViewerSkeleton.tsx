@@ -13,7 +13,7 @@ import { apiUrl } from './api/fetch.ts';
 import { useLandedContent } from './hooks/use-landed-content.ts';
 import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts';
 import { useLoadProgress } from './load-progress.ts';
-import { MOBILE_QUERY, useMediaQuery } from './media.ts';
+import { isWide, MOBILE_QUERY, useMediaQuery } from './media.ts';
 import { readStorage } from './storage.ts';
 import { STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
 import { currentSearchParam } from './routing/navigate.ts';
@@ -91,15 +91,17 @@ function layout(hint: OpenHint | undefined) {
   const savedCollapsed = readStorage(viewSettingKey(view, 'dock-collapsed'));
   const collapsed = savedCollapsed === '1';
   const savedWidth = Number(readStorage(STEPS_WIDTH_KEY));
-  const stepsWidth =
-    readStorage(viewSettingKey(view, 'rail-collapsed')) !== '0'
-      ? 0
-      : Number.isFinite(savedWidth) && savedWidth > 0
-        ? savedWidth
-        : undefined;
   const ratio = hint?.viewport && hint.viewport.height > 0 ? hint.viewport.width / hint.viewport.height : 16 / 10;
   // why: a suite with two or more recordings opens comparing them in its Grid, unless its address names one run.
   const tiles = /\/s\/[^/]+\/r\//.test(location.pathname) ? 0 : (hint?.recordings ?? 0);
+  const savedRail = readStorage(viewSettingKey(view, 'rail-collapsed'));
+  // why: with nothing saved a single replay opens Steps on wide screens and a comparison keeps it folded (views.ts, hooks/use-view-state.ts); match it or the stage shifts.
+  const railCollapsed = savedRail === '1' || (savedRail !== '0' && (tiles > 0 || !isWide()));
+  const stepsWidth = railCollapsed
+    ? 0
+      : Number.isFinite(savedWidth) && savedWidth > 0
+        ? savedWidth
+        : undefined;
   const tab = readStorage(viewSettingKey(view, 'tab')) || DEFAULT_TAB;
   return { height, collapsed, stepsWidth, ratio, tiles, tab };
 }
