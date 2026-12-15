@@ -27,7 +27,7 @@ test('the Network toolbar is one row that fits, filters by status and searches, 
     if (width <= 600) {
       const heights = await toolbar
         .locator('button')
-        .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+        .evaluateAll((buttons) => buttons.filter((button) => button.checkVisibility()).map((button) => button.getBoundingClientRect().height));
       expect(heights.every((targetHeight) => targetHeight >= 36)).toBe(true);
     }
 

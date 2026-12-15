@@ -126,7 +126,7 @@ function TimelineButton() {
       aria-label={label}
       title={label}
       aria-pressed={!hidden}
-      aria-controls="network-timeline-plot"
+      aria-controls={hidden ? undefined : 'network-timeline-plot'}
       data-testid="network-timeline-toggle"
       onClick={() => toggleRibbonCollapsed('network')}
       onKeyDown={keepKeys}
