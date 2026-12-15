@@ -75,6 +75,8 @@ export const BUILT_IN_VIEWS: readonly ViewPreset[] = [
     label: 'Compare',
     order: 1,
     layout: 'grid',
+    // why: one recording's Steps would crowd the compared tiles, so the rail starts folded even on wide screens.
+    stage: { steps: 'collapsed' },
     inspector: { tabs: ['issues', 'performance', 'network', 'console'], scope: 'all' },
     headline: ['core:compare-summary'],
   },

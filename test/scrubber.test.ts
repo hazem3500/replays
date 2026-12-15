@@ -72,6 +72,16 @@ describe('scrubber marks', () => {
     ]);
   });
 
+  it('keeps slow moments in their own kind and counts merged ones', () => {
+    const slow = [
+      { at: 2000, label: 'Slow request: GET /api/cart took 900 ms' },
+      { at: 2010, label: 'Slow long task: 120 ms' },
+    ];
+    expect(scrubberMarks([], [], 10_000, 1000, undefined, slow)).toEqual([
+      { kind: 'slow', x: 200, at: 2000, label: '2 slow moments · Slow request: GET /api/cart took 900 ms' },
+    ]);
+  });
+
   it('finds the nearest mark within tolerance; a step wins a tie', () => {
     const marks = scrubberMarks(steps, errors, 10_000, 1000);
     expect(nearestMark(marks, 563, 5)).toBe(1);

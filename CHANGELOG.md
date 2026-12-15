@@ -5,6 +5,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
+- Viewer: the Overview stat tiles lead with the recording's total ("Failed requests", "Console errors") and show the count at the playhead as small print ("0 so far"), so they no longer contradict the headline. The seek bar gets two thin lanes under the step bars, red for console errors and failed requests and amber for slow requests, long tasks and slow interactions, each shown only when it has marks, with a tooltip on hover. They replace the old red notches and follow the `core:errors` track. At 1280 px and wider the Steps panel opens by default; a collapse you chose still stays.
 - Library: replay rows lead with their error count in red, next to the duration on the thumbnail. A "Failed" chip beside Filter keeps only replays with errors in one tap (the same switch as "Has errors" in the filter menu).
 - Viewer: Console and Network rows are one line on a phone, the Network timeline starts folded there, Console puts errors before warnings at the same moment, and Network can filter by status class (2xx, 3xx, 4xx, 5xx).
 - Site: the public demo's replay list loads again. The demo now serves the list in the shape the viewer asks for, and a host that answers a data request with an HTML page shows the "didn't load" message (keeping any list already on screen) instead of a parse error.

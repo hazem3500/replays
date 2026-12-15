@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import type { SlowSpot } from './slow-spots.ts';
 import type { FrameBand } from './performance/frames.ts';
 import type { ReplayStep } from '../../shared/replay.ts';
 import type { ReplayError } from '../issues.ts';
@@ -67,6 +68,8 @@ export interface ViewerActions {
   performanceFocused?: boolean;
   /** Frame rate per second of recording on the player's clock; empty when frame timing was not recorded. */
   frames?: readonly FrameBand[];
+  /** Slow requests, interactions and long tasks on the player's clock, for the seek bar's slow lane. */
+  slowSpots?: readonly SlowSpot[];
   /** The suite run's focus markers as row tests (src/shared/run-focus.ts); absent when the run marks nothing. */
   focus?: FocusTests;
   /** Where the marked requests and console messages happen, for the seek bar. */

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { currentTab } from '../../shared/views.ts';
+import { isWide } from '../media.ts';
 import { type InspectorTab, isInspectorTab } from '../viewer/context.ts';
 import { initialInspectorHeight } from '../viewer/inspector-size.ts';
 import type { ViewDefaults } from '../views/resolve.ts';
@@ -40,7 +41,7 @@ function stateFor(view: string, defaults: ViewDefaults, { errorTab, fallbackTab 
     collapsed: errorTab ? false : (readViewFlag(view, 'dock-collapsed') ?? defaults.inspector === 'collapsed'),
     revealed: Boolean(errorTab),
     height: initialInspectorHeight(view),
-    railCollapsed: readViewFlag(view, 'rail-collapsed') ?? defaults.steps === 'collapsed',
+    railCollapsed: readViewFlag(view, 'rail-collapsed') ?? (defaults.stepsExplicit ? defaults.steps === 'collapsed' : !isWide()),
     captions: readCaptionsPreference() ?? defaults.captions,
     tab,
   };

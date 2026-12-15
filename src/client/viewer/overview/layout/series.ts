@@ -113,3 +113,14 @@ export function goodTone(good: 'zero' | 'nonzero' | undefined, value: number | u
   if (value === undefined || !good) return;
   return (good === 'zero') === value > 0 ? 'danger' : 'good';
 }
+
+/**
+ * A count series as its whole-recording total plus how far the playhead has got. `soFar` is set only while it differs from
+ * the total, so a finished or empty count shows one number.
+ */
+export function totalWithProgress(points: SeriesPoints, agg: OverviewAgg | undefined, time: number, duration: number) {
+  if (!points.captured || (agg && agg !== 'count')) return { total: valueAt(points, agg, time), soFar: undefined };
+  const total = valueAt(points, 'count', Math.max(duration, time)) ?? 0;
+  const soFar = valueAt(points, 'count', time) ?? 0;
+  return { total, soFar: soFar === total ? undefined : soFar };
+}

@@ -88,7 +88,7 @@ Example: [`sample/overview-layout-review.json`](../../sample/overview-layout-rev
 | `verdict` | result, title, summary | pass, or the first failed request or console error |
 | `hero` | a still at `at` or `step`, or `"bind": "timeline"` to follow the playhead | where it first went wrong, else how it ended |
 | `lookHere` | exactly three cards, each opening a tab with a filter at a moment | failed request, console error, slowest interaction, then first and last step |
-| `changes` | up to four metrics, a fixed `value` or a live `query` | requests, failed, errors and steps so far |
+| `changes` | up to four metrics, a fixed `value` or a live `query` | requests, failed requests, console errors and steps, each the recording's total with the count so far in small print |
 | `timeline` | moments at `at` or `step`, with an optional tone | named steps plus every failure; notes people add always stay |
 | `data` | `chart`, `counter` and `tracks` blocks reading a series | requests chart and event tracks |
 

@@ -100,6 +100,7 @@ import { SpeedHud, SkipIndicator } from './viewer/PlaybackNotices.tsx';
 import { setPageUrl } from './routing/navigate.ts';
 import { focusTests } from '../shared/run-focus.ts';
 import { focusSpots } from './viewer/focus-marks.ts';
+import { slowSpots } from './viewer/slow-spots.ts';
 
 // Beta (beta.malleable): the plugin workshop and prompts. Never requested with the flag off.
 const MalleableHost = lazy(() => import('./malleable/MalleableHost.tsx'));
@@ -493,6 +494,7 @@ export function Viewer({
       tabOrder: defaults.tabs,
       performanceFocused,
       frames,
+      slowSpots: slowSpots(sourceBundle, timeline),
       ...(focus ? { focus, focusSpots: focusSpots(bundle, focus) } : {}),
       // invariant: only an unedited, unshared clock matches the recording's own times, which the hover preview reads.
       ...(timeline || sharedPlayer ? {} : { source: bundle }),
@@ -503,6 +505,7 @@ export function Viewer({
     bundle,
     performanceFocused,
     frames,
+    sourceBundle,
     defaults.tabs,
     defaults.tracks,
     steps,

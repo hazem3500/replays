@@ -4,7 +4,7 @@ import { clusterMarkers } from '../timeline.ts';
 /** Step boundaries (and error dots) drawn closer than this many pixels merge into one mark. */
 export const MARKER_GAP = 8;
 
-export type MarkKind = 'step' | 'error';
+export type MarkKind = 'step' | 'error' | 'slow';
 
 /** Something on the track a hover can name: a step boundary or an error dot (or a merged run of them). */
 export interface ScrubberMark {
@@ -38,6 +38,7 @@ export function scrubberMarks(
   duration: number,
   width: number,
   gap = MARKER_GAP,
+  slow: ReadonlyArray<{ at: number; label: string }> = [],
 ): ScrubberMark[] {
   if (width <= 0 || duration <= 0) return [];
   const px = (at: number) => (Math.min(duration, Math.max(0, at)) / duration) * width;
@@ -53,7 +54,9 @@ export function scrubberMarks(
       const label =
         kind === 'error' && indices.length > 1
           ? `${indices.length} errors · ${first}`
-          : runLabel(indices.map((index) => entries[index]!.label));
+          : kind === 'slow' && indices.length > 1
+            ? `${indices.length} slow moments · ${first}`
+            : runLabel(indices.map((index) => entries[index]!.label));
       return { kind, x: px(at), at, label };
     });
   return [
@@ -62,6 +65,7 @@ export function scrubberMarks(
       steps.filter((step) => !step.folded),
     ),
     ...build('error', errors),
+    ...build('slow', slow),
   ];
 }
 

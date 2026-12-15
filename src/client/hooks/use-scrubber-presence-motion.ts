@@ -3,7 +3,7 @@ import { haltMotion } from '../lib/halt-motion.ts';
 import { useLayoutEffect, type RefObject } from 'react';
 
 const TARGETS =
-  '.scrubber-bars, .error-notch, .scrubber-bubble, .scrubber-knob-visual, .scrubber-segment-hover, .scrubber-highlight-band, .scrubber-highlight-glyph';
+  '.scrubber-bars, .scrubber-bubble, .scrubber-knob-visual, .scrubber-segment-hover, .scrubber-highlight-band, .scrubber-highlight-glyph';
 type Pose = Record<string, string | number>;
 
 function scrubberState(root: HTMLElement, fine: boolean) {
@@ -38,8 +38,6 @@ function highlightPose(node: HTMLElement, root: HTMLElement, fine: boolean): Pos
 function pose(node: HTMLElement, root: HTMLElement, fine: boolean): Pose {
   const state = scrubberState(root, fine);
   if (node.matches('.scrubber-bars')) return { transform: state.active ? 'scaleY(1)' : 'scaleY(0.6667)' };
-  // why: failures stay marked at rest, so finding one never needs a hover.
-  if (node.matches('.error-notch')) return { opacity: 1 };
   if (node.matches('.scrubber-bubble')) return bubblePose(node);
   if (node.matches('.scrubber-knob-visual')) return knobPose(root, state);
   if (node.matches('.scrubber-segment-hover')) return { opacity: node.parentElement?.hasAttribute('data-hover') ? 1 : 0 };

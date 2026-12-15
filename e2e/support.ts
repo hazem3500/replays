@@ -95,9 +95,11 @@ export async function openReplay(page: Page, url: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
-/** Opens the steps rail the way a person does, from its edge tab: the rail starts collapsed. */
+/** Opens the steps rail the way a person does, from its edge tab; at 1280 px and wider it already starts open. */
 export async function openStepsRail(page: Page) {
-  await page.getByRole('button', { name: 'Show steps' }).click();
+  const rail = page.getByRole('complementary', { name: 'Steps' });
+  await expect(rail.or(page.getByRole('button', { name: 'Show steps' })).first()).toBeVisible();
+  if (!(await rail.isVisible())) await page.getByRole('button', { name: 'Show steps' }).click();
   await expect(page.getByRole('complementary', { name: 'Steps' })).toBeVisible();
 }
 

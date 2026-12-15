@@ -21,3 +21,10 @@ export function useMediaQuery(query: string) {
  * app shell — compact topbar, player, transport and one tabbed panel — and the page never scrolls.
  */
 export const MOBILE_QUERY = '(max-width: 720px), (max-height: 520px)';
+
+/** Wide desktops, where the steps rail opens by default instead of folding to its edge tab. */
+export const WIDE_QUERY = '(min-width: 1280px)';
+
+export function isWide() {
+  return typeof matchMedia === 'function' && matchMedia(WIDE_QUERY).matches;
+}

@@ -17,10 +17,10 @@
     "changes": {
       "id": "changes",
       "metrics": [
-        { "id": "m-requests", "label": "Requests so far", "query": { "series": "network.requests" } },
-        { "id": "m-failed", "label": "Failed so far", "query": { "series": "network.failed" }, "good": "zero" },
-        { "id": "m-errors", "label": "Errors so far", "query": { "series": "console.entries", "filter": { "level": "error" } }, "good": "zero" },
-        { "id": "m-steps", "label": "Steps so far", "query": { "series": "steps" } }
+        { "id": "m-requests", "label": "Requests", "query": { "series": "network.requests" } },
+        { "id": "m-failed", "label": "Failed requests", "query": { "series": "network.failed" }, "good": "zero" },
+        { "id": "m-errors", "label": "Console errors", "query": { "series": "console.entries", "filter": { "level": "error" } }, "good": "zero" },
+        { "id": "m-steps", "label": "Steps", "query": { "series": "steps" } }
       ]
     },
     "timeline": {
