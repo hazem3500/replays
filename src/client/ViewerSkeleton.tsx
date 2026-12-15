@@ -97,11 +97,7 @@ function layout(hint: OpenHint | undefined) {
   const savedRail = readStorage(viewSettingKey(view, 'rail-collapsed'));
   // why: with nothing saved a single replay opens Steps on wide screens and a comparison keeps it folded (views.ts, hooks/use-view-state.ts); match it or the stage shifts.
   const railCollapsed = savedRail === '1' || (savedRail !== '0' && (tiles > 0 || !isWide()));
-  const stepsWidth = railCollapsed
-    ? 0
-      : Number.isFinite(savedWidth) && savedWidth > 0
-        ? savedWidth
-        : undefined;
+  const stepsWidth = railCollapsed ? 0 : Number.isFinite(savedWidth) && savedWidth > 0 ? savedWidth : undefined;
   const tab = readStorage(viewSettingKey(view, 'tab')) || DEFAULT_TAB;
   return { height, collapsed, stepsWidth, ratio, tiles, tab };
 }
