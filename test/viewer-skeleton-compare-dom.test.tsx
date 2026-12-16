@@ -31,8 +31,11 @@ function renderSkeleton(comparing?: number) {
   return host.querySelector<HTMLElement>('.workspace')?.style.getPropertyValue('--steps-width') ?? '';
 }
 
-const compareFoldsSteps = () =>
-  viewDefaults({ view: { ...BUILT_IN_VIEWS.find((view) => view.id === 'compare')!, order: 1 } }).steps === 'collapsed';
+function compareFoldsSteps() {
+  const compare = BUILT_IN_VIEWS.find((view) => view.id === 'compare');
+  if (!compare) throw new Error('missing built-in Compare view');
+  return viewDefaults({ view: { ...compare, order: 1 } }).steps === 'collapsed';
+}
 
 describe('viewer skeleton Steps state on wide screens', () => {
   beforeEach(() => {
