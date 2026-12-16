@@ -1,0 +1,1 @@
+import{Bt as e}from"./timeline-Cj3KOpEQ.js";function t(){return e(`app-comments`)===`on`}export{t};
