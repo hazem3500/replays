@@ -15,7 +15,7 @@ import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts
 import { useLoadProgress } from './load-progress.ts';
 import { isWide, MOBILE_QUERY, useMediaQuery } from './media.ts';
 import { readStorage } from './storage.ts';
-import { STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
+import { COMPARE_VIEW, STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
 import { currentSearchParam } from './routing/navigate.ts';
 import { LoadingPanel, LoadingRail, LoadingTabs, LoadingTopbar, LoadingTransport } from './ViewerLoadingParts.tsx';
 import { replayHref } from './routing/links.ts';
@@ -80,18 +80,18 @@ function viewportHeight() {
 }
 
 /** The Steps rail's width the viewer will open with: 0 folded, undefined for the default width. */
-function railWidth(view: string, tiles: number) {
+function railWidth(view: string, comparison: boolean) {
   const savedRail = readStorage(viewSettingKey(view, 'rail-collapsed'));
   // why: with nothing saved a single replay opens Steps on wide screens and a comparison keeps it folded (views.ts, hooks/use-view-state.ts); match it or the stage shifts.
-  const railCollapsed = savedRail === '1' || (savedRail !== '0' && (tiles > 0 || !isWide()));
+  const railCollapsed = savedRail === '1' || (savedRail !== '0' && (comparison || !isWide()));
   if (railCollapsed) return 0;
   const savedWidth = Number(readStorage(STEPS_WIDTH_KEY));
   return Number.isFinite(savedWidth) && savedWidth > 0 ? savedWidth : undefined;
 }
 
-function layout(hint: OpenHint | undefined) {
-  // why: the replay's own profile is unknown until it loads, so the skeleton takes the view the URL names, else Standard.
-  const view = currentSearchParam('view') ?? STANDARD_VIEW;
+function layout(hint: OpenHint | undefined, comparing?: number) {
+  // why: the replay's own profile is unknown until it loads, so the skeleton takes the view the URL names, else Compare when the page is known to compare (even one frame, `0`), else Standard.
+  const view = currentSearchParam('view') ?? (comparing === undefined ? STANDARD_VIEW : COMPARE_VIEW);
   const savedHeight = Number(readStorage(viewSettingKey(view, 'dock-height')));
   const maxHeight = Math.max(MIN_INSPECTOR_HEIGHT, Math.round(viewportHeight() * 0.6));
   const height =
@@ -103,7 +103,7 @@ function layout(hint: OpenHint | undefined) {
   const ratio = hint?.viewport && hint.viewport.height > 0 ? hint.viewport.width / hint.viewport.height : 16 / 10;
   // why: a suite with two or more recordings opens comparing them in its Grid, unless its address names one run.
   const tiles = /\/s\/[^/]+\/r\//.test(location.pathname) ? 0 : (hint?.recordings ?? 0);
-  const stepsWidth = railWidth(view, tiles);
+  const stepsWidth = railWidth(view, comparing !== undefined || tiles > 0);
   const tab = readStorage(viewSettingKey(view, 'tab')) || DEFAULT_TAB;
   return { height, collapsed, stepsWidth, ratio, tiles, tab };
 }
@@ -138,7 +138,7 @@ export function ViewerSkeleton({
 }) {
   const mobile = useMediaQuery(MOBILE_QUERY);
   const [hint] = useState(readHint);
-  const [shape] = useState(() => layout(hint));
+  const [shape] = useState(() => layout(hint, comparing));
   const [instant] = useState(() => performance.now() - lastVisibleAt < 120);
   useEffect(() => {
     const started = performance.now();
