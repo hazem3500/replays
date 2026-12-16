@@ -4,7 +4,7 @@ packages:
   - examples/agent-native
   - examples/composed-viewer
 
-# Keep plugins, Storybook and Vitest on the core supplied by Vite+ 1.4.0.
+# Keep plugins, Storybook and Vitest on the core supplied by Vite+ 1.5.1.
 overrides:
-  'vite@*': npm:@voidzero-dev/vite-plus-core@1.4.0
-  'vitest@*': 5.0.5
+  'vite@*': npm:@voidzero-dev/vite-plus-core@1.5.1
+  'vitest@*': 5.1.0
