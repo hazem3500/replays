@@ -2,6 +2,8 @@ import { readStorage, removeStorage, writeStorage } from '../storage.ts';
 
 /** `DEFAULT_VIEW` (src/shared/views.ts) without that module, for code on the first page load (the skeleton). */
 export const STANDARD_VIEW = 'standard';
+/** `COMPARE_VIEW` (src/shared/views.ts), likewise: the view a comparison opens in. */
+export const COMPARE_VIEW = 'compare';
 
 /** What the viewer remembers per view, per browser. */
 export type ViewSetting = 'dock-height' | 'dock-collapsed' | 'rail-collapsed' | 'tab';
