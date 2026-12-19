@@ -70,11 +70,11 @@ export function nearestStop(height: number, velocity: number, stops: SheetStops)
   if (!ahead) return best;
   const ia = SHEET_ORDER.indexOf(best);
   const ib = SHEET_ORDER.indexOf(ahead);
-  return SHEET_ORDER[up ? Math.max(ia, ib) : Math.min(ia, ib)]!;
+  return SHEET_ORDER[up ? Math.max(ia, ib) : Math.min(ia, ib)] ?? best;
 }
 
 /** The next stop up or down, or the same one at an end. */
 export function stepStop(stop: SheetStop, direction: 1 | -1): SheetStop {
   const next = SHEET_ORDER.indexOf(stop) + direction;
-  return SHEET_ORDER[Math.max(0, Math.min(2, next))]!;
+  return SHEET_ORDER[Math.max(0, Math.min(2, next))] ?? stop;
 }

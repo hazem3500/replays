@@ -31,8 +31,29 @@ function measure(shell: HTMLElement): { stops: SheetStops; height: number } | un
 /** Writes the panel's height straight into the grid; the player takes the rest. */
 function write(shell: HTMLElement, height: number) {
   shell.setAttribute('data-panel-sizing', '');
-  shell.style.gridTemplateRows = `auto minmax(0, 1fr) ${height}px`;
+  shell.style.setProperty('grid-template-rows', `auto minmax(0, 1fr) ${height}px`);
 }
+
+/** The release velocity in px/s of the height: positive when the finger moved up. */
+function releaseVelocity(samples: { y: number; time: number }[]) {
+  const first = samples[0];
+  const last = samples.at(-1);
+  const span = first && last ? last.time - first.time : 0;
+  return first && last && span > 0 ? ((first.y - last.y) / span) * 1000 : 0;
+}
+
+/** The samples within the velocity window, with `latest` appended. */
+const recent = (samples: { y: number; time: number }[], latest: { y: number; time: number }) =>
+  [...samples, latest].filter((sample) => latest.time - sample.time <= VELOCITY_WINDOW);
+
+/** One step of the spring toward `goal`. */
+function springStep(height: number, speed: number, goal: number, dt: number) {
+  const next = speed + (STIFFNESS * (goal - height) - DAMPING * speed) * dt;
+  return { height: height + next * dt, speed: next };
+}
+
+const settled = (height: number, speed: number, goal: number) =>
+  Math.abs(goal - height) < SETTLE_DISTANCE && Math.abs(speed) < SETTLE_SPEED;
 
 function clear(shell: HTMLElement) {
   shell.style.removeProperty('grid-template-rows');
@@ -50,26 +71,25 @@ export function createSheetMotion(shell: HTMLElement, commit: (stop: SheetStop) 
   let frame = 0;
   let samples: { y: number; time: number }[] = [];
 
-  const stopSpring = () => cancelAnimationFrame(frame);
+  const halt = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    epoch += 1;
+  };
 
   const finish = (stop: SheetStop) => {
-    const stops = session?.stops;
-    if (stops) write(shell, stops[stop]);
+    if (session) write(shell, session.stops[stop]);
     commit(stop);
     // why: the stop's height equals the resting layout, so inline rows go only after the commit has rendered.
     const mine = epoch;
     requestAnimationFrame(() => requestAnimationFrame(() => (mine === epoch ? clear(shell) : undefined)));
     session = undefined;
-    frame = 0;
   };
 
-  const spring = (target: SheetStop, velocity: number) => {
+  const spring = (target: SheetStop, velocity: number): void => {
     if (!session) return;
     const { stops } = session;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finish(target);
-      return;
-    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish(target);
     let last = performance.now();
     let speed = velocity;
     const step = (now: number) => {
@@ -77,19 +97,18 @@ export function createSheetMotion(shell: HTMLElement, commit: (stop: SheetStop) 
       const dt = Math.min(MAX_STEP, (now - last) / 1000);
       last = now;
       const goal = stops[target];
-      speed += (STIFFNESS * (goal - session.height) - DAMPING * speed) * dt;
-      session.height += speed * dt;
+      const next = springStep(session.height, speed, goal, dt);
+      speed = next.speed;
+      session.height = next.height;
       write(shell, session.height);
-      if (Math.abs(goal - session.height) < SETTLE_DISTANCE && Math.abs(speed) < SETTLE_SPEED) finish(target);
+      if (settled(session.height, speed, goal)) finish(target);
       else frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
   };
 
   const grab = (y: number) => {
-    stopSpring();
-    frame = 0;
-    epoch += 1;
+    halt();
     cancelPanelMotion(shell);
     const read = measure(shell);
     if (!read) return false;
@@ -100,37 +119,30 @@ export function createSheetMotion(shell: HTMLElement, commit: (stop: SheetStop) 
   };
 
   return {
-    /** True while the panel is being dragged or is still settling. */
     get active() {
       return session !== undefined;
     },
     grab,
     move(y: number) {
       if (!session) return;
-      const now = performance.now();
-      samples.push({ y, time: now });
-      samples = samples.filter((sample) => now - sample.time <= VELOCITY_WINDOW);
+      samples = recent(samples, { y, time: performance.now() });
       session.height = withResistance(session.start + (session.from - y), session.stops);
       write(shell, session.height);
     },
     release() {
       if (!session) return;
-      const first = samples[0];
-      const lastSample = samples.at(-1);
-      const span = first && lastSample ? lastSample.time - first.time : 0;
-      const velocity = first && lastSample && span > 0 ? ((first.y - lastSample.y) / span) * 1000 : 0;
+      const velocity = releaseVelocity(samples);
       spring(nearestStop(session.height, velocity, session.stops), velocity);
     },
     settleTo(target: SheetStop) {
-      if (!grab(0)) return;
-      spring(target, 0);
+      if (grab(0)) spring(target, 0);
     },
     destroy() {
-      stopSpring();
-      frame = 0;
-      epoch += 1;
+      halt();
       session = undefined;
       clear(shell);
     },
   };
 }
+
+export type SheetMotion = ReturnType<typeof createSheetMotion>;
