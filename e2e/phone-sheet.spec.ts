@@ -35,6 +35,7 @@ test('the handle steps the panel through its sizes from the keyboard and names e
   await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel raised');
   await expect.poll(async () => (await heights(page)).panel).toBeGreaterThan(rest + 40);
   await page.keyboard.press('ArrowDown');
+  await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel open');
   await page.keyboard.press('ArrowDown');
   await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel folded');
   await expect(page.getByTestId('inspector-collapse')).toHaveAttribute('aria-expanded', 'false');
