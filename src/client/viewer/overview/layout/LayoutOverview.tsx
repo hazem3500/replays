@@ -45,6 +45,7 @@ export function LayoutSkeleton() {
   return (
     <div className="ov lo" aria-busy="true" aria-label={STRINGS.loading} data-testid="overview-panel">
       <div className="lo-skel" data-size="verdict" />
+      <div className="lo-skel" data-size="context" />
       <div className="lo-now">
         <div className="lo-skel" data-size="hero" />
         <div className="lo-skel" data-size="side" />
@@ -58,24 +59,25 @@ export function LayoutSkeleton() {
 }
 
 function ReviewBody({ resolved }: { resolved: Resolved }) {
-  const counters = resolved.data.filter((block) => block.kind === 'counter');
   const charts = resolved.data.filter((block) => block.kind === 'chart');
   const tracks = resolved.data.filter((block) => block.kind === 'tracks');
   // why: the first chart and the first tracks share one axis and one playhead; anything else is quieter, further down.
   const rest = [...charts.slice(1), ...tracks.slice(1)];
+  const scoped = Boolean(charts[0] || tracks[0]);
   return (
     <>
-      <div className="lo-now">
+      <div className="lo-now" data-solo={scoped ? undefined : ''}>
         <HeroSlot hero={resolved.hero} moments={resolved.timeline.moments} />
-        <div className="lo-instrument">
-          <Stats id={resolved.changes.id} metrics={resolved.changes.metrics} counters={counters} />
-          {charts[0] || tracks[0] ? <Scope chart={charts[0]} tracks={tracks[0]} /> : null}
-          <SourceLabel slot="data" id={resolved.data[0]?.id ?? 'data'} />
-        </div>
+        {scoped ? (
+          <div className="lo-instrument">
+            <Scope chart={charts[0]} tracks={tracks[0]} />
+            <SourceLabel slot="data" id={resolved.data[0]?.id ?? 'data'} />
+          </div>
+        ) : null}
       </div>
       <div className="lo-pair">
         <LookHereSlot cards={resolved.lookHere} />
-        <TimelineSlot id={resolved.timeline.id} moments={resolved.timeline.moments} />
+        <TimelineSlot id={resolved.timeline.id} moments={resolved.timeline.moments} preview />
       </div>
       {rest.length ? (
         <div className="lo-charts">
@@ -117,7 +119,7 @@ function useLayoutValue({
   editable: boolean;
 }): LayoutContextValue {
   const player = usePlayer();
-  const { goToStep, setTab, notify } = useViewer();
+  const { goToStep, setTab, setExpandedRequest, notify } = useViewer();
   const applyFilters = useApplyFilters();
   const seek = (anchor: OverviewAnchor) => {
     // why: only the focused recording's steps are the viewer's steps, so other columns seek by time.
@@ -139,6 +141,16 @@ function useLayoutValue({
       if (card.at !== undefined || card.step !== undefined) seek(card);
       // why: the context tab is gone; a card that pointed at it lands on the overview instead.
       setTab(card.tab === 'context' ? 'overview' : card.tab);
+    },
+    openFailure: (failure) => {
+      applyFilters(guideFilters({ title: failure.what, tab: failure.tab, filter: failure.tab === 'network' ? 'failed' : 'error' }));
+      player.seek(failure.at);
+      setTab(failure.tab);
+      const id = failure.requestId;
+      // why: row ids are the focused recording's; another column only seeks and opens the tab.
+      if (!focused || !id) return;
+      setExpandedRequest(id);
+      requestAnimationFrame(() => document.querySelector(`[data-request-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }));
     },
     edit: async (block, set) => {
       const result = await doc.patch(block, set);
@@ -173,7 +185,7 @@ export function LayoutOverview({
   doc: Doc;
   focused: boolean;
   readOnly: boolean;
-  /** The fixed context strip: viewer chrome above the slots, never something an author fills. */
+  /** The fixed context strip: viewer chrome under the verdict card, never something an author fills. */
   context?: ReactNode;
   footer?: ReactNode;
 }) {
@@ -187,6 +199,7 @@ export function LayoutOverview({
   const resolved = resolveLayout(spec, data, player.duration);
   const layout = picked?.replay === bundle.meta.id && picked.revision === revision ? picked.name : resolved.layout;
   const editable = focused && !readOnly;
+  const counters = resolved.data.filter((block) => block.kind === 'counter');
   const value = useLayoutValue({ bundle, data, resolved, doc, focused, editable });
   const choose = async (name: OverviewLayoutName) => {
     setPicked({ name, revision, replay: bundle.meta.id });
@@ -199,11 +212,12 @@ export function LayoutOverview({
   return (
     <LayoutContext value={value}>
       <div className="ov lo" data-layout={layout} aria-label={STRINGS.label} data-testid="overview-panel">
-        {context}
         <div className="lo-top">
-          <VerdictSlot verdict={resolved.verdict} />
+          <VerdictSlot verdict={resolved.verdict} failure={resolved.failure} />
           <LayoutSwitch value={layout} onChange={(name) => void choose(name)} />
+          <Stats id={resolved.changes.id} metrics={resolved.changes.metrics} counters={counters} />
         </div>
+        {context}
         {readOnly ? <p className="lo-hint">{STRINGS.readOnly}</p> : null}
         {layout === 'review' ? <ReviewBody resolved={resolved} /> : <StoryBody resolved={resolved} />}
         {footer}

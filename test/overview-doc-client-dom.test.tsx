@@ -9,7 +9,8 @@ import { PlayerContext, ReplayController } from '@/player.ts';
 import { ViewerContext } from '@/viewer/context.ts';
 import { OverviewForRecording } from '@/viewer/overview/OverviewPanel.tsx';
 import type { OverviewLayoutSpec } from '../src/shared/overview.ts';
-import { networkViewer, waterfallFixture } from './waterfall-fixture.ts';
+import { buildNetworkRows } from '@/viewer/network/model.ts';
+import { networkViewer, request, waterfallFixture } from './waterfall-fixture.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -228,5 +229,73 @@ describe('choosing a layout', () => {
     expect(layoutOf()).toBe('story');
     mount(<OverviewForRecording bundle={bundle} rows={[]} focused doc={{ ...keep, spec: doc(2, 'review') }} />);
     expect(layoutOf()).toBe('review');
+  });
+});
+
+const failingBundle = () => {
+  const bundle = waterfallFixture();
+  bundle.network = [
+    request({ id: 'ok', at: 1200 }),
+    request({ id: 'bad', at: 2500, url: 'https://example.com/api/coupons/SPRING10', status: 404, statusText: 'Not Found' }),
+    request({ id: 'worse', at: 4000, url: 'https://example.com/api/pay', status: 500, statusText: 'Server Error' }),
+  ];
+  return bundle;
+};
+const show = (bundle: ReturnType<typeof waterfallFixture>, viewer = networkViewer) => {
+  const spec: OverviewLayoutSpec = { version: 2, layout: 'review', slots: {} };
+  act(() => {
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PlayerContext value={new ReplayController(bundle)}>
+          <ViewerContext value={viewer}>
+            <OverviewForRecording
+              bundle={bundle}
+              rows={buildNetworkRows(bundle)}
+              focused
+              doc={{ ...idle(() => Promise.resolve({ ok: true as const })), spec }}
+            />
+          </ViewerContext>
+        </PlayerContext>
+      </QueryClientProvider>,
+    );
+  });
+};
+const press = (element: Element | null | undefined) => act(() => void element?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+describe('the verdict card', () => {
+  useHost();
+  it('links the first failure to its Network row', () => {
+    const setTab = vi.fn<(tab: string) => void>();
+    const setExpandedRequest = vi.fn<(id: string | undefined) => void>();
+    const bundle = failingBundle();
+    show(bundle, { ...networkViewer, setTab, setExpandedRequest });
+    const link = host.querySelector('.lo-first button');
+    expect(link?.textContent).toContain('GET /api/coupons/SPRING10');
+    press(link);
+    expect(setTab).toHaveBeenCalledWith('network');
+    expect(setExpandedRequest).toHaveBeenCalledWith(buildNetworkRows(bundle)[1]?.id);
+  });
+
+  it('shows no first failure link when nothing failed', () => {
+    show(waterfallFixture());
+    expect(host.querySelector('.lo-top')).not.toBeNull();
+    expect(host.querySelector('.lo-first')).toBeNull();
+  });
+
+  it('shows three numbers', () => {
+    show(failingBundle());
+    expect([...host.querySelectorAll('.lo-top .lo-stats li')]).toHaveLength(3);
+  });
+
+  it('previews three moments until See all is pressed', () => {
+    const bundle = failingBundle();
+    bundle.steps = [1000, 2000, 3000, 5000, 6000].map((at) => ({ at, kind: 'click' as const, label: `Step at ${at}`, selector: '#a' }));
+    show(bundle);
+    const list = host.querySelector('.lo-timeline ol, .lo-timeline ul');
+    const before = list?.children.length;
+    const more = [...host.querySelectorAll('button.lo-more')].find((button) => button.getAttribute('aria-controls') === list?.id);
+    expect(before).toBe(3);
+    press(more);
+    expect(host.querySelector(`#${CSS.escape(list?.id ?? '')}`)?.children.length).toBeGreaterThan(3);
   });
 });

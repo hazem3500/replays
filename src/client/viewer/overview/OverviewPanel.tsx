@@ -138,7 +138,14 @@ const isEmptyBlock = (block: ResolvedBlock) => block.type === 'beats' && block.b
 
 const overviewData = (bundle: ReplayBundle, rows: readonly NetworkRow[]): OverviewData => ({
   steps: bundle.steps,
-  requests: rows.map((row) => ({ at: row.at, method: row.entry.method, url: row.entry.url, failed: row.failed, status: row.entry.status })),
+  requests: rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    method: row.entry.method,
+    url: row.entry.url,
+    failed: row.failed,
+    status: row.entry.status,
+  })),
   console: bundle.console,
 });
 

@@ -17,9 +17,19 @@ export type SlotName = 'verdict' | 'hero' | 'lookHere' | 'changes' | 'timeline' 
 /** Who filled a slot: the author's spec, or the default built from the session's facts. */
 export type SlotSource = 'author' | 'default';
 
+/** The earliest failed request or console error, from the recording's own rows: where the verdict's link goes. */
+export interface FirstFailure {
+  what: string;
+  at: number;
+  tab: 'network' | 'console';
+  requestId?: string;
+}
+
 export interface ResolvedLayout {
   layout: OverviewLayoutName;
   verdict: LayoutVerdict;
+  /** Absent when nothing failed; never written by an author. */
+  failure: FirstFailure | undefined;
   hero: LayoutHero;
   lookHere: LayoutCard[];
   changes: { id: string; metrics: LayoutMetric[] };
@@ -38,7 +48,6 @@ const STRINGS = {
     ]
       .filter(Boolean)
       .join(' and '),
-  failedSummary: (what: string, at: number) => `The first one is ${what} at ${formatClock(at)}.`,
   passTitle: 'No failed requests or console errors',
   passSummary: (steps: number, at: number) => `${steps} steps in ${formatClock(at)}.`,
   heroFailure: 'Where it first went wrong',
@@ -53,7 +62,6 @@ const STRINGS = {
   requests: 'Requests',
   failed: 'Failed requests',
   errors: 'Console errors',
-  steps: 'Steps',
   chart: 'Requests over time',
 };
 
@@ -82,22 +90,27 @@ function facts(data: LayoutData) {
   return { failed, errors, warns, slow, named };
 }
 
+/** A request wins a tie with a console error at the same moment: the error is usually its echo. */
+export function firstFailure(data: LayoutData): FirstFailure | undefined {
+  const { failed, errors } = facts(data);
+  const request = failed[0];
+  const error = errors[0];
+  if (request && (!error || request.at <= error.at))
+    return {
+      what: `${request.method} ${shortUrl(request.url)}`,
+      at: request.at,
+      tab: 'network',
+      ...(request.id ? { requestId: request.id } : {}),
+    };
+  return error ? { what: error.message, at: error.at, tab: 'console' } : undefined;
+}
+
+// why: a failing default carries no summary, because the card's first-failure link already says where it went wrong.
 function defaultVerdict(data: LayoutData, duration: number): LayoutVerdict {
   const { failed, errors, named } = facts(data);
   if (!failed.length && !errors.length)
     return { id: 'verdict', result: 'pass', title: STRINGS.passTitle, summary: STRINGS.passSummary(named.length, duration) };
-  const firstRequest = failed[0];
-  const firstError = errors[0];
-  const first =
-    firstRequest && (!firstError || firstRequest.at <= firstError.at)
-      ? { what: `${firstRequest.method} ${shortUrl(firstRequest.url)}`, at: firstRequest.at }
-      : { what: `"${firstError?.message ?? ''}"`, at: firstError?.at ?? 0 };
-  return {
-    id: 'verdict',
-    result: 'fail',
-    title: STRINGS.failedTitle(failed.length, errors.length),
-    summary: STRINGS.failedSummary(first.what, first.at),
-  };
+  return { id: 'verdict', result: 'fail', title: STRINGS.failedTitle(failed.length, errors.length) };
 }
 
 function defaultHero(data: LayoutData, duration: number): LayoutHero {
@@ -138,7 +151,6 @@ const DEFAULT_METRICS: LayoutMetric[] = [
   { id: 'm-requests', label: STRINGS.requests, query: { series: 'network.requests' } },
   { id: 'm-failed', label: STRINGS.failed, query: { series: 'network.failed' }, good: 'zero' },
   { id: 'm-errors', label: STRINGS.errors, query: { series: 'console.entries', filter: { level: 'error' } }, good: 'zero' },
-  { id: 'm-steps', label: STRINGS.steps, query: { series: 'steps' } },
 ];
 
 function defaultMoments(data: LayoutData): LayoutMoment[] {
@@ -182,6 +194,7 @@ export function resolveLayout(spec: OverviewLayoutSpec, data: LayoutData, durati
   return {
     layout: spec.layout,
     verdict: slots.verdict ?? defaultVerdict(data, duration),
+    failure: firstFailure(data),
     hero: slots.hero ?? defaultHero(data, duration),
     lookHere: slots.lookHere ?? defaultCards(data, duration),
     changes: slots.changes ?? { id: 'changes', metrics: DEFAULT_METRICS },

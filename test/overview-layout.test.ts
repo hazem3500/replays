@@ -62,10 +62,22 @@ describe('overview layout defaults', () => {
   it('fills every empty slot from the session and shows paths only', () => {
     const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, data, 3000);
     expect(resolved.verdict.result).toBe('fail');
-    expect(resolved.verdict.summary).toContain('GET /api/coupons/SPRING10');
+    expect(resolved.failure).toMatchObject({ what: 'GET /api/coupons/SPRING10', at: 2100, tab: 'network' });
+    expect(resolved.changes.metrics.map((metric) => metric.label)).toEqual(['Requests', 'Failed requests', 'Console errors']);
     expect(resolved.lookHere).toHaveLength(3);
     expect(resolved.lookHere[0]).toMatchObject({ tab: 'network', filter: 'failed', at: 2100 });
     expect(Object.values(resolved.sources).every((source) => source === 'default')).toBe(true);
+  });
+
+  it('names a console error as the first failure when it comes before any failed request', () => {
+    const early = { ...data, console: [{ at: 900, level: 'error' as const, message: 'Cart is empty' }] };
+    const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, early, 3000);
+    expect(resolved.failure).toEqual({ what: 'Cart is empty', at: 900, tab: 'console' });
+  });
+
+  it('names no first failure for a clean recording', () => {
+    const clean = { ...data, requests: data.requests.slice(0, 1), console: [] };
+    expect(resolveLayout({ version: 2, layout: 'review', slots: {} }, clean, 3000).failure).toBeUndefined();
   });
 
   it('keeps notes people added beside the default moments', () => {
