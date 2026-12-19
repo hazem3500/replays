@@ -143,7 +143,12 @@ export function PlayerStage() {
     <div
       ref={box}
       className="player-stage"
-      style={{ '--viewport-ratio': `${viewport.width} / ${viewport.height}` } as CSSProperties}
+      style={
+        {
+          '--viewport-ratio': `${viewport.width} / ${viewport.height}`,
+          '--viewport-aspect': viewport.width / viewport.height,
+        } as CSSProperties
+      }
       id="replay-player"
       data-testid="replay-player"
       role="img"
