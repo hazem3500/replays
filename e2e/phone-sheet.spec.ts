@@ -8,13 +8,10 @@ const viewer = (id = 'demo-shop') => `${origin()}/r/${id}`;
 
 const heights = (page: Page) =>
   page.evaluate(() => {
-    const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
-    return {
-      panel: rect('.inspector').height,
-      stage: rect('.player-stage'),
-      transport: rect('.transport'),
-      screen: innerHeight,
-    };
+    const [panel, stage, transport] = ['.inspector', '.player-stage', '.transport'].map(
+      (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect(),
+    );
+    return { panel: panel.height, stage, transport, screen: innerHeight };
   });
 
 async function gripBox(page: Page) {
