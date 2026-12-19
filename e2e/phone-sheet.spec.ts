@@ -14,7 +14,12 @@ const heights = (page: Page) =>
         document.querySelector(`.${name}`)?.getBoundingClientRect() ?? new DOMRect(),
       ]),
     );
-    return { panel: rects.inspector?.height ?? 0, stage: rects['player-stage'] ?? new DOMRect(), transport: rects.transport ?? new DOMRect(), screen: innerHeight };
+    return {
+      panel: rects.inspector?.height ?? 0,
+      stage: rects['player-stage'] ?? new DOMRect(),
+      transport: rects.transport ?? new DOMRect(),
+      screen: innerHeight,
+    };
   });
 
 async function gripBox(page: Page) {
