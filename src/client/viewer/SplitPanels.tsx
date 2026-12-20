@@ -14,7 +14,7 @@ import type { EditTimeline } from '../../shared/edits.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
 import { Splitter } from '@/components/ui/splitter.tsx';
 import { Identity } from '../compare/Identity.tsx';
-import { usePlayer } from '../player.ts';
+import { type Playback, PlayerContext, usePlayer } from '../player.ts';
 import { sortByAt } from '../timeline.ts';
 import { readSplitWidths, writeSplitWidths } from '../views/settings.ts';
 import { CarriedFilters, createFilterCarry, SharedFilters } from './carried-filters.ts';
@@ -39,6 +39,7 @@ export interface InspectorColumn {
   label: string;
   bundle: ReplayBundle;
   focused: boolean;
+  player: Playback;
   /** The overview spec this recording carries (its run's, else its bundle's); none means the Overview falls back to the default layout. */
   overview?: OverviewSpec | undefined;
   /** The summary of this recording's suite run, shown first in its Overview. */
@@ -165,7 +166,9 @@ export function SplitPanel({
                 <Identity tile={column} />
               </header>
               <div className="split-column-body">
-                <ColumnBody panel={panel} column={column} others={columns.filter((other) => other.id !== column.id)} extras={extras} />
+                <PlayerContext value={column.player}>
+                  <ColumnBody panel={panel} column={column} others={columns.filter((other) => other.id !== column.id)} extras={extras} />
+                </PlayerContext>
               </div>
             </section>
             {next ? (

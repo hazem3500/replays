@@ -13,7 +13,7 @@ import { usePlayer, usePlayerState } from '../player.ts';
 import { createSpring } from '../spring.ts';
 import { useViewerPresenceMotion } from '../hooks/use-viewer-presence-motion.ts';
 import { useRowBoundary } from '../hooks/use-row-boundary.ts';
-import { countAtEdges, readRowEdges, snapToRowTop } from './now-boundary.ts';
+import { countAtEdges, followOffset, readRowEdges } from './now-boundary.ts';
 import { useNowDividerPositionMotion } from '../hooks/use-now-divider-position-motion.ts';
 import { Button } from '@/components/ui/button.tsx';
 
@@ -29,7 +29,7 @@ const USER_SCROLL_GRACE_MS = 1500;
  * The scrolling frame shared by Console, Network and Performance. Every entry is listed; the ones after the
  * playhead are faded by their rows (data-future). A "now" divider sits between the last reached and the first
  * upcoming row, as an overlay at a computed offset (never a row, so windowing maths stay simple). While
- * following, playback and seeks keep the divider in view near the bottom; scrolling away stops that and shows
+ * following, playback and seeks keep the divider in view one third down; scrolling away stops that and shows
  * "Back to now". Nothing here runs per frame: the divider only moves when the reached count changes.
  */
 export function TrackList({
@@ -187,15 +187,17 @@ export function TrackList({
       const retry = window.setTimeout(() => setRecall((value) => value + 1), USER_SCROLL_GRACE_MS - sinceUser + 20);
       return () => window.clearTimeout(retry);
     }
-    const top = dividerTop;
-    if (top >= element.scrollTop + HEADER_HEIGHT + 8 && top <= element.scrollTop + element.clientHeight - 8) return;
-    // invariant: the target lands on a row edge, so no row is left half under the sticky header.
-    const desired = top - element.clientHeight * 0.75 - TRACK_GAP;
-    const target =
-      snapToRowTop(readRowEdges(element), desired, HEADER_HEIGHT) ?? Math.max(0, Math.round(desired / rowHeight) * rowHeight + TRACK_GAP);
-    if (target === element.scrollTop) return;
+    const target = followOffset(
+      readRowEdges(element),
+      dividerTop,
+      element.clientHeight,
+      HEADER_HEIGHT,
+      rowHeight,
+      element.scrollHeight - element.clientHeight,
+    );
+    if (Math.abs(target - element.scrollTop) < 0.5) return;
     glideListTo(element, target);
-    ours.current = Math.min(target, element.scrollHeight - element.clientHeight);
+    ours.current = target;
     // `recall` re-runs this after a seek or "Back to now" even when the divider did not move.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [dividerTop, following, reading, recall, rowHeight, scroller]);
