@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { CompareSession } from '@/compare/session.ts';
 import { compareTiles } from '@/compare/tiles.ts';
@@ -21,40 +21,43 @@ function comparison(aligned: boolean) {
 }
 
 function Range({ session }: { session: CompareSession }) {
-  const { input, duration } = useSeekValue(session.player, [], undefined);
+  const { input, duration } = useSeekValue(session.player, [], 500);
   return <input ref={input} type="range" max={duration} />;
 }
 
-it('resizes the mounted seek range when an aligned comparison focuses a shorter recording', () => {
-  const session = comparison(true);
-  const host = document.createElement('div');
-  const root = createRoot(host);
-  try {
-    act(() => root.render(<Range session={session} />));
-    const range = host.querySelector('input')!;
-    expect(range.max).toBe('40000');
-    act(() => session.focus('short'));
-    expect(range.max).toBe('1000');
-    act(() => session.clock.seek(40000));
-    expect(range.value).toBe(range.max);
-  } finally {
-    act(() => root.unmount());
-  }
-});
+describe('Compare seek bar', () => {
+  it('resizes the mounted seek range when an aligned comparison focuses a shorter recording', () => {
+    const session = comparison(true);
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    try {
+      act(() => root.render(<Range session={session} />));
+      const range = host.querySelector('input');
+      if (!range) throw new Error('Seek range did not mount');
+      expect(range.max).toBe('40000');
+      act(() => session.focus('short'));
+      expect(range.max).toBe('1000');
+      act(() => session.clock.seek(40000));
+      expect(range.value).toBe(range.max);
+    } finally {
+      act(() => root.unmount());
+    }
+  });
 
-it('keeps the unaligned playhead moving past the shorter focused tile until the last tile ends', () => {
-  const session = comparison(false);
-  session.focus('short');
-  session.player.seek(40000);
-  expect(session.player.getTime()).toBe(40000);
-  expect(session.player.getTime()).toBe(session.player.duration);
-});
+  it('keeps the unaligned playhead moving past the shorter focused tile until the last tile ends', () => {
+    const session = comparison(false);
+    session.focus('short');
+    session.player.seek(40000);
+    expect(session.player.getTime()).toBe(40000);
+    expect(session.player.getTime()).toBe(session.player.duration);
+  });
 
-it('ends Single at the last playable event rather than the metadata duration', () => {
-  const session = comparison(false);
-  session.focus('short');
-  session.clock.setScope('short');
-  session.player.seek(8000);
-  expect(session.player.getTime()).toBe(1000);
-  expect(session.player.duration).toBe(1000);
+  it('ends Single at the last playable event rather than the metadata duration', () => {
+    const session = comparison(false);
+    session.focus('short');
+    session.clock.setScope('short');
+    session.player.seek(8000);
+    expect(session.player.getTime()).toBe(1000);
+    expect(session.player.duration).toBe(1000);
+  });
 });
