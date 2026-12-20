@@ -207,6 +207,7 @@ export function PerformancePanel({
       <div className="np-body">
         <div className="np-list" hidden={(stacked && open !== undefined) || undefined}>
           <MomentList
+            key={order}
             moments={shown}
             steps={steps}
             explain={(item) => causeText(causeOf(item, moments, requests))}

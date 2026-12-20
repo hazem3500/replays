@@ -212,7 +212,15 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
         inspectorPeers={peers}
         inspectorColumns={
           split && sideBySide
-            ? ready.map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle, focused: id === focused.id }))
+            ? ready.map(({ id, name, colour, label, bundle }) => ({
+                id,
+                name,
+                colour,
+                label,
+                bundle,
+                focused: id === focused.id,
+                player: session.playerFor({ id, bundle }),
+              }))
             : undefined
         }
         comparing={tiles.map((tile) => tile.id)}
