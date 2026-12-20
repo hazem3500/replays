@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { openReplay, origin } from './support.ts';
+import type { ReplayBundle } from '../src/shared/replay.ts';
+import { boxOf, openReplay, origin } from './support.ts';
 
 const viewer = () => `${origin()}/r/demo-shop`;
 
@@ -104,6 +105,50 @@ test('a touch drag scrubs without scrolling the page and shows the time above th
   await expect(page.getByTestId('playhead')).not.toHaveText('0:00.0');
   expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(scrollBefore);
   await context.close();
+});
+
+test.describe('Timeline tooltip', () => {
+  test('keeps long request labels inside the bubble at both ends of the rail', async ({ page }) => {
+    const path = 'x'.repeat(90);
+    await page.route('**/api/replays/demo-shop', async (route) => {
+      const response = await route.fetch();
+      const bundle = (await response.json()) as ReplayBundle;
+      const span = bundle.events.at(-1)!.timestamp - bundle.events[0]!.timestamp;
+      const network = [10, span - 10].map((at, index) => ({
+        ...bundle.network[index],
+        at,
+        url: `https://shop.test/${path}/${index}`,
+        status: 401,
+        statusText: '',
+      }));
+      await route.fulfill({ response, json: { ...bundle, console: [], network } });
+    });
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openReplay(page, `${viewer()}?with=human-demo&layout=grid`);
+      await expect(page.getByTestId('compare-stage')).toBeVisible();
+      for (const index of [0, 1]) {
+        const mark = await boxOf(page.getByTestId('error-marker').nth(index));
+        await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+        await expect(label(page)).toContainText(`${path}/${index} failed (401)`);
+        await expect
+          .poll(() =>
+            bubble(page).evaluate((box) => {
+              const bounds = box.getBoundingClientRect();
+              const range = document.createRange();
+              range.selectNodeContents(box.querySelector('.scrubber-bubble-text')!);
+              const text = range.getBoundingClientRect();
+              const inView = bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0;
+              const holdsText =
+                text.left >= bounds.left && text.right <= bounds.right && text.top >= bounds.top && text.bottom <= bounds.bottom;
+              // why: a label squeezed beside the preview wraps one letter per line and grows far taller than this.
+              return inView && holdsText && bounds.height < 320;
+            }),
+          )
+          .toBe(true);
+      }
+    }
+  });
 });
 
 test('the error notch stays visible on every tab, and the bubble names it', async ({ page }) => {

@@ -219,7 +219,7 @@
     bottom: calc(100% - var(--center) + 10px);
     left: 0;
     width: max-content;
-    max-width: min(280px, 100%);
+    max-width: min(420px, 100%);
     pointer-events: none;
   }
   .scrubber-bubble {
@@ -249,6 +249,41 @@
   }
   .scrubber-bubble[data-instant] {
   }
+  /* why: the hover preview sits above the text, so a long label wraps under it instead of squeezing beside it. */
+  .scrubber-bubble-thumb {
+    display: none;
+    flex: none;
+    width: 168px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
+    contain: strict;
+  }
+  /* why: the same white page as the player's, or a page with no background of its own vanishes in dark. */
+  .scrubber-bubble-thumb iframe {
+    display: block;
+    border: 0;
+    background: #fff;
+    pointer-events: none;
+  }
+  .scrubber-bubble[data-thumb] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 4px;
+  }
+  .scrubber-bubble[data-thumb] .scrubber-bubble-thumb {
+    display: block;
+    align-self: center;
+  }
+  .scrubber-bubble[data-thumb] .scrubber-bubble-text {
+    padding: 0 4px;
+  }
+  .scrubber-bubble-text {
+    display: flex;
+    min-width: 0;
+  }
   .scrubber-bubble-time {
     flex: none;
     font-weight: 500;
@@ -256,9 +291,9 @@
   }
   .scrubber-bubble-label {
     min-width: 0;
-    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
     color: var(--text-secondary);
-    text-overflow: ellipsis;
   }
   .scrubber-bubble-label:empty {
     display: none;
