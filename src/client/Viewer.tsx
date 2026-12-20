@@ -686,6 +686,7 @@ export function Viewer({
       setSpeedHud({ speed, id: performance.now() });
     },
     startComment,
+    toggleSteps: showRail && !stacked ? () => setRailCollapsed(!railCollapsed) : undefined,
     inRunSet: Boolean(suite || sharedPlayer),
   });
 
@@ -860,7 +861,7 @@ export function Viewer({
   );
 }
 
-/** Steps passed within this long of each other (a scrub, a held `]`) are announced once, where they settle. */
+/** Steps passed within this long of each other (a scrub, a held `J`) are announced once, where they settle. */
 const STEP_ANNOUNCE_SETTLE_MS = 300;
 
 /**

@@ -5,7 +5,11 @@ import { readSplitterSize, Splitter } from '../components/ui/splitter.tsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { plural } from '../plural.ts';
 import { displayTitle } from '../display-title.ts';
-import { PanelLeftCloseIcon, PanelLeftOpenIcon, PinIcon } from 'lucide-react';
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
+import { useWindowKeydown } from '../hooks/use-window-keydown.ts';
+import { insideOverlay } from '../hooks/use-viewer-keys.ts';
+import { readStorage, writeStorage } from '../storage.ts';
+import { PinIcon } from 'lucide-react';
 import { Fragment, type KeyboardEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Hint, IconButton } from '@/components/icon-button.tsx';
@@ -206,8 +210,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   const [tab, setTab] = useState<InspectorTab>();
   // why: like the tab, the inspector's search and filters stay put while the person moves between runs.
   const [filters] = useState(createFilterCarry);
-  // A suite always opens with the runs sidebar expanded; collapsing it only lasts for this visit.
-  const [collapsed, setRailPreference] = useState(false);
+  const [collapsed, setRailPreference] = useState(() => readStorage('replays-runs-collapsed') === '1');
   const narrow = useMediaQuery(MOBILE_QUERY);
   const workspace = useRef<HTMLDivElement>(null);
   const panelMotion = usePanelMotion();
@@ -329,8 +332,15 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
 
   const switchRail = () => {
     if (workspace.current) panelMotion(workspace.current, 'columns');
+    writeStorage('replays-runs-collapsed', collapsed ? '0' : '1');
     setRailPreference(!collapsed);
   };
+  useWindowKeydown((event) => {
+    if (narrow || event.defaultPrevented || event.repeat || insideOverlay(event.target)) return;
+    if (shortcutFor(event, event.target instanceof HTMLElement ? event.target : null) !== 'switch-runs') return;
+    event.preventDefault();
+    switchRail();
+  });
 
   // Memoised props for the viewer's (memo) header, so inspector tab switches do not re-render it.
   const backHref = useMemo(() => indexReturnHref(), []);
@@ -536,7 +546,6 @@ function SuiteSidebar({
   keep: ReturnType<typeof useKeepSuite>;
   performanceFocused: boolean;
 }) {
-  const RailIcon = collapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon;
   const overall = suiteOverallStatus(runs);
   const duration = runs.reduce((total, run) => total + (run.duration ?? 0), 0);
   const list = useRef<HTMLDivElement>(null);
@@ -646,10 +655,12 @@ function SuiteSidebar({
           label={collapsed ? 'Expand runs sidebar' : 'Collapse runs sidebar'}
           tooltipSide="right"
           size="icon-sm"
+          shortcut={shortcutLabel('switch-runs')}
+          aria-keyshortcuts={shortcutLabel('switch-runs')}
           className="suite-rail-switch"
           onClick={onSwitch}
         >
-          <RailIcon aria-hidden="true" />
+          <AnimatedIcon name={collapsed ? 'panel-left-open' : 'panel-left-close'} />
         </IconButton>
         {collapsed ? null : (
           <>

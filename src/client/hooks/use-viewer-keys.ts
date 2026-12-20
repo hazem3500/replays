@@ -18,6 +18,7 @@ export interface ViewerKeyOptions {
   paused: RefObject<boolean>;
   collapsed: RefObject<boolean>;
   hidden: boolean;
+  toggleSteps: (() => void) | undefined;
   setCollapsed: (next: boolean, persist?: boolean) => void;
   onSpeedKey: (speed: Speed) => void;
   startComment: RefObject<(() => void) | undefined>;
@@ -59,6 +60,7 @@ export function useViewerKeys(options: ViewerKeyOptions) {
       'performance-tab': () => openTab('performance'),
       fullscreen: actions.switchFullscreen,
       shortcuts: actions.openShortcuts,
+      'switch-steps': event.repeat ? undefined : options.toggleSteps,
       'switch-inspector': () => setCollapsed(hidden ? false : !collapsed.current, !hidden),
       'switch-captions': actions.switchCaptions,
       'add-comment': () => startComment.current?.(),

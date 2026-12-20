@@ -19,7 +19,8 @@ describe('shortcutFor', () => {
     expect(shortcutFor(key('ArrowRight', { shiftKey: true }))).toBe('seek-forward-long');
     expect(shortcutFor(key('k'))).toBe('previous-step');
     expect(shortcutFor(key('j'))).toBe('next-step');
-    expect(shortcutFor(key('['))).toBeUndefined();
+    expect(shortcutFor(key('['))).toBe('switch-runs');
+    expect(shortcutFor(key(']'))).toBe('switch-steps');
     expect(shortcutFor(key('c'))).toBeUndefined();
     expect(shortcutFor(key('C', { shiftKey: true }))).toBe('switch-captions');
     expect(shortcutFor(key('n'))).toBe('next-difference');
@@ -46,6 +47,10 @@ describe('shortcutFor', () => {
   });
 
   it('is ignored while typing and lets buttons under the keyboard handle Space', () => {
+    for (const bracket of ['[', ']']) {
+      expect(shortcutFor(key(bracket), { tagName: 'INPUT', type: 'text' })).toBeUndefined();
+      expect(shortcutFor(key(bracket, { metaKey: true }))).toBeUndefined();
+    }
     expect(shortcutFor(key('k'), { tagName: 'INPUT', type: 'search' })).toBeUndefined();
     expect(shortcutFor(key('k'), { tagName: 'TEXTAREA' })).toBeUndefined();
     expect(shortcutFor(key('k'), { tagName: 'DIV', isContentEditable: true })).toBeUndefined();
