@@ -64,7 +64,7 @@ test('a suite link with #step-n keeps the step on the landing run', async ({ pag
   await expect(page.getByTestId('step-timeline').locator('[data-step-index="2"]')).toHaveAttribute('aria-current', 'step');
 });
 
-test('the runs sidebar opens expanded on every visit; collapsing only lasts for the visit', async ({ page }) => {
+test('the runs sidebar remembers both button and keyboard choices', async ({ page }) => {
   const { suite, one } = await threeRuns(page.request);
   await page.setViewportSize({ width: 1000, height: 800 });
   await page.goto(`${server().origin}/s/${suite}/r/${one}`);
@@ -73,6 +73,10 @@ test('the runs sidebar opens expanded on every visit; collapsing only lasts for 
   await expect(heading).toBeVisible();
   await sidebar.getByRole('button', { name: 'Collapse runs sidebar' }).click();
   await expect(heading).toHaveCount(0);
+  await page.reload();
+  await expect(sidebar.getByRole('button', { name: 'Expand runs sidebar' })).toBeVisible();
+  await page.keyboard.press('[');
+  await expect(heading).toBeVisible();
   await page.reload();
   await expect(heading).toBeVisible();
 });
