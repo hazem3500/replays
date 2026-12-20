@@ -69,19 +69,19 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
   const root = useRef<HTMLDivElement>(null);
   useScrubberPresenceMotion(root);
   useLinkedTarget(player, allSteps);
-  const input = useSeekValue(player, allSteps, allErrors[0]?.at);
+  const { input, duration } = useSeekValue(player, allSteps, allErrors[0]?.at);
   const width = useTrackWidth(root, INSET);
   const [selectedHighlight, setSelectedHighlight] = useState<string>();
 
-  const segments = scrubberSegments(steps, player.duration, width);
-  const notchBoxes = segments.map((segment, index) => barBox(segment, index, segments.length, player.duration, width));
+  const segments = scrubberSegments(steps, duration, width);
+  const notchBoxes = segments.map((segment, index) => barBox(segment, index, segments.length, duration, width));
   // Error and slow ticks sit in lanes under the bars, so they keep their own x and merge within 4 px.
-  const laneMarks = scrubberMarks([], errors, player.duration, width, ERROR_NOTCH_GAP, tracks.has('core:errors') ? slowSpots : NO_SLOW);
+  const laneMarks = scrubberMarks([], errors, duration, width, ERROR_NOTCH_GAP, tracks.has('core:errors') ? slowSpots : NO_SLOW);
   const errorMarks = laneMarks.filter((mark) => mark.kind === 'error');
   const slowMarks = laneMarks.filter((mark) => mark.kind === 'slow');
 
   // why: focus notches merge like error notches so a dense run stays readable; a merged notch names the first marker.
-  const focusMarks = scrubberMarks(focusSpots, [], player.duration, width, ERROR_NOTCH_GAP).map((mark) => ({
+  const focusMarks = scrubberMarks(focusSpots, [], duration, width, ERROR_NOTCH_GAP).map((mark) => ({
     ...mark,
     x: notchX(mark.x, notchBoxes),
   }));
@@ -101,7 +101,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
       <div className="scrubber-rail" aria-hidden="true">
         <div className="scrubber-key-ring" />
         <div ref={bars} className="scrubber-bars">
-          <Segments segments={segments} width={width} />
+          <Segments segments={segments} width={width} duration={duration} />
           <FocusNotches marks={focusMarks} />
         </div>
         <MarkLanes errors={errorMarks} slow={slowMarks} />
@@ -110,7 +110,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
         ref={input}
         type="range"
         min="0"
-        max={player.duration}
+        max={duration}
         step="1"
         defaultValue={0}
         aria-label="Seek"
@@ -118,7 +118,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
           // The value can lag the clock while playing (see above), so page jumps start from the playhead.
           if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
           event.preventDefault();
-          player.seek(player.getTime() + (event.key === 'PageUp' ? 1 : -1) * Math.max(1000, player.duration / 10));
+          player.seek(player.getTime() + (event.key === 'PageUp' ? 1 : -1) * Math.max(1000, duration / 10));
         }}
       />
       <div className="scrubber-knob-rail" aria-hidden="true">
@@ -132,7 +132,7 @@ export function Scrubber({ steps: allSteps, errors: allErrors }: { steps: Replay
       <HighlightMarks
         marks={highlights}
         width={width}
-        duration={player.duration}
+        duration={duration}
         selected={selectedHighlight}
         onPointerDown={beginAnnotation}
         onFocus={setSelectedHighlight}
