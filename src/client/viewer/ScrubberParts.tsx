@@ -3,7 +3,6 @@ import type { ProjectedHighlight } from '../../shared/highlights.ts';
 import { highlightEdge, highlightTargetOffsets } from '../highlights-layout.ts';
 import { useHighlightTargetSize } from '../hooks/use-highlight-target-size.ts';
 import { cssVars } from '../lib/css-vars.ts';
-import { usePlayer } from '../player.ts';
 import { barBox, type ScrubberMark, type ScrubberSegment } from './scrubber-marks.ts';
 
 function devicePixel(value: number) {
@@ -93,11 +92,10 @@ export function HighlightMarks({
 }
 
 /** The bars, each with its fill; positioned in whole device pixels so their caps and gaps stay sharp. */
-export function Segments({ segments, width }: { segments: ScrubberSegment[]; width: number }) {
-  const player = usePlayer();
+export function Segments({ segments, width, duration }: { segments: ScrubberSegment[]; width: number; duration: number }) {
   if (width <= 0) return null;
   return segments.map((segment, index) => {
-    const box = barBox(segment, index, segments.length, player.duration, width);
+    const box = barBox(segment, index, segments.length, duration, width);
     const left = devicePixel(box.left);
     return (
       <div
