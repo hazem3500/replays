@@ -16,6 +16,8 @@ export type ShortcutAction =
   | 'network-tab'
   | 'performance-tab'
   | 'fullscreen'
+  | 'switch-runs'
+  | 'switch-steps'
   | 'switch-inspector'
   | 'switch-captions'
   | 'add-comment'
@@ -111,6 +113,10 @@ export function shortcutFor(event: KeyLike, target?: TargetLike | null): Shortcu
       return 'next-view';
     case 'V':
       return event.shiftKey ? 'previous-view' : 'next-view';
+    case '[':
+      return 'switch-runs';
+    case ']':
+      return 'switch-steps';
     case '\\':
       return 'switch-inspector';
     case '?':
@@ -158,7 +164,9 @@ export const SHORTCUT_GROUPS: Array<{ title: string; items: ShortcutItem[] }> = 
       { keys: ['3'], label: 'Performance tab' },
       { keys: ['↑', '↓'], label: 'Previous / next request (on a Network row)', pair: true },
       { keys: ['Esc'], label: 'Close the open request' },
-      { keys: ['\\'], label: 'Collapse or expand the panel' },
+      { keys: ['['], label: 'Toggle runs sidebar' },
+      { keys: [']'], label: 'Toggle Steps panel' },
+      { keys: ['\\'], label: 'Toggle bottom panel' },
       { keys: ['V', 'Shift V'], label: 'Next / previous view', pair: true },
     ],
   },
@@ -197,6 +205,8 @@ const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   'network-tab': '2',
   'performance-tab': '3',
   fullscreen: 'F',
+  'switch-runs': '[',
+  'switch-steps': ']',
   'switch-inspector': '\\',
   'switch-captions': 'Shift C',
   'add-comment': 'M',
