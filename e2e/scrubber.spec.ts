@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import type { ReplayBundle } from '../src/shared/replay.ts';
+import { assertReplayBundle } from '../src/shared/replay.ts';
 import { boxOf, openReplay, origin } from './support.ts';
 
 const viewer = () => `${origin()}/r/demo-shop`;
@@ -112,7 +112,8 @@ test.describe('Timeline tooltip', () => {
     const path = 'x'.repeat(90);
     await page.route('**/api/replays/demo-shop', async (route) => {
       const response = await route.fetch();
-      const bundle = (await response.json()) as ReplayBundle;
+      const bundle: unknown = await response.json();
+      assertReplayBundle(bundle);
       const span = bundle.events.at(-1)!.timestamp - bundle.events[0]!.timestamp;
       const network = [10, span - 10].map((at, index) => ({
         ...bundle.network[index],
