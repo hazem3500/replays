@@ -8,8 +8,10 @@ import { PlayerContext, ReplayController } from '@/player.ts';
 import { ViewerContext } from '@/viewer/context.ts';
 import type { NetworkRow } from '@/viewer/network/model.ts';
 import { NetworkPanel } from '@/viewer/network/NetworkPanel.tsx';
-import { SharedFilterScope } from '@/viewer/SplitPanels.tsx';
-import { networkViewer, waterfallFixture } from './waterfall-fixture.ts';
+import { CompareSession } from '@/compare/session.ts';
+import { compareTiles, isLoaded } from '@/compare/tiles.ts';
+import { SharedFilterScope, SplitPanel } from '@/viewer/SplitPanels.tsx';
+import { networkViewer, request, waterfallFixture } from './waterfall-fixture.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
@@ -77,6 +79,42 @@ describe('the Network header of compared recordings', () => {
       ),
     );
   });
+  it('counts requests on each recording’s own clock while the faster run holds at a step', () => {
+    const runs = [2000, 4000].map((at) => {
+      const bundle = waterfallFixture();
+      bundle.meta.id = `run-${at}`;
+      bundle.steps = [
+        { at: 0, kind: 'click', label: 'Open' },
+        { at, kind: 'click', label: 'Apply' },
+        { at: 6000, kind: 'click', label: 'Pay' },
+      ];
+      bundle.network = [1000, 2500, 5000].map((time) => request({ id: String(time), at: time }));
+      return { id: bundle.meta.id, bundle };
+    });
+    const tiles = compareTiles(runs).filter(isLoaded);
+    const session = new CompareSession(tiles, 'run-4000');
+    session.player.seek(3000);
+    const columns = tiles.map((tile) => ({ ...tile, focused: tile.id === 'run-4000', player: session.playerFor(tile) }));
+    act(() =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <PlayerContext value={session.player}>
+            <ViewerContext value={networkViewer}>
+              <SharedFilterScope active>
+                <SplitPanel
+                  panel="network"
+                  columns={columns}
+                  extras={{ sourceBundle: runs[1]!.bundle, timeline: undefined, suiteSummary: undefined, expandedRequest: undefined }}
+                />
+              </SharedFilterScope>
+            </ViewerContext>
+          </PlayerContext>
+        </QueryClientProvider>,
+      ),
+    );
+    expect([...host.querySelectorAll('.now-divider')].map((line) => line.getAttribute('data-reached'))).toEqual(['1', '2']);
+  });
+
   afterEach(() => {
     act(() => root.unmount());
     host.remove();
