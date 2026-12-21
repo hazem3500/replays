@@ -21,6 +21,11 @@ const FLICK = 600;
 /** Past the ends the sheet follows the finger at this fraction. */
 const RESISTANCE = 0.3;
 
+/** Only a portrait recording can use the extra stage height on a phone. Compare has its own stage. */
+export function canFoldPanel(mobile: boolean, compare: boolean, ratio: number) {
+  return !mobile || compare || ratio < 1;
+}
+
 /** The height of a stage that fills `width` at `ratio` (width / height), capped at `cap`. */
 export function stageHeight(width: number, ratio: number, cap: number) {
   return Math.min(cap, width / ratio);

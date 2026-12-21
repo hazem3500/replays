@@ -14,6 +14,7 @@ import { useLandedContent } from './hooks/use-landed-content.ts';
 import { useLoadingProgressMotion } from './hooks/use-loading-progress-motion.ts';
 import { useLoadProgress } from './load-progress.ts';
 import { isWide, MOBILE_QUERY, useMediaQuery } from './media.ts';
+import { canFoldPanel } from './lib/phone-sheet.ts';
 import { readStorage } from './storage.ts';
 import { COMPARE_VIEW, STANDARD_VIEW, viewSettingKey } from './views/settings.ts';
 import { currentSearchParam } from './routing/navigate.ts';
@@ -125,6 +126,10 @@ function loadingStyle(shape: ReturnType<typeof layout>, mobile: boolean): CSSPro
   } as CSSProperties;
 }
 
+function loadingPanelCollapsed(shape: ReturnType<typeof layout>, mobile: boolean, compare: boolean) {
+  return shape.collapsed && canFoldPanel(mobile, compare, shape.ratio);
+}
+
 export function ViewerSkeleton({
   label = 'Loading replay',
   suite = false,
@@ -146,7 +151,7 @@ export function ViewerSkeleton({
       if (instant || performance.now() - started >= SHOW_DELAY_MS) lastVisibleAt = performance.now();
     };
   }, [instant]);
-  const collapsed = shape.collapsed && (!mobile || comparing !== undefined || shape.ratio < 1);
+  const collapsed = loadingPanelCollapsed(shape, mobile, comparing !== undefined);
   const viewer = (
     <main
       className="app-shell skeleton-shell"

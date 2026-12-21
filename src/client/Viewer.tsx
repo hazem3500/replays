@@ -72,6 +72,7 @@ import { Inspector, type InspectorPeer, type MobilePanel } from './viewer/Inspec
 import type { InspectorColumn } from './viewer/SplitPanels.tsx';
 import { clampInspectorHeight } from './viewer/inspector-size.ts';
 import { MOBILE_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
+import { canFoldPanel } from './lib/phone-sheet.ts';
 import { ShortcutSheet } from './viewer/ShortcutSheet.tsx';
 import { savedStepsWidth, StepRail } from './viewer/StepRail.tsx';
 import { InspectorSplit, RailEdgeTab, RailSplit } from './viewer/ViewerSplits.tsx';
@@ -319,7 +320,7 @@ export function Viewer({
   const stacked = useMediaQuery(STACKED_QUERY);
   const hidden = layout.hidden && !stacked;
   const viewport = useSyncExternalStore(player.subscribeViewport, player.getViewport, player.getViewport);
-  const canFold = !mobile || Boolean(stage) || viewport.width < viewport.height;
+  const canFold = canFoldPanel(mobile, Boolean(stage), viewport.width / viewport.height);
   const collapsed = canFold && (layout.collapsed || (layout.hidden && stacked));
   /** `persist: false` is a transient change for one action (a shortcut that needs the panel), not a preference. */
   const { setCollapsed: storeCollapsed, setTab: storeTab } = layout;
