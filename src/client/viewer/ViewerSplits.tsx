@@ -1,6 +1,9 @@
 import type { RefObject } from 'react';
 
-import { Splitter, SplitterEdgeTab } from '@/components/ui/splitter.tsx';
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
+import { Hint } from '@/components/icon-button.tsx';
+import { shortcutLabel } from '../shortcuts.ts';
+import { Splitter } from '@/components/ui/splitter.tsx';
 
 import { defaultInspectorHeight, maxInspectorHeight, MIN_INSPECTOR_HEIGHT } from './inspector-size.ts';
 import { MIN_STEPS_WIDTH, STEPS_WIDTH_KEY } from './StepRail.tsx';
@@ -99,5 +102,19 @@ export function RailSplit({
 }
 
 export function RailEdgeTab({ onOpen }: { onOpen: () => void }) {
-  return <SplitterEdgeTab label={STRINGS.showRail} onOpen={onOpen} className="rail-edge-tab" />;
+  const shortcut = shortcutLabel('switch-steps');
+  return (
+    <Hint label={STRINGS.showRail} shortcut={shortcut} side="left">
+      <button
+        type="button"
+        className="splitter-edge-tab rail-edge-tab"
+        aria-label={STRINGS.showRail}
+        aria-keyshortcuts={shortcut}
+        onClick={onOpen}
+      >
+        <AnimatedIcon name="panel-right-open" />
+        <span className="splitter-edge-label">{STRINGS.showRail}</span>
+      </button>
+    </Hint>
+  );
 }

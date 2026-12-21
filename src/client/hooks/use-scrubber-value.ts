@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { ReplayStep } from '../../shared/replay.ts';
 import type { Playback } from '../player.ts';
@@ -23,6 +23,8 @@ export function useTrackWidth(element: RefObject<HTMLElement | null>, inset: num
  * on every frame while the replay plays.
  */
 export function useSeekValue(player: Playback, steps: readonly ReplayStep[], errorAt: number | undefined) {
+  // why: Compare keeps the same player when focus or layout changes the timeline.
+  const duration = useSyncExternalStore(player.subscribeState, () => player.duration);
   const input = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const sync = () => {
@@ -30,7 +32,7 @@ export function useSeekValue(player: Playback, steps: readonly ReplayStep[], err
       if (!element) return;
       const time = player.getTime();
       element.value = String(time);
-      element.setAttribute('aria-valuetext', seekText(steps, time, player.duration, errorAt));
+      element.setAttribute('aria-valuetext', seekText(steps, time, duration, errorAt));
     };
     sync();
     const offSeek = player.subscribeSeek(sync);
@@ -39,6 +41,6 @@ export function useSeekValue(player: Playback, steps: readonly ReplayStep[], err
       offSeek();
       offState();
     };
-  }, [player, steps, errorAt]);
-  return input;
+  }, [player, steps, errorAt, duration]);
+  return { input, duration };
 }

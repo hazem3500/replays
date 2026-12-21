@@ -16,13 +16,16 @@ export class SharedPlayer implements Playback {
   readonly canSkipInactive = false;
   readonly idleGaps = NO_GAPS;
   private readonly clock: SharedClock;
+  private readonly timeline: 'viewer' | 'tile';
   private focused: ReplayController;
   private focusedId: string;
   private state: PlayerState;
+  private readonly focusListeners = new Set<() => void>();
   private readonly viewportListeners = new Set<() => void>();
   private unsubscribeViewport: () => void;
 
-  constructor(clock: SharedClock, focused: ReplayController, focusedId: string) {
+  constructor(clock: SharedClock, focused: ReplayController, focusedId: string, timeline: 'viewer' | 'tile' = 'viewer') {
+    this.timeline = timeline;
     this.clock = clock;
     this.focused = focused;
     this.focusedId = focusedId;
@@ -30,8 +33,12 @@ export class SharedPlayer implements Playback {
     this.unsubscribeViewport = focused.subscribeViewport(this.notifyViewport);
   }
 
+  private get localTime() {
+    return this.timeline === 'tile' || this.clock.isAligned();
+  }
+
   get duration() {
-    return this.clock.isAligned() ? this.focused.duration : this.clock.getSnapshot().duration;
+    return this.localTime ? this.focused.duration : this.clock.getSnapshot().duration;
   }
 
   get eventCount() {
@@ -55,6 +62,7 @@ export class SharedPlayer implements Playback {
     this.focused = controller;
     this.unsubscribeViewport = controller.subscribeViewport(this.notifyViewport);
     this.notifyViewport();
+    for (const listener of this.focusListeners) listener();
   };
 
   readonly mount = (): (() => void) => {
@@ -82,7 +90,7 @@ export class SharedPlayer implements Playback {
   readonly setSpeed = (speed: Speed) => this.clock.setSpeed(speed);
   readonly setSkipInactive = () => {};
 
-  readonly getTime = () => this.clock.ownTime(this.focusedId);
+  readonly getTime = () => (this.localTime ? this.clock.ownTime(this.focusedId) : this.clock.getTime());
   /** invariant: the same object until the clock's status or speed changes (useSyncExternalStore). */
   readonly getState = () => {
     const { status, speed } = this.clock.getSnapshot();
@@ -93,7 +101,14 @@ export class SharedPlayer implements Playback {
 
   readonly subscribeTime = (listener: () => void) => this.clock.onTime(listener);
   readonly subscribeSeek = (listener: () => void) => this.clock.onSeek(listener);
-  readonly subscribeState = (listener: () => void) => this.clock.subscribe(listener);
+  readonly subscribeState = (listener: () => void) => {
+    const off = this.clock.subscribe(listener);
+    this.focusListeners.add(listener);
+    return () => {
+      off();
+      this.focusListeners.delete(listener);
+    };
+  };
   readonly subscribeViewport = (listener: () => void) => {
     this.viewportListeners.add(listener);
     return () => void this.viewportListeners.delete(listener);

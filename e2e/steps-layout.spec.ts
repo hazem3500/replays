@@ -10,9 +10,10 @@ test('a fresh viewer at 1280 px opens with Steps open, and closing them is remem
   await openReplay(page, `${origin()}/r/demo-shop`);
   await expect(page.getByRole('complementary', { name: 'Steps' })).toBeVisible();
   const seam = page.getByRole('separator', { name: 'Resize steps panel' });
-  await seam.press('Enter');
+  await page.keyboard.press(']');
   await expect(seam).toHaveAttribute('aria-valuenow', '0');
   await page.reload();
+  await expect(page.getByRole('button', { name: 'Show steps' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Steps' })).toBeHidden();
 });
 
