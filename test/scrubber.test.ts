@@ -9,6 +9,7 @@ import {
 } from '../src/client/viewer/preview-time.ts';
 import {
   barBox,
+  bubbleLabel,
   bubbleText,
   clampCentre,
   easeOut,
@@ -95,6 +96,26 @@ describe('scrubber marks', () => {
     expect(clampCentre(490, 60, 500)).toBe(470);
     expect(clampCentre(250, 60, 500)).toBe(250);
     expect(clampCentre(250, 600, 500)).toBe(250);
+  });
+});
+
+describe('bubbleLabel', () => {
+  const long = `GET api.example.test/reports/${'weekly-summary/'.repeat(4)}export failed (401)`;
+
+  it('keeps the host and last segment of a long address and puts the outcome on its own line', () => {
+    expect(bubbleLabel(long, 48)).toBe('GET api.example.test/reports/…/export\nfailed (401)');
+  });
+
+  it('drops the host before the last segment when a line is narrow', () => {
+    expect(bubbleLabel(long, 20)).toBe('GET …/export\nfailed (401)');
+  });
+
+  it('moves the outcome of a short request to the second line without cutting it', () => {
+    expect(bubbleLabel('GET api.test/me took 2.1 s', 48)).toBe('GET api.test/me\ntook 2.1 s');
+  });
+
+  it('cuts any other label to two lines', () => {
+    expect(bubbleLabel(`Console error: ${'x'.repeat(80)}`, 20)).toHaveLength(40);
   });
 });
 

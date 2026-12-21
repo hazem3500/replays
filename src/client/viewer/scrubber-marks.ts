@@ -23,6 +23,30 @@ export function runLabel(labels: readonly string[]) {
   return rest.length === 0 ? first : `${first} +${rest.length} more`;
 }
 
+/** A request address cut to `max` characters, keeping its host and last segment: `api.test/reports/…/export`. */
+function middlePath(path: string, max: number) {
+  if (path.length <= max) return path;
+  const [host = '', ...rest] = path.split('/');
+  const last = rest.findLast(Boolean) ?? '';
+  const shapes = rest.length > 1 ? [`${host}/${rest[0]}/…/${last}`, `${host}/…/${last}`, `…/${last}`] : [];
+  const fits = shapes.find((shape) => shape.length <= max);
+  return fits ?? `${path.slice(0, Math.max(1, max - 1))}…`;
+}
+
+/**
+ * A marker's label for the bubble's two lines: what it was (method and a shortened address) on the first and the
+ * outcome ("failed (401)", "took 2.1 s") on its own second line, so the outcome never wraps away. `perLine` is how
+ * many characters one line holds. The full address stays in the marker's accessible name and in Network.
+ */
+export function bubbleLabel(label: string, perLine: number) {
+  const split = /^(.*\S) (failed \(.+\)|took .+)$/.exec(label);
+  if (!split) return label.length > perLine * 2 ? `${label.slice(0, perLine * 2 - 1).trimEnd()}…` : label;
+  const [, what = '', outcome = ''] = split;
+  const space = what.lastIndexOf(' ');
+  const lead = what.slice(0, space + 1);
+  return `${lead}${middlePath(what.slice(space + 1), Math.max(8, perLine - lead.length))}\n${outcome}`;
+}
+
 /** The bubble text: "0:05.6" while scrubbing, "0:05.6 · Start the timer" over a mark. */
 export function bubbleText(time: number, label?: string) {
   return label ? `${formatClock(time)} · ${label}` : formatClock(time);

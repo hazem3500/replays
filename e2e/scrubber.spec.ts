@@ -131,7 +131,7 @@ test.describe('Timeline tooltip', () => {
       for (const index of [0, 1]) {
         const mark = await boxOf(page.getByTestId('error-marker').nth(index));
         await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
-        await expect(label(page)).toContainText(`${path}/${index} failed (401)`);
+        await expect(label(page)).toHaveText(`GET shop.test/…/${index}\nfailed (401)`);
         await expect
           .poll(() =>
             bubble(page).evaluate((box) => {
@@ -142,8 +142,8 @@ test.describe('Timeline tooltip', () => {
               const inView = bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0;
               const holdsText =
                 text.left >= bounds.left && text.right <= bounds.right && text.top >= bounds.top && text.bottom <= bounds.bottom;
-              // why: a label squeezed beside the preview wraps one letter per line and grows far taller than this.
-              return inView && holdsText && bounds.height < 320;
+              const lines = box.querySelector('.scrubber-bubble-label')!.getBoundingClientRect().height / 16;
+              return inView && holdsText && lines <= 2;
             }),
           )
           .toBe(true);
@@ -166,5 +166,5 @@ test('the error notch stays visible on every tab, and the bubble names it', asyn
   const mark = (await notch.boundingBox())!;
   await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2, { steps: 4 });
   await expect(bubble(page)).toHaveAttribute('data-kind', 'error');
-  await expect(label(page)).toContainText(/2 errors .*\/api\/coupons\/SPRING10 failed \(404/);
+  await expect(label(page)).toContainText(/2 errors .*SPRING10\s+failed \(404/);
 });

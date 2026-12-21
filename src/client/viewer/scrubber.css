@@ -289,10 +289,15 @@
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
+  /* why: bubble.ts shortens marker labels to two lines, the outcome on the second; the clamp only guards a misjudged width. */
   .scrubber-bubble-label {
+    display: -webkit-box;
     min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    white-space: pre-line;
+    overflow-wrap: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     color: var(--text-secondary);
   }
   .scrubber-bubble-label:empty {
