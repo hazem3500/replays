@@ -31,7 +31,7 @@ function createPaint(ctx: ReturnType<typeof createEngineContext>) {
  */
 export function startScrubberEngine(input: ScrubberEngineInput) {
   const ctx = createEngineContext(input);
-  const { elements, player, fill, bubble, thumb, state, toX } = ctx;
+  const { elements, player, fill, bubble, thumb, state, toX, noPreview } = ctx;
   const { root: element, range } = elements;
   const hover = createHover(ctx);
   const drag = createDrag(ctx, hover);
@@ -66,6 +66,8 @@ export function startScrubberEngine(input: ScrubberEngineInput) {
     offLinked();
     for (const off of offs) off();
     fill.destroy();
+    // why: the next engine starts without a preview, so the bubble must not keep room for one.
+    noPreview();
     bubble.destroy();
     thumb?.destroy();
     hover.destroy();

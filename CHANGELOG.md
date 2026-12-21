@@ -5,6 +5,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
+- Viewer: the timeline tooltip keeps its text inside the bubble. A long failed-request address wraps under the hover preview instead of spilling past the edge, and a preview that cannot keep up no longer leaves an empty box.
 - Viewer: `[` toggles the suite runs sidebar and `]` toggles Steps. The viewer remembers both choices in this browser.
 
 - Viewer: the Overview stat tiles lead with the recording's total ("Failed requests", "Console errors") and show the count at the playhead as small print ("0 so far"), so they no longer contradict the headline. The seek bar gets two thin lanes under the step bars, red for console errors and failed requests and amber for slow requests, long tasks and slow interactions, each shown only when it has marks, with a tooltip on hover. They replace the old red notches and follow the `core:errors` track. At 1280 px and wider the Steps panel opens by default; a collapse you chose still stays.
