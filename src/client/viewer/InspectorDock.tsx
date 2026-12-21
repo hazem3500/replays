@@ -12,6 +12,7 @@ import { shortcutLabel } from '../shortcuts.ts';
 import type { InspectorTabItem } from './inspector-tabs.ts';
 import { tabSignal } from './tab-badges.ts';
 import { PanelPending } from './PanelPending.tsx';
+import { SheetHandle } from './SheetHandle.tsx';
 import { noteTabSwitch } from './stagger.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the dock's styles load with the lazy inspector chunk, not with every page.
 import './inspector-dock.css';
@@ -185,6 +186,7 @@ export function InspectorDock({
       data-collapsed={fold?.collapsed ? '' : undefined}
       render={<section ref={dock} aria-label={STRINGS.region} />}
     >
+      {compact && fold ? <SheetHandle fold={fold} /> : null}
       <div ref={row} className="inspector-tabs" data-slot="viewer.inspector.tabs" data-icon-tabs={iconOnly || undefined}>
         <HoverGlide container={row} itemSelector=".inspector-tab" />
         <TabsList

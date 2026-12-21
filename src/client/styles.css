@@ -1015,14 +1015,17 @@ svg.lucide.lucide { stroke-width: 2; }
 .app-shell[data-mobile] { height: 100vh; height: 100dvh; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; overscroll-behavior: none; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .app-shell[data-mobile] .workspace { min-height: 0; display: block; }
 .app-shell[data-mobile] .player-region { display: flex; flex-direction: column; }
-.app-shell[data-mobile] .player-stage { flex: none; aspect-ratio: var(--viewport-ratio, 16 / 10); max-height: 45vh; max-height: 45dvh; }
+.app-shell[data-mobile] { --stage-cap: 45vh; --stage-cap: 45dvh; }
+.app-shell[data-mobile][data-sheet] { --stage-cap: max(96px, 16vh); --stage-cap: max(96px, 16dvh); }
+/* The stage hugs the recording: as wide as its height cap allows (a tall page is a narrow stage), centred. */
+.app-shell[data-mobile] .player-stage { flex: none; width: 100%; max-width: calc(var(--stage-cap) * var(--viewport-aspect, 1.6)); margin-inline: auto; aspect-ratio: var(--viewport-ratio, 16 / 10); max-height: var(--stage-cap); }
 /* Folded (the panel shows just its tab row) and while the fold runs (data-panel-sizing, explicit pixel rows set by
    lib/panel-motion.ts): the player fills the space between the bar and the tabs instead of keeping its 45% cap. */
 .app-shell[data-mobile][data-inspector-collapsed] { grid-template-rows: auto minmax(0, 1fr) auto; }
 .app-shell[data-mobile]:is([data-inspector-collapsed], [data-panel-sizing]) .workspace { display: flex; flex-direction: column; }
 .app-shell[data-mobile]:is([data-inspector-collapsed], [data-panel-sizing]) .player-region,
 .app-shell[data-mobile]:is([data-inspector-collapsed], [data-panel-sizing]) .stage-wrap { min-height: 0; flex: 1; }
-.app-shell[data-mobile]:is([data-inspector-collapsed], [data-panel-sizing]) .player-stage { min-height: 0; flex: 1; aspect-ratio: auto; max-height: none; }
+.app-shell[data-mobile]:is([data-inspector-collapsed], [data-panel-sizing]) .player-stage { min-height: 0; flex: 1; aspect-ratio: auto; max-height: none; max-width: none; }
 .app-shell[data-mobile][data-inspector-collapsed]:not([data-panel-sizing]) .inspector-panel { display: none; }
 .app-shell[data-mobile] .inspector { overflow: hidden; }
 .app-shell[data-mobile] .inspector { min-height: 0; border-top: 0; }
@@ -1040,6 +1043,12 @@ svg.lucide.lucide { stroke-width: 2; }
 .app-shell[data-mobile] .empty { min-height: 0; height: auto; padding: 20px 16px; }
 .app-shell[data-mobile] .transport { padding: 0 4px; }
 .app-shell[data-mobile] .stage-wrap { flex: none; }
+.sheet-handle { display: none; }
+/* The panel's grip: a 24 px strip over the tab row that takes the drag. It carries the row's top border. */
+.app-shell[data-mobile] .sheet-handle { display: grid; place-items: center; height: 24px; border-top: 1px solid var(--line); touch-action: none; cursor: grab; outline: none; }
+.app-shell[data-mobile] .sheet-handle + .inspector-tabs { border-top: 0; touch-action: pan-x; }
+.sheet-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong, var(--text-tertiary)); transition: background-color 120ms; }
+.sheet-handle:focus-visible .sheet-grip { background: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent); }
 .panel-expand { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; align-self: center; padding: 0; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--text-secondary); cursor: pointer; }
 .panel-expand:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
 .panel-expand svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
@@ -1049,13 +1058,14 @@ svg.lucide.lucide { stroke-width: 2; }
   .app-shell[data-mobile] .workspace { grid-row: 2; grid-column: 1; display: flex; flex-direction: column; }
   .app-shell[data-mobile] .player-region { min-height: 0; flex: 1; }
   .app-shell[data-mobile] .stage-wrap { min-height: 0; flex: 1; }
-  .app-shell[data-mobile] .player-stage { min-height: 0; flex: 1; aspect-ratio: auto; max-height: none; }
+  .app-shell[data-mobile] .player-stage { min-height: 0; flex: 1; aspect-ratio: auto; max-height: none; max-width: none; }
   /* Beside the player there is nothing to fold: the panel stays open (its tabs still work as usual). */
   .app-shell[data-mobile][data-inspector-collapsed] { grid-template-rows: auto minmax(0, 1fr); }
   .app-shell[data-mobile][data-inspector-collapsed] .inspector-panel { display: flex; visibility: visible; }
   .app-shell[data-mobile] .inspector { grid-row: 2; grid-column: 2; border-left: 1px solid var(--line); }
   .app-shell[data-mobile] .inspector-tabs { border-top: 0; }
   .panel-expand { display: none; }
+  .app-shell[data-mobile] .sheet-handle { display: none; }
 }
 
 /* Compact topbar (phones): back · title · chip · actions. Every target is 40 px (tailwind.css). */

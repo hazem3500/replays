@@ -40,7 +40,7 @@ export function createEngineContext(input: ScrubberEngineInput) {
   });
   const thumb = source && !window.matchMedia('(pointer: coarse)').matches ? createHoverThumb(elements.thumb, source) : undefined;
   const noPreview = () => {
-    if (!bubbleEl.dataset.thumb) return;
+    if (!('thumb' in bubbleEl.dataset)) return;
     delete bubbleEl.dataset.thumb;
     bubble.remeasure();
   };
@@ -65,7 +65,7 @@ export function createEngineContext(input: ScrubberEngineInput) {
         noPreview();
         return;
       }
-      if (!bubbleEl.dataset.thumb) {
+      if (!('thumb' in bubbleEl.dataset)) {
         bubbleEl.dataset.thumb = '';
         bubble.remeasure();
       }
