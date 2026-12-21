@@ -1,4 +1,4 @@
-import { type CDPSession, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, type CDPSession, expect, type Page, test } from '@playwright/test';
 
 import { cloneBundle, openReplay, origin, postBundle, uniqueId } from './support.ts';
 
@@ -50,8 +50,9 @@ test('the handle steps the panel through its sizes from the keyboard and names e
   await page.keyboard.press('ArrowDown');
   await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel open');
   await page.keyboard.press('ArrowDown');
-  await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel folded');
-  await expect(page.getByTestId('inspector-collapse')).toHaveAttribute('aria-expanded', 'false');
+  await expect(handle(page)).toHaveAttribute('aria-valuemin', '1');
+  await expect(page.getByTestId('inspector-collapse')).toHaveCount(0);
+  expect((await gripBox(page)).height).toBeGreaterThanOrEqual(44);
 });
 
 test('a raised panel leaves the transport in view and the page still', async ({ page }) => {
@@ -66,7 +67,7 @@ test('a raised panel leaves the transport in view and the page still', async ({ 
   expect(await page.evaluate(() => (document.scrollingElement?.scrollHeight ?? 0) - innerHeight)).toBe(0);
 });
 
-test('dragging the handle up raises the panel and a drag down folds it', async ({ page }) => {
+test('dragging the handle up raises the panel and dragging down stops at the recording height', async ({ page }) => {
   await openReplay(page, viewer());
   const cdp = await page.context().newCDPSession(page);
   const grip = await gripBox(page);
@@ -76,21 +77,48 @@ test('dragging the handle up raises the panel and a drag down folds it', async (
   expect((await heights(page)).panel).toBeGreaterThan(rest);
   const raised = await gripBox(page);
   await drag(cdp, raised.x + 120, raised.y + 10, raised.y + 600);
-  await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel folded');
+  await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel open');
+  await expect.poll(async () => (await heights(page)).stage.height).toBeCloseTo(390 / 1.6, 0);
 });
 
-test('a tall recording stays within its cap and leaves the panel and transport on screen', async ({ page, request }) => {
+async function openPortrait(page: Page, request: APIRequestContext) {
   const id = uniqueId('tall');
   const bundle = await cloneBundle(request, origin(), 'demo-shop', id);
+  bundle.meta.viewport = { width: 390, height: 1400 };
   bundle.events = bundle.events.map((event) => {
     if (!isRecord(event) || event.type !== 4) return event;
     return { ...event, data: { ...(isRecord(event.data) ? event.data : {}), width: 390, height: 1400 } };
   });
   await postBundle(request, origin(), bundle);
   await openReplay(page, viewer(id));
+}
+
+test('a portrait recording grows when folded and remembers its size', async ({ page, request }) => {
+  await openPortrait(page, request);
+  const stageOpen = (await heights(page)).stage.height;
+  const fold = page.getByTestId('inspector-collapse');
+  await expect(fold).toHaveAccessibleName('Collapse panel');
+  await fold.tap();
+  await expect(fold).toHaveAccessibleName('Expand panel');
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(async () => (await heights(page)).stage.height).toBeGreaterThan(stageOpen + 100);
+  await expect(page.getByRole('tablist', { name: 'Replay diagnostics' })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => (document.scrollingElement?.scrollHeight ?? 0) - innerHeight)).toBe(0);
+  await page.reload();
+  await expect(page.getByTestId('inspector-collapse')).toHaveAccessibleName('Expand panel');
+  await page.getByTestId('console-tab').tap();
+  await expect(page.getByTestId('inspector-collapse')).toHaveAccessibleName('Collapse panel');
+  await expect(page.getByTestId('console-tab')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('a tall recording stays within its cap and leaves the panel and transport on screen', async ({ page, request }) => {
+  await openPortrait(page, request);
   const { stage, transport, panel, screen } = await heights(page);
   expect(stage.height).toBeLessThanOrEqual(screen * 0.45 + 1);
   expect(stage.width).toBeLessThan(390);
   expect(transport.bottom).toBeLessThan(screen);
   expect(panel).toBeGreaterThan(250);
+  await handle(page).press('Home');
+  await expect(handle(page)).toHaveAttribute('aria-valuetext', 'Panel folded');
+  await expect(page.getByTestId('inspector-collapse')).toHaveAttribute('aria-expanded', 'false');
 });

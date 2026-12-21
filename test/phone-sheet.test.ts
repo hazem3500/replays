@@ -32,8 +32,14 @@ describe('sheetStops', () => {
     expect(raised).toBeGreaterThanOrEqual(rest);
   });
 
-  it('keeps the folded stop at the handle and tab row', () => {
-    expect(sheetStops({ ...base, ratio: 1.6 }).folded).toBe(68);
+  it('does not stretch a wide recording even on a fast downward flick', () => {
+    const wide = sheetStops({ ...base, ratio: 1.6 });
+    expect(withResistance(100, wide)).toBe(wide.default);
+    expect(nearestStop(wide.raised, -3000, wide)).toBe('default');
+  });
+
+  it('keeps the folded stop at the handle and tab row for portrait recordings', () => {
+    expect(sheetStops({ ...base, ratio: 0.5 }).folded).toBe(68);
   });
 });
 

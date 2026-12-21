@@ -146,7 +146,7 @@ export function ViewerSkeleton({
       if (instant || performance.now() - started >= SHOW_DELAY_MS) lastVisibleAt = performance.now();
     };
   }, [instant]);
-  const collapsed = shape.collapsed;
+  const collapsed = shape.collapsed && (!mobile || comparing !== undefined || shape.ratio < 1);
   const viewer = (
     <main
       className="app-shell skeleton-shell"

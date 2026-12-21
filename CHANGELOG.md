@@ -5,6 +5,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
+- Viewer: a wide recording on a phone stops at its natural height instead of folding into empty space. The sheet grip has a 44 px touch target.
 - Viewer: the timeline tooltip keeps its text inside the bubble. A long failed-request address wraps under the hover preview instead of spilling past the edge, and a preview that cannot keep up no longer leaves an empty box.
 - Viewer: `[` toggles the suite runs sidebar and `]` toggles Steps. The viewer remembers both choices in this browser.
 

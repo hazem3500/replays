@@ -47,13 +47,15 @@ export function sheetStops(input: {
     const stage = stageHeight(input.width, input.ratio, stageCap(raised, input.screen));
     return Math.max(input.handle, Math.round(input.available - input.chrome - stage));
   };
-  return { folded: input.handle, default: rest(false), raised: Math.max(rest(true), rest(false)) };
+  const open = rest(false);
+  // why: a wide recording already fills the phone width. Folding would only add empty space above and below it.
+  return { folded: input.ratio >= 1 ? open : input.handle, default: open, raised: Math.max(rest(true), open) };
 }
 
 /** Beyond the ends the sheet gives way slowly instead of stopping dead. */
 export function withResistance(height: number, stops: SheetStops) {
   if (height > stops.raised) return stops.raised + (height - stops.raised) * RESISTANCE;
-  if (height < stops.folded) return stops.folded - (stops.folded - height) * RESISTANCE;
+  if (height < stops.folded) return stops.folded === stops.default ? stops.default : stops.folded - (stops.folded - height) * RESISTANCE;
   return height;
 }
 

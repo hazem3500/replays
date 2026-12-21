@@ -1044,8 +1044,8 @@ svg.lucide.lucide { stroke-width: 2; }
 .app-shell[data-mobile] .transport { padding: 0 4px; }
 .app-shell[data-mobile] .stage-wrap { flex: none; }
 .sheet-handle { display: none; }
-/* The panel's grip: a 24 px strip over the tab row that takes the drag. It carries the row's top border. */
-.app-shell[data-mobile] .sheet-handle { display: grid; place-items: center; height: 24px; border-top: 1px solid var(--line); touch-action: none; cursor: grab; outline: none; }
+/* why: the small visible grip needs a full finger-sized drag target. */
+.app-shell[data-mobile] .sheet-handle { display: grid; place-items: center; flex: none; height: 44px; border-top: 1px solid var(--line); touch-action: none; cursor: grab; outline: none; }
 .app-shell[data-mobile] .sheet-handle + .inspector-tabs { border-top: 0; touch-action: pan-x; }
 .sheet-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong, var(--text-tertiary)); transition: background-color 120ms; }
 .sheet-handle:focus-visible .sheet-grip { background: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent); }

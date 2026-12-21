@@ -7,7 +7,19 @@ import { useHasKeyboard } from './hooks/use-has-keyboard.ts';
 
 import { usePluginEvents } from './hooks/use-plugin-events.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
-import { type CSSProperties, lazy, memo, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  lazy,
+  memo,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import {
   applyEdits,
@@ -306,17 +318,20 @@ export function Viewer({
   const mobile = useMediaQuery(MOBILE_QUERY);
   const stacked = useMediaQuery(STACKED_QUERY);
   const hidden = layout.hidden && !stacked;
-  const collapsed = layout.collapsed || (layout.hidden && stacked);
+  const viewport = useSyncExternalStore(player.subscribeViewport, player.getViewport, player.getViewport);
+  const canFold = !mobile || Boolean(stage) || viewport.width < viewport.height;
+  const collapsed = canFold && (layout.collapsed || (layout.hidden && stacked));
   /** `persist: false` is a transient change for one action (a shortcut that needs the panel), not a preference. */
   const { setCollapsed: storeCollapsed, setTab: storeTab } = layout;
   const panelMotion = usePanelMotion();
   const setCollapsed = useCallback(
     (next: boolean, persist = true) => {
+      if (next && !canFold) return;
       const element = shell.current;
       if (element) panelMotion(element, 'rows');
       storeCollapsed(next, persist);
     },
-    [panelMotion, storeCollapsed],
+    [canFold, panelMotion, storeCollapsed],
   );
   const collapsedRef = useRef(collapsed);
   useEffect(() => {
@@ -579,7 +594,7 @@ export function Viewer({
   // The run's own first source wins; a run opened in a suite without one shows the suite's subject, so every run
   // of a review carries the same chip.
   const source = useMemo(() => topbarSource(bundle.context?.sources, suite?.subject), [bundle.context?.sources, suite?.subject]);
-  const inspectorCollapse = useMemo(() => ({ collapsed, onCollapsedChange: setCollapsed }), [collapsed, setCollapsed]);
+  const inspectorCollapse = { collapsed, canFold, onCollapsedChange: setCollapsed };
   const headerStatus = useMemo(() => {
     const chip = outcome(bundle, status);
     return chip || source || edited ? (
