@@ -27,7 +27,8 @@ const text = (kind: 'author' | 'default' | 'edited') => KIND_TEXT[kind];
 
 /** Who wrote the page, said once at the top: the verdict's source stands for every slot that shares it. */
 export function PageSource() {
-  const { sources } = useLayout();
+  const { sources, editable } = useLayout();
+  if (!editable && sources.verdict === 'default') return null;
   return (
     <span className="lo-source" data-kind={sources.verdict}>
       {text(sources.verdict)}
@@ -40,9 +41,9 @@ export function PageSource() {
  * edit. The reader still knows where every sentence came from without the same label on every block.
  */
 export function SourceLabel({ slot, id }: { slot: SlotName; id?: string }) {
-  const { sources, pinned } = useLayout();
+  const { sources, pinned, editable } = useLayout();
   const kind = id && pinned.has(id) ? 'edited' : sources[slot];
-  if (kind === sources.verdict) return null;
+  if (kind === sources.verdict || (!editable && kind === 'default')) return null;
   return (
     <span className="lo-source" data-kind={kind}>
       {text(kind)}

@@ -5,7 +5,7 @@ import type { ReplayStep } from '../../../../shared/replay.ts';
 import type { ThumbSource } from '../../scrubber/thumb.ts';
 import { usePlayerState, usePlayhead } from '../../../player.ts';
 import { activeStepIndex } from '../../../timeline.ts';
-import type { SlotName, SlotSource } from './defaults.ts';
+import type { FirstFailure, SlotName, SlotSource } from './defaults.ts';
 import type { LayoutData } from './series.ts';
 
 /** What the playback inputs read for one column: its own clock, step, play state and side. */
@@ -41,6 +41,8 @@ export interface LayoutContextValue {
   editable: boolean;
   seek: (anchor: OverviewAnchor) => void;
   open: (card: LayoutCard) => void;
+  /** Seeks to the first failure and opens its Console or Network row. */
+  openFailure: (failure: FirstFailure) => void;
   edit: (block: string, set: Record<string, unknown>) => Promise<string | undefined>;
   note: (text: string) => Promise<string | undefined>;
 }

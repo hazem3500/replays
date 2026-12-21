@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { AnimatedIcon } from '../../../components/animated-icon.tsx';
 import { useStill } from '../../../hooks/use-still.ts';
@@ -6,13 +6,18 @@ import { usePlayhead } from '../../../player.ts';
 import { formatClock, type ReplayStep } from '../../../../shared/replay.ts';
 import type { LayoutCard, LayoutHero, LayoutVerdict } from '../../../../shared/overview.ts';
 import { guideWhere } from '../guide-step.ts';
-import { anchorTime, type ResolvedLayout } from './defaults.ts';
+import { anchorTime, type FirstFailure, type ResolvedLayout } from './defaults.ts';
+import { PREVIEW_ROWS, SeeAll } from './SeeAll.tsx';
 import { PageSource, SlotEdit, SourceLabel } from './SlotEdit.tsx';
 import { useHolds, useLayout } from './when.ts';
 
 const STRINGS = {
   result: { pass: 'Passed', fail: 'Failed', partial: 'Partly passed' },
   verdict: 'verdict',
+  first: 'First failure',
+  firstAt: (at: number) => `at ${formatClock(at)}`,
+  firstOpen: (what: string, where: string, at: number) => `First failure: ${what}. Go to ${formatClock(at)} and open it in ${where}`,
+  tabs: { network: 'Network', console: 'Console' },
   hero: 'the big picture',
   card: 'card',
   title: 'Title',
@@ -47,8 +52,32 @@ export function Still({ time, label }: { time: number; label: string }) {
   );
 }
 
-/** The outcome in one line and one sentence, with who wrote the page said once, here, for every slot that shares it. */
-export function VerdictSlot({ verdict }: { verdict: LayoutVerdict }) {
+/** Where it first went wrong, as the one link in the card: it seeks there and opens the failing row. */
+function FirstFailureLink({ failure }: { failure: FirstFailure }) {
+  const { openFailure } = useLayout();
+  return (
+    <p className="lo-first">
+      <span>{STRINGS.first}</span>
+      <button
+        type="button"
+        className="lo-link"
+        aria-label={STRINGS.firstOpen(failure.what, STRINGS.tabs[failure.tab], failure.at)}
+        onClick={() => openFailure(failure)}
+      >
+        <span className="lo-first-what">{failure.what}</span>
+        <span className="lo-first-at">{STRINGS.firstAt(failure.at)}</span>
+        <AnimatedIcon name="arrow-up-right" size={12} />
+      </button>
+    </p>
+  );
+}
+
+/**
+ * The outcome in one line and one sentence, with who wrote the page said once, here, for every slot that shares it.
+ * The first-failure link comes from the recording's own rows, so it shows under an author's words too, unless the
+ * author called the run a pass.
+ */
+export function VerdictSlot({ verdict, failure }: { verdict: LayoutVerdict; failure: FirstFailure | undefined }) {
   return (
     <section className="lo-verdict" data-tone={verdict.result}>
       <div className="lo-meta">
@@ -61,6 +90,7 @@ export function VerdictSlot({ verdict }: { verdict: LayoutVerdict }) {
       </div>
       <h2>{verdict.title}</h2>
       {verdict.summary ? <p>{verdict.summary}</p> : null}
+      {failure && verdict.result !== 'pass' ? <FirstFailureLink failure={failure} /> : null}
       <SlotEdit
         block={verdict.id}
         what={STRINGS.verdict}
@@ -156,17 +186,21 @@ function Card({ card, index, editable }: { card: LayoutCard; index: number; edit
 /** Where to look next, as short rows that open the right tab: the hero already shows the page, so rows carry no stills. */
 export function LookHereSlot({ cards }: { cards: LayoutCard[] }) {
   const { sources } = useLayout();
+  const [all, setAll] = useState(false);
+  const list = useId();
+  const shown = all ? cards : cards.slice(0, PREVIEW_ROWS);
   return (
     <section className="lo-section">
       <header className="lo-section-head">
         <h3>{STRINGS.lookHere}</h3>
         <SourceLabel slot="lookHere" />
       </header>
-      <ol className="lo-cards">
-        {cards.map((card, index) => (
+      <ol id={list} className="lo-cards">
+        {shown.map((card, index) => (
           <Card key={card.id} card={card} index={index} editable={sources.lookHere === 'author'} />
         ))}
       </ol>
+      <SeeAll total={cards.length} open={all} controls={list} onToggle={() => setAll(!all)} />
     </section>
   );
 }

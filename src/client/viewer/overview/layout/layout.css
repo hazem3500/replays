@@ -6,8 +6,24 @@
 .lo button { font: inherit; color: inherit; }
 .lo :is(button, input, textarea, [role="slider"]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
-/* Header: the outcome in a pill, one line and one sentence; who wrote the page is said here once. */
-.lo-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; }
+/* The verdict card: the outcome, the first failure as its one link, then the numbers. Who wrote the page is said here once. */
+.lo-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); }
+.lo-top > .lo-stats { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); }
+.lo-top .lo-stats ul { grid-template-columns: repeat(auto-fit, minmax(96px, 160px)); }
+.lo-first { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.lo-first .lo-link { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; text-align: left; }
+.lo-first-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-first-at { flex: none; font-variant-numeric: tabular-nums; }
+.lo-first svg { flex: none; }
+/* Context sits under the card as one quiet row; what does not fit waits behind "All context". */
+.lo > .ov-ctx { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding-bottom: 0; border-bottom: 0; }
+.lo > .ov-ctx > .ov-ctx-facts { max-height: 26px; overflow: hidden; }
+.lo > .ov-ctx > .ov-ctx-facts:empty { display: none; }
+.lo > .ov-ctx .ov-ctx-fact { align-items: center; height: 26px; white-space: nowrap; }
+.lo > .ov-ctx .ov-ctx-fact[data-differs] { order: -1; }
+.lo > .ov-ctx .ov-ctx-fact dd { display: block; overflow: hidden; text-overflow: ellipsis; }
+.lo > .ov-ctx .ov-ctx-dot { display: inline-block; margin-left: 6px; vertical-align: middle; }
+.lo > .ov-ctx > .ov-ctx-full { grid-column: 1 / -1; }
 .lo-verdict { --tone: var(--text-secondary); position: relative; display: grid; gap: 6px; padding-right: 36px; }
 .lo-verdict[data-tone="pass"] { --tone: var(--success); }
 .lo-verdict[data-tone="fail"] { --tone: var(--danger); }
@@ -19,7 +35,6 @@
 .lo-switch button { height: 26px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); cursor: pointer; transition: transform 120ms var(--ease-out); }
 .lo-switch button[aria-pressed="true"] { background: var(--surface-pressed); color: var(--text); font-weight: 500; }
 .lo-switch button:active { transform: scale(0.97); }
-.lo-hint { color: var(--text-tertiary); }
 
 .lo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .lo-source { color: var(--text-tertiary); font-size: var(--text-2xs); }
@@ -32,7 +47,7 @@
 .lo-instrument { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; padding: 14px 16px 16px; border-top: 1px solid var(--line); }
 .lo-now[data-story] .lo-timeline { padding: 12px; border-top: 1px solid var(--line); }
 @container (min-width: 780px) {
-  .lo-now { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
+  .lo-now:not([data-solo]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); }
   .lo-instrument { border-top: 0; border-left: 1px solid var(--line); }
   .lo-now[data-story] { grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr); }
   .lo-now[data-story] .lo-timeline { border-top: 0; border-left: 1px solid var(--line); }
@@ -62,7 +77,6 @@
 .lo-stat-value small { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); font-weight: 500; text-overflow: ellipsis; }
 .lo-stat-value[data-text] { white-space: normal; min-height: 26px; overflow-wrap: anywhere; line-height: 1.4; color: var(--text-tertiary); font-size: var(--text-sm); font-weight: 500; }
 .lo-stat-label { display: -webkit-box; overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); line-height: 1.35; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.lo-stat-sofar { overflow: hidden; color: var(--text-tertiary); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .lo-stat[data-tone="danger"] .lo-stat-value { color: var(--danger); }
 .lo-stat[data-tone="good"] .lo-stat-value { color: var(--success); }
 
@@ -101,6 +115,7 @@
 .lo-playhead::after { content: ""; position: absolute; top: -3px; left: -4px; width: 8px; height: 8px; border-radius: 999px; background: var(--text); }
 .lo-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--text-tertiary); text-wrap: pretty; }
 .lo-missing p { flex: 1 1 180px; }
+.lo-more { justify-self: start; }
 .lo-link { padding: 0; border: 0; background: none; color: var(--accent); font-weight: 500; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; }
 
 /* Further charts: quieter, no frame, same seeking. */
@@ -167,7 +182,8 @@
 
 /* Loading: the same boxes the review layout fills. */
 .lo-skel { border-radius: var(--radius); background: var(--surface-hover); }
-.lo-skel[data-size="verdict"] { height: 64px; }
+.lo-skel[data-size="verdict"] { height: 176px; }
+.lo-skel[data-size="context"] { height: 26px; }
 .lo-now > .lo-skel { border-radius: 0; }
 .lo-skel[data-size="hero"] { aspect-ratio: 16 / 10; }
 .lo-skel[data-size="side"] { min-height: 220px; }
@@ -175,16 +191,16 @@
 
 @container (max-width: 520px) {
   .ov.lo { gap: 16px; padding: 12px; }
-  .lo-top { position: relative; grid-template-columns: minmax(0, 1fr); }
+  .lo-top { position: relative; grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .lo-verdict { padding-right: 0; }
   .lo-verdict .lo-meta { min-height: 48px; padding-right: 166px; }
   .lo-top .lo-edit { right: 124px; top: 4px; }
   .lo-verdict > .lo-form { margin-right: 0; }
-  .lo-switch { position: absolute; top: 0; right: 0; }
+  .lo-switch { position: absolute; top: 12px; right: 12px; }
   .lo-switch button { padding: 0 10px; }
   .lo-verdict h2 { font-size: 17px; }
   .lo-instrument { gap: 12px; padding: 12px; }
-  .lo-stats ul { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 8px; }
+  .lo-top .lo-stats ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .lo-stat-label { -webkit-line-clamp: 3; }
   .lo-scope { --names: 70px; --chart: 54px; gap: 6px 8px; }
   .lo-stat-value { font-size: 20px; }
