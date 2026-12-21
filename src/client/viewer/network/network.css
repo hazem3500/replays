@@ -14,6 +14,7 @@
 }
 /* why: a phone toolbar has room for All, Failed, the type menu and two icons; the class chips would clip, so they show there only once chosen. */
 @container network (max-width: 559px) {
+  .np:not(.cp) .np-shown { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .np-chip[data-status$="xx"]:not([aria-pressed="true"]) { display: none; }
 }
 .np-chip-count { color: var(--text-tertiary); font-variant-numeric: tabular-nums; font-weight: 600; }
