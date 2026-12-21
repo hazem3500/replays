@@ -57,3 +57,51 @@ test('the now line sits between rows, never through a tall one, while it plays a
     expect(worst.worst).toBe(0);
   }
 });
+
+test('split Network keeps both now lines a third down after seeking and two seconds of playback', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const base = server().origin;
+  const ids = [uniqueId('dense'), uniqueId('sparse')];
+  for (const [index, id] of ids.entries()) {
+    const bundle = await cloneBundle(page.request, base, 'demo-shop', id);
+    const start = (bundle.events[0] as { timestamp: number }).timestamp;
+    bundle.events.push({ type: 5, timestamp: start + 40_000, data: { tag: 'end', payload: {} } });
+    bundle.meta.duration = 40_000;
+    bundle.steps = [];
+    const interval = index === 0 ? 250 : 700;
+    bundle.network = Array.from({ length: Math.floor(39_000 / interval) }, (_, i) => ({
+      id: `request-${i}`,
+      at: i * interval,
+      method: 'GET',
+      url: `https://shop.test/${i}`,
+      duration: 10,
+      status: 200,
+      statusText: 'OK',
+      requestHeaders: [],
+      responseHeaders: [],
+    }));
+    await postBundle(page.request, base, bundle);
+  }
+  await openReplay(page, `${base}/r/${ids[0]}?with=${ids[1]}&layout=grid`);
+  await page.getByRole('tab', { name: /^Network/ }).click();
+  const lists = page.getByTestId('split-network').getByTestId('network-list');
+  await expect(lists).toHaveCount(2);
+  const aligned = () =>
+    lists.evaluateAll((panes) => {
+      const offsets = panes.map((pane) => {
+        const line = pane.querySelector('.now-divider:not([data-pinned])');
+        const header = pane.querySelector('[aria-rowindex="1"]');
+        if (!line || !header) return NaN;
+        const top = header.getBoundingClientRect().bottom;
+        return line.getBoundingClientRect().top - top - (pane.getBoundingClientRect().bottom - top) / 3;
+      });
+      return offsets.length === 2 && offsets.every((offset) => Math.abs(offset) <= 16);
+    });
+  await page.getByRole('slider', { name: 'Seek', exact: true }).fill('20900');
+  await expect(page.getByTestId('playhead')).toHaveText('0:20.9');
+  await expect.poll(aligned).toBe(true);
+  await page.getByRole('button', { name: 'Play', exact: true }).first().click();
+  await expect(page.getByTestId('playhead')).toHaveText(/0:(22\.9|2[3-4]\.)/);
+  await page.getByRole('button', { name: 'Pause', exact: true }).first().click();
+  await expect.poll(aligned).toBe(true);
+});

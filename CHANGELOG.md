@@ -5,6 +5,8 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
+- Viewer: `[` toggles the suite runs sidebar and `]` toggles Steps. The viewer remembers both choices in this browser.
+
 - Viewer: on a phone the panel under the player is a snap sheet. Drag its handle or the tab row (or the list, when it is scrolled to the top) to fold it to the tab row, leave it open, or raise it to show many more rows over a small player. A flick carries into the next size, you can catch it mid-motion, and the arrow keys, Home, End and Enter on the focusable handle do the same for the keyboard and screen readers. The player now hugs the recording instead of leaving empty space beside a tall one.
 - Viewer: the Overview stat tiles lead with the recording's total ("Failed requests", "Console errors") and show the count at the playhead as small print ("0 so far"), so they no longer contradict the headline. The seek bar gets two thin lanes under the step bars, red for console errors and failed requests and amber for slow requests, long tasks and slow interactions, each shown only when it has marks, with a tooltip on hover. They replace the old red notches and follow the `core:errors` track. At 1280 px and wider the Steps panel opens by default; a collapse you chose still stays.
 - Library: replay rows lead with their error count in red, next to the duration on the thumbnail. A "Failed" chip beside Filter keeps only replays with errors in one tap (the same switch as "Has errors" in the filter menu).

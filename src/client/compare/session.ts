@@ -43,7 +43,7 @@ export class CompareSession {
     const controller = this.controller(tile);
     const known = this.views.get(tile.id);
     if (known?.controller === controller) return known.player;
-    const player = new SharedPlayer(this.clock, controller, tile.id);
+    const player = new SharedPlayer(this.clock, controller, tile.id, 'tile');
     this.views.set(tile.id, { controller, player });
     return player;
   }

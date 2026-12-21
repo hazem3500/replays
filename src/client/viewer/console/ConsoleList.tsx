@@ -53,7 +53,9 @@ export function ConsoleList({
   const linked = useLinkedNearest(ats, LINKED_WINDOW_MS, 'console');
   const reached = usePlayhead((time) => countAtOrBefore(ats, playheadHorizon(time, player.duration)));
   const rowHeight = useRowHeight(body, '.cp-row:not(.cp-head)', rows.length > 0, FALLBACK_ROW_HEIGHT);
-  const { start, end, padTop, padBottom } = useWindowedRows(scroller, { count: rows.length, rowHeight, headerHeight: HEADER_HEIGHT });
+  const windowed = useWindowedRows(scroller, { count: rows.length, rowHeight, headerHeight: HEADER_HEIGHT });
+  // why: swapping wrapped rows for uniform spacers shifts the boundary during follow. Keep short logs fully measured.
+  const { start, end, padTop, padBottom } = rows.length <= 48 ? { start: 0, end: rows.length, padTop: 0, padBottom: 0 } : windowed;
   const selectedIndex = selected ? rows.findIndex((row) => row.id === selected) : -1;
   useRevealRow(scroller, selectedIndex, rowHeight, HEADER_HEIGHT);
   const step = (id: string, move: StepMove) => {

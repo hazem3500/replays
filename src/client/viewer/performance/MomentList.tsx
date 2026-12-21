@@ -4,10 +4,11 @@ import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useContext, u
 import type { ReplayStep } from '../../../shared/replay.ts';
 import { useRevealRow } from '../../hooks/use-reveal-row.ts';
 import { useRowHeight } from '../../hooks/use-row-height.ts';
-import { usePlayhead } from '../../player.ts';
+import { countAtOrBefore } from '../../timeline.ts';
+import { usePlayer, usePlayhead } from '../../player.ts';
 import { useWindowedRows } from '../../windowing.ts';
-import { formatDuration, stepAt, stepName } from '../network/model.ts';
-import { HEADER_HEIGHT, SeekTime } from '../TrackList.tsx';
+import { playheadHorizon, formatDuration, stepAt, stepName } from '../network/model.ts';
+import { HEADER_HEIGHT, SeekTime, TrackList } from '../TrackList.tsx';
 import { BUDGETS, type Moment, type MomentOrder, VERDICT_WORDS } from './model.ts';
 import { KEY_MOVES, moveIndex, rowIdOf, type StepMove } from '../list-keys.ts';
 import { ListSpacer } from '../ListSpacer.tsx';
@@ -67,7 +68,11 @@ export function MomentList({
   useViewerPresenceMotion(body, 'rows', moments.length > 0);
   const rowHeight = useRowHeight(body, '.pp-row:not(.pp-head)', moments.length > 0, FALLBACK_ROW_HEIGHT);
   const { start, end, padTop, padBottom } = useWindowedRows(scroller, { count: moments.length, rowHeight, headerHeight: HEADER_HEIGHT });
-  useRevealRow(scroller, selected ? moments.findIndex((item) => item.id === selected) : -1, rowHeight, HEADER_HEIGHT);
+  const selectedIndex = selected ? moments.findIndex((item) => item.id === selected) : -1;
+  useRevealRow(scroller, selectedIndex, rowHeight, HEADER_HEIGHT);
+  const { duration } = usePlayer();
+  const ats = moments.map((moment) => moment.at);
+  const reached = usePlayhead((time) => (order === 'time' ? countAtOrBefore(ats, playheadHorizon(time, duration)) : 0));
   const step = (id: string, move: StepMove) => {
     const index = moments.findIndex((item) => item.id === id);
     const next = moments[moveIndex(move, index, moments.length)];
@@ -78,8 +83,8 @@ export function MomentList({
     const focus = () => document.getElementById(`moment-switch-${next.id}`)?.focus();
     requestAnimationFrame(() => requestAnimationFrame(focus));
   };
-  return (
-    <div ref={scroller} className="table-scroll pp-scroll" data-testid="performance-events">
+  const content = (
+    <>
       {moments.length === 0 ? (
         empty
       ) : (
@@ -111,7 +116,28 @@ export function MomentList({
           </div>
         </div>
       )}
-    </div>
+    </>
+  );
+  // why: in severity order there is no boundary between past and upcoming moments.
+  if (order === 'worst')
+    return (
+      <div ref={scroller} className="table-scroll pp-scroll" data-testid="performance-events">
+        {content}
+      </div>
+    );
+  return (
+    <TrackList
+      testId="performance-events"
+      scrollClassName="pp-scroll"
+      reached={reached}
+      total={moments.length}
+      rowHeight={rowHeight}
+      extraIndex={selectedIndex}
+      ats={ats}
+      scroller={scroller}
+    >
+      {content}
+    </TrackList>
   );
 }
 

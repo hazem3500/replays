@@ -250,6 +250,18 @@ const ICONS = {
   },
   'chevron-down': { ms: 220, parts: [path('m6 9 6 6 6-6', { kind: 'shift', y: 2 })] },
   'chevron-up': { ms: 220, parts: [path('m18 15-6-6-6 6', { kind: 'shift', y: -2 })] },
+  'panel-left-open': {
+    ms: 220,
+    parts: [path('M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM9 3v18'), path('m14 9 3 3-3 3', { kind: 'shift', x: 1.5 })],
+  },
+  'panel-left-close': {
+    ms: 220,
+    parts: [path('M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM9 3v18'), path('m17 9-3 3 3 3', { kind: 'shift', x: -1.5 })],
+  },
+  'panel-right-open': {
+    ms: 220,
+    parts: [path('M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM15 3v18'), path('m10 9-3 3 3 3', { kind: 'shift', x: -1.5 })],
+  },
   'chevron-left': { ms: 220, parts: [path('m15 18-6-6 6-6', { kind: 'shift', x: -2 })] },
   'chevron-right': { ms: 220, parts: [path('m9 18 6-6-6-6', { kind: 'shift', x: 2 })] },
   ellipsis: {

@@ -55,7 +55,8 @@ test('compared runs show their branch square, and a section whose runs failed un
     }),
   );
   await createSuite(page.request, server().origin, suite, runs, undefined, { baseline: 'main' });
-  await openReplay(page, `${server().origin}/s/${suite}/r/${suite}-calendar-main`);
+  await openReplay(page, `${server().origin}/s/${suite}/r/${suite}-calendar-main?view=compare`);
+  await expect(page.getByTestId('compare-stage')).toBeVisible();
   await page.getByRole('button', { name: 'Collapse runs sidebar' }).click();
   const rail = page.getByRole('complementary', { name: 'Review suite' });
   await expect(rail.locator('.run-branch')).toHaveCount(4);

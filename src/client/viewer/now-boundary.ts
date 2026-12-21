@@ -63,3 +63,16 @@ export function snapToRowTop(edges: readonly RowEdge[], desired: number, header:
   }
   return best === undefined ? undefined : Math.max(0, best);
 }
+
+/** Keep now one third down the space below the header, with a whole row at the top. */
+export function followOffset(edges: readonly RowEdge[], divider: number, viewport: number, header: number, rowHeight: number, max: number) {
+  const desired = divider - header - (viewport - header) / 3;
+  if (desired <= 0) return 0;
+  if (desired >= max) return max;
+  // why: a far seek can put the target outside the rendered window. Scroll there first so those rows mount.
+  const first = edges[0];
+  const last = edges.at(-1);
+  const rendered = first && last && first.top <= desired + header && desired + header <= last.bottom;
+  const snapped = rendered ? snapToRowTop(edges, desired, header) : undefined;
+  return Math.min(max, snapped ?? Math.round(desired / rowHeight) * rowHeight);
+}
