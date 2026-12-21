@@ -147,11 +147,19 @@ function defaultCards(data: LayoutData, duration: number): LayoutCard[] {
   return candidates.filter((card): card is LayoutCard => card !== undefined).slice(0, 3);
 }
 
-const DEFAULT_METRICS: LayoutMetric[] = [
-  { id: 'm-requests', label: STRINGS.requests, query: { series: 'network.requests' } },
-  { id: 'm-failed', label: STRINGS.failed, query: { series: 'network.failed' }, good: 'zero' },
-  { id: 'm-errors', label: STRINGS.errors, query: { series: 'console.entries', filter: { level: 'error' } }, good: 'zero' },
-];
+function defaultMetrics(data: LayoutData): LayoutMetric[] {
+  const { failed, errors } = facts(data);
+  return [
+    { id: 'm-requests', label: data.requests.length === 1 ? 'Request' : STRINGS.requests, query: { series: 'network.requests' } },
+    { id: 'm-failed', label: failed.length === 1 ? 'Failed request' : STRINGS.failed, query: { series: 'network.failed' }, good: 'zero' },
+    {
+      id: 'm-errors',
+      label: errors.length === 1 ? 'Console error' : STRINGS.errors,
+      query: { series: 'console.entries', filter: { level: 'error' } },
+      good: 'zero',
+    },
+  ];
+}
 
 function defaultMoments(data: LayoutData): LayoutMoment[] {
   const { failed, errors, named } = facts(data);
@@ -197,7 +205,7 @@ export function resolveLayout(spec: OverviewLayoutSpec, data: LayoutData, durati
     failure: firstFailure(data),
     hero: slots.hero ?? defaultHero(data, duration),
     lookHere: slots.lookHere ?? defaultCards(data, duration),
-    changes: slots.changes ?? { id: 'changes', metrics: DEFAULT_METRICS },
+    changes: slots.changes ?? { id: 'changes', metrics: defaultMetrics(data) },
     timeline: { id: slots.timeline?.id ?? 'timeline', moments },
     data: slots.data ?? DEFAULT_DATA,
     sources: {

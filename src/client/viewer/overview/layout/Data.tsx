@@ -5,7 +5,7 @@ import { usePlayheadProgress } from '../../../hooks/use-playhead-progress.ts';
 import { usePlayer, usePlayhead } from '../../../player.ts';
 import { formatClock } from '../../../../shared/replay.ts';
 import type { LayoutDataBlock, LayoutMetric, OverviewAgg, OverviewSeriesQuery } from '../../../../shared/overview.ts';
-import { bucketed, goodTone, seriesPoints, totalWithProgress, valueAt, type SeriesPoints } from './series.ts';
+import { bucketed, goodTone, seriesPoints, valueAt, type SeriesPoints } from './series.ts';
 import { SourceLabel } from './SlotEdit.tsx';
 import { useHolds, useLayout } from './when.ts';
 
@@ -24,7 +24,6 @@ const STRINGS = {
   of: (total: number) => `of ${total}`,
   perSecond: '/s',
   none: 'None yet',
-  soFar: (count: number) => `${count} so far`,
   notRecorded: 'Not recorded',
   openPerformance: 'Open Performance',
   changes: 'At the playhead',
@@ -55,14 +54,13 @@ function Missing({ reason }: { reason: string }) {
 }
 
 function Metric({ metric }: { metric: LayoutMetric }) {
-  const { data, duration } = useLayout();
+  const { data } = useLayout();
   const lit = useHolds(metric.when);
   const points = metric.query ? seriesPoints(metric.query, data) : undefined;
   const agg = metric.query?.agg;
-  const live = usePlayhead((time) => (points ? totalWithProgress(points, agg, time, duration).total : undefined));
-  const soFar = usePlayhead((time) => {
-    const { soFar: count } = points ? totalWithProgress(points, agg, time, duration) : { soFar: undefined };
-    return count === undefined ? undefined : STRINGS.soFar(count);
+  const live = usePlayhead((time) => {
+    if (!points?.captured) return undefined;
+    return !agg || agg === 'count' ? points.times.length : valueAt(points, agg, time);
   });
   const missing = points !== undefined && !points.captured;
   const shown = metric.value ?? (missing ? STRINGS.notRecorded : String(live ?? STRINGS.none));
@@ -74,7 +72,6 @@ function Metric({ metric }: { metric: LayoutMetric }) {
       <span className="lo-stat-label" title={metric.label}>
         {metric.label}
       </span>
-      {soFar ? <span className="lo-stat-sofar">{soFar}</span> : null}
     </li>
   );
 }

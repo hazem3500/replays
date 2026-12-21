@@ -282,9 +282,11 @@ describe('the verdict card', () => {
     expect(host.querySelector('.lo-first')).toBeNull();
   });
 
-  it('shows three numbers', () => {
+  it('shows only recording totals before the first failure', () => {
     show(failingBundle());
-    expect([...host.querySelectorAll('.lo-top .lo-stats li')]).toHaveLength(3);
+    const stats = host.querySelectorAll('.lo-top .lo-stats li');
+    expect(stats).toHaveLength(3);
+    expect(stats[1]?.textContent).toBe('2Failed requests');
   });
 
   it('previews three moments until See all is pressed', () => {

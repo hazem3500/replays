@@ -22,7 +22,6 @@ const STRINGS = {
   label: 'Overview',
   layouts: 'Layout',
   names: { review: 'Review', story: 'Story' } satisfies Record<OverviewLayoutName, string>,
-  readOnly: 'Previewing the defaults. Nothing here is saved.',
   loading: 'Loading the overview',
 };
 
@@ -218,7 +217,6 @@ export function LayoutOverview({
           <Stats id={resolved.changes.id} metrics={resolved.changes.metrics} counters={counters} />
         </div>
         {context}
-        {readOnly ? <p className="lo-hint">{STRINGS.readOnly}</p> : null}
         {layout === 'review' ? <ReviewBody resolved={resolved} /> : <StoryBody resolved={resolved} />}
         {footer}
       </div>

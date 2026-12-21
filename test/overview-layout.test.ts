@@ -3,14 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { resolveLayout } from '../src/client/viewer/overview/layout/defaults.ts';
-import {
-  bucketed,
-  goodTone,
-  seriesPoints,
-  totalWithProgress,
-  valueAt,
-  type LayoutData,
-} from '../src/client/viewer/overview/layout/series.ts';
+import { bucketed, goodTone, seriesPoints, valueAt, type LayoutData } from '../src/client/viewer/overview/layout/series.ts';
 import { assertOverviewLayout } from '../src/shared/overview-layout.ts';
 
 const data: LayoutData = {
@@ -33,17 +26,6 @@ describe('overview layout series', () => {
     expect(bucketed(seriesPoints({ series: 'network.requests' }, data), undefined, 3000, 3)).toEqual([1, 0, 1]);
   });
 
-  it('leads with the recording total and trails the playhead count', () => {
-    const failed = seriesPoints({ series: 'network.failed' }, data);
-    expect(totalWithProgress(failed, undefined, 1000, 3000)).toEqual({ total: 1, soFar: 0 });
-    expect(totalWithProgress(failed, undefined, 2500, 3000)).toEqual({ total: 1, soFar: undefined });
-  });
-
-  it('leaves a series the recorder never measured without a total', () => {
-    const fps = seriesPoints({ series: 'perf.fps', agg: 'latest' }, data);
-    expect(totalWithProgress(fps, 'latest', 2000, 3000).total).toBeUndefined();
-  });
-
   it('reports a series the recorder never measured instead of drawing zeros', () => {
     const fps = seriesPoints({ series: 'perf.fps', agg: 'latest' }, data);
     expect(fps.captured).toBe(false);
@@ -63,7 +45,7 @@ describe('overview layout defaults', () => {
     const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, data, 3000);
     expect(resolved.verdict.result).toBe('fail');
     expect(resolved.failure).toMatchObject({ what: 'GET /api/coupons/SPRING10', at: 2100, tab: 'network' });
-    expect(resolved.changes.metrics.map((metric) => metric.label)).toEqual(['Requests', 'Failed requests', 'Console errors']);
+    expect(resolved.changes.metrics.map((metric) => metric.label)).toEqual(['Requests', 'Failed request', 'Console error']);
     expect(resolved.lookHere).toHaveLength(3);
     expect(resolved.lookHere[0]).toMatchObject({ tab: 'network', filter: 'failed', at: 2100 });
     expect(Object.values(resolved.sources).every((source) => source === 'default')).toBe(true);
