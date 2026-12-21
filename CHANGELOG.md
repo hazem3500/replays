@@ -5,7 +5,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
-- Viewer: the timeline tooltip keeps its text inside the bubble. A long failed-request address wraps under the hover preview instead of spilling past the edge, and a preview that cannot keep up no longer leaves an empty box.
+- Viewer: the timeline tooltip keeps its text inside the bubble. A failed or slow request reads in two lines, the method and a shortened address, then its outcome, so it never covers the stage; Network keeps the full address, and a preview that cannot keep up no longer leaves an empty box.
 - Viewer: `[` toggles the suite runs sidebar and `]` toggles Steps. The viewer remembers both choices in this browser.
 
 - Viewer: on a phone the panel under the player is a snap sheet. Drag its handle or the tab row (or the list, when it is scrolled to the top) to fold it to the tab row, leave it open, or raise it to show many more rows over a small player. A flick carries into the next size, you can catch it mid-motion, and the arrow keys, Home, End and Enter on the focusable handle do the same for the keyboard and screen readers. The player now hugs the recording instead of leaving empty space beside a tall one.

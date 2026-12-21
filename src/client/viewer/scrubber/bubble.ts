@@ -1,5 +1,8 @@
 import { formatClock } from '../../../shared/replay.ts';
-import { clampCentre } from '../scrubber-marks.ts';
+import { bubbleLabel, clampCentre } from '../scrubber-marks.ts';
+
+/** The bubble's widest (scrubber.css) less its padding, time and separator, over a 12 px character. */
+const lineChars = (span: number) => Math.max(12, Math.floor((Math.min(420, span) - 80) / 7));
 
 /** Share of the remaining distance the bubble covers per 60 Hz frame: settles in ~60 ms, never overshoots. */
 const FOLLOW = 0.55;
@@ -60,7 +63,7 @@ export function createBubble(elements: BubbleElements, inset: number, span: numb
         text = nextText;
       }
       if (nextLabel !== label) {
-        labelEl.textContent = nextLabel;
+        labelEl.textContent = nextKind === 'error' || nextKind === 'slow' ? bubbleLabel(nextLabel, lineChars(span)) : nextLabel;
         label = nextLabel;
         measure = true;
       }
