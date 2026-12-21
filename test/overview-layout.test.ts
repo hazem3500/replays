@@ -3,14 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { resolveLayout } from '../src/client/viewer/overview/layout/defaults.ts';
-import {
-  bucketed,
-  goodTone,
-  seriesPoints,
-  totalWithProgress,
-  valueAt,
-  type LayoutData,
-} from '../src/client/viewer/overview/layout/series.ts';
+import { bucketed, goodTone, seriesPoints, valueAt, type LayoutData } from '../src/client/viewer/overview/layout/series.ts';
 import { assertOverviewLayout } from '../src/shared/overview-layout.ts';
 
 const data: LayoutData = {
@@ -33,17 +26,6 @@ describe('overview layout series', () => {
     expect(bucketed(seriesPoints({ series: 'network.requests' }, data), undefined, 3000, 3)).toEqual([1, 0, 1]);
   });
 
-  it('leads with the recording total and trails the playhead count', () => {
-    const failed = seriesPoints({ series: 'network.failed' }, data);
-    expect(totalWithProgress(failed, undefined, 1000, 3000)).toEqual({ total: 1, soFar: 0 });
-    expect(totalWithProgress(failed, undefined, 2500, 3000)).toEqual({ total: 1, soFar: undefined });
-  });
-
-  it('leaves a series the recorder never measured without a total', () => {
-    const fps = seriesPoints({ series: 'perf.fps', agg: 'latest' }, data);
-    expect(totalWithProgress(fps, 'latest', 2000, 3000).total).toBeUndefined();
-  });
-
   it('reports a series the recorder never measured instead of drawing zeros', () => {
     const fps = seriesPoints({ series: 'perf.fps', agg: 'latest' }, data);
     expect(fps.captured).toBe(false);
@@ -62,10 +44,22 @@ describe('overview layout defaults', () => {
   it('fills every empty slot from the session and shows paths only', () => {
     const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, data, 3000);
     expect(resolved.verdict.result).toBe('fail');
-    expect(resolved.verdict.summary).toContain('GET /api/coupons/SPRING10');
+    expect(resolved.failure).toMatchObject({ what: 'GET /api/coupons/SPRING10', at: 2100, tab: 'network' });
+    expect(resolved.changes.metrics.map((metric) => metric.label)).toEqual(['Requests', 'Failed request', 'Console error']);
     expect(resolved.lookHere).toHaveLength(3);
     expect(resolved.lookHere[0]).toMatchObject({ tab: 'network', filter: 'failed', at: 2100 });
     expect(Object.values(resolved.sources).every((source) => source === 'default')).toBe(true);
+  });
+
+  it('names a console error as the first failure when it comes before any failed request', () => {
+    const early = { ...data, console: [{ at: 900, level: 'error' as const, message: 'Cart is empty' }] };
+    const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, early, 3000);
+    expect(resolved.failure).toEqual({ what: 'Cart is empty', at: 900, tab: 'console' });
+  });
+
+  it('names no first failure for a clean recording', () => {
+    const clean = { ...data, requests: data.requests.slice(0, 1), console: [] };
+    expect(resolveLayout({ version: 2, layout: 'review', slots: {} }, clean, 3000).failure).toBeUndefined();
   });
 
   it('keeps notes people added beside the default moments', () => {

@@ -3,6 +3,8 @@ import type { ReplayStep } from '../../../shared/replay.ts';
 import { countAtOrBefore } from '../../timeline.ts';
 
 export interface OverviewRequest {
+  /** The Network row's id, so a link to this request can open that row. */
+  id?: string;
   at: number;
   method: string;
   url: string;
