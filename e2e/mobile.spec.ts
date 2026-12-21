@@ -68,7 +68,7 @@ test('the search grows from its icon across the row, finds a replay and closes b
   await expect.poll(async () => (await slot.boundingBox())?.x).toBe(rest.x);
 });
 
-test('open, play, scrub by touch, switch tabs, fold and unfold the panel', async ({ page, context }) => {
+test('open, play, scrub by touch, switch tabs on a wide recording', async ({ page, context }) => {
   await openReplay(page, viewer());
   await noPageScroll(page);
   await page.getByRole('button', { name: 'Play', exact: true }).tap();
@@ -90,24 +90,6 @@ test('open, play, scrub by touch, switch tabs, fold and unfold the panel', async
   await expect(page.getByTestId('steps-tab')).toBeVisible();
   await page.getByTestId('network-tab').tap();
   await expect(page.getByTestId('network-tab')).toHaveAttribute('aria-selected', 'true');
-
-  // One fold model, as on desktop: the chevron folds the panel to its tab row and the player grows.
-  const stageOpen = (await page.getByTestId('replay-player').boundingBox())!.height;
-  const fold = page.getByTestId('inspector-collapse');
-  await expect(fold).toHaveAccessibleName('Collapse panel');
-  await fold.tap();
-  await expect(fold).toHaveAccessibleName('Expand panel');
-  await expect(fold).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(async () => (await page.getByTestId('replay-player').boundingBox())!.height).toBeGreaterThan(stageOpen + 100);
-  await expect(page.getByRole('tablist', { name: 'Replay diagnostics' })).toBeInViewport({ ratio: 1 });
-  await noPageScroll(page);
-  // Remembered across visits.
-  await page.reload();
-  await expect(page.getByTestId('inspector-collapse')).toHaveAccessibleName('Expand panel');
-  // A tab tap while folded opens the panel on that tab.
-  await page.getByTestId('console-tab').tap();
-  await expect(page.getByTestId('inspector-collapse')).toHaveAccessibleName('Collapse panel');
-  await expect(page.getByTestId('console-tab')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('the steps tab lists the steps and a tap seeks', async ({ page }) => {

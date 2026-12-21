@@ -21,6 +21,11 @@ const FLICK = 600;
 /** Past the ends the sheet follows the finger at this fraction. */
 const RESISTANCE = 0.3;
 
+/** Only a portrait recording can use the extra stage height on a phone. Compare has its own stage. */
+export function canFoldPanel(mobile: boolean, compare: boolean, ratio: number) {
+  return !mobile || compare || ratio < 1;
+}
+
 /** The height of a stage that fills `width` at `ratio` (width / height), capped at `cap`. */
 export function stageHeight(width: number, ratio: number, cap: number) {
   return Math.min(cap, width / ratio);
@@ -47,13 +52,15 @@ export function sheetStops(input: {
     const stage = stageHeight(input.width, input.ratio, stageCap(raised, input.screen));
     return Math.max(input.handle, Math.round(input.available - input.chrome - stage));
   };
-  return { folded: input.handle, default: rest(false), raised: Math.max(rest(true), rest(false)) };
+  const open = rest(false);
+  // why: a wide recording already fills the phone width. Folding would only add empty space above and below it.
+  return { folded: input.ratio >= 1 ? open : input.handle, default: open, raised: Math.max(rest(true), open) };
 }
 
 /** Beyond the ends the sheet gives way slowly instead of stopping dead. */
 export function withResistance(height: number, stops: SheetStops) {
   if (height > stops.raised) return stops.raised + (height - stops.raised) * RESISTANCE;
-  if (height < stops.folded) return stops.folded - (stops.folded - height) * RESISTANCE;
+  if (height < stops.folded) return stops.folded === stops.default ? stops.default : stops.folded - (stops.folded - height) * RESISTANCE;
   return height;
 }
 

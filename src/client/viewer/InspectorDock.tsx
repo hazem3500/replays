@@ -32,6 +32,7 @@ const ICON_TABS_BELOW = 480;
 const OPEN_PANEL = '.inspector-panel:not([data-ending-style]):not([hidden])';
 
 export interface DockFold {
+  canFold?: boolean;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
 }
@@ -211,7 +212,7 @@ export function InspectorDock({
           <TabsIndicator className="inspector-tab-indicator" />
         </TabsList>
         {trailing}
-        {fold ? <FoldControl fold={fold} compact={compact} /> : null}
+        {fold && fold.canFold !== false ? <FoldControl fold={fold} compact={compact} /> : null}
       </div>
       <DockReady value={ready}>{children}</DockReady>
     </Tabs>

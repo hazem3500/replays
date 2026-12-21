@@ -47,7 +47,7 @@ test('on a phone the comment composer sits on the bottom safe area, 8 px over it
   await expect.poll(() => composerGap(page)).toBe(8);
 
   await page.locator('.comment-composer-input').blur();
-  await page.getByTestId('inspector-collapse').tap();
+  await page.getByTestId('network-tab').tap();
   await expect(page.locator('.comment-composer-box')).toBeHidden();
   const shell = await page.locator('.app-shell[data-mobile]').evaluate((element) => getComputedStyle(element).paddingBottom);
   expect(shell).toBe('34px');
