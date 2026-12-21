@@ -389,6 +389,9 @@ function PhoneSkeleton({ hint, tab }: { hint: OpenHint | undefined; tab: string 
         </section>
       </div>
       <div className="inspector" aria-hidden="true">
+        <div className="sheet-handle" aria-hidden="true">
+          <span className="sheet-grip" />
+        </div>
         <LoadingTabs mobile steps={hint?.steps} tab={tab} />
         <LoadingPanel tab={tab} />
       </div>
