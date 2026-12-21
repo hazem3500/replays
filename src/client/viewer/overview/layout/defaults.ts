@@ -91,10 +91,14 @@ function facts(data: LayoutData) {
 }
 
 /** A request wins a tie with a console error at the same moment: the error is usually its echo. */
+const earliest = <Row extends { at: number }>(rows: readonly Row[]) =>
+  rows.reduce<Row | undefined>((first, row) => (first && first.at <= row.at ? first : row), undefined);
+
 export function firstFailure(data: LayoutData): FirstFailure | undefined {
   const { failed, errors } = facts(data);
-  const request = failed[0];
-  const error = errors[0];
+  // why: imported bundles need not list rows in time order, so the earliest is found, not assumed first.
+  const request = earliest(failed);
+  const error = earliest(errors);
   if (request && (!error || request.at <= error.at))
     return {
       what: `${request.method} ${shortUrl(request.url)}`,
@@ -125,8 +129,9 @@ function defaultHero(data: LayoutData, duration: number): LayoutHero {
 
 function defaultCards(data: LayoutData, duration: number): LayoutCard[] {
   const { failed, errors, warns, slow, named } = facts(data);
-  const request = failed[0];
-  const error = errors[0];
+  // why: imported bundles need not list rows in time order, so the earliest is found, not assumed first.
+  const request = earliest(failed);
+  const error = earliest(errors);
   const warn = warns[0];
   const last = named.at(-1);
   const candidates: (LayoutCard | undefined)[] = [

@@ -57,6 +57,24 @@ describe('overview layout defaults', () => {
     expect(resolved.failure).toEqual({ what: 'Cart is empty', at: 900, tab: 'console' });
   });
 
+  it('names the earliest failure even when the recording lists rows out of time order', () => {
+    const shuffled = {
+      ...data,
+      requests: [
+        { ...data.requests[1]!, at: 3000 },
+        { ...data.requests[1]!, at: 2500, url: 'https://shop.test/api/late' },
+      ],
+      console: [
+        { at: 5000, level: 'error' as const, message: 'Late error' },
+        { at: 1000, level: 'error' as const, message: 'Early error' },
+      ],
+    };
+    const layout = { version: 2 as const, layout: 'review' as const, slots: {} };
+    expect(resolveLayout(layout, shuffled, 6000).failure).toEqual({ what: 'Early error', at: 1000, tab: 'console' });
+    const noConsole = { ...shuffled, console: [] };
+    expect(resolveLayout(layout, noConsole, 6000).failure).toMatchObject({ what: 'GET /api/late', at: 2500 });
+  });
+
   it('names no first failure for a clean recording', () => {
     const clean = { ...data, requests: data.requests.slice(0, 1), console: [] };
     expect(resolveLayout({ version: 2, layout: 'review', slots: {} }, clean, 3000).failure).toBeUndefined();
