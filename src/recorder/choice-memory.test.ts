@@ -26,7 +26,8 @@ const initialOf = (host: Host) => offerOf(host).initial;
 /** why: happy-dom gives a test page its own URL through a window API that its `Window` type does not declare. */
 const setUrl = (url: string) => {
   const api: unknown = Reflect.get(window, 'happyDOM');
-  if (typeof api === 'object' && api !== null && 'setURL' in api && typeof api.setURL === 'function') api.setURL(url);
+  const set: unknown = typeof api === 'object' && api !== null ? Reflect.get(api, 'setURL') : undefined;
+  if (typeof set === 'function') Reflect.apply(set, api, [url]);
 };
 const COOKIE_NAME = 'replays-recorder-choice';
 const cookie = () => document.cookie.split('; ').find((part) => part.startsWith(`${COOKIE_NAME}=`));

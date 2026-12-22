@@ -165,6 +165,9 @@ function offersAnything(host: Host, cap: Cap, bodiesAllowed: boolean): boolean {
   return Boolean(host.choices) && (cap.text || cap.inputs || cap.media || bodiesAllowed || interfaceListed);
 }
 
+/** invariant: a customer recorder reads and writes nothing, whatever `remember` says. */
+const staffMemory = (host: Host) => (host.choices?.by === 'customer' ? undefined : choiceMemory(host.choices?.remember));
+
 /**
  * The host's `choices`, capped by its `privacy` and `capture`. invariant: a host whose own privacy hides text, inputs
  * and media and reads no body offers nothing, and every choice, whatever its source, is reduced to what is offered. For
@@ -184,8 +187,7 @@ export function recorderChoices(host: Host, build: SettingsBuilder) {
   const diagnostics = host.choices?.diagnostics === true;
   const active = modes.length > 1 || profiles.length > 1 || bodiesAllowed || diagnostics;
   const defaults = host.choices?.defaults;
-  // invariant: a customer recorder reads and writes nothing, whatever `remember` says.
-  const memory = customer ? undefined : choiceMemory(host.choices?.remember);
+  const memory = staffMemory(host);
   const rules: Rules = { modes, customer, ...(defaults ? { defaults } : {}), bodiesAllowed };
   // invariant: only `accept` adds to it, so a customer's looser choice must come from the options step.
   const picked = new WeakSet<RecordingChoice>();
@@ -251,6 +253,6 @@ export function recorderChoices(host: Host, build: SettingsBuilder) {
       return result;
     },
     // why: diagnostics and a fresh page load are kept only once a recording starts, so this saves the rest on each pick.
-    onChange: memory && active ? (choice: RecordingChoice) => memory.saveShared(settle(choice, true)) : undefined,
+    onChange: active ? memory && ((choice: RecordingChoice) => memory.saveShared(settle(choice, true))) : undefined,
   };
 }

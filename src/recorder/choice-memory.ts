@@ -93,7 +93,7 @@ export function choiceMemory(remember: RecorderChoices['remember']): ChoiceMemor
       const shared = sharedOnly(choice);
       quietly(() => {
         const kept = attempt(stored);
-        const rest = Object.fromEntries(OWN.map((own) => [own, kept[own]]).filter(([, value]) => value !== undefined));
+        const rest = Object.fromEntries(OWN.map((own): [string, unknown] => [own, kept[own]]).filter(([, value]) => value !== undefined));
         localStorage.setItem(key, JSON.stringify({ ...rest, ...shared }));
       });
       share(shared);
