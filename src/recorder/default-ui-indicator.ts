@@ -9,6 +9,11 @@ import type { RecorderUi } from './types.ts';
 
 type IndicatorContext = Parameters<RecorderUi['showIndicator']>[0];
 
+function warningFor(remainingMs: number): 'final' | 'soon' | 'none' {
+  if (remainingMs <= 10000) return 'final';
+  return remainingMs <= 30000 ? 'soon' : 'none';
+}
+
 /**
  * Fills the floating pill with the recording indicator: the pulse, the elapsed time, Stop and, when the recorder
  * offers it, the quiet cancel control after Stop. Returns what to undo when the pill shows something else.
@@ -39,7 +44,7 @@ export function mountIndicator(
   let warning = 'none';
   const tick = (announce: boolean) => {
     const remaining = maxDurationMs - (Date.now() - startedAt);
-    const next = remaining <= 10000 ? 'final' : remaining <= 30000 ? 'soon' : 'none';
+    const next = warningFor(remaining);
     shell.dataset.warning = next;
     if (!announce) return;
     if (next !== warning && next !== 'none')

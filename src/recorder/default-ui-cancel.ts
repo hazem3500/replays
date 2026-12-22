@@ -31,8 +31,7 @@ export function cancelControl(
   const onPress = (event: Event) => {
     pressing = event.type === 'pointerdown';
   };
-  // why: it stands down on the click, never on the press. Standing down narrows the pill, which would move Stop out
-  // from under a pointer that is still down and swallow a press on Stop.
+  // why: standing down on the press would narrow the pill and move Stop out from under a pointer that is still down.
   const onClickElsewhere = (event: Event) => {
     if (!event.composedPath().includes(node)) disarm();
   };

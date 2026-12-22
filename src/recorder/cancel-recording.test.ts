@@ -76,6 +76,10 @@ describe('cancelling a recording from the indicator', () => {
     shown[0]?.cancel?.();
     expect(globalThis.fetch).toBe(pageFetch);
   });
+});
+
+describe('recording again after a cancel', () => {
+  afterEach(() => sessionStorage.clear());
 
   it('lets a new recording start straight away and sends only that one', async () => {
     const { recorder, shown, transport, rrweb, recordingStarted } = harness({ prompts: { consent: false, review: false } });

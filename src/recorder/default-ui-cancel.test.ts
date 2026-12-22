@@ -15,7 +15,7 @@ function recording() {
   return { ui, stop, cancel };
 }
 
-describe('default recorder cancel control', () => {
+function fakeClock() {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -23,6 +23,10 @@ describe('default recorder cancel control', () => {
     document.body.innerHTML = '';
     vi.useRealTimers();
   });
+}
+
+describe('default recorder cancel control', () => {
+  fakeClock();
 
   it('sits after Stop as a named icon button', () => {
     recording();
@@ -73,6 +77,10 @@ describe('default recorder cancel control', () => {
     cancelButton().click();
     expect(cancel).not.toHaveBeenCalled();
   });
+});
+
+describe('default recorder cancel control while it waits for the second press', () => {
+  fakeClock();
 
   it.each([
     ['Escape', () => cancelButton().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))],
