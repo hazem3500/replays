@@ -27,7 +27,7 @@ button.primary:hover, a.primary:hover { background: color-mix(in srgb, var(--r-p
 button.primary:active, a.primary:active { background: color-mix(in srgb, var(--r-primary) 80%, var(--r-fg)); }
 :is(button, a):focus-visible { outline: 2px solid var(--r-primary); outline-offset: 2px; }
 .pill:focus-visible { outline: 2px solid var(--r-primary); outline-offset: 2px; }
-.pill { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; inline-size: max-content; max-inline-size: calc(100vw - 24px); min-block-size: var(--pill-h); padding: calc(var(--pill-inset) - 1px) calc(var(--pill-inset) - 1px) calc(var(--pill-inset) - 1px) 13px; border-radius: calc(var(--pill-h) / 2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 2px 6px -2px rgb(0 0 0 / .12), 0 12px 32px -12px rgb(0 0 0 / .4); outline: none; }
+.pill { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; inline-size: max-content; max-inline-size: calc(100vw - 24px); min-block-size: var(--pill-h); padding: calc(var(--pill-inset) - 1px); padding-inline-start: 13px; border-radius: calc(var(--pill-h) / 2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 2px 6px -2px rgb(0 0 0 / .12), 0 12px 32px -12px rgb(0 0 0 / .4); outline: none; }
 .pill[hidden] { display: none; }
 .pill[data-phase=uploading] { padding-inline-end: 15px; }
 .pill[data-custom=true] { inline-size: min(440px, calc(100vw - 24px)); padding-block: 8px; border-radius: max(12px, calc(var(--r-radius) + 6px)); }

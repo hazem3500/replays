@@ -71,6 +71,8 @@ export function updateText(container: HTMLElement, text: string): void {
   else {
     state = { text, glyphs: [], animations: new Set(), originalLabel: container.getAttribute('aria-label') };
     states.set(container, state);
+    // why: glyphs are separate inline boxes, so on a right-to-left page Latin text would be laid out back to front.
+    if (!container.hasAttribute('dir')) container.dir = 'auto';
   }
   state.text = text;
   container.setAttribute('aria-label', text);

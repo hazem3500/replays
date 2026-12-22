@@ -119,6 +119,12 @@ describe('recorder text motion', () => {
     expect(pending.every((animation) => vi.mocked(animation.cancel).mock.calls.length === 1)).toBe(true);
   });
 
+  it('lets the text decide its own direction, so Latin glyphs keep their order on a right-to-left page', () => {
+    const node = target();
+    updateText(node, 'Recording');
+    expect(node.dir).toBe('auto');
+  });
+
   it('groups whole words so recording labels cannot wrap between individual glyphs', () => {
     const node = target();
     updateText(node, 'Recording sent');
