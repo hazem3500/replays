@@ -154,11 +154,15 @@ async function attestIndicator(ui: RecorderUi, context: ContractContext): Promis
   const { control, render, selectors } = context;
   let attested: Element | undefined;
   let stops = 0;
+  let cancels = 0;
   const hide = ui.showIndicator({
     startedAt: Date.now(),
     maxDurationMs: 180000,
     stop: () => {
       stops++;
+    },
+    cancel: () => {
+      cancels++;
     },
     attestStop(element) {
       attested = element;
@@ -174,6 +178,7 @@ async function attestIndicator(ui: RecorderUi, context: ContractContext): Promis
     assert.ok(Boolean(stop.closest('[data-recorder-ui]')) || (root instanceof ShadowRoot && root.host.hasAttribute('data-recorder-ui')));
     stop.click();
     assert.equal(stops, 1);
+    assert.equal(cancels, 0, 'Stop must not cancel the recording');
   } finally {
     hide();
   }

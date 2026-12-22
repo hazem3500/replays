@@ -27,7 +27,7 @@ button.primary:hover, a.primary:hover { background: color-mix(in srgb, var(--r-p
 button.primary:active, a.primary:active { background: color-mix(in srgb, var(--r-primary) 80%, var(--r-fg)); }
 :is(button, a):focus-visible { outline: 2px solid var(--r-primary); outline-offset: 2px; }
 .pill:focus-visible { outline: 2px solid var(--r-primary); outline-offset: 2px; }
-.pill { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; inline-size: max-content; max-inline-size: calc(100vw - 24px); min-block-size: var(--pill-h); padding: calc(var(--pill-inset) - 1px) calc(var(--pill-inset) - 1px) calc(var(--pill-inset) - 1px) 13px; border-radius: calc(var(--pill-h) / 2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 2px 6px -2px rgb(0 0 0 / .12), 0 12px 32px -12px rgb(0 0 0 / .4); outline: none; }
+.pill { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; inline-size: max-content; max-inline-size: calc(100vw - 24px); min-block-size: var(--pill-h); padding: calc(var(--pill-inset) - 1px); padding-inline-start: 13px; border-radius: calc(var(--pill-h) / 2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 2px 6px -2px rgb(0 0 0 / .12), 0 12px 32px -12px rgb(0 0 0 / .4); outline: none; }
 .pill[hidden] { display: none; }
 .pill[data-phase=uploading] { padding-inline-end: 15px; }
 .pill[data-custom=true] { inline-size: min(440px, calc(100vw - 24px)); padding-block: 8px; border-radius: max(12px, calc(var(--r-radius) + 6px)); }
@@ -65,6 +65,12 @@ button.primary:active, a.primary:active { background: color-mix(in srgb, var(--r
 .pill .finish-button.finish-button.finish-button:active { background: color-mix(in srgb, var(--r-danger) 30%, transparent); }
 .pill :is(button, a):focus-visible { outline-offset: 1px; }
 .pill .finish-button:focus-visible { outline-color: var(--r-danger); }
+.pill .cancel-button { margin-inline-start: -4px; }
+.pill .cancel-button[data-armed] { inline-size: auto; padding-inline: 12px; background: var(--r-danger); color: var(--r-bg); }
+.pill .cancel-button[data-armed]:hover { background: color-mix(in srgb, var(--r-danger) 88%, var(--r-fg)); color: var(--r-bg); }
+.pill .cancel-button[data-armed]:active { background: color-mix(in srgb, var(--r-danger) 80%, var(--r-fg)); }
+.pill .cancel-button[data-armed]:focus-visible { outline-color: var(--r-danger); outline-offset: 2px; }
+.cancel-label { display: block; transition: opacity 160ms var(--r-ease), transform 160ms var(--r-ease); }
 .stop-icon { display: block; width: 10px; height: 10px; flex-shrink: 0; border-radius: 2.5px; background: currentColor; transition: transform 160ms var(--r-ease), border-radius 160ms var(--r-ease); }
 .status-spinner { display: block; box-sizing: border-box; width: 16px; height: 16px; flex-shrink: 0; border: 2px solid color-mix(in srgb, var(--r-fg) 22%, transparent); border-top-color: var(--r-primary); border-radius: 50%; }
 button:disabled { opacity: .6; cursor: default; }
@@ -73,7 +79,8 @@ button:disabled { opacity: .6; cursor: default; }
   .finish-button:is(:hover, :focus-visible) .stop-icon { transform: scale(1.12); border-radius: 3px; }
   :is(button, a):is(:hover, :focus-visible) > .icon-open { transform: translate(1px, -1px); }
   :is(button, a):is(:hover, :focus-visible) > .icon-close { transform: rotate(90deg); }
+  @starting-style { .cancel-label { opacity: 0; transform: scale(.92); } }
 }
 @media (pointer: coarse) { :host { --pill-h: 56px; } button { min-height: 44px; } }
-@media (forced-colors: active) { .dot, .stop-icon { background: CanvasText; } }
+@media (forced-colors: active) { .dot, .stop-icon { background: CanvasText; } .pill .cancel-button[data-armed] { outline: 1px solid ButtonText; } }
 `;

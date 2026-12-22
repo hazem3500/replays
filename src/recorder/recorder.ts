@@ -206,6 +206,7 @@ export function createRecorder(options: RecorderOptions): Recorder {
           isCurrent: () => session === current,
           stop: (reason) => recorder.stop(reason),
           attestStop: (element) => recorder.attestStop(element),
+          cancel: () => recorder.discard(),
         });
       } catch (error) {
         teardownSession();

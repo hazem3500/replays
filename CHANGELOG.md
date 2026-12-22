@@ -5,6 +5,7 @@ and the project aims to follow [Semantic Versioning](https://semver.org/) once i
 
 ## [Unreleased]
 
+- Recorder: a recording can be cancelled. The default pill shows a quiet X after Stop; one press turns it into a Discard button in the same place and a second press throws the recording away, so nothing is sent or kept and a new recording can start at once. It goes back to the X after five seconds, on Escape, when focus leaves or on a press elsewhere, so a stray click never loses a recording. Custom UIs get an optional `cancel()` in the `showIndicator` context and keep working without it. New messages: `cancel`, `cancelConfirm` and `cancelConfirmHint`.
 - Viewer: something a recorded page closed stays closed after seeking. Before, seeking forward past a dialog closing and then back could leave the dialog drawn to the end of the replay, in the viewer, thumbnails, compare and exports. Playback no longer changes the recorded events, and a seek that ends on a pointer move no longer applies the events before it twice.
 - Viewer: the Overview's "First failure" link names the earliest failed request or console error even when an imported recording lists them out of time order.
 - Viewer: a wide recording on a phone stops at its natural height instead of folding into empty space. The sheet grip has a 44 px touch target.

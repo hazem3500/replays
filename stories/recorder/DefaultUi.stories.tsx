@@ -12,7 +12,18 @@ const meta = {
   argTypes: {
     state: {
       control: 'select',
-      options: ['options', 'options-capped', 'consent', 'recording', 'final-seconds', 'review', 'uploading', 'sent', 'failed'],
+      options: [
+        'options',
+        'options-capped',
+        'consent',
+        'recording',
+        'cancel-armed',
+        'final-seconds',
+        'review',
+        'uploading',
+        'sent',
+        'failed',
+      ],
     },
     theme: { control: 'inline-radio', options: ['dark', 'light'] },
     palette: { control: 'inline-radio', options: ['replays', 'host'] },
@@ -97,7 +108,22 @@ export const Recording: Story = {
   play: async () => {
     await visible('1:13');
     await inRecorderUi(() => recorderUi.button(defaultRecorderMessages.stop));
+    await inRecorderUi(() => recorderUi.button(defaultRecorderMessages.cancel));
   },
+};
+
+/** After one press on the cancel control: it reads Discard, and only a second press throws the recording away. */
+export const CancelArmed: Story = {
+  args: { state: 'cancel-armed' },
+  play: async () => {
+    await inRecorderUi(() => recorderUi.button(defaultRecorderMessages.cancelConfirm));
+    await inRecorderUi(() => recorderUi.button(defaultRecorderMessages.stop));
+  },
+};
+
+export const CancelArmedPhone: Story = {
+  args: { state: 'cancel-armed' },
+  globals: { viewport: { value: 'narrow', isRotated: false } },
 };
 
 export const Uploading: Story = {
@@ -174,6 +200,9 @@ const german: DefaultUiStageProps['copy'] = {
     consentDecline: 'Nicht jetzt',
     recording: 'Aufnahme',
     stop: 'Beenden',
+    cancel: 'Aufnahme abbrechen',
+    cancelConfirm: 'Verwerfen',
+    cancelConfirmHint: 'Verwerfen drücken, um die Aufnahme zu löschen',
     uploading: 'Wird gesendet…',
     sent: ({ reference }) => `Aufnahme gesendet (${reference})`,
     failed: 'Senden fehlgeschlagen',
