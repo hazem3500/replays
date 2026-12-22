@@ -310,6 +310,11 @@ describe('public API', () => {
     expectTypeOf<RecorderOptions['choices']>().toEqualTypeOf<RecorderChoices | undefined>();
     expectTypeOf<NonNullable<RecorderUi['chooseOptions']>>().returns.resolves.toEqualTypeOf<RecordingChoice | undefined>();
     expectTypeOf<NonNullable<RecorderUi['chooseOptions']>>().parameter(0).toHaveProperty('offer').toEqualTypeOf<RecordingChoiceOffer>();
+    expectTypeOf<NonNullable<RecorderUi['chooseOptions']>>()
+      .parameter(0)
+      .toHaveProperty('onChange')
+      .toEqualTypeOf<((choice: RecordingChoice) => void) | undefined>();
+    expectTypeOf<NonNullable<RecorderChoices['remember']>>().toEqualTypeOf<boolean | { cookieDomain: string }>();
   });
 
   it('publishes typed content-free event subscriptions', () => {

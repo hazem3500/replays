@@ -262,7 +262,7 @@ function addStyles(root: ShadowRoot) {
  * menu with the profile and masking choices. Resolves with the choice on Record, or undefined on close, Escape, abort
  * or dismissal.
  */
-export function chooseOptions({ offer, signal }: ChooseContext, deps: OptionsStepDeps): Promise<RecordingChoice | undefined> {
+export function chooseOptions({ offer, signal, onChange }: ChooseContext, deps: OptionsStepDeps): Promise<RecordingChoice | undefined> {
   ({ element, icon } = deps.dom);
   return new Promise((resolve) => {
     const settle = (value?: RecordingChoice) => resolve(value);
@@ -277,6 +277,7 @@ export function chooseOptions({ offer, signal }: ChooseContext, deps: OptionsSte
     let choice: RecordingChoice = { ...offer.initial };
     const menu = wireMenu(parts, (item) => {
       choice = picked(choice, item);
+      onChange?.(choice);
       render(parts, choice);
       menu.close(true);
     });
