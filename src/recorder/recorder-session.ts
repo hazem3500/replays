@@ -94,6 +94,8 @@ export interface SessionWiring {
   isCurrent: () => boolean;
   stop: (reason: StopReason) => void;
   attestStop: (element: Element) => () => void;
+  /** Throws the session away; the indicator's cancel control calls it. */
+  cancel: () => void;
 }
 
 function wireNetwork(current: Session, wiring: SessionWiring, grow: (bytes: number) => void): void {
@@ -154,9 +156,11 @@ function wireEnds(current: Session, wiring: SessionWiring): void {
   current.cleanups.push(() => removeEventListener('pagehide', onPageHide));
   if (options.ui) {
     const stop = stopIfCurrent('user');
-    current.cleanups.push(
-      options.ui.showIndicator({ startedAt: current.startedAt, maxDurationMs: limits.maxDurationMs, attestStop: wiring.attestStop, stop }),
-    );
+    const cancel = () => {
+      if (wiring.isCurrent()) wiring.cancel();
+    };
+    const { startedAt } = current;
+    current.cleanups.push(options.ui.showIndicator({ startedAt, maxDurationMs: limits.maxDurationMs, attestStop: wiring.attestStop, stop, cancel }));
   }
 }
 

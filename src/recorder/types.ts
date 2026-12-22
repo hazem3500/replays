@@ -95,6 +95,11 @@ export type RecorderUi = {
     maxDurationMs: number;
     stop: () => void;
     attestStop?: (element: Element) => () => void;
+    /**
+     * Throws the recording away without sending it, like `recorder.discard()`. Offered by the recorder; an indicator
+     * may show a cancel control that calls it, and should guard it against a stray click.
+     */
+    cancel?: () => void;
   }): () => void;
   /**
    * Optional step before consent. `request()` calls it only when `choices` offers a real choice; resolve with the

@@ -28,6 +28,12 @@ export type RecorderMessages = {
   recording: string;
   /** Accessible name and tooltip of the Stop control. */
   stop: string;
+  /** Accessible name and tooltip of the indicator's cancel control, which throws the recording away. */
+  cancel: string;
+  /** The cancel control's label after the first press; pressing it again discards the recording. */
+  cancelConfirm: string;
+  /** Announced, and shown as the tooltip, while the cancel control waits for the second press. */
+  cancelConfirmHint: string;
   /** Announced once when 30 seconds remain. */
   warningSoon: (params: { seconds: number }) => string;
   /** Announced once when 10 seconds remain. */
@@ -172,6 +178,9 @@ export const defaultRecorderMessages: RecorderMessages = {
   consentDecline: 'Not now',
   recording: 'Recording',
   stop: 'Stop',
+  cancel: 'Cancel recording',
+  cancelConfirm: 'Discard',
+  cancelConfirmHint: 'Press Discard to throw this recording away',
   warningSoon: ({ seconds }) => `${seconds} seconds left`,
   warningFinal: ({ seconds }) => `${seconds} seconds left`,
   reviewTitle: 'Send recording?',

@@ -9,6 +9,7 @@ export type DefaultUiState =
   | 'options-capped'
   | 'consent'
   | 'recording'
+  | 'cancel-armed'
   | 'final-seconds'
   | 'review'
   | 'uploading'
@@ -37,6 +38,9 @@ const FIXED_NOW = new Date('2026-10-27T12:00:00.000Z').getTime();
 
 type Shown = { hide?: () => void; abort: AbortController };
 
+const pressCancel = () =>
+  document.querySelector('[data-recorder-ui]')?.shadowRoot?.querySelector<HTMLElement>('[data-recorder-action=cancel]')?.click();
+
 function show(ui: ReturnType<typeof createDefaultUi>, state: DefaultUiState): Shown {
   const abort = new AbortController();
   if (state === 'options' || state === 'options-capped') {
@@ -60,17 +64,19 @@ function show(ui: ReturnType<typeof createDefaultUi>, state: DefaultUiState): Sh
     void ui.confirmUpload({ summary, signal: abort.signal });
     return { abort };
   }
-  if (state === 'recording' || state === 'final-seconds') {
+  if (state === 'recording' || state === 'final-seconds' || state === 'cancel-armed') {
     const shown: Shown = { abort };
     const hideIndicator = ui.showIndicator({
-      startedAt: FIXED_NOW - (state === 'recording' ? 73_000 : 174_000),
+      startedAt: FIXED_NOW - (state === 'final-seconds' ? 174_000 : 73_000),
       maxDurationMs: 180_000,
       stop: () => {
         hideIndicator();
         shown.hide = ui.showUploading();
       },
+      cancel: () => ui.dismiss(),
     });
     shown.hide = hideIndicator;
+    if (state === 'cancel-armed') pressCancel();
     return shown;
   }
   if (state === 'uploading') return { abort, hide: ui.showUploading() };

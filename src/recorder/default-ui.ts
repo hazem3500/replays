@@ -3,6 +3,7 @@ import { element, link, safeHref } from './default-ui-dom.ts';
 import { appendCompletionControls } from './completion-controls.ts';
 import { DEFAULT_UI_STYLES } from './default-ui-styles.ts';
 import { icon } from './default-ui-icons.ts';
+import { mountIndicator } from './default-ui-indicator.ts';
 import { RECORDER_THEME_PRESETS } from './default-ui-themes.ts';
 import { createRecorderFormat } from './format.ts';
 import { focusReturn, trapFocus } from './kit/index.ts';
@@ -10,7 +11,6 @@ import { resolveRecorderMessages } from './messages.ts';
 import { createUploadActivity } from './upload-activity.ts';
 import { createStatusSpinner } from './status-spinner.ts';
 import { uploadRecovery } from './upload-recovery.ts';
-import { startRecordingPulse } from './recording-pulse.ts';
 import { cleanupText, updateText } from './text-motion.ts';
 import { enterDialog, hideSurface as exitSurface, showSurface, type FloatingSurface } from './surface-motion.ts';
 import type { RecorderUi, UploadDecision } from './types.ts';
@@ -95,11 +95,8 @@ export function createDefaultUi(
   };
   let floating: FloatingSurface | undefined;
   let renderCleanup: (() => void) | undefined;
-  let timer: ReturnType<typeof setInterval> | undefined;
   let generation = 0;
   const clearContent = () => {
-    if (timer) clearInterval(timer);
-    timer = undefined;
     renderCleanup?.();
     renderCleanup = undefined;
   };
@@ -245,45 +242,10 @@ export function createDefaultUi(
         hide: hideSurface,
         onCleanup: (cleanup) => (renderCleanup = cleanup),
       }),
-    showIndicator: ({ startedAt, maxDurationMs, stop, attestStop }) => {
-      const { content, label } = surface('recording', messages.recording);
-      label.className = 'message recording-label';
-      updateText(label, messages.recording);
-      const time = element('span', { className: 'time' });
-      updateText(time, format.elapsed(Date.now() - startedAt));
-      const dot = element('span', { className: 'dot' });
-      dot.setAttribute('aria-hidden', 'true');
-      const square = element('span', { className: 'stop-icon' });
-      square.setAttribute('aria-hidden', 'true');
-      const stopButton = element(
-        'button',
-        { type: 'button', className: 'icon-button finish-button', title: messages.stop, onclick: stop },
-        [square],
-      );
-      stopButton.setAttribute('aria-label', messages.stop);
-      stopButton.dataset.recorderAction = 'stop';
-      content.append(dot, label, time, stopButton);
-      renderCleanup = startRecordingPulse(dot);
-      const releaseStop = attestStop?.(stopButton);
-      let warning = 'none';
-      const tick = (announce: boolean) => {
-        const remaining = maxDurationMs - (Date.now() - startedAt);
-        const next = remaining <= 10000 ? 'final' : remaining <= 30000 ? 'soon' : 'none';
-        if (floating) floating.shell.dataset.warning = next;
-        if (!announce) return;
-        if (next !== warning && next !== 'none' && floating)
-          floating.live.textContent = next === 'final' ? messages.warningFinal({ seconds: 10 }) : messages.warningSoon({ seconds: 30 });
-        warning = next;
-      };
-      tick(false);
-      timer = setInterval(() => {
-        updateText(time, format.elapsed(Date.now() - startedAt));
-        tick(true);
-      }, 1000);
-      return () => {
-        releaseStop?.();
-        hideSurface();
-      };
+    showIndicator: (context) => {
+      const current = surface('recording', messages.recording);
+      renderCleanup = mountIndicator(context, { messages, format, surface: current });
+      return hideSurface;
     },
     confirmUpload: ({ summary, privacy, signal }) =>
       dialog<UploadDecision>(
