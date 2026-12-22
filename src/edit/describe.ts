@@ -1,4 +1,5 @@
 import type { ReplayEdits } from '../shared/edits.ts';
+import { musicVolume, type ReplayMusic } from '../shared/music.ts';
 import { type EditItem, ITEM_NAME, itemsOf, LIST_KEYS, type ListKey } from './ops.ts';
 import { formatRange, formatTime } from './time.ts';
 
@@ -39,6 +40,9 @@ export interface EditChanges {
 
 export const noChanges = (changes: EditChanges) => changes.added.length + changes.removed.length + changes.changed.length === 0;
 
+const musicText = (music: ReplayMusic | undefined) =>
+  music ? `${music.track} at ${Math.round(musicVolume(music) * 100)}% volume` : 'none';
+
 const trimText = (edits: ReplayEdits) => (edits.trim ? formatRange(edits.trim.start, edits.trim.end) : 'none');
 
 function diffList(key: ListKey, before: ReplayEdits, after: ReplayEdits, changes: EditChanges) {
@@ -71,6 +75,8 @@ export function diffEdits(before: ReplayEdits, after: ReplayEdits): EditChanges 
   for (const key of LIST_KEYS) diffList(key, before, after, changes);
   if (trimText(before) !== trimText(after)) changes.changed.push(`trim ${trimText(before)} → ${trimText(after)}`);
   diffNames(before, after, changes);
+  if (musicText(before.music) !== musicText(after.music))
+    changes.changed.push(`music ${musicText(before.music)} → ${musicText(after.music)}`);
   if (JSON.stringify(before.cursor ?? null) !== JSON.stringify(after.cursor ?? null))
     changes.changed.push(`cursor ${JSON.stringify(before.cursor ?? {})} → ${JSON.stringify(after.cursor ?? {})}`);
   return changes;
@@ -96,6 +102,7 @@ export function listEdits(edits: ReplayEdits): string[] {
   }
   const names = Object.keys(edits.stepNames ?? {}).length;
   if (names) lines.push(`renamed steps: ${names} (marked in the step list)`);
+  if (edits.music) lines.push(`music: ${musicText(edits.music)}`);
   if (edits.cursor) lines.push(`cursor: ${JSON.stringify(edits.cursor)}`);
   return lines.length ? lines : ['no edits yet'];
 }
