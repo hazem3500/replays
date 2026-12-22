@@ -2,10 +2,8 @@ import { type ReactNode, use, useRef } from 'react';
 
 import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { LabelSearch } from './label-search.ts';
-import { charBudget, markWords, shortenPath } from './request-label.ts';
+import { charBudget, LABEL_CHAR_PX, markWords, shortenPath } from './request-label.ts';
 
-/** The glyph width of the 12 px monospace label, with a little slack. */
-const CHAR_PX = 7.4;
 const METHOD_GAP = 1;
 
 /** The stretches of `text` that match the search, marked. */
@@ -46,7 +44,7 @@ export function SearchMarked({ text }: { text: string }) {
 }
 
 /**
- * A request as "GET /api/…/workspaces/:id/search" in the room it has: no origin or query, ids as `:id`, the middle cut
+ * A request as "GET /api/…/workspaces/12/search" in the room it has: no origin or query, long ids as `:id`, the middle cut
  * when the path would not fit, never through a Network search match (it is marked). The full URL is the tooltip. `method` is given when the label shows it itself.
  */
 export function RequestLabel({
@@ -64,7 +62,7 @@ export function RequestLabel({
   const box = useRef<HTMLSpanElement>(null);
   const width = useElementWidth(box, 0);
   const own = showMethod ? method.length + METHOD_GAP : 0;
-  const budget = charBudget(width, CHAR_PX);
+  const budget = charBudget(width, LABEL_CHAR_PX);
   const shown = shortenPath(path, budget === undefined ? undefined : Math.max(8, budget - own), words);
   return (
     <span ref={box} className="rl" title={url} data-testid="request-label">
