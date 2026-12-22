@@ -153,6 +153,55 @@ replay to MP4 and the index shows poster images and hover previews. Without them
 loopback-only route guarded by a per-process token. In containers Chromium runs with `--no-sandbox`
 (`CHROMIUM_NO_SANDBOX=1`) and relies on the container's isolation.
 
+## Background music
+
+An edited replay can carry one background track, laid under the finished video in the MP4 export (the beta editor; see
+the README). The host provides the recordings: list them under `music.tracks` in the config file. The package ships no audio.
+
+```json
+{
+  "music": {
+    "tracks": [
+      {
+        "id": "calm-morning",
+        "title": "Calm morning",
+        "artist": "Ada Example",
+        "file": "./music/calm-morning.mp3",
+        "license": "CC0 1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "durationMs": 95000
+      }
+    ]
+  }
+}
+```
+
+- `id` (lowercase letters, digits and dashes, unique), `title` (1 to 80 characters), `file` and `license` are required. A relative
+  `file` is relative to the config file's directory. Allowed files: `.mp3 .m4a .aac .ogg .oga .opus .wav .flac`. At most 100 tracks.
+- `license` (up to 120 characters) is the licence the host holds the recording under. It is required so every track in the
+  library has one on record; it is shown next to the track in pickers and `replays edit <id> music list`. `licenseUrl` (http or https),
+  `artist` (up to 80) and `durationMs` are optional.
+- Startup fails, naming the field, for a missing licence, a repeated id, an unknown key, a missing or unreadable file or an
+  extension that is not audio. No tracks means the feature is off.
+- The music's clock is the exported video's: it starts with the video, repeats while the video is longer than the track, fades
+  out over the last two seconds and plays at the entry's volume (0 to 1, default 0.4). Cuts and speed-ups neither chop nor
+  speed it.
+- Exports are cached per edit list version, and the version includes the track id and volume. If you replace a recording's
+  file, give it a new id; a changed file under the same id would not re-render exports that already exist.
+- A track id the library no longer lists plays as silence: the export still succeeds, without an audio stream, and the server
+  logs one line. Without music an export has no audio stream at all.
+- Uploading tracks from the browser is not supported in this version.
+
+Routes, behind the auth adapter and mounted with the beta editor when the library lists a track (otherwise `404`):
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/music` | `{ "tracks": [{ "id", "title", "artist?", "durationMs?", "license", "licenseUrl?" }] }`, never a file path; `private, no-cache` with an ETag |
+| `GET`, `HEAD /api/music/<id>` | the audio with its content type, `accept-ranges: bytes` and single `Range` requests (`206`, `416`); unknown id `404`; other methods `405` |
+
+`GET /api/config` carries `music: true` when the library lists a track (the field is absent otherwise). From the terminal: `replays edit <id> music set <track>
+[--volume 40%]`, `music rm` and `music list`.
+
 ## Limits
 
 Uploads: 25 MB of JSON (also after gzip decompression), 100 MB for an attached video, 64 KB for suite registrations.

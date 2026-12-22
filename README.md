@@ -369,7 +369,7 @@ Settings come from environment variables. Non-secret settings can also live in a
 | `CHROMIUM_PATH`, `FFMPEG_PATH`, `CHROMIUM_NO_SANDBOX=1` | autodetected | Server-side video export and list posters (optional) |
 
 The config file takes `name`, `logoUrl`, `theme`, `basePath`, `hosts`, `trustForwardedHost`, `retentionDays`, `contextSchemaFile`, `githubHost`,
-`gitlabHost`, `sourceProviders`, `beta`, `editing`, `comments`, `auth`, `storage`, `plugins`, `redaction` and `privacy`:
+`gitlabHost`, `sourceProviders`, `beta`, `editing`, `music`, `comments`, `auth`, `storage`, `plugins`, `redaction` and `privacy`:
 
 ```json
 {
@@ -608,6 +608,8 @@ page, and **captions** (written from the steps). Open it with the *Edit* button 
   Edit links disappear and edit deep links open playback. Saved edits still play and export; GET/HEAD edits and ETag
   revalidation work, while PUT returns `403`. `GET /api/config` reports the effective `editing.enabled` capability.
   See [host editing policy](docs/extension-api.md#host-editing-write-policy) for precedence and validation.
+- **Background music.** A host that lists tracks under `music.tracks` lets an edited replay carry one of them, laid under the exported
+  video. The package ships no recordings and every track needs its `license`; see [Background music](docs/operations.md#background-music).
 - **With the flag off** (the default): no Edit button or "Edited" label, `/r/<id>/edit` just opens the replay, the
   `GET|PUT /api/replays/<id>/edits` endpoints answer `404`, exports ignore any edit list, and the editor's code chunk is
   never requested. A client can never switch it on by itself (an editor without its API cannot save), so the server
@@ -633,6 +635,7 @@ replays edit <id> zoom --from 3s --to 6s --rect 25%,25%,50%,50%
 replays edit <id> blur --from 3s --to 6s --rect 10%,10%,20%,20%    # remove: a solid block instead
 replays edit <id> caption add --from 3s --to 6s "Signing in"
 replays edit <id> highlight add --at 14.9s "Look here"
+replays edit <id> music set calm --volume 30%    # a background track from the server's library (music list shows it)
 replays edit <id> pull -o edits.json        # round-trip the whole list; then: push edits.json
 replays edit <id> export --speed 2 -o edited.mp4
 ```
