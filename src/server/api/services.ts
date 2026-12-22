@@ -44,6 +44,8 @@ export interface ApiServices {
   signIn: SignInConfig | undefined;
   editing: { enabled: boolean };
   commentsOn: boolean;
+  /** The host lists background music tracks and the beta editor is on (`music` in `GET /api/config`). */
+  musicOn: boolean;
   policy: MalleablePolicy;
   versions: HostVersions;
   /** Some profile can be inferred, so a served bundle may carry `x-replay-profile`. */

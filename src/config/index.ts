@@ -8,6 +8,7 @@ import type { ProfileConfig, ProfileViewerDefaults } from '../shared/profiles.ts
 import { assertPlugin } from '../plugin/define.ts';
 import { PluginError } from '../plugin/errors.ts';
 import type { PluginSpec, ReplaysPlugin } from '../plugin/types.ts';
+import { resolveMusicFiles } from '../server/music-config.ts';
 import { CONFIG_KEYS, type FileConfig, readConfigFile } from '../server/config.ts';
 
 /**
@@ -20,6 +21,7 @@ export type { PluginSpec } from '../plugin/types.ts';
 /** The `malleable` block: the host's policy for sandboxed user plugins (docs/malleability.md#the-hosts-policy). */
 export type { CapabilityRule, MalleableConfig } from '../shared/malleable-policy.ts';
 export type { PosterMoment, ProfileConfig, ProfileViewerDefaults } from '../shared/profiles.ts';
+export type { MusicConfig, MusicTrackConfig } from '../server/music-config.ts';
 export type { CaptureNetwork, CaptureProfile, CaptureSampling, NetworkBodyLimits } from '../shared/capture-profile.ts';
 export type { ViewLayout, ViewPreset } from '../shared/views.ts';
 
@@ -134,6 +136,7 @@ export async function loadConfig(options: { env?: NodeJS.ProcessEnv; cwd?: strin
   }
   if (file.capture !== undefined) assertCapturePacing(file.capture);
   if (file.contextSchemaFile) file = { ...file, contextSchemaFile: resolve(dir, file.contextSchemaFile) };
+  file = resolveMusicFiles(file, dir);
   const specs = file.plugins ?? [];
   if (!Array.isArray(specs)) throw new Error("the config file's plugins must be an array");
   const plugins: ReplaysPlugin[] = [];

@@ -52,6 +52,7 @@ export function sessionRoutes(services: ApiServices) {
               malleable: Boolean(deployment.beta?.malleable),
             },
             comments: services.commentsOn,
+            music: services.musicOn,
             versions: services.versions,
             ...(deployment.beta?.malleable ? { malleable: services.policy } : {}),
             editing: services.editing,
