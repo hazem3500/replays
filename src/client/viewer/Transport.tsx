@@ -37,6 +37,8 @@ import { Scrubber } from './Scrubber.tsx';
 import { APP_PLAYBACK_SPEEDS } from './playback-speeds.ts';
 import { useAppPlaybackSpeed } from '../hooks/use-app-playback-speed.ts';
 import { CaptionControls } from './CaptionControls.tsx';
+import { MusicControl } from './MusicControl.tsx';
+import { playPauseWithSound } from '../playback/sound-consent.ts';
 import { useFullscreenPopover } from '../hooks/use-fullscreen-popover.ts';
 
 export { activeStepIndex };
@@ -80,7 +82,7 @@ export function PlayerStage() {
       window.clearTimeout(clickTimer.current);
       clickTimer.current = window.setTimeout(() => {
         const willPlay = player.getState().status !== 'playing';
-        player.playPause();
+        playPauseWithSound(player);
         setFlash((current) => ({ id: (current?.id ?? 0) + 1, kind: willPlay ? 'play' : 'pause' }));
       }, DOUBLE_CLICK_MS);
     },
@@ -189,7 +191,8 @@ export function PlayerStage() {
  * the scrubber its own row above the controls.
  */
 export function Transport() {
-  const { steps, errors, editCaptions } = useViewer();
+  const { steps, errors, editCaptions, music } = useViewer();
+  const captions = steps.length > 0 || editCaptions ? <CaptionControls edited={editCaptions === true} /> : null;
   return (
     <div className="transport" role="group" aria-label="Playback controls">
       <PlayButton />
@@ -198,7 +201,14 @@ export function Transport() {
         <FpsReadout />
       </div>
       <Scrubber steps={steps} errors={errors} />
-      {steps.length > 0 || editCaptions ? <CaptionControls edited={editCaptions === true} /> : null}
+      {music ? (
+        <div className="flex items-center gap-1 [grid-area:captions]">
+          <MusicControl key={music.track} music={music} />
+          {captions}
+        </div>
+      ) : (
+        captions
+      )}
       <PlaybackOptions />
     </div>
   );
@@ -224,7 +234,7 @@ function PlayButton() {
       tooltipAlign="start"
       className="play-button text-foreground"
       aria-busy={starting || undefined}
-      onClick={() => player.playPause()}
+      onClick={() => playPauseWithSound(player)}
     >
       {starting ? (
         <PlaySpinner />

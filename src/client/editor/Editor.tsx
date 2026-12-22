@@ -29,6 +29,7 @@ import { EditCaption } from '../edit-caption.tsx';
 import { previewSpeed } from '../../shared/rate-scale.ts';
 import { BlurOverlay } from './BlurOverlay.tsx';
 import { EffectLanes } from './EffectLanes.tsx';
+import { EditorMusicSound, MusicLane, MusicPanel, PhoneMusicStrip, useMusicEditing } from './MusicLane.tsx';
 import { Durations } from './Durations.tsx';
 import { EDITOR_DOCK } from './dock-size.ts';
 import { EditHistory, EditorDockBar, InspectorAside, PhoneUndo, WaitSuggestion } from './EditorChrome.tsx';
@@ -207,6 +208,8 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
   const change = useCallback((next: ReplayEdits, select?: Selection, merge = false) => {
     dispatch({ type: 'change', edits: next, ...(select ? { select } : {}), ...(merge ? { merge } : {}) });
   }, []);
+
+  const musicEditing = useMusicEditing(() => live.current.state.present, change);
 
   /* ---------- Saving: automatic, quiet ---------- */
 
@@ -640,7 +643,12 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
   };
   const sheetKey = selectionKey(mobileSelection);
   const sheetShown =
-    mobile && (sheetFor === 'host' || cursorOpen || Boolean(blurPlacement) || (sheetKey !== undefined && sheetFor === sheetKey));
+    mobile &&
+    (sheetFor === 'host' ||
+      sheetFor === 'music' ||
+      cursorOpen ||
+      Boolean(blurPlacement) ||
+      (sheetKey !== undefined && sheetFor === sheetKey));
   const closeSheet = () => {
     setSheetFor(undefined);
     setCursorOpen(false);
@@ -650,6 +658,14 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
     // why: the toolbar swaps with the selection, so the button that opened the sheet may be gone; the object stays.
     if (!target?.isConnected && mobileSelection && 'id' in mobileSelection) target = objectFocusTarget(shell.current, mobileSelection.id);
     if (target?.isConnected) target.focus({ preventScroll: true });
+  };
+  const openMusicSheet = () => {
+    rememberMobileFocus();
+    dispatch({ type: 'select', selection: undefined });
+    setCursorOpen(false);
+    setMobileTrimOpen(false);
+    setBlurPlacement(undefined);
+    setSheetFor('music');
   };
   const selectMobileRange = () => {
     rememberMobileFocus();
@@ -880,7 +896,7 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
                       />
                     </EditorPluginTools>
                   }
-                  add={<AddMenu onAdd={actions.effect} />}
+                  add={<AddMenu onAdd={actions.effect} onMusic={musicEditing.offered ? () => musicEditing.setOpen(true) : undefined} />}
                   end={
                     suggesting && suggestions.length ? (
                       <WaitSuggestion count={suggestions.length} onApply={applySuggestions} onDismiss={() => setSuggesting(false)} />
@@ -929,6 +945,11 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
                     selection={mobileSelection}
                     dispatch={timelineDispatch}
                     onPlayPause={playPause}
+                    music={
+                      musicEditing.music ? (
+                        <PhoneMusicStrip tracks={musicEditing.tracks} music={musicEditing.music} onOpen={openMusicSheet} />
+                      ) : undefined
+                    }
                   />
                 ) : (
                   <Timeline
@@ -939,13 +960,24 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
                     dispatch={dispatch}
                     suggestions={suggestions}
                     onCutRange={actions.cut}
-                    lanes={(['zoom', 'speed', 'blur', 'caption'] as const).map((kind, index) => ({
-                      id: `core:${kind}`,
-                      order: (index + 2) * 100,
-                      render: () => (
-                        <EffectLanes only={kind} edits={edits} selection={selection} dispatch={dispatch} showEmpty={showEmptyTracks} />
-                      ),
-                    }))}
+                    lanes={[
+                      ...(['zoom', 'speed', 'blur', 'caption'] as const).map((kind, index) => ({
+                        id: `core:${kind}`,
+                        order: (index + 2) * 100,
+                        render: () => (
+                          <EffectLanes only={kind} edits={edits} selection={selection} dispatch={dispatch} showEmpty={showEmptyTracks} />
+                        ),
+                      })),
+                      ...(musicEditing.music || musicEditing.open
+                        ? [
+                            {
+                              id: 'core:music',
+                              order: 600,
+                              render: () => <MusicLane {...musicEditing} onOpenChange={musicEditing.setOpen} container={shell} />,
+                            },
+                          ]
+                        : []),
+                    ]}
                   />
                 )}
               </div>
@@ -1025,6 +1057,17 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
                           },
                           testId: 'add-point-highlight',
                         },
+                        ...(musicEditing.offered
+                          ? [
+                              {
+                                label: 'Music',
+                                icon: 'music' as const,
+                                hint: 'Play a track under the whole video',
+                                action: openMusicSheet,
+                                testId: 'add-music',
+                              },
+                            ]
+                          : []),
                         ...(cursorCustomization
                           ? [
                               {
@@ -1087,24 +1130,34 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
                   )}
                   <PhoneSheet
                     open={sheetShown}
-                    label={sheetFor === 'host' ? 'Replay settings' : objectTitle(mobileSelection?.kind, cursorOpen, Boolean(blurPlacement))}
+                    label={
+                      sheetFor === 'music'
+                        ? 'Music'
+                        : sheetFor === 'host'
+                          ? 'Replay settings'
+                          : objectTitle(mobileSelection?.kind, cursorOpen, Boolean(blurPlacement))
+                    }
                     container={shell}
                     onClose={closeSheet}
                   >
-                    <HostSurfaceSlot
-                      slot="editor.inspector.sections"
-                      builtins={
-                        sheetFor === 'host'
-                          ? []
-                          : [
-                              {
-                                id: cursorOpen ? 'core:replay' : 'core:selection',
-                                order: 100,
-                                render: () => phoneInspector,
-                              },
-                            ]
-                      }
-                    />
+                    {sheetFor === 'music' ? (
+                      <MusicPanel {...musicEditing} onDone={closeSheet} />
+                    ) : (
+                      <HostSurfaceSlot
+                        slot="editor.inspector.sections"
+                        builtins={
+                          sheetFor === 'host'
+                            ? []
+                            : [
+                                {
+                                  id: cursorOpen ? 'core:replay' : 'core:selection',
+                                  order: 100,
+                                  render: () => phoneInspector,
+                                },
+                              ]
+                        }
+                      />
+                    )}
                   </PhoneSheet>
                 </>
               ) : null}
@@ -1118,6 +1171,7 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
               </span>
             </section>
           </main>
+          {edits.music ? <EditorMusicSound key={edits.music.track} music={edits.music} timeline={timeline} /> : null}
           <EditorShortcutSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
         </ViewerContext.Provider>
       </EditorHostSurface>

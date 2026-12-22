@@ -1,0 +1,47 @@
+/*
+ * Music in the editor (MusicLane.tsx, MusicPicker.tsx): one strip across the timeline, since the track always runs
+ * under the whole video, and one small picker (listen, choose, volume) shared by the desktop popover and the phone sheet.
+ */
+/* Cascade-layer order (tailwind.css); repeated so whichever stylesheet loads first sets the same order. */
+@layer properties, theme, base, app, components, utilities;
+@layer app {
+  /* The fifth lane hue: a violet at the others' weight, since the theme's own colours are taken by the four effects. */
+  .editor-shell { --music: #b9a3ff; }
+  :root[data-theme="light"] .editor-shell { --music: #6a45c9; }
+  .editor-shell .tl-lane[data-kind="music"] { --kind: var(--music); }
+  .editor-add-menu.editor-add-menu [data-kind="music"] > svg { color: var(--music); }
+
+  .tl-lane[data-kind="music"] .tl-track { cursor: default; }
+  .tl-music { position: absolute; inset: 4px 0; display: flex; align-items: center; min-width: 0; padding: 0 8px; border: 0; border-radius: 4px; background: var(--block); color: var(--block-ink); font: inherit; font-size: var(--text-2xs); font-weight: 500; text-align: left; cursor: pointer; transition: background-color var(--motion-fast) var(--ease-out); }
+  .tl-music[data-empty] { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-tertiary); }
+  .tl-music:is([data-popup-open], [aria-expanded="true"]) { background: var(--block-selected); }
+  @media (hover: hover) and (pointer: fine) { .tl-music:hover { background: var(--block-hover); } }
+  .tl-music:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  .tl-music-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  .phone-timeline-foot { min-width: 0; padding: 6px 12px 8px; }
+  .phone-music { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0 12px; border: 0; border-radius: 8px; background: color-mix(in oklab, var(--music) var(--kind-fill), var(--clip-fill)); color: var(--block-ink); font: inherit; font-size: var(--text-xs); font-weight: 500; text-align: left; }
+  .phone-music > svg { flex: none; width: 15px; height: 15px; color: var(--music); }
+
+  .music-popover-head { display: flex; align-items: center; justify-content: space-between; min-height: 28px; padding: 0 2px 0 6px; }
+  .music-picker { display: grid; gap: 8px; min-width: 0; color: var(--text); font-size: var(--text-xs); }
+  .music-tracks { display: grid; gap: 2px; max-height: min(248px, 40dvh); margin: 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+  .music-row { display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: 8px; }
+  .music-row[data-chosen] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .music-sample { flex: none; }
+  .music-sample svg.filled-icon { fill: currentColor; }
+  .music-sample[aria-pressed="true"] { color: var(--accent); }
+  .music-choose { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-width: 0; min-height: 36px; padding: 4px 8px 4px 4px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) { .music-row:not([data-chosen]) .music-choose:hover { background: var(--surface-hover); } }
+  .music-choose:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .music-title { grid-column: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+  .music-meta { grid-column: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--inspector-muted); font-size: var(--text-2xs); font-variant-numeric: tabular-nums; }
+  .music-check { grid-column: 2; grid-row: 1 / span 2; width: 14px; height: 14px; color: var(--accent); }
+  .music-note { margin: 0; padding: 2px 6px; color: var(--inspector-muted); font-size: var(--text-2xs); line-height: 1.45; }
+
+  /* Phone: touch-sized rows and readable text, as the other sheets. */
+  .editor-context-panel .music-picker { font-size: var(--text-sm); }
+  .editor-context-panel .music-tracks { max-height: none; }
+  .editor-context-panel .music-choose { min-height: 48px; }
+  .editor-context-panel :is(.music-meta, .music-note) { font-size: var(--text-xs); }
+}

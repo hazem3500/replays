@@ -24,6 +24,9 @@ export const ADD_ITEMS: readonly AddItem[] = [
   { kind: 'caption', label: 'Captions', action: 'Write captions from the steps', key: 'T', icon: 'captions' },
 ];
 
+/** Music in the Add menu: not placed at the playhead like the effects, it runs under the whole video. */
+export const MUSIC_ITEM = { kind: 'music', label: 'Music', action: 'Play a track under the whole video', icon: 'music' } as const;
+
 export interface ShortcutRow {
   keys: string[];
   label: string;

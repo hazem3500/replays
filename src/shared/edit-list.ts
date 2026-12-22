@@ -80,7 +80,15 @@ export const EMPTY_EDITS: ReplayEdits = { version: EDITS_VERSION, cuts: [] };
 
 /** True when the list has no saved edit or playback-navigation annotation. */
 export function isEmptyEdits(edits: ReplayEdits | undefined): boolean {
-  return !edits || (!edits.trim && edits.cuts.length === 0 && !hasEffectEdits(edits) && !edits.highlights?.length && !edits.music?.track && !hasStepNames(edits));
+  return (
+    !edits ||
+    (!edits.trim &&
+      edits.cuts.length === 0 &&
+      !hasEffectEdits(edits) &&
+      !edits.highlights?.length &&
+      !edits.music?.track &&
+      !hasStepNames(edits))
+  );
 }
 
 /** True when the list has any effect (zoom, speed, blur, caption or cursor presentation). */
