@@ -111,7 +111,7 @@ export function Segments({ segments, width, duration }: { segments: ScrubberSegm
   });
 }
 
-/** Focus markers as notches, merged like error notches; a merged notch names its first marker. */
+/** Focus markers as notches; a merged notch names its first marker. */
 export function FocusNotches({ marks }: { marks: ScrubberMark[] }) {
   return marks.map((mark) => (
     <span
@@ -123,34 +123,4 @@ export function FocusNotches({ marks }: { marks: ScrubberMark[] }) {
       style={{ left: `${devicePixel(mark.x - 1)}px` }}
     />
   ));
-}
-
-/**
- * Failures and slow moments as thin ticks in two lanes under the bars (red, then amber), drawn only when they have
- * marks. The lanes are inert pictures: the slider above keeps the whole hit area, and a hover names the tick.
- */
-export function MarkLanes({ errors, slow }: { errors: ScrubberMark[]; slow: ScrubberMark[] }) {
-  const lanes = [
-    { kind: 'error', marks: errors, testid: 'error-marker' },
-    { kind: 'slow', marks: slow, testid: 'slow-marker' },
-  ].filter((lane) => lane.marks.length > 0);
-  if (lanes.length === 0) return null;
-  return (
-    <div className="scrubber-lanes">
-      {lanes.map((lane) => (
-        <div key={lane.kind} className="scrubber-lane" data-kind={lane.kind}>
-          {lane.marks.map((mark) => (
-            <span
-              key={`${mark.at}-${mark.x}`}
-              role="img"
-              className="scrubber-tick"
-              data-testid={lane.testid}
-              aria-label={`${mark.label} at ${formatClock(mark.at)}`}
-              style={{ left: `${devicePixel(mark.x - 1)}px` }}
-            />
-          ))}
-        </div>
-      ))}
-    </div>
-  );
 }
