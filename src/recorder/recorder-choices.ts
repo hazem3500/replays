@@ -1,3 +1,4 @@
+import { choiceMemory } from './choice-memory.ts';
 import type { ResolvedCapture } from './capture-options.ts';
 import { PUBLIC_SELECTOR } from './privacy.ts';
 import type { RecorderPrivacy } from './recorder-privacy.ts';
@@ -50,7 +51,6 @@ const STRICTEST_FIRST: readonly RecorderPrivacyMode[] = ['masked', 'interface-vi
 const CUSTOMER_ORDER: readonly RecorderPrivacyMode[] = ['interface-visible', 'masked', 'text-masked', 'inputs-masked', 'visible'];
 const CUSTOMER_DEFAULT: RecorderPrivacyMode = 'interface-visible';
 const PROFILE_ID = /^[a-z][a-z0-9-]{0,39}$/;
-const STORAGE_PREFIX = 'replays-recorder-choice:';
 
 /** The most the host's own `privacy` and `capture` let any recording show. */
 function hostCap(host: Host, build: SettingsBuilder): Cap {
@@ -129,33 +129,6 @@ const firstOffered = <T extends string>(offered: readonly T[], candidates: reado
   return;
 };
 
-/** why: storage can be blocked or full; a missing memory only means the defaults are shown. */
-function remembered(): Partial<Record<keyof RecordingChoice, unknown>> {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(STORAGE_PREFIX + location.origin) ?? '{}');
-    return typeof value === 'object' && value !== null
-      ? {
-          privacy: Reflect.get(value, 'privacy'),
-          profile: Reflect.get(value, 'profile'),
-          networkBodies: Reflect.get(value, 'networkBodies'),
-          performance: Reflect.get(value, 'performance'),
-          debugging: Reflect.get(value, 'debugging'),
-          fromLoad: Reflect.get(value, 'fromLoad'),
-        }
-      : {};
-  } catch {
-    return {};
-  }
-}
-
-function remember(choice: RecordingChoice): void {
-  try {
-    localStorage.setItem(STORAGE_PREFIX + location.origin, JSON.stringify(choice));
-  } catch {
-    // why: a blocked store keeps the choice for this recording only.
-  }
-}
-
 /** What a choice settles against: the offered modes, who picks, the host's defaults and whether bodies are allowed. */
 type Rules = { modes: readonly RecorderPrivacyMode[]; customer: boolean; defaults?: RecordingChoice; bodiesAllowed: boolean };
 type LooseChoice = Partial<Record<keyof RecordingChoice, unknown>>;
@@ -211,6 +184,8 @@ export function recorderChoices(host: Host, build: SettingsBuilder) {
   const diagnostics = host.choices?.diagnostics === true;
   const active = modes.length > 1 || profiles.length > 1 || bodiesAllowed || diagnostics;
   const defaults = host.choices?.defaults;
+  // invariant: a customer recorder reads and writes nothing, whatever `remember` says.
+  const memory = customer ? undefined : choiceMemory(host.choices?.remember);
   const rules: Rules = { modes, customer, ...(defaults ? { defaults } : {}), bodiesAllowed };
   // invariant: only `accept` adds to it, so a customer's looser choice must come from the options step.
   const picked = new WeakSet<RecordingChoice>();
@@ -265,15 +240,17 @@ export function recorderChoices(host: Host, build: SettingsBuilder) {
         profiles,
         ...(fromLoadAllowed(host) ? { fromLoad: true } : {}),
         ...(bodiesOffered ? { networkBodies: { allowed: bodiesAllowed } } : {}),
-        initial: customer ? settle() : settle(remembered()),
+        initial: customer ? settle() : settle(memory?.read()),
         defaults: settle(),
       };
     },
     accept(choice: RecordingChoice): RecordingChoice {
       const result = settle(choice, true);
-      if (!customer && host.choices?.remember !== false) remember(result);
+      memory?.save(result);
       picked.add(result);
       return result;
     },
+    /** Saves the choices that are safe to keep as soon as they change; absent when nothing is remembered. */
+    onChange: memory && active ? (choice: RecordingChoice) => memory.saveShared(settle(choice, true)) : undefined,
   };
 }

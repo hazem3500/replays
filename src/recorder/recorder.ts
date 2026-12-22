@@ -402,7 +402,10 @@ export function createRecorder(options: RecorderOptions): Recorder {
       let choice: RecordingChoice | undefined = resumed;
       if (offer && ui.chooseOptions) {
         setState({ status: 'consent', trigger });
-        const picked = await ui.chooseOptions({ trigger, offer, signal: openPrompt() }).catch(() => undefined);
+        const onChange = choices?.onChange;
+        const picked = await ui
+          .chooseOptions({ trigger, offer, signal: openPrompt(), ...(onChange ? { onChange } : {}) })
+          .catch(() => undefined);
         if (!ownsRequest() || currentState().status !== 'consent') return;
         if (!picked) {
           setState({ status: 'idle' });

@@ -109,6 +109,12 @@ export type RecorderUi = {
     trigger: RecorderTrigger;
     offer: RecordingChoiceOffer;
     signal: AbortSignal;
+    /**
+     * Present only when the host remembers choices (staff, `remember` not `false`). Call it after every change to the
+     * privacy, profile or network content pick so a choice survives closing the step without recording; the core keeps
+     * only those three. Diagnostics and "fresh page load" are remembered when the step resolves with a choice.
+     */
+    onChange?: (choice: RecordingChoice) => void;
   }): Promise<RecordingChoice | undefined>;
   /** `signal` works as in `requestConsent`; `privacy` is what the reviewed recording captured. */
   confirmUpload(context: { summary: RecordingSummary; privacy?: PrivacyFacts; signal: AbortSignal }): Promise<UploadDecision>;
@@ -234,8 +240,13 @@ export type RecorderChoices = {
    * `by: 'customer'` uses only its `profile`.
    */
   defaults?: RecordingChoice;
-  /** Remember the last choice for this origin in `localStorage`. Default `true`; always off for `by: 'customer'`. */
-  remember?: boolean;
+  /**
+   * Remember the choice for this origin in `localStorage`. Default `true`; always off for `by: 'customer'`. Privacy,
+   * profile and network content are saved as soon as they change; diagnostics when a recording starts.
+   * `{ cookieDomain: 'preview.example.com' }` also keeps those three in a first-party cookie for that parent domain, so
+   * sibling origins share them. It applies only on a host under that domain; elsewhere it is plain `true`.
+   */
+  remember?: boolean | { cookieDomain: string };
 };
 
 /** What `chooseOptions` may offer, already capped by the host's `privacy`. */

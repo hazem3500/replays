@@ -206,11 +206,23 @@ The core enforces the cap, not the UI:
 | `privacy` | none | Modes to offer, from `visible`, `inputs-masked`, `interface-visible`, `masked` and the older `text-masked`. Without it the recording uses `privacy` as is |
 | `profiles` | none | Profile ids, or `{ id, label?, description? }` (the shape of `GET /api/config`'s `profiles`); the label defaults to the id in words |
 | `defaults` | most masked mode, first profile | The first choice until the user makes one |
-| `remember` | `true` | Keep the last choice for this origin in `localStorage`. Blocked or unreadable storage falls back to `defaults`. Always off for customers |
+| `remember` | `true` | Keep the last choice for this origin in `localStorage`; `{ cookieDomain }` also [shares it between sibling origins](#remembering-the-choice). Blocked or unreadable storage falls back to `defaults`. Always off for customers |
 | `by` | `'staff'` | `'customer'` turns on the [customer rules](#options-step-for-customers) |
 | `networkBodies` | `false` | Offer "Include network request and response content", capped by `capture` |
 
-The step shows when at least two modes or two profiles remain after the cap. Its code and styles are separate chunks that load only for a host that passes `choices`, so customer pages carry none of it. A recording started without a choice (no options UI, or `start()` without `choice`) uses `defaults`, so it is never less masked than the host asked for. A host that renders its own UI implements `chooseOptions({ trigger, offer, signal })` on its `RecorderUi`: `offer` lists the capped modes with their `facts`, the profiles, the `initial` choice and the host's `defaults`; resolve with `{ privacy?, profile?, networkBodies? }`, or `undefined` to cancel. `offer.by` says who picks; `offer.networkBodies` is `{ allowed }` when the host offers the body option. `start({ consent: true, choice })` takes the same choice and caps it the same way. `createDeferredUi` and the React adapter do not render the step yet; their recordings use `defaults`.
+The step shows when at least two modes or two profiles remain after the cap. Its code and styles are separate chunks that load only for a host that passes `choices`, so customer pages carry none of it. A recording started without a choice (no options UI, or `start()` without `choice`) uses `defaults`, so it is never less masked than the host asked for. A host that renders its own UI implements `chooseOptions({ trigger, offer, signal, onChange? })` on its `RecorderUi`: `offer` lists the capped modes with their `facts`, the profiles, the `initial` choice and the host's `defaults`; resolve with `{ privacy?, profile?, networkBodies? }`, or `undefined` to cancel. `offer.by` says who picks; `offer.networkBodies` is `{ allowed }` when the host offers the body option. `onChange(choice)` is present only when the host remembers choices (staff, `remember` not `false`); call it after each privacy, profile or network content pick to keep it, and ignore it otherwise. `start({ consent: true, choice })` takes the same choice and caps it the same way. `createDeferredUi` and the React adapter do not render the step yet; their recordings use `defaults`.
+
+### Remembering the choice
+
+Staff choices are remembered as soon as they change: a mode, profile or network content pick made in the menu is kept even when the person closes the pill without recording, and is the first choice of the next options step. Performance, Debugging and "Start from a fresh page load" are remembered only when Record is pressed. Everything read back is reduced to what the host offers now, so a stale or edited value never widens the options. `remember: false` keeps nothing.
+
+Preview deployments on different origins can share the three saved fields. Pass the parent domain they have in common:
+
+```ts
+choices: { privacy: ['visible', 'masked'], profiles: ['triage'], remember: { cookieDomain: 'preview.example.com' } }
+```
+
+On `a.preview.example.com` and `b.preview.example.com` the choice made on one is the first choice on the other. The recorder keeps `privacy`, `profile` and `networkBodies` in a first-party cookie named `replays-recorder-choice` for that domain (six months, `Path=/`, `SameSite=Lax`, `Secure` on https), and still writes this origin's `localStorage`; where both hold a field, the cookie wins. The cookie is used only on a host equal to or under the domain, and `cookieDomain` must be lower-case letters, digits, `-` and at least one dot, never an IP address. Anywhere else it behaves like `remember: true`. The browser sends the cookie with every request to that domain, so keep it to the three fields it holds, and never set it to a domain that covers both production and non-production. Customers never read or write it.
 
 ## Options step for customers
 
