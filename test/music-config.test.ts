@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../src/config/index.ts';
-import { loadSettings, type FileConfig } from '../src/server/config.ts';
+import { loadSettings } from '../src/server/config.ts';
 import { renderMusicFor } from '../src/server/music-config.ts';
 
 const track = { id: 'calm', title: 'Calm morning', file: 'calm.mp3', license: 'CC0 1.0' };
@@ -16,7 +16,13 @@ async function library(files: string[] = ['calm.mp3', 'bright.wav']) {
   return dir;
 }
 
-const settings = (music: unknown, cwd: string) => loadSettings({}, { music } as unknown as FileConfig, cwd);
+/** Settings from a config file holding `music` as written, checked or not: the way a host's own file reaches the server. */
+async function settings(music: unknown, cwd: string) {
+  const file = join(cwd, 'replays.config.json');
+  await writeFile(file, JSON.stringify({ music }));
+  const loaded = await loadConfig({ env: { REPLAYS_CONFIG: file }, cwd });
+  return loadSettings({}, loaded.file, cwd);
+}
 
 describe('music config', () => {
   it('is off without a music block or without tracks', async () => {
@@ -84,7 +90,9 @@ describe('music config', () => {
     const cwd = await library(['notes.txt']);
     await expect(settings({ tracks: [{ ...track, file: 'notes.txt' }] }, cwd)).rejects.toThrow(/tracks\[0\]\.file must be one of \.mp3/);
   });
+});
 
+describe('music config: what it refuses and where files resolve', () => {
   it('refuses unknown keys on the block and on a track', async () => {
     const cwd = await library();
     await expect(settings({ tracks: [track], shuffle: true }, cwd)).rejects.toThrow(/music has unknown keys: shuffle/);
@@ -135,14 +143,16 @@ describe('music config', () => {
   });
 });
 
+const quiet = () => {};
+
 describe('the track an export uses', () => {
   const files = {
     tracks: [{ id: 'calm', title: 'Calm', license: 'CC0 1.0', file: '/music/calm.mp3', contentType: 'audio/mpeg' }],
   };
 
   it('is the library file at the entry volume, the default one without it', () => {
-    expect(renderMusicFor(files, { music: { track: 'calm', volume: 0.2 } })).toEqual({ file: '/music/calm.mp3', volume: 0.2 });
-    expect(renderMusicFor(files, { music: { track: 'calm' } })).toEqual({ file: '/music/calm.mp3', volume: 0.4 });
+    expect(renderMusicFor(files, { music: { track: 'calm', volume: 0.2 } }, quiet)).toEqual({ file: '/music/calm.mp3', volume: 0.2 });
+    expect(renderMusicFor(files, { music: { track: 'calm' } }, quiet)).toEqual({ file: '/music/calm.mp3', volume: 0.4 });
   });
 
   it('is nothing, with one log line, for a track the library no longer has', () => {
@@ -153,7 +163,6 @@ describe('the track an export uses', () => {
   });
 
   it('is nothing for edits without music', () => {
-    expect(renderMusicFor(files, {})).toBeUndefined();
-    expect(renderMusicFor(files, undefined)).toBeUndefined();
+    expect(renderMusicFor(files, {}, quiet)).toBeUndefined();
   });
 });

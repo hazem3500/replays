@@ -10,7 +10,7 @@ import type { EditTimeline } from '../../shared/edit-timeline.ts';
 import type { ReplayEdits } from '../../shared/edits.ts';
 import { type MusicTrack, musicVolume, type ReplayMusic } from '../../shared/music.ts';
 import { useReplayMusic } from '../hooks/use-replay-music.ts';
-import { musicTracksQuery, musicTrackUrl } from '../music.ts';
+import { musicTracksQuery, musicTrackUrl } from '../data/music.ts';
 import { configQuery } from '../queries.ts';
 import { usePlayer } from '../player.ts';
 import { musicLabel, MusicPicker } from './MusicPicker.tsx';
@@ -74,7 +74,15 @@ export function MusicLane({
     <Lane name="Music: one track under the whole video" kind="music" icon={<MusicIcon />} reveal={open}>
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger
-          render={<button type="button" className="tl-music" data-empty={music ? undefined : ''} data-testid="music-strip" />}
+          render={
+            <button
+              type="button"
+              className="tl-music"
+              aria-label={`Music: ${musicLabel(tracks, music)}`}
+              data-empty={music ? undefined : ''}
+              data-testid="music-strip"
+            />
+          }
         >
           <span className="tl-music-label">{musicLabel(tracks, music)}</span>
         </PopoverTrigger>
@@ -141,7 +149,7 @@ export function PhoneMusicStrip({ tracks, music, onOpen }: Pick<MusicEditing, 't
 export function EditorMusicSound({ music, timeline }: { music: ReplayMusic; timeline: EditTimeline }) {
   const player = usePlayer();
   const audio = useReplayMusic(player, {
-    clock: { outputMs: timeline.duration, outputAt: timeline.toEdited },
+    clock: { outputMs: timeline.duration, outputAt: (ms) => timeline.toEdited(ms) },
     volume: musicVolume(music),
     muted: false,
     always: true,

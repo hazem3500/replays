@@ -49,6 +49,10 @@ describe('replays edit music', () => {
     await expect(run(['music', 'set', 'jazz'])).rejects.toThrow(/no music track "jazz"; its tracks are: calm, bright/);
     expect((await store.readEdits('edit-me')).edits.music).toBeUndefined();
   });
+});
+
+describe('replays edit music: removing, showing and refusing', () => {
+  afterEach(closeServers);
 
   it('removes the music and leaves the rest of the list alone', async () => {
     const { run, store } = await boot({ music: true });
@@ -75,10 +79,12 @@ describe('replays edit music', () => {
 
   it('describes a music change among the changes of a save', async () => {
     const { run } = await boot({ music: true });
-    const set = (await run(['music', 'set', 'calm', '--json'])) as { changes: { changed: string[] } };
-    expect(set.changes.changed).toEqual(['music none → calm at 40% volume']);
-    const next = (await run(['music', 'set', 'bright', '--volume', '10%'])) as { changes: { changed: string[] } };
-    expect(next.changes.changed).toEqual(['music calm at 40% volume → bright at 10% volume']);
+    expect(await run(['music', 'set', 'calm', '--json'])).toMatchObject({
+      changes: { changed: ['music none → calm at 40% volume'] },
+    });
+    expect(await run(['music', 'set', 'bright', '--volume', '10%'])).toMatchObject({
+      changes: { changed: ['music calm at 40% volume → bright at 10% volume'] },
+    });
   });
 
   it('explains a server without a library when listing or setting', async () => {

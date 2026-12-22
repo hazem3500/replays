@@ -11,7 +11,10 @@ import { ReplayStore } from '../src/server/store.ts';
 import { appDefaults, replay } from './fixtures.ts';
 
 const servers: Array<ReturnType<typeof createServer>> = [];
-afterEach(async () => {
+/** An auth adapter's answer for a visitor it does not know. */
+const nobody = (): undefined => {};
+
+async function closeServers() {
   await Promise.all(
     servers.splice(0).map(
       (server) =>
@@ -21,7 +24,7 @@ afterEach(async () => {
         }),
     ),
   );
-});
+}
 
 const BYTES = Buffer.from('0123456789abcdefghij');
 
@@ -51,7 +54,7 @@ async function start(options: { closed?: boolean; editor?: boolean; empty?: bool
       };
   const handle = createApp({
     ...appDefaults(),
-    ...(options.closed ? { auth: { name: 'closed', authenticate: () => undefined } } : {}),
+    ...(options.closed ? { auth: { name: 'closed', authenticate: nobody } } : {}),
     beta: { editor: options.editor ?? true, malleable: false },
     music,
     store,
@@ -66,6 +69,8 @@ async function start(options: { closed?: boolean; editor?: boolean; empty?: bool
 }
 
 describe('music API', () => {
+  afterEach(closeServers);
+
   it('lists the tracks without saying where their files are', async () => {
     const origin = await start();
     const response = await fetch(`${origin}/api/music`);
@@ -91,7 +96,7 @@ describe('music API', () => {
     const origin = await start();
     const first = await fetch(`${origin}/api/music`);
     expect(first.headers.get('cache-control')).toBe('private, no-cache');
-    const again = await fetch(`${origin}/api/music`, { headers: { 'if-none-match': first.headers.get('etag')! } });
+    const again = await fetch(`${origin}/api/music`, { headers: { 'if-none-match': first.headers.get('etag') ?? '' } });
     expect(again.status).toBe(304);
   });
 
@@ -135,6 +140,10 @@ describe('music API', () => {
     expect(response.headers.get('content-length')).toBe('20');
     expect(await response.text()).toBe('');
   });
+});
+
+describe('music API: who may reach it, and when it exists', () => {
+  afterEach(closeServers);
 
   it('answers an unknown or malformed track id with a JSON 404', async () => {
     const origin = await start();
@@ -172,7 +181,7 @@ describe('music API', () => {
 
   it('tells the client the library exists in GET /api/config, and says nothing when it does not', async () => {
     const on = await start();
-    expect(((await (await fetch(`${on}/api/config`)).json()) as { music?: boolean }).music).toBe(true);
+    expect(await (await fetch(`${on}/api/config`)).json()).toMatchObject({ music: true });
     for (const options of [{ empty: true }, { editor: false }]) {
       const off = await start(options);
       expect(await (await fetch(`${off}/api/config`)).json()).not.toHaveProperty('music');

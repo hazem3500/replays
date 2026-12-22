@@ -337,7 +337,7 @@ export function createApp(options: AppOptions) {
     }
     return (
       (await handleRenderApi(request, response, path, raw.searchParams, { ...options, beforeRender, identity: user })) ||
-      (musicOn(options.music, options.beta) && (await handleMusicApi(request, response, path, options.music!))) ||
+      (musicOn(options.music, options.beta) && (await handleMusicApi(request, response, path, options.music))) ||
       (await handlePosterApi(request, response, path, { store, posters: options.render?.posters })) ||
       (await handleKeepApi(request, response, path, { store, user: user.id })) ||
       (Boolean(options.beta?.editor) &&

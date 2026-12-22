@@ -1174,6 +1174,9 @@ function readOriginal() {
   return new URLSearchParams(location.search).get('original') === '1';
 }
 
+/** The saved music as a Viewer prop, only while the edited version is the one on screen: the original plays as recorded. */
+const musicProps = (music: ReplayMusic | undefined, edited: boolean) => (edited && music ? { music } : {});
+
 /**
  * The viewer with the replay's saved edits applied (src/shared/edits.ts): trims and cuts played seamlessly, steps and
  * rows inside them gone, every time on the edited timeline. `edits` undefined (none, or they failed to load) shows the
@@ -1222,7 +1225,7 @@ export function EditedViewer({ edits, ...props }: Parameters<typeof Viewer>[0] &
         bundle={shown?.bundle ?? bundle}
         sourceBundle={bundle}
         {...(shown ? { effects: shown.effects, timeline: shown.timeline } : {})}
-        {...(shown && stored?.music ? { music: stored.music } : {})}
+        {...musicProps(stored?.music, Boolean(shown))}
         {...(stored?.highlights ? { highlights: stored.highlights } : {})}
         {...(edited ? { edited } : {})}
       />

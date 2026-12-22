@@ -6,9 +6,6 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { cloneBundle, postBundle, serveApp } from './support.ts';
 
-// Background music: Add offers it when the host lists tracks, a small picker chooses one and sets its volume, one strip
-// shows it on the timeline, the preview plays it, and the viewer keeps it silent until the person presses play.
-
 /** A quiet two second tone as a WAV file: the host's recording in these tests. */
 function tone() {
   const rate = 8000;
@@ -67,7 +64,10 @@ async function openEditor(page: Page, origin: string, id: string) {
   await expect(page.getByTestId('timeline')).toHaveAttribute('data-ready', 'true');
 }
 
-const savedMusic = async (page: Page, id: string) => (await (await page.request.get(`${base()}/api/replays/${id}/edits`)).json()).music;
+async function savedMusic(page: Page, id: string): Promise<unknown> {
+  const body: unknown = await (await page.request.get(`${base()}/api/replays/${id}/edits`)).json();
+  if (typeof body === 'object' && body !== null && 'music' in body) return body.music;
+}
 const audio = (page: Page) => page.getByTestId('replay-music');
 const paused = (page: Page) => audio(page).evaluate((element: HTMLAudioElement) => element.paused);
 
@@ -88,7 +88,7 @@ test('the volume slider changes the saved volume, and Remove takes the music and
   const id = await upload(page, base(), 'music-volume', { music: { track: 'calm' } });
   await openEditor(page, base(), id);
   await page.getByTestId('music-strip').click();
-  // The keyboard lands on the chosen track, never on Remove.
+  // invariant: opening the picker never puts the keyboard on Remove, where Space would delete the music.
   await expect(page.getByTestId('music-track-calm')).toBeFocused();
   await page.getByRole('slider', { name: 'Volume' }).press('ArrowRight');
   await expect(page.getByTestId('music-strip')).toHaveText('Calm morning · 45%');
@@ -173,7 +173,7 @@ test.describe('on a phone', () => {
     await page.getByTestId('mobile-object-done').tap();
     const strip = page.getByTestId('music-strip');
     await expect(strip).toHaveText('Bright start · 40%');
-    expect((await strip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await strip.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await expect.poll(() => savedMusic(page, id)).toEqual({ track: 'bright' });
   });
 });

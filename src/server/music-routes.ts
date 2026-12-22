@@ -8,7 +8,7 @@ import type { BetaFlags } from './beta.ts';
 import { findMusic, listMusic, type MusicSettings } from './music-config.ts';
 
 /** The library lists a track and the beta editor that picks one is on: the routes exist and `music` is true in `GET /api/config`. */
-export function musicOn(music: MusicSettings | undefined, beta: BetaFlags | undefined) {
+export function musicOn(music: MusicSettings | undefined, beta: BetaFlags | undefined): music is MusicSettings {
   return Boolean(beta?.editor) && (music?.tracks.length ?? 0) > 0;
 }
 

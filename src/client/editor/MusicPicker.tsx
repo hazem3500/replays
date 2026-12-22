@@ -26,6 +26,84 @@ export function musicLabel(tracks: readonly MusicTrack[], music: ReplayMusic | u
   return `${title} · ${percent(music)}%`;
 }
 
+function TrackRow({
+  track,
+  chosen,
+  sampling,
+  onSample,
+  onChoose,
+}: {
+  track: MusicTrack;
+  chosen: boolean;
+  sampling: boolean;
+  onSample: () => void;
+  onChoose: () => void;
+}) {
+  const meta = [track.artist, trackLength(track.durationMs)].filter(Boolean).join(' · ');
+  return (
+    <li className="music-row" data-chosen={chosen || undefined}>
+      <IconButton
+        label={sampling ? `Stop ${track.title}` : `Listen to ${track.title}`}
+        className="music-sample"
+        aria-pressed={sampling}
+        onClick={onSample}
+        data-testid={`music-sample-${track.id}`}
+      >
+        <IconSwap state={sampling ? 'b' : 'a'}>
+          <AnimatedIcon name="play" className="icon-a filled-icon" trigger="state" play={sampling ? false : 'idle'} />
+          <AnimatedIcon name="pause" className="icon-b filled-icon" trigger="state" play={sampling ? 'playing' : false} />
+        </IconSwap>
+      </IconButton>
+      <button type="button" className="music-choose" aria-pressed={chosen} onClick={onChoose} data-testid={`music-track-${track.id}`}>
+        <span className="music-title">{track.title}</span>
+        {meta ? <span className="music-meta">{meta}</span> : null}
+        {chosen ? <CheckIcon className="music-check" aria-hidden="true" /> : null}
+      </button>
+    </li>
+  );
+}
+
+/** The one volume control. `merge` is true for every step of a drag after its first, so the drag is one undo step. */
+function MusicVolume({ music, onChange }: { music: ReplayMusic; onChange: (volume: number, merge: boolean) => void }) {
+  const gesture = useRef(false);
+  const start = () => {
+    gesture.current = false;
+  };
+  return (
+    <InspectorSection
+      label="Volume"
+      labelId="music-volume-label"
+      value={`${percent(music)}%`}
+      hint="Loops to fit the video and fades out at the end."
+    >
+      <Slider
+        className="inspector-slider"
+        value={percent(music)}
+        min={0}
+        max={100}
+        step={5}
+        largeStep={20}
+        data-testid="music-volume"
+        onPointerDownCapture={start}
+        onKeyDownCapture={start}
+        onValueChange={(next) => {
+          if (typeof next !== 'number') return;
+          const merge = gesture.current;
+          gesture.current = true;
+          onChange(next / 100, merge);
+        }}
+      >
+        <SliderControl>
+          <SliderTrack>
+            <SliderIndicator />
+            <SliderThumb aria-labelledby="music-volume-label" getAriaValueText={(next) => `${Number(next)} percent`} />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
+    </InspectorSection>
+  );
+}
+
 /**
  * The whole of music editing: listen to a track, choose it, set one volume. One track per replay; it loops to the
  * video's length and fades out by itself, so there is nothing to place or trim. `onChange`'s `merge` folds a volume
@@ -42,7 +120,6 @@ export function MusicPicker({
 }) {
   const player = usePlayer();
   const audition = useTrackAudition(player, musicVolume(music));
-  const gesture = useRef(false);
   const missing = music !== undefined && !tracks.some((track) => track.id === music.track);
   return (
     <div className="music-picker" data-testid="music-picker">
@@ -52,75 +129,19 @@ export function MusicPicker({
         </p>
       ) : null}
       <ul className="music-tracks" aria-label="Tracks">
-        {tracks.map((track) => {
-          const chosen = music?.track === track.id;
-          const sampling = audition.playing === track.id;
-          const meta = [track.artist, trackLength(track.durationMs)].filter(Boolean).join(' · ');
-          return (
-            <li key={track.id} className="music-row" data-chosen={chosen || undefined}>
-              <IconButton
-                label={sampling ? `Stop ${track.title}` : `Listen to ${track.title}`}
-                className="music-sample"
-                aria-pressed={sampling}
-                onClick={() => audition.toggle(track.id)}
-                data-testid={`music-sample-${track.id}`}
-              >
-                <IconSwap state={sampling ? 'b' : 'a'}>
-                  <AnimatedIcon name="play" className="icon-a filled-icon" trigger="state" play={sampling ? false : 'idle'} />
-                  <AnimatedIcon name="pause" className="icon-b filled-icon" trigger="state" play={sampling ? 'playing' : false} />
-                </IconSwap>
-              </IconButton>
-              <button
-                type="button"
-                className="music-choose"
-                aria-pressed={chosen}
-                onClick={() => onChange({ ...music, track: track.id }, false)}
-                data-testid={`music-track-${track.id}`}
-              >
-                <span className="music-title">{track.title}</span>
-                {meta ? <span className="music-meta">{meta}</span> : null}
-                {chosen ? <CheckIcon className="music-check" aria-hidden="true" /> : null}
-              </button>
-            </li>
-          );
-        })}
+        {tracks.map((track) => (
+          <TrackRow
+            key={track.id}
+            track={track}
+            chosen={music?.track === track.id}
+            sampling={audition.playing === track.id}
+            onSample={() => audition.toggle(track.id)}
+            onChoose={() => onChange({ ...music, track: track.id }, false)}
+          />
+        ))}
       </ul>
       {music ? (
-        <InspectorSection
-          label="Volume"
-          labelId="music-volume-label"
-          value={`${percent(music)}%`}
-          hint="Loops to fit the video and fades out at the end."
-        >
-          <Slider
-            className="inspector-slider"
-            value={percent(music)}
-            min={0}
-            max={100}
-            step={5}
-            largeStep={20}
-            data-testid="music-volume"
-            onPointerDownCapture={() => {
-              gesture.current = false;
-            }}
-            onKeyDownCapture={() => {
-              gesture.current = false;
-            }}
-            onValueChange={(next) => {
-              if (typeof next !== 'number') return;
-              const merge = gesture.current;
-              gesture.current = true;
-              onChange({ ...music, volume: next / 100 }, merge);
-            }}
-          >
-            <SliderControl>
-              <SliderTrack>
-                <SliderIndicator />
-                <SliderThumb aria-labelledby="music-volume-label" getAriaValueText={(next) => `${Number(next)} percent`} />
-              </SliderTrack>
-            </SliderControl>
-          </Slider>
-        </InspectorSection>
+        <MusicVolume music={music} onChange={(volume, merge) => onChange({ ...music, volume }, merge)} />
       ) : (
         <p className="music-note">Choose a track. It loops to fit the video and fades out at the end.</p>
       )}

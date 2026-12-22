@@ -14,12 +14,10 @@ export interface ReplayMusicOptions {
 }
 
 /** True where the page cannot set an element's volume (iOS): the gain then has to run through Web Audio. */
-function volumeIsFixed(element: HTMLMediaElement) {
-  const before = element.volume;
-  element.volume = 0.5;
-  const fixed = element.volume !== 0.5;
-  element.volume = before;
-  return fixed;
+function volumeIsFixed() {
+  const probe = document.createElement('audio');
+  probe.volume = 0.5;
+  return probe.volume !== 0.5;
 }
 
 /**
@@ -42,7 +40,7 @@ export function useReplayMusic(player: Playback, options: ReplayMusicOptions) {
     let disposed = false;
     let context: AudioContext | undefined;
     let gainNode: GainNode | undefined;
-    const fixed = volumeIsFixed(element);
+    const fixed = volumeIsFixed();
     const route = () => {
       if (!fixed || context || typeof AudioContext === 'undefined') return;
       const created = new AudioContext();

@@ -1,8 +1,6 @@
-/**
- * Background music for an edited replay: one track from the host's library (`music.tracks` in the config), laid under the
- * FINISHED video. Its clock is output time (what a viewer of the export sits through), never replay time, so cuts and
- * speed-ups neither chop nor speed it: it starts with the video, loops while the video is longer, and fades out at the end.
- * The viewer, the editor preview and the MP4 export all take their timing from here.
+/* why: background music has one clock, the FINISHED video's (what a viewer of the export sits through), never replay
+ * time, so cuts and speed-ups neither chop nor speed the track: it starts with the video, loops while the video is longer,
+ * and fades out at the end. The viewer, the editor preview and the MP4 export all take their timing from this module.
  */
 
 /** The replay's music in the edit list (`edits.music`). */
@@ -34,7 +32,7 @@ export const DEFAULT_MUSIC_VOLUME = 0.4;
 export const MUSIC_FADE_OUT_MS = 2000;
 
 /** The gain a music entry asks for, 0 to 1. */
-export function musicVolume(music: Pick<ReplayMusic, 'volume'> | undefined): number {
+export function musicVolume(music?: Pick<ReplayMusic, 'volume'>): number {
   const volume = music?.volume;
   return typeof volume === 'number' && Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : DEFAULT_MUSIC_VOLUME;
 }

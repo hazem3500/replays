@@ -77,6 +77,9 @@ function contextRead(body: unknown): ContextRead | undefined {
   };
 }
 
+const isTrack = (value: unknown): value is MusicTrack =>
+  isRecord(value) && typeof value.id === 'string' && typeof value.title === 'string' && typeof value.license === 'string';
+
 const isBundle = (value: unknown): value is ReplayBundle =>
   isRecord(value) && isRecord(value.meta) && Array.isArray(value.steps) && Array.isArray(value.events);
 
@@ -204,7 +207,7 @@ export class EditClient implements EditsApi {
     if (!response.ok) return this.#fail(response, 'read');
     const body = await jsonBody(response);
     if (!isRecord(body) || !Array.isArray(body.tracks)) throw new EditError(`${this.server} did not return its music tracks`);
-    return body.tracks as MusicTrack[];
+    return body.tracks.filter(isTrack);
   }
 
   async getEdits(): Promise<EditsRead> {

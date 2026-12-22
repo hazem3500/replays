@@ -15,9 +15,9 @@ import { editsVersion, type ReplayEdits } from '../src/shared/edits.ts';
 import { appDefaults, replay } from './fixtures.ts';
 
 const servers: Array<ReturnType<typeof createServer>> = [];
-afterEach(async () => {
+async function closeServers() {
   await Promise.all(servers.splice(0).map((server) => new Promise<void>((resolve) => server.close(() => resolve()))));
-});
+}
 
 describe('ffmpeg arguments with music', () => {
   const plain = { fps: 30, crf: 23, output: '/work/out.mp4' };
@@ -100,6 +100,14 @@ const library = (file: string): MusicSettings => ({
   ],
 });
 
+function statusOf(body: unknown): { jobId?: string; status?: string } {
+  if (typeof body !== 'object' || body === null) return {};
+  return {
+    ...('jobId' in body && typeof body.jobId === 'string' ? { jobId: body.jobId } : {}),
+    ...('status' in body && typeof body.status === 'string' ? { status: body.status } : {}),
+  };
+}
+
 async function start(options: { music?: boolean } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'replays-music-render-'));
   const store = new ReplayStore(join(root, 'data'), join(root, 'sample'));
@@ -135,7 +143,7 @@ async function start(options: { music?: boolean } = {}) {
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('no port');
   const origin = `http://127.0.0.1:${address.port}`;
-  const save = async (music: ReplayEdits['music']) => {
+  const save = async (music?: ReplayEdits['music']) => {
     const { version } = await store.readEdits('test-replay');
     const saved = await store.saveEdits(
       'test-replay',
@@ -144,7 +152,6 @@ async function start(options: { music?: boolean } = {}) {
     );
     return editsVersion(saved.edits);
   };
-  /** Exports the edit list version `edits` and waits for the job to finish. */
   const exportVideo = async (edits: string) => {
     const endpoint = `${origin}/api/replays/test-replay/render`;
     const response = await fetch(endpoint, {
@@ -152,10 +159,10 @@ async function start(options: { music?: boolean } = {}) {
       headers: { 'content-type': 'application/json', origin },
       body: JSON.stringify({ edits }),
     });
-    let job = (await response.json()) as { jobId?: string; status?: string };
+    let job = statusOf(await response.json());
     for (let i = 0; i < 100 && job.status !== 'done' && response.status < 400; i++) {
       await new Promise((resolve) => setTimeout(resolve, 20));
-      job = (await (await fetch(`${endpoint}?edits=${edits}`)).json()) as typeof job;
+      job = statusOf(await (await fetch(`${endpoint}?edits=${edits}`)).json());
     }
     return { response, job };
   };
@@ -163,6 +170,8 @@ async function start(options: { music?: boolean } = {}) {
 }
 
 describe('exporting a replay with music', () => {
+  afterEach(closeServers);
+
   it('hands the renderer the library file at the entry volume', async () => {
     const { save, exportVideo, tasks } = await start();
     const edits = await save({ track: 'calm', volume: 0.2 });
@@ -193,7 +202,7 @@ describe('exporting a replay with music', () => {
 
   it('gives no music to an edit list that has none', async () => {
     const { save, exportVideo, tasks } = await start();
-    await exportVideo(await save(undefined));
+    await exportVideo(await save());
     expect(tasks[0]).not.toHaveProperty('music');
   });
 

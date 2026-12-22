@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { musicTrackUrl } from '../music.ts';
+import { musicTrackUrl } from '../data/music.ts';
 import type { Playback } from '../playback/types.ts';
 
 /**
@@ -32,7 +32,6 @@ export function useTrackAudition(player: Playback, volume: number) {
     };
   }, [player]);
   return {
-    /** The id of the track sounding now. */
     playing,
     toggle(id: string) {
       if (playing === id) return stop();

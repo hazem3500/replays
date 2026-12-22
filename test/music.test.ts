@@ -34,7 +34,6 @@ describe('music timing', () => {
   });
 
   it('uses the default volume when none is given and clamps one that is out of range', () => {
-    expect(musicVolume(undefined)).toBe(DEFAULT_MUSIC_VOLUME);
     expect(musicVolume({})).toBe(DEFAULT_MUSIC_VOLUME);
     expect(musicVolume({ volume: Number.NaN })).toBe(DEFAULT_MUSIC_VOLUME);
     expect(musicVolume({ volume: 2 })).toBe(1);

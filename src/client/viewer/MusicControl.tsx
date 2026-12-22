@@ -5,7 +5,7 @@ import { IconSwap } from '../components/icon-swap.tsx';
 import { useMusicMuted } from '../hooks/use-music-muted.ts';
 import { useReplayMusic } from '../hooks/use-replay-music.ts';
 import { useSoundAllowed } from '../hooks/use-sound-allowed.ts';
-import { musicTrackUrl } from '../music.ts';
+import { musicTrackUrl } from '../data/music.ts';
 import { allowSound } from '../playback/sound-consent.ts';
 import { usePlayer, usePlayerState } from '../player.ts';
 
