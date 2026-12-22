@@ -23,6 +23,9 @@ const sentinels: RecorderMessages = {
   consentDecline: mark('consentDecline'),
   recording: mark('recording'),
   stop: mark('stop'),
+  cancel: mark('cancel'),
+  cancelConfirm: mark('cancelConfirm'),
+  cancelConfirmHint: mark('cancelConfirmHint'),
   warningSoon: () => mark('warningSoon'),
   warningFinal: () => mark('warningFinal'),
   reviewTitle: mark('reviewTitle'),
@@ -146,7 +149,9 @@ async function prompts(ui: RecorderUi, check: () => void) {
 
 function indicator(ui: RecorderUi, check: () => void) {
   vi.useFakeTimers();
-  const hide = ui.showIndicator({ startedAt: Date.now(), maxDurationMs: 35_000, stop: () => {} });
+  const hide = ui.showIndicator({ startedAt: Date.now(), maxDurationMs: 35_000, stop: () => {}, cancel: () => {} });
+  check();
+  surfaceAction('[data-recorder-action=cancel]').click();
   check();
   vi.advanceTimersByTime(5_000);
   check();
