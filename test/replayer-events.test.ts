@@ -88,11 +88,11 @@ function mount(events: ReturnType<typeof recording>) {
   };
 }
 
-afterEach(() => {
-  for (const root of roots.splice(0)) root.remove();
-});
-
 describe('the rrweb player Replays mounts', () => {
+  afterEach(() => {
+    for (const root of roots.splice(0)) root.remove();
+  });
+
   it('keeps a closed dialog closed after seeking past it, rewinding, playing through and seeking again', async () => {
     const { replayer, dialogOpen } = mount(recording());
     replayer.pause(2500);

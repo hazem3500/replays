@@ -36,8 +36,8 @@ export function createReplayer(events: ReplayBundle['events'], config: ReplayerC
     const seekedTo = fastForwardedTo;
     fastForwardedTo = undefined;
     if (!last || last !== seekedTo || last.type !== INCREMENTAL || last.data.source !== MOUSE_MOVE) return;
-    // why: rrweb resumes a pointer move from its first position, right while it plays but about half a second
-    // early after a seek that ended on one; the next forward seek then applied the events in between a second time.
+    /* why: rrweb resumes a pointer move from its first position, right while it plays but about half a second
+     * early after a seek that ended on one; the next forward seek then applied the events in between a second time. */
     replayer.service.send({
       type: 'CAST_EVENT',
       payload: { event: { type: CUSTOM, data: { tag: SEEK_MARK, payload: null }, timestamp: last.timestamp } },
