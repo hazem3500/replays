@@ -12,7 +12,18 @@ const meta = {
   argTypes: {
     state: {
       control: 'select',
-      options: ['options', 'options-capped', 'consent', 'recording', 'cancel-armed', 'final-seconds', 'review', 'uploading', 'sent', 'failed'],
+      options: [
+        'options',
+        'options-capped',
+        'consent',
+        'recording',
+        'cancel-armed',
+        'final-seconds',
+        'review',
+        'uploading',
+        'sent',
+        'failed',
+      ],
     },
     theme: { control: 'inline-radio', options: ['dark', 'light'] },
     palette: { control: 'inline-radio', options: ['replays', 'host'] },

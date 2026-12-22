@@ -160,7 +160,9 @@ function wireEnds(current: Session, wiring: SessionWiring): void {
       if (wiring.isCurrent()) wiring.cancel();
     };
     const { startedAt } = current;
-    current.cleanups.push(options.ui.showIndicator({ startedAt, maxDurationMs: limits.maxDurationMs, attestStop: wiring.attestStop, stop, cancel }));
+    current.cleanups.push(
+      options.ui.showIndicator({ startedAt, maxDurationMs: limits.maxDurationMs, attestStop: wiring.attestStop, stop, cancel }),
+    );
   }
 }
 
