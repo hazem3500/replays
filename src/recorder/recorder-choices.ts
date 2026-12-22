@@ -240,7 +240,7 @@ export function recorderChoices(host: Host, build: SettingsBuilder) {
         profiles,
         ...(fromLoadAllowed(host) ? { fromLoad: true } : {}),
         ...(bodiesOffered ? { networkBodies: { allowed: bodiesAllowed } } : {}),
-        initial: customer ? settle() : settle(memory?.read()),
+        initial: settle(memory?.read()),
         defaults: settle(),
       };
     },
@@ -250,7 +250,7 @@ export function recorderChoices(host: Host, build: SettingsBuilder) {
       picked.add(result);
       return result;
     },
-    /** Saves the choices that are safe to keep as soon as they change; absent when nothing is remembered. */
+    // why: diagnostics and a fresh page load are kept only once a recording starts, so this saves the rest on each pick.
     onChange: memory && active ? (choice: RecordingChoice) => memory.saveShared(settle(choice, true)) : undefined,
   };
 }

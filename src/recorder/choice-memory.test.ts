@@ -50,14 +50,15 @@ const watchCookies = () => ({
 });
 const SHARED = { cookieDomain: 'preview.example.com' };
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  document.body.innerHTML = '';
-  wipeCookies();
-  localStorage.clear();
-  setUrl('https://app.example.com/');
-});
+const resetPage = () =>
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+    wipeCookies();
+    localStorage.clear();
+    setUrl('https://app.example.com/');
+  });
 
 const stepOn = (host: Host) => {
   const choices = recorderChoices(host);
@@ -83,6 +84,7 @@ const openStep = async (host: Host) => {
 };
 
 describe('remembering the options step', () => {
+  resetPage();
   it('keeps a privacy pick when the step is closed without recording', async () => {
     const host = hostWith();
     const { result } = await openStep(host);
@@ -173,6 +175,7 @@ describe('remembering the options step', () => {
 });
 
 describe('sharing the choice under a parent domain', () => {
+  resetPage();
   beforeEach(() => visit('https://a.preview.example.com/'));
 
   it('gives a sibling origin the choice made on another', () => {
@@ -242,6 +245,7 @@ describe('sharing the choice under a parent domain', () => {
 });
 
 describe('customers', () => {
+  resetPage();
   it.each([true, SHARED])('read and write nothing with remember %j', (remember) => {
     visit('https://a.preview.example.com/');
     const { reads, writes } = watchCookies();
@@ -256,7 +260,7 @@ describe('customers', () => {
 });
 
 const recordWith = async (host: Host) => {
-  const chooseOptions = vi.fn<NonNullable<RecorderUi['chooseOptions']>>(() => Promise.resolve(undefined));
+  const chooseOptions = vi.fn<NonNullable<RecorderUi['chooseOptions']>>(() => Promise.resolve());
   const ui: RecorderUi = { ...createDefaultUi(), chooseOptions };
   const recorder = createRecorder({ upload: createFakeTransport().upload, loadRrweb: createFakeRrweb().load, activation: () => true, ui, ...host });
   await recorder.request();
@@ -264,6 +268,7 @@ const recordWith = async (host: Host) => {
 };
 
 describe('the recorder', () => {
+  resetPage();
   it('passes onChange to the options step for staff', async () => {
     expect(typeof (await recordWith(hostWith())).onChange).toBe('function');
   });

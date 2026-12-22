@@ -52,11 +52,19 @@ function writeCookie(domain: string, choice: Loose): void {
 }
 
 /** why: storage and cookies can be blocked or full; a missing memory only means the defaults are shown. */
-function attempt<T>(action: () => T, fallback: T): T {
+function attempt(action: () => Loose): Loose {
   try {
     return action();
   } catch {
-    return fallback;
+    return {};
+  }
+}
+
+function quietly(action: () => void): void {
+  try {
+    action();
+  } catch {
+    // why: a blocked store keeps the choice for this recording only.
   }
 }
 
@@ -72,20 +80,21 @@ export function choiceMemory(remember: RecorderChoices['remember']): ChoiceMemor
   const domain = typeof remember === 'object' ? usableCookieDomain(remember.cookieDomain, location.hostname) : undefined;
   const stored = () => parseObject(localStorage.getItem(key));
   const share = (choice: Loose) => {
-    if (domain) attempt(() => writeCookie(domain, choice), undefined);
+    if (domain) quietly(() => writeCookie(domain, choice));
   };
   return {
-    read: () => ({ ...attempt(stored, {}), ...(domain ? attempt(readCookie, {}) : {}) }),
+    read: () => ({ ...attempt(stored), ...(domain ? attempt(readCookie) : {}) }),
     save(choice) {
-      attempt(() => localStorage.setItem(key, JSON.stringify(choice)), undefined);
+      quietly(() => localStorage.setItem(key, JSON.stringify(choice)));
       share(choice);
     },
     saveShared(choice) {
       const shared = sharedOnly(choice);
-      attempt(() => {
-        const rest = Object.fromEntries(OWN.map((own) => [own, attempt(stored, {})[own]]).filter(([, value]) => value !== undefined));
+      quietly(() => {
+        const kept = attempt(stored);
+        const rest = Object.fromEntries(OWN.map((own) => [own, kept[own]]).filter(([, value]) => value !== undefined));
         localStorage.setItem(key, JSON.stringify({ ...rest, ...shared }));
-      }, undefined);
+      });
       share(shared);
     },
   };
