@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { cloneBundle, openReplay, postBundle, serveApp, uniqueId } from './support.ts';
 
@@ -16,7 +16,7 @@ const REQUESTS = [
 
 const LONG = '/api/organizations/9/workspaces/12/projects/44/members/search';
 
-async function seed(page: import('@playwright/test').Page, id: string) {
+async function seed(page: Page, id: string) {
   const bundle = await cloneBundle(page.request, server().origin, 'demo-shop', id, 'Network labels');
   const seedEntry = bundle.network?.[0] ?? {};
   bundle.network = REQUESTS.map((request, index) => ({
@@ -30,7 +30,7 @@ async function seed(page: import('@playwright/test').Page, id: string) {
   await postBundle(page.request, server().origin, bundle);
 }
 
-async function labels(page: import('@playwright/test').Page) {
+async function labels(page: Page) {
   return page.locator('[data-testid="request-label"]').evaluateAll((nodes) =>
     nodes.map((node) => ({
       text: node.textContent ?? '',
