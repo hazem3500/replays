@@ -1,14 +1,11 @@
 import { formatClock } from '../../shared/replay.ts';
 import { clusterMarkers } from '../timeline.ts';
 
-/** Step boundaries (and error dots) drawn closer than this many pixels merge into one mark. */
+/** Step boundaries drawn closer than this many pixels merge into one mark. */
 export const MARKER_GAP = 8;
 
-export type MarkKind = 'step' | 'error' | 'slow';
-
-/** Something on the track a hover can name: a step boundary or an error dot (or a merged run of them). */
+/** A step boundary or focus marker on the track (or a merged run of them). */
 export interface ScrubberMark {
-  kind: MarkKind;
   /** Track pixels from the start of the track. */
   x: number;
   /** Time of the mark (the earliest member when merged). */
@@ -23,74 +20,30 @@ export function runLabel(labels: readonly string[]) {
   return rest.length === 0 ? first : `${first} +${rest.length} more`;
 }
 
-/** A request address cut to `max` characters, keeping its host and last segment: `api.test/reports/…/export`. */
-function middlePath(path: string, max: number) {
-  if (path.length <= max) return path;
-  const [host = '', ...rest] = path.split('/');
-  const last = rest.findLast(Boolean) ?? '';
-  const shapes = rest.length > 1 ? [`${host}/${rest[0]}/…/${last}`, `${host}/…/${last}`, `…/${last}`] : [];
-  const fits = shapes.find((shape) => shape.length <= max);
-  return fits ?? `${path.slice(0, Math.max(1, max - 1))}…`;
-}
-
-/**
- * A marker's label for the bubble's two lines: what it was (method and a shortened address) on the first and the
- * outcome ("failed (401)", "took 2.1 s") on its own second line, so the outcome never wraps away. `perLine` is how
- * many characters one line holds. The full address stays in the marker's accessible name and in Network.
- */
-export function bubbleLabel(label: string, perLine: number) {
-  const split = /^(.*\S) (failed \(.+\)|took .+)$/.exec(label);
-  if (!split) return label.length > perLine * 2 ? `${label.slice(0, perLine * 2 - 1).trimEnd()}…` : label;
-  const [, what = '', outcome = ''] = split;
-  const space = what.lastIndexOf(' ');
-  const lead = what.slice(0, space + 1);
-  return `${lead}${middlePath(what.slice(space + 1), Math.max(8, perLine - lead.length))}\n${outcome}`;
-}
-
 /** The bubble text: "0:05.6" while scrubbing, "0:05.6 · Start the timer" over a mark. */
 export function bubbleText(time: number, label?: string) {
   return label ? `${formatClock(time)} · ${label}` : formatClock(time);
 }
 
 /**
- * Step boundaries and error clusters in track pixels, each merged when closer than `gap`. Inputs are
- * sorted by time already (ReplayStep / ReplayError are); steps come first, so a step wins a tie.
+ * Step boundaries (or focus markers) in track pixels, merged when closer than `gap`. Inputs are sorted by time
+ * already; a merged mark sits at its earliest member.
  */
 export function scrubberMarks(
-  steps: ReadonlyArray<{ at: number; label: string; folded?: true }>,
-  errors: ReadonlyArray<{ at: number; label: string }>,
+  entries: ReadonlyArray<{ at: number; label: string; folded?: true }>,
   duration: number,
   width: number,
   gap = MARKER_GAP,
-  slow: ReadonlyArray<{ at: number; label: string }> = [],
 ): ScrubberMark[] {
   if (width <= 0 || duration <= 0) return [];
   const px = (at: number) => (Math.min(duration, Math.max(0, at)) / duration) * width;
-  const build = (kind: MarkKind, entries: ReadonlyArray<{ at: number; label: string }>) =>
-    clusterMarkers(
-      entries.map((entry) => entry.at),
-      duration,
-      width,
-      gap,
-    ).map(({ at, indices }) => {
-      const first = entries[indices[0]!]!.label;
-      // Merged errors are one dot; the bubble gives the count.
-      const label =
-        kind === 'error' && indices.length > 1
-          ? `${indices.length} errors · ${first}`
-          : kind === 'slow' && indices.length > 1
-            ? `${indices.length} slow moments · ${first}`
-            : runLabel(indices.map((index) => entries[index]!.label));
-      return { kind, x: px(at), at, label };
-    });
-  return [
-    ...build(
-      'step',
-      steps.filter((step) => !step.folded),
-    ),
-    ...build('error', errors),
-    ...build('slow', slow),
-  ];
+  const shown = entries.filter((entry) => !entry.folded);
+  return clusterMarkers(
+    shown.map((entry) => entry.at),
+    duration,
+    width,
+    gap,
+  ).map(({ at, indices }) => ({ x: px(at), at, label: runLabel(indices.map((index) => shown[index]!.label)) }));
 }
 
 /** Index of the mark nearest `x` within `tolerance` pixels, or -1. */
@@ -99,7 +52,7 @@ export function nearestMark(marks: ReadonlyArray<{ x: number }>, x: number, tole
   let distance = Number.POSITIVE_INFINITY;
   for (const [index, mark] of marks.entries()) {
     const gap = Math.abs(mark.x - x);
-    // Strictly closer only: on a tie the earlier mark (a step before an error) keeps it.
+    // Strictly closer only: on a tie the earlier mark keeps it.
     if (gap <= tolerance && gap < distance) {
       distance = gap;
       nearest = index;
@@ -119,21 +72,12 @@ export interface HighlightSpot {
 export const HIGHLIGHT_HIT_RADIUS = 6;
 
 /**
- * What a hover at `x` names: a highlight marker within `radius` (`h2`), else an error dot within `tolerance`
- * (`e1`), else the labelled bar under it (`s0`), or ''. A highlight wins over the step beneath it.
+ * What a hover at `x` names: a highlight marker within `radius` (`h2`), else the labelled bar under it (`s0`), or ''.
+ * A highlight wins over the step beneath it.
  */
-export function resolveHover(
-  highlights: readonly HighlightSpot[],
-  errors: readonly ScrubberMark[],
-  x: number,
-  bar: number,
-  tolerance: number,
-  radius = HIGHLIGHT_HIT_RADIUS,
-) {
+export function resolveHover(highlights: readonly HighlightSpot[], x: number, bar: number, radius = HIGHLIGHT_HIT_RADIUS) {
   const highlight = nearestMark(highlights, x, radius);
   if (highlight >= 0) return `h${highlight}`;
-  const error = nearestMark(errors, x, tolerance);
-  if (error >= 0) return `e${error}`;
   return bar >= 0 ? `s${bar}` : '';
 }
 
@@ -244,8 +188,8 @@ export function segmentFill(segment: ScrubberSegment, time: number) {
   return (time - segment.start) / (segment.end - segment.start);
 }
 
-/** Errors closer than this (px) share one notch on the bars. */
-export const ERROR_NOTCH_GAP = 4;
+/** Focus markers closer than this (px) share one notch on the bars. */
+export const FOCUS_NOTCH_GAP = 4;
 
 /**
  * A bar's box on the track (px): flush at the ends, half a gap shy of each inner boundary. Inner boundaries snap to

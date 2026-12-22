@@ -12,7 +12,7 @@ can host yourself.
 
 - **One timeline.** rrweb events, agent steps, console, network and performance share the same millisecond clock. Click a
   step, a request or a console line and the page jumps there.
-- **Built for debugging.** Error markers on the scrubber (console errors, failed requests), previous/next error,
+- **Built for debugging.** Error counts on the Console and Network tabs, previous/next error (`e`, `Shift+E`),
   permalinks (`?t=6.9` or `#step-3`), keyboard shortcuts, an Overview with a context strip for test metadata, and Network
   and Performance tabs that lead with what failed or was slow, and when.
 - **Capture that survives navigations.** The recorder is registered over the Chrome DevTools Protocol before the first

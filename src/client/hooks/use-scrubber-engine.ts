@@ -12,7 +12,7 @@ export function useScrubberEngine(
   range: RefObject<HTMLInputElement | null>,
   input: Omit<ScrubberEngineInput, 'elements' | 'annotation'>,
 ) {
-  const { player, steps, segments, errorMarks, width, inset, source } = input;
+  const { player, steps, segments, width, inset, source } = input;
   const bars = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLSpanElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
@@ -52,13 +52,12 @@ export function useScrubberEngine(
       player,
       steps,
       segments,
-      errorMarks,
       width,
       inset,
       source,
       annotation: annotation.current,
     });
-  }, [root, range, player, steps, segments, errorMarks, width, inset, source]);
+  }, [root, range, player, steps, segments, width, inset, source]);
   // why: a highlight marker starts a possible drag on the bar.
   const beginAnnotation = (event: PointerEvent) => annotation.current.begin?.(event);
   // invariant: true once when the click that ends a marker drag should not select the marker.

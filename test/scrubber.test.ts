@@ -9,7 +9,6 @@ import {
 } from '../src/client/viewer/preview-time.ts';
 import {
   barBox,
-  bubbleLabel,
   bubbleText,
   clampCentre,
   easeOut,
@@ -31,11 +30,6 @@ const steps = [
   { at: 5670, label: 'Click Save' },
   { at: 9000, label: 'Confirm saved' },
 ];
-const errors = [
-  { at: 5944, label: 'POST /api/timer failed (500)' },
-  { at: 9010, label: 'TypeError: x is undefined' },
-];
-
 describe('scrubber marks', () => {
   it('labels the bubble with the time, then the mark', () => {
     expect(bubbleText(5600)).toBe('0:05.6');
@@ -48,47 +42,24 @@ describe('scrubber marks', () => {
     expect(runLabel([])).toBe('');
   });
 
-  it('merges marks closer than 8 px, steps before errors', () => {
+  it('merges marks closer than 8 px into the earliest one', () => {
     // 10 s on 1000 px: 10 ms per px, so 5600/5650/5670 (all within 8 px of the first) merge into one step mark.
-    const marks = scrubberMarks(steps, errors, 10_000, 1000);
-    expect(marks.map(({ kind, x, label }) => ({ kind, x, label }))).toEqual([
-      { kind: 'step', x: 0, label: 'Open the app' },
-      { kind: 'step', x: 560, label: 'Start the timer +2 more' },
-      { kind: 'step', x: 900, label: 'Confirm saved' },
-      { kind: 'error', x: expect.closeTo(594.4), label: 'POST /api/timer failed (500)' },
-      { kind: 'error', x: 901, label: 'TypeError: x is undefined' },
+    const marks = scrubberMarks(steps, 10_000, 1000);
+    expect(marks.map(({ x, label }) => ({ x, label }))).toEqual([
+      { x: 0, label: 'Open the app' },
+      { x: 560, label: 'Start the timer +2 more' },
+      { x: 900, label: 'Confirm saved' },
     ]);
     // Wider: every step stands alone.
-    expect(scrubberMarks(steps, errors, 10_000, 4000).filter((mark) => mark.kind === 'step')).toHaveLength(5);
-    expect(scrubberMarks(steps, errors, 0, 1000)).toEqual([]);
+    expect(scrubberMarks(steps, 10_000, 4000)).toHaveLength(5);
+    expect(scrubberMarks(steps, 0, 1000)).toEqual([]);
   });
 
-  it('gives merged errors one dot and a count', () => {
-    const close = [
-      { at: 5000, label: 'POST /api/timer failed (500)' },
-      { at: 5010, label: 'TypeError: x is undefined' },
-    ];
-    expect(scrubberMarks([], close, 10_000, 1000)).toEqual([
-      { kind: 'error', x: 500, at: 5000, label: '2 errors · POST /api/timer failed (500)' },
-    ]);
-  });
-
-  it('keeps slow moments in their own kind and counts merged ones', () => {
-    const slow = [
-      { at: 2000, label: 'Slow request: GET /api/cart took 900 ms' },
-      { at: 2010, label: 'Slow long task: 120 ms' },
-    ];
-    expect(scrubberMarks([], [], 10_000, 1000, undefined, slow)).toEqual([
-      { kind: 'slow', x: 200, at: 2000, label: '2 slow moments · Slow request: GET /api/cart took 900 ms' },
-    ]);
-  });
-
-  it('finds the nearest mark within tolerance; a step wins a tie', () => {
-    const marks = scrubberMarks(steps, errors, 10_000, 1000);
+  it('finds the nearest mark within tolerance', () => {
+    const marks = scrubberMarks(steps, 10_000, 1000);
     expect(nearestMark(marks, 563, 5)).toBe(1);
     expect(nearestMark(marks, 570, 5)).toBe(-1);
     expect(nearestMark(marks, 900.5, 5)).toBe(2);
-    expect(nearestMark(marks, 901, 5)).toBe(4);
   });
 
   it('keeps the bubble inside the scrubber', () => {
@@ -96,26 +67,6 @@ describe('scrubber marks', () => {
     expect(clampCentre(490, 60, 500)).toBe(470);
     expect(clampCentre(250, 60, 500)).toBe(250);
     expect(clampCentre(250, 600, 500)).toBe(250);
-  });
-});
-
-describe('bubbleLabel', () => {
-  const long = `GET api.example.test/reports/${'weekly-summary/'.repeat(4)}export failed (401)`;
-
-  it('keeps the host and last segment of a long address and puts the outcome on its own line', () => {
-    expect(bubbleLabel(long, 48)).toBe('GET api.example.test/reports/…/export\nfailed (401)');
-  });
-
-  it('drops the host before the last segment when a line is narrow', () => {
-    expect(bubbleLabel(long, 20)).toBe('GET …/export\nfailed (401)');
-  });
-
-  it('moves the outcome of a short request to the second line without cutting it', () => {
-    expect(bubbleLabel('GET api.test/me took 2.1 s', 48)).toBe('GET api.test/me\ntook 2.1 s');
-  });
-
-  it('cuts any other label to two lines', () => {
-    expect(bubbleLabel(`Console error: ${'x'.repeat(80)}`, 20)).toHaveLength(40);
   });
 });
 
@@ -246,22 +197,16 @@ describe('resolveHover', () => {
     { x: 100, at: 14_900, label: 'Checkout opens' },
     { x: 300, at: 30_000, label: 'Payment' },
   ];
-  const dots = [{ kind: 'error' as const, x: 200, at: 20_000, label: 'TypeError' }];
 
   it('names a highlight within its hit radius, ahead of the step under it', () => {
-    expect(resolveHover(highlights, dots, 100, 2, 5)).toBe('h0');
-    expect(resolveHover(highlights, dots, 106, 2, 5)).toBe('h0');
-    expect(resolveHover(highlights, dots, 294, 2, 5)).toBe('h1');
+    expect(resolveHover(highlights, 100, 2)).toBe('h0');
+    expect(resolveHover(highlights, 106, 2)).toBe('h0');
+    expect(resolveHover(highlights, 294, 2)).toBe('h1');
   });
 
-  it('prefers a highlight over an error dot at the same spot', () => {
-    expect(resolveHover([{ x: 200, at: 20_000, label: 'Boom' }], dots, 200, 0, 5)).toBe('h0');
-  });
-
-  it('falls back to the error dot, then the step, outside the radius', () => {
-    expect(resolveHover(highlights, dots, 107, 2, 5)).toBe('s2');
-    expect(resolveHover(highlights, dots, 203, 2, 5)).toBe('e0');
-    expect(resolveHover([], [], 50, 1, 5)).toBe('s1');
-    expect(resolveHover(highlights, dots, 50, -1, 5)).toBe('');
+  it('falls back to the step under the pointer, and to nothing off the bars', () => {
+    expect(resolveHover(highlights, 107, 2)).toBe('s2');
+    expect(resolveHover([], 50, 1)).toBe('s1');
+    expect(resolveHover(highlights, 50, -1)).toBe('');
   });
 });

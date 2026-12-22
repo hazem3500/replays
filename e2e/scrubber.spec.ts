@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { assertReplayBundle } from '../src/shared/replay.ts';
-import { boxOf, openReplay, origin } from './support.ts';
+import { openReplay, origin } from './support.ts';
 
 const viewer = () => `${origin()}/r/demo-shop`;
 
@@ -107,64 +106,14 @@ test('a touch drag scrubs without scrolling the page and shows the time above th
   await context.close();
 });
 
-test.describe('Timeline tooltip', () => {
-  test('keeps long request labels inside the bubble at both ends of the rail', async ({ page }) => {
-    const path = 'x'.repeat(90);
-    await page.route('**/api/replays/demo-shop', async (route) => {
-      const response = await route.fetch();
-      const bundle: unknown = await response.json();
-      assertReplayBundle(bundle);
-      const span = bundle.events.at(-1)!.timestamp - bundle.events[0]!.timestamp;
-      const network = [10, span - 10].map((at, index) => ({
-        ...bundle.network[index],
-        at,
-        url: `https://shop.test/${path}/${index}`,
-        status: 401,
-        statusText: '',
-      }));
-      await route.fulfill({ response, json: { ...bundle, console: [], network } });
-    });
-    for (const width of [390, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      await openReplay(page, `${viewer()}?with=human-demo&layout=grid`);
-      await expect(page.getByTestId('compare-stage')).toBeVisible();
-      for (const index of [0, 1]) {
-        const mark = await boxOf(page.getByTestId('error-marker').nth(index));
-        await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
-        await expect(label(page)).toHaveText(`GET shop.test/…/${index}\nfailed (401)`);
-        await expect
-          .poll(() =>
-            bubble(page).evaluate((box) => {
-              const bounds = box.getBoundingClientRect();
-              const range = document.createRange();
-              range.selectNodeContents(box.querySelector('.scrubber-bubble-text')!);
-              const text = range.getBoundingClientRect();
-              const inView = bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0;
-              const holdsText =
-                text.left >= bounds.left && text.right <= bounds.right && text.top >= bounds.top && text.bottom <= bounds.bottom;
-              const lines = box.querySelector('.scrubber-bubble-label')!.getBoundingClientRect().height / 16;
-              return inView && holdsText && lines <= 2;
-            }),
-          )
-          .toBe(true);
-      }
-    }
-  });
-});
-
-test('the error notch stays visible on every tab, and the bubble names it', async ({ page }) => {
+test('the seek bar draws no error or slow dots, and a hover over a failure names only the step', async ({ page }) => {
   await open(page);
-  const notch = page.getByTestId('error-marker');
-  await expect(notch).toHaveCount(1);
-  for (const tab of ['performance-tab', 'network-tab', 'console-tab']) {
-    await page.getByTestId(tab).click();
-    await page.mouse.move(5, 5);
-    await expect(notch).toHaveCSS('opacity', '1');
+  await expect(page.getByTestId('console-tab')).toContainText('1');
+  await expect(page.locator('.scrubber-lanes, [data-testid="error-marker"], [data-testid="slow-marker"]')).toHaveCount(0);
+  const bars = (await page.locator('.scrubber-bars').boundingBox())!;
+  for (const share of [0.2, 0.5, 0.8, 0.97]) {
+    await page.mouse.move(bars.x + bars.width * share, bars.y + bars.height / 2, { steps: 3 });
+    await expect(bubble(page)).toHaveAttribute('data-visible', 'true');
+    await expect(bubble(page)).toHaveAttribute('data-kind', /^(time|step)$/);
   }
-  // Resting on the notch names the error.
-  // why: an opened request grows the panel, so the bar sits where the last tab left it, not where it opened.
-  const mark = (await notch.boundingBox())!;
-  await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2, { steps: 4 });
-  await expect(bubble(page)).toHaveAttribute('data-kind', 'error');
-  await expect(label(page)).toContainText(/2 errors .*SPRING10\s+failed \(404/);
 });

@@ -47,7 +47,7 @@ A small inline script in each demo page sets `<meta name="app-base">` at load ti
 reloads and deep links (including `?t=<seconds>`) work on any host. `demo/` itself is the replay index. On Cloudflare
 Pages, `_redirects` sends unknown `/demo/r/*` paths to the viewer, which reports "Replay not found".
 
-What works: the index, playback, scrubbing, tabs, error markers, shortcuts, permalinks, theme switch.
+What works: the index, playback, scrubbing, tabs, previous/next error, shortcuts, permalinks, theme switch.
 
 What does not (there is no server):
 
