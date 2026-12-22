@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import type { ReplayStep } from '../../../shared/replay.ts';
+import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { useRevealRow } from '../../hooks/use-reveal-row.ts';
 import { useRowHeight } from '../../hooks/use-row-height.ts';
 import { usePlayer, usePlayhead } from '../../player.ts';
@@ -23,6 +24,7 @@ import { durationShare, formatDuration, type NetworkRow, playheadHorizon, stepAt
 import { FocusMark, focusLabel } from '../FocusMark.tsx';
 import { RequestLabel, SearchMarked } from './RequestLabel.tsx';
 import { LabelSearch } from './label-search.ts';
+import { labelFits, shortenPath } from './request-label.ts';
 import { KEY_MOVES, moveIndex, rowIdOf, type StepMove } from '../list-keys.ts';
 import { ListSpacer } from '../ListSpacer.tsx';
 import { cssVars } from '../../lib/css-vars.ts';
@@ -324,6 +326,12 @@ function RequestCell({
   onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const words = use(LabelSearch);
+  const name = useRef<HTMLSpanElement>(null);
+  const nameWidth = useElementWidth(name, 0);
+  const labeled = shortenPath(row.name.path);
+  const hostHit = row.name.host ? textHit(row.name.host, words) : false;
+  // why: the host may take leftover room only after the full path already fits the name column.
+  const showHost = Boolean(row.name.host) && (hostHit || (nameWidth > 0 && labelFits(`${labeled} ${row.name.host}`, nameWidth)));
   return (
     <Tooltip>
       <TooltipTrigger
@@ -344,7 +352,7 @@ function RequestCell({
         <span className="method">
           <SearchMarked text={row.entry.method} />
         </span>
-        <span className="np-name">
+        <span ref={name} className="np-name">
           <span className="np-path">
             <RequestLabel method={row.entry.method} path={row.name.path} url={row.entry.url} showMethod={false} />
           </span>
@@ -353,7 +361,7 @@ function RequestCell({
               <SearchMarked text={row.name.query} />
             </span>
           ) : null}
-          {row.name.host ? (
+          {showHost && row.name.host ? (
             <span className="np-host">
               <SearchMarked text={row.name.host} />
             </span>
