@@ -155,9 +155,8 @@ test.describe('viewer', () => {
     await expect(panel).toContainText('rejects an unknown coupon');
   });
 
-  test('error markers and the next and previous error keys', async ({ page }) => {
+  test('the next and previous error keys', async ({ page }) => {
     await openReplay(page, viewer());
-    await expect(page.getByTestId('error-marker')).toHaveCount(1);
     await page.locator('body').press('e');
     await expect(playhead(page)).toHaveText('0:07.2');
     await page.getByRole('slider', { name: 'Seek' }).press('End');

@@ -6,13 +6,11 @@ import type { EngineContext } from './engine-context.ts';
 /** Hover intent for labels: rest this long (drifting at most STILL_TOLERANCE px) before the bubble names the step. */
 export const HOVER_INTENT_MS = 500;
 const STILL_TOLERANCE = 3;
-/** An error dot this close (px) to the pointer is what a hover names, ahead of the step under it. */
-const MARK_TOLERANCE = 5;
-/** After a label goes, a neighbouring bar's (or dot's) label comes instantly for this long. */
+/** After a label goes, a neighbouring bar's label comes instantly for this long. */
 const WARM_MS = 300;
 
 function createTargets(ctx: EngineContext) {
-  const { elements, segments, errorMarks, inset, toTime } = ctx;
+  const { elements, segments, inset, toTime } = ctx;
   const element = elements.root;
   const barEls = [...elements.bars.querySelectorAll<HTMLElement>('.scrubber-segment')];
   let hoveredBar = -1;
@@ -34,11 +32,11 @@ function createTargets(ctx: EngineContext) {
       if (next) next.dataset.hover = '';
       hoveredBar = index;
     },
-    // invariant: a highlight marker wins over an error dot close by (`e3`), which wins over the bar under it (`s1`).
+    // invariant: a highlight marker (`h0`) wins over the bar under it (`s1`).
     targetAt: (at: number) => {
       spots = readSpots();
       const bar = segmentAt(segments, toTime(at));
-      return resolveHover(spots, [...errorMarks], at, bar >= 0 && segments[bar]?.label ? bar : -1, MARK_TOLERANCE);
+      return resolveHover(spots, at, bar >= 0 && segments[bar]?.label ? bar : -1);
     },
   };
 }
@@ -46,7 +44,7 @@ function createTargets(ctx: EngineContext) {
 type Targets = ReturnType<typeof createTargets>;
 
 function createRender(ctx: EngineContext, targets: Targets, shown: () => string) {
-  const { segments, errorMarks, bubble, state, toTime, preview } = ctx;
+  const { segments, bubble, state, toTime, preview } = ctx;
   const hoverAt = (time: number) => {
     setPreviewTime(time);
     setLinkedFocus({ at: time, source: 'scrubber' });
@@ -60,13 +58,6 @@ function createRender(ctx: EngineContext, targets: Targets, shown: () => string)
       bubble.write(highlight.at, highlight.label, 'highlight');
       bubble.show(highlight.x);
       hoverAt(highlight.at);
-      return;
-    }
-    const error = key.startsWith('e') ? errorMarks[index] : undefined;
-    if (error) {
-      bubble.write(error.at, error.label, error.kind === 'slow' ? 'slow' : 'error');
-      bubble.show(error.x);
-      hoverAt(error.at);
       return;
     }
     const time = toTime(state.lastPointerX);
@@ -115,7 +106,7 @@ function createIntent({ state }: EngineContext) {
   return { shown: () => intent.shown, clear, follow, cancel };
 }
 
-/** Pointer hover over the strip: names the step, error or highlight under it once it rests, and previews that moment. */
+/** Pointer hover over the strip: names the step or highlight under it once it rests, and previews that moment. */
 export function createHover(ctx: EngineContext) {
   const { elements, state, update, pointerX, toTime, segments, hide, noPreview } = ctx;
   const targets = createTargets(ctx);
