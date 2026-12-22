@@ -38,7 +38,8 @@ function parseObject(text: string | null | undefined): Loose {
   return Object.fromEntries([...SHARED, ...OWN].map((key) => [key, Reflect.get(value, key)]));
 }
 
-const sharedOnly = (choice: Loose): Loose => Object.fromEntries(SHARED.filter((key) => choice[key] !== undefined).map((key) => [key, choice[key]]));
+const sharedOnly = (choice: Loose): Loose =>
+  Object.fromEntries(SHARED.filter((key) => choice[key] !== undefined).map((key) => [key, choice[key]]));
 
 function readCookie(): Loose {
   const entry = document.cookie.split('; ').find((part) => part.startsWith(`${COOKIE}=`));

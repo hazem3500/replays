@@ -149,7 +149,10 @@ describe('remembering the options step', () => {
     localStorage.setItem(`replays-recorder-choice:${location.origin}`, JSON.stringify({ privacy: 'text-masked', profile: 'gone' }));
     expect(initialOf(hostWith())).toMatchObject({ privacy: 'masked', profile: 'triage' });
   });
+});
 
+describe('when nothing can be remembered', () => {
+  resetPage();
   it('writes nothing anywhere with remember: false', () => {
     const host = hostWith(false);
     const choices = recorderChoices(host);
@@ -185,7 +188,13 @@ describe('sharing the choice under a parent domain', () => {
   });
 
   it('puts only privacy, profile and network content in the cookie', () => {
-    recorderChoices(hostWith(SHARED)).accept({ privacy: 'visible', profile: 'design-review', networkBodies: true, performance: true, debugging: true });
+    recorderChoices(hostWith(SHARED)).accept({
+      privacy: 'visible',
+      profile: 'design-review',
+      networkBodies: true,
+      performance: true,
+      debugging: true,
+    });
     expect(cookieValue()).toEqual({ privacy: 'visible', profile: 'design-review', networkBodies: true });
   });
 
@@ -226,15 +235,20 @@ describe('sharing the choice under a parent domain', () => {
     expect(writes).not.toHaveBeenCalled();
   });
 
-  it.each(['example', 'preview.example.com:8080', 'a.preview.example.com/x', '127.0.0.1', 'préview.example.com', '', 'preview..example.com'])(
-    'ignores the invalid domain "%s" and keeps only this origin',
-    (cookieDomain) => {
-      const { reads, writes } = watchCookies();
-      recorderChoices(hostWith({ cookieDomain })).onChange?.({ privacy: 'visible' });
-      expect(initialOf(hostWith({ cookieDomain }))).toMatchObject({ privacy: 'visible' });
-      expect([reads, writes].map((spy) => spy.mock.calls.length)).toEqual([0, 0]);
-    },
-  );
+  it.each([
+    'example',
+    'preview.example.com:8080',
+    'a.preview.example.com/x',
+    '127.0.0.1',
+    'préview.example.com',
+    '',
+    'preview..example.com',
+  ])('ignores the invalid domain "%s" and keeps only this origin', (cookieDomain) => {
+    const { reads, writes } = watchCookies();
+    recorderChoices(hostWith({ cookieDomain })).onChange?.({ privacy: 'visible' });
+    expect(initialOf(hostWith({ cookieDomain }))).toMatchObject({ privacy: 'visible' });
+    expect([reads, writes].map((spy) => spy.mock.calls.length)).toEqual([0, 0]);
+  });
 
   it('ignores an IP address even when the page is served from it', () => {
     visit('http://127.0.0.1:3000/');
@@ -260,9 +274,16 @@ describe('customers', () => {
 });
 
 const recordWith = async (host: Host) => {
-  const chooseOptions = vi.fn<NonNullable<RecorderUi['chooseOptions']>>(() => Promise.resolve());
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- why: a closed step resolves undefined, and a bare resolve() types as void.
+  const chooseOptions = vi.fn<NonNullable<RecorderUi['chooseOptions']>>(() => Promise.resolve(undefined));
   const ui: RecorderUi = { ...createDefaultUi(), chooseOptions };
-  const recorder = createRecorder({ upload: createFakeTransport().upload, loadRrweb: createFakeRrweb().load, activation: () => true, ui, ...host });
+  const recorder = createRecorder({
+    upload: createFakeTransport().upload,
+    loadRrweb: createFakeRrweb().load,
+    activation: () => true,
+    ui,
+    ...host,
+  });
   await recorder.request();
   return must(chooseOptions.mock.calls[0])[0];
 };
