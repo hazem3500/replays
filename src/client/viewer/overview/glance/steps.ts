@@ -65,13 +65,15 @@ function fold(rows: StepRow[], side: string, steps: readonly StepSource[]): Step
     if (step) out.push(rowOf(side, step, `${side}-${index}`));
   };
   for (const [matchedRow, matchedStep] of pairs) {
-    while (rowIndex < matchedRow) out.push(rows[rowIndex++] as StepRow);
+    out.push(...rows.slice(rowIndex, matchedRow));
     while (stepIndex < matchedStep) add(stepIndex++);
-    const row = rows[rowIndex++] as StepRow;
-    const step = steps[stepIndex++] as StepSource;
-    out.push({ ...row, members: [...row.members, memberOf(side, step)] });
+    const row = rows[matchedRow];
+    const step = steps[matchedStep];
+    if (row && step) out.push({ ...row, members: [...row.members, memberOf(side, step)] });
+    rowIndex = matchedRow + 1;
+    stepIndex = matchedStep + 1;
   }
-  while (rowIndex < rows.length) out.push(rows[rowIndex++] as StepRow);
+  out.push(...rows.slice(rowIndex));
   while (stepIndex < steps.length) add(stepIndex++);
   return out;
 }

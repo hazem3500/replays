@@ -176,7 +176,7 @@ export function Numbers({
   );
   if (!rows.length) return null;
   return (
-    <table className="gl-numbers" data-pinned={pinned || undefined} data-sides={sides.length} data-testid="glance-numbers">
+    <table className="gl-numbers" data-pinned={pinned ? true : undefined} data-sides={sides.length} data-testid="glance-numbers">
       {live.length ? (
         <tbody>
           <tr className="gl-head">

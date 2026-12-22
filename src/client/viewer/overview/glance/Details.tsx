@@ -116,7 +116,7 @@ function ContextTable({ model }: { model: GlanceModel }) {
                 <tr key={fact.key}>
                   <th scope="row">{fact.label}</th>
                   {sides.map((side, index) => (
-                    <td key={side.id} data-mono={fact.mono || undefined} data-absent={fact.values[index] === undefined || undefined}>
+                    <td key={side.id} data-mono={fact.mono ? true : undefined} data-absent={fact.values[index] === undefined || undefined}>
                       {fact.values[index] ?? STRINGS.none}
                     </td>
                   ))}
@@ -135,7 +135,7 @@ function ContextTable({ model }: { model: GlanceModel }) {
             {context.shared.map((fact) => (
               <div key={fact.key}>
                 <dt>{fact.label}</dt>
-                <dd data-mono={fact.mono || undefined}>{fact.value}</dd>
+                <dd data-mono={fact.mono ? true : undefined}>{fact.value}</dd>
               </div>
             ))}
           </dl>

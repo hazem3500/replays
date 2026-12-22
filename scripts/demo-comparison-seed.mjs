@@ -236,6 +236,8 @@ function relabel(root, label) {
   }
 }
 
+const authoredOverview = (name) => (OVERVIEWS[name] ? { overview: structuredClone(OVERVIEWS[name]) } : {});
+
 function variant(source, suite, { side, label, scale, leadIn = 0, fixed = false }) {
   const replay = structuredClone(source);
   const at = (value) => leadIn + Math.round(value * scale);
@@ -268,8 +270,7 @@ function variant(source, suite, { side, label, scale, leadIn = 0, fixed = false 
     performanceValues: 'synthetic examples, not measurements',
   };
   for (const event of replay.events) if (event.type === 2) relabel(event.data.node, label);
-  const overview = OVERVIEWS[`${suite.name}-${side}`];
-  if (overview) replay.overview = structuredClone(overview);
+  Object.assign(replay, authoredOverview(`${suite.name}-${side}`));
   assertReplayBundle(replay);
   return replay;
 }

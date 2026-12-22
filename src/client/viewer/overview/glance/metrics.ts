@@ -44,8 +44,8 @@ export function liveValue(cell: LiveCell, time: number) {
   return valueAt(
     {
       captured: true,
-      times: cell.times as number[],
-      ...(cell.values ? { values: cell.values as number[] } : {}),
+      times: [...cell.times],
+      ...(cell.values ? { values: [...cell.values] } : {}),
       unit: '',
     },
     cell.agg,

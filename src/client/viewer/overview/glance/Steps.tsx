@@ -88,9 +88,13 @@ export function Steps({
 }) {
   const { setTab, goToStep } = useViewer();
   const applyFilters = useApplyFilters();
-  const order = sides.flatMap((side) => (players.get(side.id) ? [side] : []));
+  const playing = sides.flatMap((side) => {
+    const player = players.get(side.id);
+    return player ? [{ side, player }] : [];
+  });
+  const order = playing.map((entry) => entry.side);
   const current = usePlayheads(
-    order.map((side) => players.get(side.id) as Playback),
+    playing.map((entry) => entry.player),
     (times) => reached(rows, order, times),
   );
   if (!rows.length) return null;
@@ -128,7 +132,7 @@ export function Steps({
           </>
         ) : null}
       </h3>
-      <ol className="gl-step-list" data-detailed={detailed || undefined}>
+      <ol className="gl-step-list" data-detailed={detailed ? true : undefined}>
         {shown.map((row, offset) => {
           const index = start + offset;
           const where = row.tab ? TAB_NAMES[row.tab] : undefined;

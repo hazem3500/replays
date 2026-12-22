@@ -44,17 +44,6 @@ let host: HTMLDivElement;
 let root: Root;
 const setTab = vi.fn<(tab: string) => void>();
 
-beforeEach(() => {
-  setTab.mockClear();
-  host = document.createElement('div');
-  document.body.append(host);
-  root = createRoot(host);
-});
-afterEach(() => {
-  act(() => root.unmount());
-  host.remove();
-});
-
 function mount(specs: Array<OverviewSpec | undefined>, focus = 'run-4000') {
   const runs = [run(2000, specs[0]), run(4000, specs[1])];
   const tiles = compareTiles(runs).filter(isLoaded);
@@ -85,6 +74,17 @@ const stepRows = () => [...host.querySelectorAll('[data-testid="glance-steps"] l
 const liveCounts = () => [...host.querySelectorAll('.gl-now')].map((node) => node.firstChild?.textContent);
 
 describe('the overview of compared recordings', () => {
+  beforeEach(() => {
+    setTab.mockClear();
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
   it('is one page with one answer, and keeps the other recording’s failure beside it', () => {
     mount([guide(2000), guide(4000)]);
     expect(all('overview-panel')).toHaveLength(1);

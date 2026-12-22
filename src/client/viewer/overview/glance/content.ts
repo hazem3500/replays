@@ -232,14 +232,19 @@ function fromSlots(side: GlanceSide, spec: Extract<OverviewSpec, { version: 2 }>
   return { verdict, live, finals, scenarios: [], steps, notes: [] };
 }
 
+function authored(side: GlanceSide) {
+  if (!side.spec) return undefined;
+  // why: a spec stored before guide filters were redacted must not show them, so the page cleans what it draws.
+  const spec = redactOverview(side.spec);
+  return spec.version === 1 ? fromBlocks(side, spec) : fromSlots(side, spec);
+}
+
 /** One recording's content: what its spec says in either format, plus the defaults counted from its own rows. */
 export function sideContent(side: GlanceSide): SideContent {
   const fallback = defaults(side);
-  // why: a spec stored before guide filters were redacted must not show them, so the page cleans what it draws.
-  const spec = side.spec ? redactOverview(side.spec) : undefined;
-  const written = spec ? (spec.version === 1 ? fromBlocks(side, spec) : fromSlots(side, spec)) : undefined;
+  const written = authored(side);
   return {
-    authored: Boolean(spec),
+    authored: Boolean(written),
     verdict: written?.verdict ?? lifted(side.summary),
     defaultVerdict: fallback.verdict,
     live: written?.live ?? [],

@@ -87,7 +87,7 @@ export function ContextLine({ context, sides, onAll }: { context: GlanceContext;
                   <dd
                     key={side.id}
                     data-tile={side.colour}
-                    data-mono={fact.mono || undefined}
+                    data-mono={fact.mono ? true : undefined}
                     data-absent={fact.values[index] === undefined || undefined}
                   >
                     <span className="ct-swatch" aria-hidden="true" />
@@ -100,7 +100,7 @@ export function ContextLine({ context, sides, onAll }: { context: GlanceContext;
           : context.shared.map((fact) => (
               <div key={fact.key} className="gl-fact" data-testid="overview-context-fact" data-key={fact.key}>
                 <dt>{fact.label}</dt>
-                <dd data-mono={fact.mono || undefined}>{fact.value}</dd>
+                <dd data-mono={fact.mono ? true : undefined}>{fact.value}</dd>
               </div>
             ))}
       </dl>

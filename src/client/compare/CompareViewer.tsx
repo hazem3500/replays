@@ -130,6 +130,20 @@ function linkedTime(focused: LoadedTile, time: number | undefined) {
   return at === undefined ? undefined : { at, own: true };
 }
 
+/** Every loaded recording as the one Overview reads it, or nothing when the Overview is about the focused recording alone. */
+function overviewSides(ready: readonly LoadedTile[], focus: string, session: ReturnType<typeof useCompareSession>, merged: boolean) {
+  if (!merged) return undefined;
+  return ready.map(({ id, name, colour, bundle, baseline }) => ({
+    id,
+    name,
+    colour,
+    bundle,
+    baseline,
+    focused: id === focus,
+    player: session.playerFor({ id, bundle }),
+  }));
+}
+
 function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewerProps; tiles: CompareTile[]; focused: LoadedTile }) {
   const { layout, onFocus, onLayout } = compare;
   const [initial] = useState(() => linkedTime(focused, compare.time));
@@ -235,19 +249,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
               }))
             : undefined
         }
-        inspectorSides={
-          mergesOverview({ split, sideBySide, layout, count: ready.length })
-            ? ready.map(({ id, name, colour, bundle, baseline }) => ({
-                id,
-                name,
-                colour,
-                bundle,
-                baseline,
-                focused: id === focused.id,
-                player: session.playerFor({ id, bundle }),
-              }))
-            : undefined
-        }
+        inspectorSides={overviewSides(ready, focused.id, session, mergesOverview({ split, sideBySide, layout, count: ready.length }))}
         comparing={tiles.map((tile) => tile.id)}
         onCompareWith={compare.onAdd}
         compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} split={splitLine} /> : undefined}
