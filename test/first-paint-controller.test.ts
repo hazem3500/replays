@@ -21,6 +21,8 @@ vi.mock('rrweb', () => ({
       return 0;
     }
     destroy() {}
+    applyIncremental() {}
+    rebuildFullSnapshot() {}
   },
 }));
 
