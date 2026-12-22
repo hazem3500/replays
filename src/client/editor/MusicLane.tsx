@@ -11,6 +11,7 @@ import type { ReplayEdits } from '../../shared/edits.ts';
 import { type MusicTrack, musicVolume, type ReplayMusic } from '../../shared/music.ts';
 import { useReplayMusic } from '../hooks/use-replay-music.ts';
 import { musicTracksQuery, musicTrackUrl } from '../music.ts';
+import { configQuery } from '../queries.ts';
 import { usePlayer } from '../player.ts';
 import { musicLabel, MusicPicker } from './MusicPicker.tsx';
 import { Lane } from './TimelineRegion.tsx';
@@ -23,13 +24,18 @@ export interface MusicEditing {
 }
 
 /**
- * The editor's music state: the host's library, the replay's track, and whether the picker is open. `present` reads the
- * newest edits, so a change never writes over one made a moment earlier. `offered`: there is something to pick or show.
+ * The editor's music state: the host's library, the replay's track (`music`), and whether the picker is open. `present`
+ * reads the newest edits at the moment of a change, so it never writes over one made a moment earlier.
+ * `offered`: there is something to pick or show.
  */
-export function useMusicEditing(present: () => ReplayEdits, change: (edits: ReplayEdits, select?: undefined, merge?: boolean) => void) {
+export function useMusicEditing(
+  music: ReplayMusic | undefined,
+  present: () => ReplayEdits,
+  change: (edits: ReplayEdits, select?: undefined, merge?: boolean) => void,
+) {
   const [open, setOpen] = useState(false);
-  const { data: tracks = [] } = useQuery(musicTracksQuery());
-  const music = present().music;
+  const { data: config } = useQuery(configQuery);
+  const { data: tracks = [] } = useQuery({ ...musicTracksQuery(), enabled: config?.music === true });
   const onChange = (next: ReplayMusic | undefined, merge: boolean) => {
     const { music: _previous, ...rest } = present();
     change(next ? { ...rest, music: next } : rest, undefined, merge);
@@ -72,7 +78,15 @@ export function MusicLane({
         >
           <span className="tl-music-label">{musicLabel(tracks, music)}</span>
         </PopoverTrigger>
-        <PopoverContent side="top" align="start" portalContainer={container} className="music-popover w-80 gap-2 p-2" aria-label="Music">
+        <PopoverContent
+          side="top"
+          align="end"
+          portalContainer={container}
+          className="music-popover w-80 gap-2 p-2"
+          aria-label="Music"
+          // why: with a track chosen the first control is Remove; opening must not put the keyboard on it.
+          initialFocus={() => container.current?.querySelector<HTMLElement>('.music-popover .music-choose[aria-pressed="true"]') ?? true}
+        >
           <header className="music-popover-head">
             <PopoverTitle className="m-0">Music</PopoverTitle>
             {music ? <RemoveMusic onRemove={() => onChange(undefined, false)} /> : null}

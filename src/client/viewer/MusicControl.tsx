@@ -7,7 +7,7 @@ import { useReplayMusic } from '../hooks/use-replay-music.ts';
 import { useSoundAllowed } from '../hooks/use-sound-allowed.ts';
 import { musicTrackUrl } from '../music.ts';
 import { allowSound } from '../playback/sound-consent.ts';
-import { usePlayer } from '../player.ts';
+import { usePlayer, usePlayerState } from '../player.ts';
 
 /**
  * A replay's background music and its one control. The track follows the replay's own clock (the edited version's,
@@ -23,7 +23,9 @@ export function MusicControl({ music }: { music: ReplayMusic }) {
     volume: musicVolume(music),
     muted,
   });
-  const silent = muted || !allowed;
+  const { status } = usePlayerState();
+  // why: before the first play the music is only waiting for it, so the control shows what play will do, not "off".
+  const silent = muted || (!allowed && status === 'playing');
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- why: instrumental background music has nothing to caption. */}

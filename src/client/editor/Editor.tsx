@@ -209,7 +209,7 @@ export function Editor({ bundle, loaded }: { bundle: ReplayBundle; loaded: Loade
     dispatch({ type: 'change', edits: next, ...(select ? { select } : {}), ...(merge ? { merge } : {}) });
   }, []);
 
-  const musicEditing = useMusicEditing(() => live.current.state.present, change);
+  const musicEditing = useMusicEditing(edits.music, () => live.current.state.present, change);
 
   /* ---------- Saving: automatic, quiet ---------- */
 
