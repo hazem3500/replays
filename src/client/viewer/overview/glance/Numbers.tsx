@@ -1,0 +1,209 @@
+import { useRef } from 'react';
+
+import { Identity } from '../../../compare/Identity.tsx';
+import { usePlayheadProgress } from '../../../hooks/use-playhead-progress.ts';
+import { type Playback, PlayerContext, usePlayhead } from '../../../player.ts';
+import { formatValue } from '../compare.ts';
+import { goodTone } from '../layout/series.ts';
+import type { GlanceSide } from './content.ts';
+import { type LiveCell, liveValue, type MetricCell, type MetricRow } from './metrics.ts';
+
+const STRINGS = {
+  live: 'So far',
+  liveHint: 'Counted from the recording as it plays',
+  final: 'Final results',
+  finalHint: 'Written by the author, the same at any moment',
+  value: 'Value',
+  of: (total: string) => `of ${total}`,
+  missing: 'Not recorded',
+  none: 'None yet',
+  from: (name: string) => `from ${name}`,
+  soFar: 'so far',
+  to: 'to',
+};
+
+/** At most this many ticks on a lane: more than a lane can show apart. */
+const LANE_TICKS = 80;
+
+function laneTicks(cell: LiveCell) {
+  const span = Math.max(1, cell.duration);
+  const slots = new Set(cell.times.map((time) => Math.round((Math.min(span, Math.max(0, time)) / span) * LANE_TICKS)));
+  return [...slots].map((slot) => (slot / LANE_TICKS) * 100);
+}
+
+/** Where on the recording this number's events are: the ones already played in full colour, the rest faint. */
+function Lane({ cell }: { cell: LiveCell }) {
+  const lane = useRef<HTMLSpanElement>(null);
+  usePlayheadProgress(lane, cell.duration);
+  const ticks = laneTicks(cell).map((left) => <i key={left} style={{ left: `${left}%` }} />);
+  return (
+    <span ref={lane} className="gl-lane" aria-hidden="true">
+      <span className="gl-lane-all">{ticks}</span>
+      <span className="gl-lane-played">{ticks}</span>
+      <span className="gl-lane-now" />
+    </span>
+  );
+}
+
+function LiveNumber({ cell, row }: { cell: MetricCell & { live: LiveCell }; row: MetricRow }) {
+  const now = usePlayhead((time) => liveValue(cell.live, time));
+  const width = Math.max(2, (cell.text ?? '').length, formatValue(cell.live.times.length).length);
+  return (
+    <span className="gl-live">
+      <span className="gl-now" data-tone={goodTone(row.good, now)} style={{ minWidth: `${width}ch` }}>
+        {now === undefined ? '0' : formatValue(now)}
+        <span className="sr-only"> {STRINGS.soFar}</span>
+      </span>
+      {cell.text === undefined || cell.live.times.length === 0 ? null : <span className="gl-of">{STRINGS.of(cell.text)}</span>}
+      <Lane cell={cell.live} />
+      <Delta cell={cell} />
+    </span>
+  );
+}
+
+function Delta({ cell }: { cell: MetricCell }) {
+  return cell.change && cell.change.tone !== 'same' ? (
+    <span className="gl-delta" data-change={cell.change.tone}>
+      {cell.change.text}
+    </span>
+  ) : null;
+}
+
+function Cell({
+  cell,
+  row,
+  player,
+  tile,
+}: {
+  cell: MetricCell | undefined;
+  row: MetricRow;
+  player: Playback | undefined;
+  tile: number | undefined;
+}) {
+  if (!cell) return <td className="gl-cell" aria-hidden="true" />;
+  if (cell.missing) return <td className="gl-cell gl-muted">{STRINGS.missing}</td>;
+  if (cell.live && player)
+    return (
+      <td className="gl-cell" data-tile={tile}>
+        <PlayerContext value={player}>
+          <LiveNumber cell={{ ...cell, live: cell.live }} row={row} />
+        </PlayerContext>
+      </td>
+    );
+  return (
+    <td className="gl-cell">
+      <span className="gl-final">{cell.text}</span>
+      <Delta cell={cell} />
+    </td>
+  );
+}
+
+/** A written result whose side names could not be tied to a recording: the author's own names, in one cell. */
+function Unplaced({ row, span }: { row: MetricRow; span: number }) {
+  return (
+    <td className="gl-cell" colSpan={span}>
+      <span className="gl-pair">
+        {row.cells.map((cell, index) => (
+          <span key={cell.key} className="gl-pair-side">
+            {index ? <span className="gl-muted">{STRINGS.to}</span> : null}
+            <span className="gl-muted">{cell.label}</span>
+            <span className="gl-final">{cell.text}</span>
+            <Delta cell={cell} />
+          </span>
+        ))}
+      </span>
+    </td>
+  );
+}
+
+function Row({ row, sides, players }: { row: MetricRow; sides: readonly GlanceSide[]; players: ReadonlyMap<string, Playback> }) {
+  const placed = row.cells.every((cell) => cell.side);
+  const owner = sides.length > 1 && row.from ? sides.find((side) => side.id === row.from) : undefined;
+  return (
+    <tr className="gl-row" data-live={row.live || undefined} data-testid="glance-number">
+      <th scope="row" className="gl-label" title={row.label}>
+        <span>{row.label}</span>
+        {owner ? <span className="gl-from">{STRINGS.from(owner.name)}</span> : null}
+      </th>
+      {placed ? (
+        sides.map((side) => (
+          <Cell
+            key={side.id}
+            cell={row.cells.find((cell) => cell.side === side.id)}
+            row={row}
+            player={players.get(side.id)}
+            tile={side.colour}
+          />
+        ))
+      ) : (
+        <Unplaced row={row} span={sides.length} />
+      )}
+    </tr>
+  );
+}
+
+/**
+ * The numbers: what is counted while the recordings play first, each recording in its own column under its name and
+ * colour, then the results somebody wrote down. A counted number shows where it stands now and where it ends up.
+ */
+export function Numbers({
+  rows,
+  sides,
+  players,
+  pinned,
+}: {
+  rows: readonly MetricRow[];
+  sides: readonly GlanceSide[];
+  players: ReadonlyMap<string, Playback>;
+  /** A scrolling page keeps these rows in view. */
+  pinned?: boolean;
+}) {
+  const live = rows.filter((row) => row.live);
+  const final = rows.filter((row) => !row.live);
+  const compared = sides.length > 1;
+  const columns = (
+    <>
+      {sides.map((side) => (
+        <th key={side.id} scope="col" className="gl-col">
+          {compared && side.colour ? (
+            <Identity tile={{ name: side.name, colour: side.colour }} />
+          ) : (
+            <span className="sr-only">{STRINGS.value}</span>
+          )}
+        </th>
+      ))}
+    </>
+  );
+  if (!rows.length) return null;
+  return (
+    <table className="gl-numbers" data-pinned={pinned ? true : undefined} data-sides={sides.length} data-testid="glance-numbers">
+      {live.length ? (
+        <tbody>
+          <tr className="gl-head">
+            <th scope="col" title={STRINGS.liveHint}>
+              <span className="gl-pulse" aria-hidden="true" />
+              {STRINGS.live}
+            </th>
+            {columns}
+          </tr>
+          {live.map((row) => (
+            <Row key={row.id} row={row} sides={sides} players={players} />
+          ))}
+        </tbody>
+      ) : null}
+      {final.length ? (
+        <tbody>
+          <tr className="gl-head">
+            <th scope="col" title={STRINGS.finalHint}>
+              {STRINGS.final}
+            </th>
+            {live.length ? <td colSpan={sides.length} aria-hidden="true" /> : columns}
+          </tr>
+          {final.map((row) => (
+            <Row key={row.id} row={row} sides={sides} players={players} />
+          ))}
+        </tbody>
+      ) : null}
+    </table>
+  );
+}

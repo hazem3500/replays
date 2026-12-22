@@ -141,3 +141,20 @@ export function placementsFor({
     index === focus ? { x: 0, y: 0, width: box.width, height: box.height, role: 'single' as const } : { ...rect, role: 'hidden' as const },
   );
 }
+
+/**
+ * Whether the Overview is one page about every compared recording. It is whenever recordings are on the stage
+ * together, unless the reader turned the columns off to read the recording on show alone; a screen with no room for
+ * columns has no such switch, so it always merges.
+ */
+export const mergesOverview = ({
+  split,
+  sideBySide,
+  layout,
+  count,
+}: {
+  split: boolean;
+  sideBySide: boolean;
+  layout: 'single' | 'grid' | 'spotlight';
+  count: number;
+}) => layout !== 'single' && count > 1 && (!split || sideBySide);

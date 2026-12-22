@@ -86,6 +86,8 @@ export interface RecordedRun {
   colour: number;
   /** What the Compare stage calls this run, when its label is not enough (a grouped run is named by its target). */
   name?: string;
+  /** The comparison's declared baseline: the Overview answers for the other runs against it. */
+  baseline?: boolean;
 }
 
 /**
@@ -222,6 +224,7 @@ export function comparisonRuns(
         replayId,
         label: entry.target,
         name: entry.baseline ? `${entry.target} (baseline)` : entry.target,
+        ...(entry.baseline ? { baseline: true } : {}),
         colour: colours.get(replayId) ?? 1,
       },
     ];

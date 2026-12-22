@@ -112,6 +112,117 @@ function applyFix(original) {
   }
 }
 
+const COUNTS = [
+  { type: 'stat', label: 'Failed requests', count: 'network:failed', good: 'zero' },
+  { type: 'stat', label: 'Console warnings', count: 'console:warn', good: 'zero' },
+  { type: 'stat', label: 'Requests', count: 'network:*' },
+];
+const ORDER_STEP = {
+  title: 'Order request',
+  detail: 'The order goes through either way.',
+  tab: 'network',
+  filter: 'orders',
+  step: 5,
+};
+
+/**
+ * What each run says about itself, in the per-run format authors already write. The coupon runs disagree (a fail and a
+ * pass, one step only the failing run has); only the faster performance run has an overview at all.
+ */
+const OVERVIEWS = {
+  'coupon-failed': {
+    version: 1,
+    blocks: [
+      {
+        type: 'verdict',
+        result: 'fail',
+        title: 'Coupon SPRING10 is rejected as expired',
+        detail: 'The cart is kept, the discount is not applied.',
+      },
+      {
+        type: 'guide',
+        steps: [
+          {
+            title: 'Coupon request',
+            detail: 'Answers 422 with coupon_expired.',
+            tab: 'network',
+            filter: 'coupons',
+            step: 3,
+          },
+          {
+            title: 'Validation warning',
+            detail: 'The page logs the rejected code.',
+            tab: 'console',
+            step: 4,
+          },
+          ORDER_STEP,
+        ],
+      },
+      ...COUNTS,
+    ],
+  },
+  'coupon-passed': {
+    version: 1,
+    blocks: [
+      {
+        type: 'verdict',
+        result: 'pass',
+        title: 'Coupon SPRING10 applies and saves $3.80',
+        detail: 'The request succeeds and the warning is gone.',
+      },
+      {
+        type: 'scorecard',
+        baselineLabel: 'Before the fix',
+        candidateLabel: 'After the fix',
+        rows: [{ label: 'Checkout total', baseline: 34.2, candidate: 30.4, unit: '$', better: 'lower' }],
+      },
+      {
+        type: 'guide',
+        steps: [
+          {
+            title: 'Coupon request',
+            detail: 'Answers 200 with the discount.',
+            tab: 'network',
+            filter: 'coupons',
+            step: 3,
+          },
+          ORDER_STEP,
+        ],
+      },
+      ...COUNTS,
+    ],
+  },
+  'performance-after': {
+    version: 1,
+    blocks: [
+      {
+        type: 'verdict',
+        result: 'pass',
+        title: 'Checkout paints two seconds sooner',
+        detail: 'Synthetic example values, not measurements.',
+      },
+      {
+        type: 'scorecard',
+        baselineLabel: 'Before',
+        candidateLabel: 'After',
+        rows: [
+          { label: 'Largest paint', baseline: 2900, candidate: 880, unit: 'ms', better: 'lower' },
+          { label: 'First paint', baseline: 1700, candidate: 540, unit: 'ms', better: 'lower' },
+          { label: 'Longest task', baseline: 310, candidate: 62, unit: 'ms', better: 'lower' },
+        ],
+      },
+      {
+        type: 'guide',
+        steps: [
+          { title: 'First paint', tab: 'performance', step: 0 },
+          { title: 'Coupon request', tab: 'network', filter: 'coupons', step: 3 },
+        ],
+      },
+      { type: 'stat', label: 'Requests', count: 'network:*' },
+    ],
+  },
+};
+
 /** Puts the run's label on the recorded shop's name, so each tile shows which run it is. */
 function relabel(root, label) {
   const pending = [root];
@@ -124,6 +235,8 @@ function relabel(root, label) {
     pending.push(...(node.childNodes ?? []));
   }
 }
+
+const authoredOverview = (name) => (OVERVIEWS[name] ? { overview: structuredClone(OVERVIEWS[name]) } : {});
 
 function variant(source, suite, { side, label, scale, leadIn = 0, fixed = false }) {
   const replay = structuredClone(source);
@@ -157,6 +270,7 @@ function variant(source, suite, { side, label, scale, leadIn = 0, fixed = false 
     performanceValues: 'synthetic examples, not measurements',
   };
   for (const event of replay.events) if (event.type === 2) relabel(event.data.node, label);
+  Object.assign(replay, authoredOverview(`${suite.name}-${side}`));
   assertReplayBundle(replay);
   return replay;
 }

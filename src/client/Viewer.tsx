@@ -70,6 +70,7 @@ import { copyLinkItems, EditButton, ActionsBar } from './viewer/TopbarActions.ts
 // The caption's look is shared with exported videos (render page); the viewer must load it itself.
 import './step-caption.css';
 import { Inspector, type InspectorPeer, type MobilePanel } from './viewer/Inspector.tsx';
+import type { OverviewSide } from './viewer/overview/glance/OverviewTab.tsx';
 import type { InspectorColumn } from './viewer/SplitPanels.tsx';
 import { clampInspectorHeight } from './viewer/inspector-size.ts';
 import { MOBILE_QUERY, STACKED_QUERY, useMediaQuery } from './media.ts';
@@ -153,6 +154,7 @@ export function Viewer({
   inspectorScope,
   inspectorPeers,
   inspectorColumns,
+  inspectorSides,
   comparing,
   onCompareWith,
   suiteProfile,
@@ -205,6 +207,8 @@ export function Viewer({
   inspectorPeers?: readonly InspectorPeer[];
   /** Wide compare: one diagnostics column per recording. */
   inspectorColumns?: readonly InspectorColumn[] | undefined;
+  /** Comparing: every recording the Overview is about, as one page. Absent, it is about `bundle` alone. */
+  inspectorSides?: readonly OverviewSide[] | undefined;
   /** Recordings already on the stage, left out of "Compare with…". */
   comparing?: readonly string[];
   /** "Compare with…" picked a recording; by default this replay's URL gains it and shows both in a grid. */
@@ -231,12 +235,12 @@ export function Viewer({
   const storedOverview = comparisonContext ? undefined : overviewDoc.spec;
   const overview = suite?.overviews?.[bundle.meta.id] ?? storedOverview ?? bundle.overview;
   const runSummary = suite?.summaries?.[bundle.meta.id];
-  const overviewColumns = inspectorColumns?.map((column) => ({
-    ...column,
-    overview: column.focused ? overview : (suite?.overviews?.[column.id] ?? column.bundle.overview),
-    summary: suite?.summaries?.[column.id],
+  const overviewSides = inspectorSides?.map((side) => ({
+    ...side,
+    overview: side.focused ? overview : (suite?.overviews?.[side.id] ?? side.bundle.overview),
+    summary: suite?.summaries?.[side.id],
   }));
-  const hasOverview = hasOverviewContent([overview, runSummary, suite?.suiteSummary], overviewColumns);
+  const hasOverview = hasOverviewContent([overview, runSummary, suite?.suiteSummary], overviewSides);
   const runFocus = suite?.comparedFocus ?? suite?.runFocus;
   const focus = useMemo(() => (runFocus?.length ? focusTests(runFocus) : undefined), [runFocus]);
   const performanceFocused = isPerformanceFocused({
@@ -835,7 +839,14 @@ export function Viewer({
             overviewDoc={overviewDoc}
             {...(mobilePanel ? { mobile: mobilePanel } : {})}
             compare={
-              inspectorScope || inspectorPeers ? { scope: inspectorScope, peers: inspectorPeers, columns: overviewColumns } : undefined
+              inspectorScope || inspectorPeers
+                ? {
+                    scope: inspectorScope,
+                    peers: inspectorPeers,
+                    columns: inspectorColumns,
+                    sides: overviewSides,
+                  }
+                : undefined
             }
           />
         )}

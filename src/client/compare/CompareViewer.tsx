@@ -21,7 +21,7 @@ import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
 import { ScopeSwitch } from './ScopeSwitch.tsx';
 import { CompareSummary } from './CompareSummary.tsx';
 import { differences, divergenceText, earliestDivergence, isOnlyDifference, nextDifference, ONLY_DIFFERENCE } from './diverge.ts';
-import { SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
+import { mergesOverview, SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
 import type { CompareLayout } from './compare-search.ts';
 import { type CompareTile, compareTiles, isLoaded, type LoadedTile } from './tiles.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the comparison's styles load with its lazy chunk, not with every page.
@@ -36,13 +36,25 @@ export interface CompareRecording {
   removable?: boolean;
   /** The colour a suite run already shows in its sidebar row. */
   colour?: number | undefined;
+  /** The comparison's declared baseline (a suite's baseline target). */
+  baseline?: boolean | undefined;
 }
 
 type ViewerProps = ComponentProps<typeof Viewer>;
 /** Viewer props the page itself decides (a suite's run title, status, menus); the comparison owns the rest. */
 export type ComparePageProps = Omit<
   ViewerProps,
-  'bundle' | 'player' | 'stage' | 'headerActions' | 'inspectorScope' | 'inspectorPeers' | 'comparing' | 'onCompareWith' | 'compareSummary'
+  | 'bundle'
+  | 'player'
+  | 'stage'
+  | 'headerActions'
+  | 'inspectorScope'
+  | 'inspectorPeers'
+  | 'inspectorColumns'
+  | 'inspectorSides'
+  | 'comparing'
+  | 'onCompareWith'
+  | 'compareSummary'
 >;
 
 export interface CompareViewerProps {
@@ -116,6 +128,20 @@ function linkedTime(focused: LoadedTile, time: number | undefined) {
   if (step === undefined) return time === undefined ? undefined : { at: time, own: false };
   const at = steps[step]?.at;
   return at === undefined ? undefined : { at, own: true };
+}
+
+/** Every loaded recording as the one Overview reads it, or nothing when the Overview is about the focused recording alone. */
+function overviewSides(ready: readonly LoadedTile[], focus: string, session: ReturnType<typeof useCompareSession>, merged: boolean) {
+  if (!merged) return undefined;
+  return ready.map(({ id, name, colour, bundle, baseline }) => ({
+    id,
+    name,
+    colour,
+    bundle,
+    baseline,
+    focused: id === focus,
+    player: session.playerFor({ id, bundle }),
+  }));
 }
 
 function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewerProps; tiles: CompareTile[]; focused: LoadedTile }) {
@@ -223,6 +249,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
               }))
             : undefined
         }
+        inspectorSides={overviewSides(ready, focused.id, session, mergesOverview({ split, sideBySide, layout, count: ready.length }))}
         comparing={tiles.map((tile) => tile.id)}
         onCompareWith={compare.onAdd}
         compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} split={splitLine} /> : undefined}

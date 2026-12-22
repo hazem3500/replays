@@ -400,11 +400,17 @@ test('a run summary leads the Overview tab, not above the recording', async ({ p
   ]);
   await openReplay(page, `${server().origin}/s/${suite}/r/${one}`);
   await expect(page.getByRole('region', { name: 'About this run' })).toHaveCount(0);
+  // why: the panel shows the summary's result as its one-line answer; the rest of the summary opens on demand.
+  await expect(page.getByTestId('overview-verdict')).toContainText('Pass');
+  await page.getByTestId('glance-details').click();
   const summary = page.getByTestId('overview-run-summary');
   await expect(summary).toContainText('the over-fee warning on two invoice lines.');
   await expect(summary).toContainText('the total is unchanged.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('glance-details-dialog')).toHaveCount(0);
 
   await page.keyboard.press('Shift+J');
   await expect(page).toHaveURL(new RegExp(`/r/${two}$`));
+  await expect(page.getByTestId('overview-verdict')).toHaveCount(0);
   await expect(page.getByTestId('overview-run-summary')).toHaveCount(0);
 });

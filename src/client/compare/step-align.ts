@@ -38,7 +38,7 @@ interface Track {
 const unfolded = (steps: readonly ReplayStep[]) => steps.filter((step) => !step.folded);
 
 /** Index pairs of the longest in-order run of equal keys. */
-function commonSequence(a: readonly string[], b: readonly string[]): Array<[number, number]> {
+export function commonSequence(a: readonly string[], b: readonly string[]): Array<[number, number]> {
   const width = b.length + 1;
   const table = Array.from({ length: (a.length + 1) * width }, () => 0);
   const at = (i: number, j: number) => table[i * width + j] ?? 0;

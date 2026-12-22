@@ -7,7 +7,7 @@ import { sortByAt } from '../timeline.ts';
 import { type InspectorTab, useViewer } from './context.ts';
 import type { OverviewSpec } from '../../shared/overview.ts';
 import type { OverviewDoc } from '../hooks/use-overview-doc.ts';
-import { OverviewForRecording } from './overview/OverviewPanel.tsx';
+import { type OverviewSide, OverviewTab } from './overview/glance/OverviewTab.tsx';
 import { PluginContexts, PluginMount, usePluginContexts, usePluginSnapshot } from '../plugins/PluginUi.tsx';
 import { StepList } from './StepRail.tsx';
 import { activeFeatures, useFeatureBadges } from '../plugins/features.tsx';
@@ -186,7 +186,8 @@ export const Inspector = memo(function Inspector({
    * Comparing recordings (compare/CompareViewer.tsx): `scope` ends the tab row with which recording the panels
    * describe; `peers` are the other recordings as they play, so Network says how the same call went there and
    * Performance gives each vital's difference; `performance` sits under the vitals. `columns` (wide screens) splits
-   * Console, Network, Performance and Context into one column per recording.
+   * Console, Network, Performance and app panels into one column per recording. `sides` are all the recordings the
+   * Overview is about: it is one page for the whole comparison, never a column each.
    */
   compare?:
     | {
@@ -194,6 +195,7 @@ export const Inspector = memo(function Inspector({
         performance?: ReactNode;
         peers?: readonly InspectorPeer[] | undefined;
         columns?: readonly InspectorColumn[] | undefined;
+        sides?: readonly OverviewSide[] | undefined;
       }
     | undefined;
 }) {
@@ -255,9 +257,7 @@ export const Inspector = memo(function Inspector({
   );
   const items = orderTabs(resolved, order);
   const split = (panel: SplitPanelName) =>
-    compare?.columns ? (
-      <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, suiteSummary, expandedRequest, overviewDoc }} />
-    ) : null;
+    compare?.columns ? <SplitPanel panel={panel} columns={compare.columns} extras={{ sourceBundle, timeline, expandedRequest }} /> : null;
   const stepsTab = items.some((item) => item.id === 'steps');
   const current = stepsTab && mobile?.stepsSelected ? 'steps' : availableTab(items, tab === 'waterfall' ? 'network' : tab, order);
 
@@ -281,17 +281,15 @@ export const Inspector = memo(function Inspector({
           </DockPanel>
         ) : null}
         <DockPanel value="overview">
-          {split('overview') ?? (
-            <OverviewForRecording
-              bundle={bundle}
-              rows={networkRows}
-              summary={runSummary}
-              suiteSummary={suiteSummary}
-              spec={overview}
-              doc={overviewDoc}
-              focused
-            />
-          )}
+          <OverviewTab
+            bundle={bundle}
+            rows={networkRows}
+            summary={runSummary}
+            suiteSummary={suiteSummary}
+            spec={overview}
+            doc={overviewDoc}
+            sides={compare?.sides}
+          />
         </DockPanel>
         <DockPanel value="console">
           {split('console') ?? <ConsoleCapture entries={consoleTrack.entries} human={human} meta={sourceBundle.meta} />}

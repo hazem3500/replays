@@ -136,7 +136,8 @@ function LeadVerdict({ blocks, summaries }: { blocks: readonly ResolvedBlock[]; 
 
 const isEmptyBlock = (block: ResolvedBlock) => block.type === 'beats' && block.beats.length === 0;
 
-const overviewData = (bundle: ReplayBundle, rows: readonly NetworkRow[]): OverviewData => ({
+/** A recording's rows as the overview's matchers and series read them. */
+export const overviewData = (bundle: ReplayBundle, rows: readonly NetworkRow[]): OverviewData => ({
   steps: bundle.steps,
   requests: rows.map((row) => ({
     id: row.id,
@@ -224,6 +225,8 @@ export function OverviewForRecording(props: {
   doc?: OverviewDoc | undefined;
   /** The other compared recordings' contexts, so the strip can mark what differs. */
   peerContexts?: ReadonlyArray<Pick<ReplayBundle, 'meta' | 'context'>>;
+  /** The whole context list starts open (the reader asked for all of it). */
+  contextOpen?: boolean | undefined;
 }) {
   const { bundle, rows, spec: authored, focused, peerContexts, suiteSummary, summary } = props;
   const doc = props.doc ?? IDLE_OVERVIEW_DOC;
@@ -233,7 +236,15 @@ export function OverviewForRecording(props: {
   // why: a read that settled without a document falls back to what the author shipped, or the defaults, never a skeleton.
   const spec = preview ? DEFAULT_LAYOUT : (doc.spec ?? authored ?? (doc.failed ? DEFAULT_LAYOUT : undefined));
   if (focused && !preview && doc.loading && authored?.version !== 1) return <LayoutSkeleton />;
-  const context = <ContextStrip bundle={bundle} peers={peerContexts ?? []} schema={contextSchema} sections={contextSections} />;
+  const context = (
+    <ContextStrip
+      bundle={bundle}
+      peers={peerContexts ?? []}
+      schema={contextSchema}
+      sections={contextSections}
+      defaultOpen={props.contextOpen}
+    />
+  );
   if (spec?.version !== 2)
     return (
       <OverviewV1

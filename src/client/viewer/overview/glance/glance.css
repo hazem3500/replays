@@ -1,0 +1,676 @@
+/* invariant: the fixed heights here are the ones fit.ts plans with (answer 40, context 28, heading 26, number 30, step 32, more 24, padding 8 + 12). */
+.gl {
+  --gl-bg: var(--surface);
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px 12px;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.gl[data-scrolls] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 20px;
+}
+.gl-muted {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+.gl :is(button):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.gl-answer {
+  --tone: var(--text-secondary);
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+.gl-answer[data-tone="pass"] {
+  --tone: var(--success);
+}
+.gl-answer[data-tone="fail"] {
+  --tone: var(--danger);
+}
+.gl-answer[data-tone="partial"] {
+  --tone: var(--warning);
+}
+.gl-pill {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--tone);
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.gl-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gl-answer .ct-identity {
+  flex: none;
+}
+.gl-other {
+  --tone: var(--text-secondary);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+  white-space: nowrap;
+}
+.gl-other[data-tone="fail"] {
+  --tone: var(--danger);
+}
+.gl-other[data-tone="partial"] {
+  --tone: var(--warning);
+}
+.gl-other[data-tone="pass"] {
+  --tone: var(--success);
+}
+.gl-other-result {
+  color: var(--tone);
+  font-weight: 600;
+}
+.gl-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+.gl-button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.gl-button:active {
+  background: var(--surface-pressed);
+}
+.gl-link {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gl-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gl-context {
+  flex: none;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 8px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.gl-context-count {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.gl-facts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+.gl-fact {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gl-fact dt {
+  color: var(--text-tertiary);
+}
+.gl-fact dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 28ch;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+.gl-fact dd[data-mono],
+.gl-shared dd[data-mono],
+.gl-context-table td[data-mono] {
+  font-family: var(--mono);
+  font-size: var(--text-2xs, 11px);
+}
+.gl-fact dd[data-absent],
+.gl-context-table td[data-absent] {
+  color: var(--text-tertiary);
+}
+
+.gl-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.gl[data-columns="2"] .gl-body {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  column-gap: 28px;
+}
+.gl-numbers-box {
+  min-width: 0;
+}
+
+.gl-numbers {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+.gl-numbers :is(th, td) {
+  height: 30px;
+  padding: 0 12px 0 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.gl-numbers .gl-head :is(th, td) {
+  height: 26px;
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs, 11px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.gl-numbers .gl-head > :first-child {
+  width: 34%;
+}
+.gl-numbers[data-sides="1"] .gl-head > :first-child {
+  width: 42%;
+}
+.gl-row {
+  border-top: 1px solid var(--line);
+}
+.gl-label {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.gl-label > span + .gl-from {
+  margin-left: 8px;
+}
+.gl-from {
+  color: var(--text-tertiary);
+}
+.gl-pulse {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 1px;
+}
+.gl-live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.gl-now {
+  flex: none;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: right;
+}
+.gl-now[data-tone="bad"] {
+  color: var(--danger);
+}
+.gl-now[data-tone="good"] {
+  color: var(--success);
+}
+.gl-of {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.gl-final {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.gl-delta {
+  flex: none;
+  margin-left: 8px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.gl-live .gl-delta {
+  margin-left: 0;
+}
+.gl-delta[data-change="better"] {
+  color: var(--success);
+}
+.gl-delta[data-change="worse"] {
+  color: var(--danger);
+}
+.gl-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.gl-pair-side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.gl-lane {
+  --progress: 0;
+  position: relative;
+  flex: 1;
+  min-width: 32px;
+  max-width: 220px;
+  height: 12px;
+  background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
+}
+.gl-lane-all,
+.gl-lane-played {
+  position: absolute;
+  inset: 0;
+}
+.gl-lane-all {
+  opacity: 0.32;
+}
+.gl-lane-played {
+  clip-path: inset(0 calc(100% - var(--progress) * 100%) 0 0);
+}
+.gl-lane i {
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--tile, var(--accent));
+}
+.gl-lane-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--progress) * 100%);
+  width: 1px;
+  background: var(--text-tertiary);
+}
+.gl-more {
+  display: block;
+  height: 24px;
+  line-height: 24px;
+}
+
+.gl-steps {
+  min-width: 0;
+}
+.gl-steps > .gl-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs, 11px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.gl-range {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.gl-step-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gl-step-list li {
+  border-top: 1px solid var(--line);
+}
+.gl-step-list button {
+  position: relative;
+  width: 100%;
+  height: 31px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-out);
+}
+.gl-step-list button:hover {
+  background: var(--surface-hover);
+}
+.gl-step-list button:active {
+  background: var(--surface-pressed);
+}
+.gl-step-list li[data-current] button {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--text);
+}
+.gl-step-list li[data-current] button::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+.gl-step-list li[data-ahead] .gl-step-title {
+  color: var(--text-secondary);
+}
+.gl-times {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.gl-times time {
+  width: 6.5ch;
+  padding-left: 6px;
+  border-left: 2px solid var(--tile, var(--line-strong));
+  color: var(--text-secondary);
+  line-height: 14px;
+}
+.gl-times time[data-absent] {
+  border-left-color: transparent;
+}
+.gl-times time[data-absent]::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 1px;
+  background: var(--line-strong);
+  vertical-align: middle;
+}
+.gl-step-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.gl-step-title {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gl-step-detail {
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+.gl-only {
+  flex: none;
+  max-width: 40%;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: var(--text-2xs, 11px);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gl-where {
+  flex: none;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.gl-go {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.gl-step-list[data-detailed] button {
+  height: auto;
+  min-height: 36px;
+  padding-block: 8px;
+  align-items: start;
+}
+.gl-step-list[data-detailed] .gl-step-title {
+  white-space: normal;
+}
+
+.gl[data-scrolls] .gl-answer {
+  height: auto;
+  min-height: 40px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.gl[data-scrolls] .gl-title {
+  flex-basis: 60%;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.gl[data-scrolls] .gl-button {
+  margin-left: auto;
+  height: 32px;
+}
+.gl[data-scrolls] .gl-numbers[data-pinned] {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  background: var(--gl-bg);
+  box-shadow: 0 1px 0 var(--line);
+}
+.gl[data-scrolls] .gl-numbers .gl-head > :first-child {
+  width: 40%;
+}
+.gl[data-scrolls][data-compared] .gl-lane {
+  display: none;
+}
+.gl[data-scrolls] .gl-steps {
+  margin-top: 8px;
+}
+.gl[data-scrolls] .gl-step-list button {
+  height: auto;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  row-gap: 4px;
+  padding-block: 8px;
+}
+.gl[data-scrolls] .gl-times {
+  grid-area: 1 / 1;
+}
+.gl[data-scrolls] .gl-step-body {
+  grid-area: 1 / 2;
+}
+.gl[data-scrolls] .gl-where {
+  grid-area: 1 / 3;
+}
+.gl[data-scrolls] .gl-go {
+  grid-area: 1 / 4;
+}
+.gl[data-scrolls] .gl-only {
+  grid-area: 2 / 2 / 3 / 5;
+  justify-self: start;
+  max-width: 100%;
+}
+.gl[data-scrolls] .gl-step-title {
+  white-space: normal;
+}
+.gl[data-scrolls] .gl-context {
+  height: auto;
+  min-height: 44px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+  white-space: normal;
+}
+.gl[data-scrolls] .gl-facts {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  mask-image: none;
+}
+.gl[data-scrolls] .gl-link {
+  min-height: 32px;
+}
+
+.gl-details {
+  --gl-bg: var(--surface-raised);
+  max-height: min(86dvh, 820px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gl-details > [data-slot="tabs"],
+.gl-details > .ov,
+.gl-details [role="tabpanel"] {
+  min-height: 0;
+  overflow-y: auto;
+}
+.gl-details > [data-slot="tabs"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gl-details-tabs {
+  flex: none;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.gl-sections {
+  display: grid;
+  gap: 20px;
+  padding: 12px 2px 4px;
+  font-size: var(--text-xs);
+}
+.gl-section-title {
+  margin: 0 0 6px;
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs, 11px);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.gl-results {
+  display: grid;
+  gap: 10px;
+}
+.gl-result {
+  display: grid;
+  gap: 6px;
+}
+.gl-notes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gl-notes li {
+  display: grid;
+  gap: 4px;
+}
+.gl-notes p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.gl-context-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.gl-context-table :is(th, td) {
+  padding: 6px 12px 6px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.gl-context-table thead :is(th, td) {
+  border-top: 0;
+}
+.gl-context-table tbody th {
+  width: 24%;
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+.gl-shared {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+}
+.gl-shared div {
+  min-width: 0;
+}
+.gl-shared dt {
+  color: var(--text-tertiary);
+}
+.gl-shared dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-button,
+  .gl-step-list button {
+    transition: none;
+  }
+}
