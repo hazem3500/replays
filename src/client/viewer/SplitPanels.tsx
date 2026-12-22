@@ -1,14 +1,4 @@
-import {
-  type ComponentProps,
-  type ContextType,
-  Fragment,
-  type ReactNode,
-  type RefObject,
-  use,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type ContextType, Fragment, type ReactNode, type RefObject, use, useLayoutEffect, useRef, useState } from 'react';
 
 import type { EditTimeline } from '../../shared/edits.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
@@ -25,9 +15,6 @@ import { NetworkPanel } from './network/NetworkPanel.tsx';
 import { buildPerformance } from './performance.ts';
 import { vitalsOf } from './performance/model.ts';
 import { PerformancePanel } from './performance/PerformancePanel.tsx';
-import type { OverviewSpec } from '../../shared/overview.ts';
-import type { OverviewDoc } from '../hooks/use-overview-doc.ts';
-import { OverviewForRecording } from './overview/OverviewPanel.tsx';
 import { PanelForRecording } from './panels/AppPanel.tsx';
 import { panelIdOfTab, panelOf, panelTabs } from './panels/model.ts';
 
@@ -40,21 +27,15 @@ export interface InspectorColumn {
   bundle: ReplayBundle;
   focused: boolean;
   player: Playback;
-  /** The overview spec this recording carries (its run's, else its bundle's); none means the Overview falls back to the default layout. */
-  overview?: OverviewSpec | undefined;
-  /** The summary of this recording's suite run, shown first in its Overview. */
-  summary?: string | undefined;
 }
 
-export type SplitPanelName = 'overview' | 'console' | 'network' | 'performance' | `panel:${string}`;
+export type SplitPanelName = 'console' | 'network' | 'performance' | `panel:${string}`;
 
-/** What only the focused recording has: its unedited source, its edits, the suite's review summary, the open request. */
+/** What only the focused recording has: its unedited source, its edits, the open request. */
 export interface FocusedExtras {
   sourceBundle: ReplayBundle;
   timeline: EditTimeline | undefined;
-  suiteSummary: string | undefined;
   expandedRequest: string | undefined;
-  overviewDoc?: OverviewDoc | undefined;
 }
 
 /** The inspector's filters, shared by every column: one change filters them all. */
@@ -192,35 +173,6 @@ export function SplitPanel({
   );
 }
 
-/** One recording's Overview; only the focused column leads with the suite's review summary. */
-function OverviewColumn({
-  column,
-  others,
-  rows,
-  suiteSummary,
-  doc,
-}: {
-  column: InspectorColumn;
-  others: readonly InspectorColumn[];
-  rows: ComponentProps<typeof OverviewForRecording>['rows'];
-  suiteSummary: string | undefined;
-  doc: OverviewDoc | undefined;
-}) {
-  const { bundle, focused } = column;
-  return (
-    <OverviewForRecording
-      bundle={bundle}
-      rows={rows}
-      summary={column.summary}
-      suiteSummary={focused ? suiteSummary : undefined}
-      focused={focused}
-      spec={column.overview}
-      doc={focused ? doc : undefined}
-      peerContexts={others.map((other) => other.bundle)}
-    />
-  );
-}
-
 function useColumnRequest(bundleId: string, panel: SplitPanelName) {
   // invariant: request ids are positional per recording, so only the focused column shares the viewer's open request;
   // every other column keeps its own, and one column's request never opens another's.
@@ -260,8 +212,6 @@ function ColumnBody({
   }
   // why: the compared runs' markers apply to every column, so a baseline marks what the other run points at.
   const requests = markFocus(focused ? buildNetworkRows(source, timeline) : buildNetworkRows(source), focus);
-  if (panel === 'overview')
-    return <OverviewColumn column={column} others={others} rows={requests} suiteSummary={extras.suiteSummary} doc={extras.overviewDoc} />;
   if (panel === 'console')
     return (
       <ConsoleCapture entries={sortByAt(bundle.console).entries} human={human} meta={source.meta} focusChip={Boolean(focus?.has.console)} />

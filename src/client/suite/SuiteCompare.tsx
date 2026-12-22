@@ -28,7 +28,13 @@ export function SuiteCompare({
   const { layout, t } = parseCompareSearch(useLocationSearch(), '', fallback);
   return (
     <CompareViewer
-      recordings={runs.map((run) => ({ id: run.replayId, label: run.label, colour: run.colour, name: run.name }))}
+      recordings={runs.map((run) => ({
+        id: run.replayId,
+        label: run.label,
+        colour: run.colour,
+        name: run.name,
+        baseline: run.baseline,
+      }))}
       focus={focus}
       layout={layout}
       time={t}

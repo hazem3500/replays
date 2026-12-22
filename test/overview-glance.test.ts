@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest';
+
+import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts';
+import { planFit, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
+import { liveValue } from '../src/client/viewer/overview/glance/metrics.ts';
+import { glanceModel } from '../src/client/viewer/overview/glance/model.ts';
+import { memberFor, stepOwner } from '../src/client/viewer/overview/glance/steps.ts';
+import type { OverviewBlock, OverviewSpec } from '../src/shared/overview.ts';
+
+const step = (at: number, label: string) => ({ at, kind: 'click' as const, label });
+const request = (at: number, url: string, failed = false) => ({ at, method: 'GET', url, failed });
+const v1 = (...blocks: OverviewBlock[]): OverviewSpec => ({ version: 1, blocks });
+const fact = (key: string, value: string) => ({ key, label: key, value });
+
+function side(id: string, over: Partial<GlanceSide> = {}): GlanceSide {
+  return {
+    id,
+    name: id,
+    colour: 1,
+    baseline: false,
+    focused: false,
+    duration: 10_000,
+    facts: [],
+    data: {
+      steps: [step(1000, 'Open the cart'), step(4000, 'Apply coupon')],
+      requests: [request(500, 'https://shop.test/cart'), request(4200, 'https://shop.test/coupons', id === 'main')],
+      console: [],
+    },
+    ...over,
+  };
+}
+
+const pass = { type: 'verdict', result: 'pass', title: 'Works' } as const;
+const fail = { type: 'verdict', result: 'fail', title: 'Coupon is rejected' } as const;
+const titles = (sides: GlanceSide[]) => glanceModel(sides).steps.map((row) => row.title);
+
+describe('the answer of a compared overview', () => {
+  it('leads with the change under review, not with the baseline that passed', () => {
+    const { verdicts } = glanceModel([
+      side('main', {
+        baseline: true,
+        focused: true,
+        spec: v1({ ...pass, title: 'Old flow works' }),
+      }),
+      side('pr', { spec: v1({ ...pass, title: 'New flow works' }) }),
+    ]);
+    expect(verdicts.lead.title).toBe('New flow works');
+    expect(verdicts.others).toEqual([]);
+  });
+
+  it('keeps a failed baseline beside the answer', () => {
+    const { verdicts } = glanceModel([side('main', { baseline: true, spec: v1(fail) }), side('pr', { spec: v1(pass) })]);
+    expect(verdicts.lead.title).toBe('Works');
+    expect(verdicts.others.map((verdict) => [verdict.sides, verdict.result])).toEqual([[['main'], 'fail']]);
+  });
+
+  it('leads with the recording on show when no baseline is declared', () => {
+    const { verdicts } = glanceModel([side('a', { spec: v1(pass) }), side('b', { focused: true, spec: v1(fail) })]);
+    expect(verdicts.lead.sides).toEqual(['b']);
+    expect(verdicts.others.map((verdict) => verdict.sides)).toEqual([['a']]);
+  });
+
+  it('says one answer once when every recording wrote the same one', () => {
+    const { verdicts } = glanceModel([side('a', { spec: v1(pass) }), side('b', { spec: v1(pass) }), side('c', { spec: v1(pass) })]);
+    expect(verdicts.lead.sides).toEqual(['a', 'b', 'c']);
+    expect(verdicts.others).toEqual([]);
+  });
+
+  it('surfaces the counted failures of a recording that wrote nothing', () => {
+    const { verdicts } = glanceModel([side('main'), side('pr', { spec: v1(pass) })]);
+    expect(verdicts.lead.sides).toEqual(['pr']);
+    expect(verdicts.others.map((verdict) => [verdict.sides, verdict.source, verdict.result])).toEqual([[['main'], 'facts', 'fail']]);
+  });
+});
+
+describe('the numbers of a compared overview', () => {
+  const stat = { type: 'stat', label: 'Requests', count: 'network:*' } as const;
+
+  it('counts one written stat on every recording, each from its own rows', () => {
+    const [row] = glanceModel([side('main'), side('pr', { spec: v1(stat) })]).metrics;
+    expect(row?.live).toBe(true);
+    expect(row?.cells.map((cell) => [cell.side, cell.final])).toEqual([
+      ['main', 2],
+      ['pr', 2],
+    ]);
+  });
+
+  it('follows each recording on its own clock', () => {
+    const [row] = glanceModel([side('pr', { spec: v1(stat) })]).metrics;
+    const live = row?.cells[0]?.live;
+    expect(live && [liveValue(live, 0), liveValue(live, 1000), liveValue(live, 9000)]).toEqual([0, 1, 2]);
+  });
+
+  it('keeps a written total that nothing can count as a final result', () => {
+    const scorecard = {
+      type: 'scorecard' as const,
+      baselineLabel: 'main',
+      candidateLabel: 'pr',
+      rows: [{ label: 'Total', baseline: 10, candidate: 8 }],
+    };
+    const rows = glanceModel([side('main'), side('pr', { spec: v1(stat, scorecard) })]).metrics;
+    expect(rows.map((row) => [row.label, row.live])).toEqual([
+      ['Requests', true],
+      ['Total', false],
+    ]);
+    expect(rows[1]?.cells.map((cell) => [cell.side, cell.text])).toEqual([
+      ['main', '10'],
+      ['pr', '8'],
+    ]);
+  });
+
+  it('leaves the author’s own side names on a result it cannot tie to a recording', () => {
+    const scorecard = {
+      type: 'scorecard' as const,
+      baselineLabel: 'Monday',
+      candidateLabel: 'Tuesday',
+      rows: [{ label: 'Total', baseline: 10, candidate: 8 }],
+    };
+    const row = glanceModel([side('main'), side('pr', { spec: v1(scorecard) })]).metrics.find((item) => item.label === 'Total');
+    expect(row?.cells.map((cell) => [cell.side, cell.label])).toEqual([
+      [undefined, 'Monday'],
+      [undefined, 'Tuesday'],
+    ]);
+  });
+});
+
+const look = (title: string, at: number, extra: object = {}) => ({
+  title,
+  at,
+  tab: 'network' as const,
+  ...extra,
+});
+
+const guide = (...steps: Array<ReturnType<typeof look>>) => v1({ type: 'guide', steps });
+
+describe('the one list of places to look', () => {
+  it('merges a step both recordings wrote and keeps each one’s own time', () => {
+    const { steps } = glanceModel([
+      side('main', { spec: guide(look('Coupon request', 15_900)) }),
+      side('pr', { spec: guide(look('Coupon request', 15_200)) }),
+    ]);
+    expect(steps).toHaveLength(1);
+    expect(steps[0] && [memberFor(steps[0], 'main')?.at, memberFor(steps[0], 'pr')?.at]).toEqual([15_900, 15_200]);
+  });
+
+  it('keeps a step only one recording wrote on its own row', () => {
+    const model = glanceModel([
+      side('main', { spec: guide(look('Coupon request', 4000), look('Warning', 5000)) }),
+      side('pr', { spec: guide(look('Coupon request', 3000)) }),
+    ]);
+    expect(model.steps.map((row) => [row.title, row.members.map((member) => member.side)])).toEqual([
+      ['Coupon request', ['main', 'pr']],
+      ['Warning', ['main']],
+    ]);
+    expect(stepOwner(model)).toBeUndefined();
+  });
+
+  it('does not merge steps whose titles only look alike', () => {
+    expect(
+      titles([side('main', { spec: guide(look('Coupon request', 4000)) }), side('pr', { spec: guide(look('Coupon requests', 4000)) })]),
+    ).toEqual(['Coupon request', 'Coupon requests']);
+  });
+
+  it('does not merge same-titled steps that open different places', () => {
+    const rows = glanceModel([
+      side('main', { spec: guide(look('Coupon request', 4000, { filter: 'coupons' })) }),
+      side('pr', { spec: guide(look('Coupon request', 4000, { filter: 'orders' })) }),
+    ]).steps;
+    expect(rows.map((row) => row.members.map((member) => member.side))).toEqual([['main'], ['pr']]);
+  });
+
+  it('does not guess which twin a repeated step pairs with', () => {
+    const rows = glanceModel([
+      side('main', { spec: guide(look('Retry', 1000), look('Retry', 2000)) }),
+      side('pr', { spec: guide(look('Retry', 1500)) }),
+    ]).steps;
+    expect(rows.every((row) => row.members.length === 1)).toBe(true);
+    expect(rows).toHaveLength(3);
+  });
+
+  it('names the one recording that wrote the steps and finds its recorded step in the others', () => {
+    const model = glanceModel([
+      side('main'),
+      side('pr', {
+        spec: v1({ type: 'guide', steps: [{ title: 'Apply', tab: 'network', step: 1 }] }),
+      }),
+    ]);
+    expect(stepOwner(model)?.id).toBe('pr');
+    expect(model.steps[0]?.members.map((member) => [member.side, member.at])).toEqual([
+      ['pr', 4000],
+      ['main', 4000],
+    ]);
+  });
+
+  it('adds nothing from a recording without a spec once another wrote steps', () => {
+    expect(titles([side('main'), side('pr', { spec: guide(look('Coupon request', 4000)) })])).toEqual(['Coupon request']);
+  });
+});
+
+describe('the context of a compared overview', () => {
+  it('says shared facts once and lists only what differs per recording', () => {
+    const { context } = glanceModel([
+      side('main', { facts: [fact('app', 'Shop'), fact('version', '1.0')] }),
+      side('pr', { facts: [fact('app', 'Shop'), fact('version', '1.1'), fact('page', '/cart')] }),
+    ]);
+    expect(context.shared.map((item) => item.key)).toEqual(['app']);
+    expect(context.differing.map((item) => [item.key, item.values])).toEqual([
+      ['version', ['1.0', '1.1']],
+      ['page', [undefined, '/cart']],
+    ]);
+  });
+});
+
+describe('fitting the overview to its panel', () => {
+  const input = {
+    width: 1184,
+    height: 342,
+    sides: 2,
+    metrics: 4,
+    live: 3,
+    steps: 3,
+    context: true,
+  };
+
+  it('shows everything at the default panel size', () => {
+    expect(planFit(input)).toEqual({
+      scrolls: false,
+      columns: 2,
+      metrics: 4,
+      steps: 3,
+      context: true,
+    });
+  });
+
+  it('folds the context line away before it drops any row', () => {
+    const fit = planFit({ ...input, height: 240 });
+    expect([fit.scrolls, fit.context, fit.metrics]).toEqual([false, false, 4]);
+  });
+
+  it('keeps the context line when long lists would not fit without it either', () => {
+    const fit = planFit({ ...input, steps: 30 });
+    expect([fit.context, fit.metrics, fit.steps < 30]).toEqual([true, 4, true]);
+  });
+
+  it('keeps fewer rows in a short panel and never claims more than it has', () => {
+    const fit = planFit({ ...input, height: 150, metrics: 12, steps: 30 });
+    expect(fit.scrolls).toBe(false);
+    expect(fit.metrics).toBeGreaterThan(0);
+    expect(fit.metrics).toBeLessThan(12);
+    expect(fit.steps).toBeLessThan(30);
+  });
+
+  it('scrolls on a phone instead of squeezing', () => {
+    expect(planFit({ ...input, width: 390 })).toMatchObject({
+      scrolls: true,
+      metrics: 4,
+      steps: 3,
+    });
+  });
+
+  it('stacks the lists when four recordings leave no room for two columns', () => {
+    expect(planFit({ ...input, width: 1000, sides: 4 }).columns).toBe(1);
+  });
+
+  it('turns the step window a page at a time so rows do not slide while playing', () => {
+    expect([0, 3, 4, 7, 9].map((current) => windowStart(10, 4, current))).toEqual([0, 0, 4, 4, 6]);
+  });
+});

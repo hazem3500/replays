@@ -21,7 +21,7 @@ import { LayoutMenuItems, LayoutSwitch } from './LayoutSwitch.tsx';
 import { ScopeSwitch } from './ScopeSwitch.tsx';
 import { CompareSummary } from './CompareSummary.tsx';
 import { differences, divergenceText, earliestDivergence, isOnlyDifference, nextDifference, ONLY_DIFFERENCE } from './diverge.ts';
-import { SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
+import { mergesOverview, SPLIT_PANELS_QUERY, showsPhoneSwitch, splitsPanels } from './layout.ts';
 import type { CompareLayout } from './compare-search.ts';
 import { type CompareTile, compareTiles, isLoaded, type LoadedTile } from './tiles.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the comparison's styles load with its lazy chunk, not with every page.
@@ -36,13 +36,25 @@ export interface CompareRecording {
   removable?: boolean;
   /** The colour a suite run already shows in its sidebar row. */
   colour?: number | undefined;
+  /** The comparison's declared baseline (a suite's baseline target). */
+  baseline?: boolean | undefined;
 }
 
 type ViewerProps = ComponentProps<typeof Viewer>;
 /** Viewer props the page itself decides (a suite's run title, status, menus); the comparison owns the rest. */
 export type ComparePageProps = Omit<
   ViewerProps,
-  'bundle' | 'player' | 'stage' | 'headerActions' | 'inspectorScope' | 'inspectorPeers' | 'comparing' | 'onCompareWith' | 'compareSummary'
+  | 'bundle'
+  | 'player'
+  | 'stage'
+  | 'headerActions'
+  | 'inspectorScope'
+  | 'inspectorPeers'
+  | 'inspectorColumns'
+  | 'inspectorSides'
+  | 'comparing'
+  | 'onCompareWith'
+  | 'compareSummary'
 >;
 
 export interface CompareViewerProps {
@@ -218,6 +230,19 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
                 colour,
                 label,
                 bundle,
+                focused: id === focused.id,
+                player: session.playerFor({ id, bundle }),
+              }))
+            : undefined
+        }
+        inspectorSides={
+          mergesOverview({ split, sideBySide, layout, count: ready.length })
+            ? ready.map(({ id, name, colour, bundle, baseline }) => ({
+                id,
+                name,
+                colour,
+                bundle,
+                baseline,
                 focused: id === focused.id,
                 player: session.playerFor({ id, bundle }),
               }))

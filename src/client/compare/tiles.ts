@@ -22,6 +22,8 @@ export interface CompareTile {
   aspect: number;
   /** An ad-hoc addition the person can take off the stage again (never the page's own recording or a suite run). */
   removable: boolean;
+  /** The page declared this recording the comparison's baseline. */
+  baseline: boolean;
 }
 
 export type LoadedTile = CompareTile & { bundle: ReplayBundle };
@@ -83,6 +85,7 @@ export interface TileInput {
   removable?: boolean;
   /** A colour the page already gave this recording (a suite run's sidebar row); else its position picks one. */
   colour?: number | undefined;
+  baseline?: boolean | undefined;
 }
 
 function labelOf(id: string, label: string | undefined, bundle: ReplayBundle | undefined) {
@@ -101,7 +104,7 @@ function aspectOf(bundle: ReplayBundle | undefined) {
 export function compareTiles(inputs: readonly TileInput[]): CompareTile[] {
   const labels = inputs.map(({ id, label, bundle }) => labelOf(id, label, bundle));
   const names = shortNames(labels);
-  return inputs.map(({ id, bundle, failure = '', removable = false, colour, name }, index) => ({
+  return inputs.map(({ id, bundle, failure = '', removable = false, colour, name, baseline = false }, index) => ({
     id,
     name: name ?? names[index] ?? id,
     colour: colour ?? tileColour(index),
@@ -111,6 +114,7 @@ export function compareTiles(inputs: readonly TileInput[]): CompareTile[] {
     errors: bundle ? collectErrors(bundle).length : 0,
     aspect: aspectOf(bundle),
     removable,
+    baseline,
   }));
 }
 

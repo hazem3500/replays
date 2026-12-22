@@ -18,7 +18,65 @@ Source of truth: [`src/shared/overview.ts`](../../src/shared/overview.ts) and
 | A run you register by hand | `replays suite run add\|set <suite> <run> --overview @spec.json`; `--overview none` removes the spec, and the Overview falls back to the default layout |
 | A replay bundle | the optional `overview` block of `replay.json` |
 
-A run's spec wins over the bundle's. The Overview tab is always there: with neither spec it shows the default layout. In compare view a side without a spec shows the default layout in its column.
+A run's spec wins over the bundle's. The Overview tab is always there: with neither spec it shows what can be counted from the recording. Compared recordings share one Overview; see [Comparing recordings](#comparing-recordings).
+
+## What shows at a glance
+
+The Overview is watched while the recording plays, so on a desktop it fits its panel and does not scroll. You do not
+author for this: the viewer picks what to show from the spec you already write, in this order of priority.
+
+| Priority | What                  | From                                                                     | In the panel                                                                                                               |
+| -------- | --------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 1        | The answer            | the `verdict` (else a summary's result line, else counted failures)      | One line: result and title. The `detail` is in Details                                                                     |
+| 2        | Numbers that count up | every `stat`, and a version 2 metric with a `query`                      | "So far": the count at the playhead, "of" its end value, and where its events fall on the recording                        |
+| 3        | Where to look         | `guide` steps, `beats`, version 2 `lookHere` and `moments`               | One line a step: time, title and the tab it opens. The step being played is marked. `detail` and beat notes are in Details |
+| 4        | Written results       | `scorecard` and `scenarios` rows, a version 2 metric with only a `value` | "Final results": the same at any moment, never shown as counting                                                           |
+| 5        | Context               | the recording's own context                                              | One line of headline facts; "All context" opens the rest                                                                   |
+
+Everything else opens on demand from "Details": verdict details, step details, `note` blocks, the scenario grid with
+its takes, the version 2 hero and charts, review and run notes, and the full context.
+
+When the panel is short the context line folds away first, then each list keeps as many rows as fit and says how many
+more there are ("3 more numbers", "1 to 4 of 12" with "All steps"). The step list turns a page at a time as the
+recording plays, so rows never slide. Nothing is cut off silently. Numbers that count up are kept before written
+results. On a phone, or when one row of each list cannot fit, the page scrolls instead, with the numbers that count up
+pinned at the top.
+
+A number is shown as counting only when the viewer can count it from the recording: a `stat` matcher, or a version 2
+`query`. A total you typed (a scorecard cell, a metric `value`) has nothing to count, so it stays under "Final results".
+To make a number live, give it a matcher.
+
+## Comparing recordings
+
+When recordings are compared, the Overview is one full-width page about the comparison, built from each recording's own
+spec. Nothing is authored again, and version 1 and version 2 specs mix.
+
+- **One answer.** With a declared baseline (a suite's `baseline` target) the answer is the other recording's verdict.
+  Without one it is the verdict of the recording picked under "Showing". A baseline's own pass is not repeated. A fail
+  or a partial on any other recording stays beside the answer under that recording's name; failures counted from a
+  recording nobody wrote a verdict for are named too ("1 failed request").
+- **Numbers.** One row a label, one column a recording under its name and colour. A `stat` any one recording declares
+  is counted on every recording from its own rows, each on its own playhead. A `scorecard` or `scenarios` row is placed
+  under the recordings its `baselineLabel` and `candidateLabel` name (or the declared baseline and the other recording
+  when exactly two are compared); otherwise it keeps the author's own side names. The same row written by two
+  recordings is shown once.
+- **Where to look.** Steps from different recordings become one row only when they are the same step: the same kind,
+  the same `title` (ignoring case, spacing and run-specific ids), the same `tab` and the same `filter`, in the same
+  order. The row shows each recording's own time. A title that repeats within one recording's list is never merged,
+  and neither is a similar title or a nearby time. A step only some recordings have keeps its own row and says so
+  ("Only in After"). When a single recording wrote all the steps the heading says "from After" once, and a step given
+  as a `step` index is found in the other recordings when that recorded step occurs there exactly once. Picking a row
+  moves the recordings to that moment and opens its tab.
+- **Context.** What is the same everywhere is said once; the line lists only what differs, with each recording's value.
+- **One recording's own material.** Notes, the scenario grid and version 2 slots are in Details, on the comparison tab
+  under the recording's name and colour or on that recording's own tab.
+
+To make two specs line up, give matching steps the same `title`, `tab` and `filter`, and matching stats the same
+`label`. No comparison spec is needed. A recording without a spec adds its counted numbers and, when no recording wrote
+steps, its recorded steps.
+
+With room for a column per recording the panel has a columns button: on, the Overview is the merged page and the other
+tabs split into columns; off, every tab including the Overview is about the recording picked under "Showing".
 
 ## Shape
 
@@ -71,9 +129,9 @@ A chip's `label` may use `#` for the count (`# failed`); without one it reads `<
 
 A suite's review summary and a run's own summary are free text, so the Overview keeps them short: when a spec has no
 `verdict`, the summary's result line (`Result: pass ...`) becomes the verdict, and the full text folds away under
-"Review notes" for the suite and "Run notes" for the run, closed until clicked. A summary alone makes the tab appear,
-so the tab shows when there is an authored spec or a summary and is hidden when there is neither. In compare mode each
-column shows its own run's verdict and notes.
+"Review notes" for the suite and "Run notes" for the run. A summary alone makes the tab appear,
+so the tab shows when there is an authored spec or a summary and is hidden when there is neither. In the panel the
+result line is the one-line answer and the notes open from Details.
 
 ## Layouts with slots (version 2)
 

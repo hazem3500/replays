@@ -104,7 +104,7 @@ describe('the Network header of compared recordings', () => {
                 <SplitPanel
                   panel="network"
                   columns={columns}
-                  extras={{ sourceBundle: runs[1]!.bundle, timeline: undefined, suiteSummary: undefined, expandedRequest: undefined }}
+                  extras={{ sourceBundle: runs[1]!.bundle, timeline: undefined, expandedRequest: undefined }}
                 />
               </SharedFilterScope>
             </ViewerContext>

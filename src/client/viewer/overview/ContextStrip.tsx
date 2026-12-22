@@ -23,14 +23,16 @@ export function ContextStrip({
   peers,
   schema,
   sections,
+  defaultOpen = false,
 }: {
   bundle: Pick<ReplayBundle, 'meta' | 'context'>;
   /** The other compared recordings; empty outside a compare. */
   peers: ReadonlyArray<Pick<ReplayBundle, 'meta' | 'context'>>;
   schema?: FieldSchema | undefined;
   sections?: ReactNode;
+  defaultOpen?: boolean | undefined;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const panel = useId();
   const facts = contextFacts(bundle);
   const differing = differingKeys(facts, peers.map(contextFacts));

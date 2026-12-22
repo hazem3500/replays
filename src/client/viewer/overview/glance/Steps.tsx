@@ -1,0 +1,168 @@
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
+import { formatClock } from '../../../../shared/replay.ts';
+import { currentTab } from '../../../../shared/views.ts';
+import { usePlayheads } from '../../../hooks/use-playheads.ts';
+import type { Playback } from '../../../player.ts';
+import { useApplyFilters } from '../../carried-filters.ts';
+import { isInspectorTab, useViewer } from '../../context.ts';
+import { guideFilters } from '../guide-step.ts';
+import type { GlanceSide } from './content.ts';
+import { windowStart } from './fit.ts';
+import { memberFor, type StepRow } from './steps.ts';
+
+const TAB_NAMES: Readonly<Record<string, string>> = {
+  network: 'Network',
+  console: 'Console',
+  performance: 'Performance',
+  context: 'Overview',
+};
+
+const STRINGS = {
+  title: 'Where to look',
+  range: (from: number, to: number, total: number) => `${from} to ${to} of ${total}`,
+  all: 'All steps',
+  onlyIn: (name: string) => `Only in ${name}`,
+  notIn: (names: string) => `Not in ${names}`,
+  fromOne: (name: string) => `from ${name}`,
+  opens: (tab: string) => `opens ${tab}`,
+  at: (name: string, time: string) => `${name} at ${time}`,
+};
+
+/** Which recordings a row is missing from, in words; nothing when every recording has it. */
+function partial(row: StepRow, sides: readonly GlanceSide[]) {
+  if (sides.length < 2 || row.members.length === sides.length) return;
+  const have = sides.filter((side) => memberFor(row, side.id));
+  if (have.length === 1 && have[0]) return STRINGS.onlyIn(have[0].name);
+  return STRINGS.notIn(
+    sides
+      .filter((side) => !memberFor(row, side.id))
+      .map((side) => side.name)
+      .join(', '),
+  );
+}
+
+function spoken(row: StepRow, sides: readonly GlanceSide[], where: string | undefined, only: string | undefined) {
+  const times = sides.flatMap((side) => {
+    const at = memberFor(row, side.id)?.at;
+    return at === undefined ? [] : [sides.length > 1 ? STRINGS.at(side.name, formatClock(at)) : formatClock(at)];
+  });
+  return [row.title, row.detail, ...times, only, where ? STRINGS.opens(where) : undefined].filter(Boolean).join(', ');
+}
+
+/** The last row some recording has already reached on its own clock; -1 before the first. */
+function reached(rows: readonly StepRow[], sides: readonly GlanceSide[], times: readonly number[]) {
+  let current = -1;
+  for (const [index, row] of rows.entries())
+    if (
+      row.members.some(
+        (member) => member.at !== undefined && member.at <= (times[sides.findIndex((side) => side.id === member.side)] ?? -1),
+      )
+    )
+      current = index;
+  return current;
+}
+
+/**
+ * The one list of places to look. A row every recording has shows each one's own time under its colour; a row only
+ * some have says which. Picking a row sets its filter, moves the recordings to that moment and opens its tab.
+ */
+export function Steps({
+  rows,
+  sides,
+  players,
+  limit,
+  owner,
+  detailed,
+  onAll,
+}: {
+  rows: readonly StepRow[];
+  sides: readonly GlanceSide[];
+  players: ReadonlyMap<string, Playback>;
+  /** How many rows fit; absent shows them all. */
+  limit?: number | undefined;
+  /** The one recording whose author wrote every step, named once in the heading instead of on each row. */
+  owner?: GlanceSide | undefined;
+  /** Each row's second line is shown (the details); the panel keeps to one line a row. */
+  detailed?: boolean;
+  onAll?: (() => void) | undefined;
+}) {
+  const { setTab, goToStep } = useViewer();
+  const applyFilters = useApplyFilters();
+  const order = sides.flatMap((side) => (players.get(side.id) ? [side] : []));
+  const current = usePlayheads(
+    order.map((side) => players.get(side.id) as Playback),
+    (times) => reached(rows, order, times),
+  );
+  if (!rows.length) return null;
+  const size = Math.min(rows.length, limit ?? rows.length);
+  const start = windowStart(rows.length, size, current);
+  const shown = rows.slice(start, start + size);
+  const go = (row: StepRow) => {
+    applyFilters(
+      guideFilters({
+        title: row.title,
+        ...(row.tab ? { tab: row.tab } : {}),
+        ...(row.filter ? { filter: row.filter } : {}),
+      }),
+    );
+    const focused = sides.find((side) => side.focused);
+    const own = focused ? memberFor(row, focused.id) : undefined;
+    const timed = own?.at === undefined ? row.members.find((member) => member.at !== undefined) : own;
+    // why: only the focused recording's steps are the viewer's steps; any other recording seeks by its own time.
+    if (own && own.step !== undefined) goToStep(own.step);
+    else if (timed?.at !== undefined) players.get(timed.side)?.seek(timed.at);
+    const tab = row.tab && currentTab(row.tab);
+    if (isInspectorTab(tab)) setTab(tab);
+  };
+  return (
+    <section className="gl-steps" aria-label={STRINGS.title} data-testid="glance-steps">
+      <h3 className="gl-head">
+        <span>{STRINGS.title}</span>
+        {owner ? <span className="gl-muted">{STRINGS.fromOne(owner.name)}</span> : null}
+        {size < rows.length ? (
+          <>
+            <span className="gl-muted gl-range">{STRINGS.range(start + 1, start + size, rows.length)}</span>
+            <button type="button" className="gl-link" onClick={onAll}>
+              {STRINGS.all}
+            </button>
+          </>
+        ) : null}
+      </h3>
+      <ol className="gl-step-list" data-detailed={detailed || undefined}>
+        {shown.map((row, offset) => {
+          const index = start + offset;
+          const where = row.tab ? TAB_NAMES[row.tab] : undefined;
+          const only = owner ? undefined : partial(row, sides);
+          return (
+            <li key={row.id} data-current={index === current || undefined} data-ahead={index > current || undefined} data-tone={row.tone}>
+              <button
+                type="button"
+                aria-label={spoken(row, sides, where, only)}
+                aria-current={index === current ? 'step' : undefined}
+                onClick={() => go(row)}
+              >
+                <span className="gl-times">
+                  {sides.map((side) => {
+                    const at = memberFor(row, side.id)?.at;
+                    return (
+                      <time key={side.id} data-tile={side.colour} data-absent={at === undefined || undefined}>
+                        {at === undefined ? '' : formatClock(at)}
+                      </time>
+                    );
+                  })}
+                </span>
+                <span className="gl-step-body">
+                  <span className="gl-step-title">{row.title}</span>
+                  {detailed && row.detail ? <span className="gl-step-detail">{row.detail}</span> : null}
+                </span>
+                {only ? <span className="gl-only">{only}</span> : null}
+                {where ? <span className="gl-where">{where}</span> : null}
+                <AnimatedIcon name="arrow-up-right" size={14} className="gl-go" />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
