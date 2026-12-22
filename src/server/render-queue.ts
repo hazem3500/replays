@@ -11,6 +11,7 @@ import {
   type RenderSpeedOption,
   summarizeError,
 } from './media/render-names.ts';
+import type { RenderMusic } from './media/music-args.ts';
 import { type RenderStatus, RenderStates } from './media/render-state.ts';
 import { withRenderScope } from './render-scope.ts';
 import { FsStorage, type ObjectStorage } from './storage/index.ts';
@@ -64,6 +65,8 @@ export interface RenderTask {
   skipInactive: boolean;
   /** The edit list version to apply (the render page checks it is still the stored one); '' for none. */
   edits: string;
+  /** The background track to lay under the video (its edit list's `music`, found in the host's library); absent: no audio stream. */
+  music?: RenderMusic;
   /** Write the MP4 here, a local temporary path (the queue stores it). */
   output: string;
   signal: AbortSignal;
@@ -116,6 +119,7 @@ interface Job {
   link?: TraceLink | undefined;
   /** Who asked for it first (the `afterRender` hooks see them). */
   identity?: Identity | undefined;
+  music?: RenderMusic | undefined;
 }
 
 export class RenderQueue {
@@ -165,12 +169,15 @@ export class RenderQueue {
     return this.states.recover();
   }
 
-  /** Starts (or joins) the render for `id` at `speed` with `options` (skip inactive, captions); `identity` asked for it. */
+  /**
+   * Starts (or joins) the render for `id` at `speed` with `options` (skip inactive, captions); `identity` asked for it.
+   * `music` is the track of the edit list `options.edits` names (the version already says which one, so a joined job has the same).
+   */
   enqueue(
     id: string,
     speed: RenderSpeedOption,
     options: RenderOptions = {},
-    context: { identity?: Identity | undefined } = {},
+    context: { identity?: Identity | undefined; music?: RenderMusic | undefined } = {},
   ): Promise<RenderJobView> {
     const admission = this.enqueueJob(id, speed, options, context);
     this.admissions.add(admission);
@@ -182,7 +189,7 @@ export class RenderQueue {
     id: string,
     speed: RenderSpeedOption,
     options: RenderOptions,
-    context: { identity?: Identity | undefined },
+    context: { identity?: Identity | undefined; music?: RenderMusic | undefined },
   ): Promise<RenderJobView> {
     if (this.closed) throw Object.assign(new Error('render queue is shutting down'), { status: 503 });
     const key = renderJobId(assertRenderId(id), speed, options);
@@ -207,6 +214,7 @@ export class RenderQueue {
       queuedAtMs: Date.now(),
       link: captureLink(),
       identity: context.identity,
+      music: context.music,
     };
     this.jobs.set(key, job);
     this.waiting.push(job);
@@ -342,6 +350,7 @@ export class RenderQueue {
           captions: options.captions,
           skipInactive: options.skipInactive,
           edits: options.edits,
+          ...(job.music ? { music: job.music } : {}),
           output: temporary,
           signal: job.controller.signal,
           onProgress: (progress) => {

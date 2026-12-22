@@ -375,7 +375,7 @@ jobs:
         run: pnpm build:cli
       - name: Real render (Chromium and FFmpeg) and isolated plugin check (Chromium)
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.ffmpeg.outcome == 'success' && steps.browser.outcome == 'success' }}
-        run: pnpm exec vp test run --config vitest.config.ts --maxWorkers=1 test/render.integration.test.ts test/plugin-check-browser.test.ts
+        run: pnpm exec vp test run --config vitest.config.ts --maxWorkers=1 test/render.integration.test.ts test/render-music.integration.test.ts test/plugin-check-browser.test.ts
         env:
           REPLAYS_PLUGIN_BROWSER_TESTS: '1'
           CHROMIUM_NO_SANDBOX: '1'
