@@ -1,6 +1,6 @@
 import type { ReplayStep } from '../../../shared/replay.ts';
 import type { Playback } from '../../player.ts';
-import type { ScrubberMark, ScrubberSegment } from '../scrubber-marks.ts';
+import type { ScrubberSegment } from '../scrubber-marks.ts';
 import type { ThumbSource } from './thumb.ts';
 
 export interface ScrubberElements {
@@ -21,7 +21,6 @@ export interface ScrubberEngineInput {
   player: Playback;
   steps: readonly ReplayStep[];
   segments: readonly ScrubberSegment[];
-  errorMarks: readonly ScrubberMark[];
   width: number;
   inset: number;
   /** The recording, for the hover preview; absent keeps the bubble to its label. */
