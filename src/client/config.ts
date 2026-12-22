@@ -64,6 +64,8 @@ export interface ClientConfig {
   indexFilters?: Array<{ plugin: string; id: string; param: string }>;
   /** Effective edit write capability, with beta.editor as the outer gate. */
   editing: { enabled: boolean };
+  /** Present and true when the host lists background music and the beta editor is on (`GET /api/music`). */
+  music?: boolean;
 }
 
 let betaEditorOverride: boolean | undefined;

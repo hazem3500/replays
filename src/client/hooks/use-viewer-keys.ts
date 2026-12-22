@@ -1,3 +1,4 @@
+import { playPauseWithSound } from '../playback/sound-consent.ts';
 import { type RefObject, useEffect, useEffectEvent } from 'react';
 
 import type { Playback } from '../player.ts';
@@ -43,7 +44,7 @@ export function useViewerKeys(options: ViewerKeyOptions) {
       actions.setTab(tab);
     };
     const run: Partial<Record<typeof action, (() => void) | undefined>> = {
-      'play-pause': () => player.playPause(),
+      'play-pause': () => playPauseWithSound(player),
       'seek-back': () => seekBy(-1000),
       'seek-forward': () => seekBy(1000),
       'seek-back-long': () => seekBy(-5000),

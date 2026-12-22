@@ -34,6 +34,7 @@ import {
 } from '../shared/edits.ts';
 import { projectHighlights } from '../shared/highlights.ts';
 import type { PlaybackEffects } from '../shared/effects.ts';
+import type { ReplayMusic } from '../shared/music.ts';
 import { formatClock, isFailedRequest, isVideoReplay, type ReplayBundle } from '../shared/replay.ts';
 import { StatusLabel } from '@/components/ui/status-label.tsx';
 import { editingEnabled } from './config.ts';
@@ -143,6 +144,7 @@ export function Viewer({
   skipLink = true,
   edited,
   effects,
+  music,
   timeline,
   highlights,
   sourceBundle = bundle,
@@ -168,6 +170,8 @@ export function Viewer({
   highlights?: ReplayHighlight[];
   /** Zoom, blur and captions from the saved edits, on this bundle's timeline. */
   effects?: PlaybackEffects;
+  /** The saved edits' background music; only with the edited version on screen. */
+  music?: ReplayMusic;
   /** The replay has saved edits: who and when, whether the original is on screen, and the switch between them. */
   edited?: EditedState;
   /** Overrides the recording title in the topbar (the suite workspace shows the run label). */
@@ -505,6 +509,8 @@ export function Viewer({
       notify,
       editsVersion: edited ? editsVersion(editListOf(edited.stored)) : '',
       editCaptions: Boolean(effects?.captions.length),
+      // why: a comparison's shared clock is not this replay's own, so its music would not line up.
+      ...(music && !sharedPlayer ? { music } : {}),
       highlights: projectHighlights(highlights, timeline ?? editTimeline(undefined, player.duration)),
       tracks: defaults.tracks,
       tabOrder: defaults.tabs,
@@ -530,6 +536,7 @@ export function Viewer({
     editedCaptionsHidden,
     edited,
     effects,
+    music,
     highlights,
     timeline,
     errors,
@@ -1167,6 +1174,9 @@ function readOriginal() {
   return new URLSearchParams(location.search).get('original') === '1';
 }
 
+/** The saved music as a Viewer prop, only while the edited version is the one on screen: the original plays as recorded. */
+const musicProps = (music: ReplayMusic | undefined, edited: boolean) => (edited && music ? { music } : {});
+
 /**
  * The viewer with the replay's saved edits applied (src/shared/edits.ts): trims and cuts played seamlessly, steps and
  * rows inside them gone, every time on the edited timeline. `edits` undefined (none, or they failed to load) shows the
@@ -1215,6 +1225,7 @@ export function EditedViewer({ edits, ...props }: Parameters<typeof Viewer>[0] &
         bundle={shown?.bundle ?? bundle}
         sourceBundle={bundle}
         {...(shown ? { effects: shown.effects, timeline: shown.timeline } : {})}
+        {...musicProps(stored?.music, Boolean(shown))}
         {...(stored?.highlights ? { highlights: stored.highlights } : {})}
         {...(edited ? { edited } : {})}
       />

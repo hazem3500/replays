@@ -37,6 +37,8 @@ import { isBrowserNavigation, sameOrigin, send, sendJson } from './http/send.ts'
 import { serveFile } from './http/serve-file.ts';
 import { renderIndexHtml } from './index-page.ts';
 import { handleKeepApi } from './keep-routes.ts';
+import { handleMusicApi, musicOn } from './music-routes.ts';
+import type { MusicSettings } from './music-config.ts';
 import { malleablePlugin } from './malleable-plugin.ts';
 import { coreVersion } from './package-info.ts';
 import type { PageRenderer } from './pages/start.ts';
@@ -92,6 +94,8 @@ export interface AppOptions {
   malleable?: MalleablePolicy;
   /** The core package version and the configured `distribution`; default: this package's version, no distribution. */
   versions?: HostVersions;
+  /** The background-music library (`music` in the config, src/server/music-config.ts); absent means no tracks. Needs the beta editor. */
+  music?: MusicSettings;
   /** Comments on replays (`REPLAYS_COMMENTS`, on by default in the server's settings): absent here means off. */
   comments?: CommentsSettings;
   /** A GitHub OAuth app for Connect GitHub (`REPLAYS_GITHUB_CLIENT_ID` / `_SECRET`): absent means no routes and no UI. `fetch` is the test seam for GitHub's endpoints. */
@@ -200,6 +204,7 @@ export function createApp(options: AppOptions) {
       signIn,
       editing,
       commentsOn,
+      musicOn: musicOn(options.music, options.beta),
       policy,
       versions,
       inferable,
@@ -332,6 +337,7 @@ export function createApp(options: AppOptions) {
     }
     return (
       (await handleRenderApi(request, response, path, raw.searchParams, { ...options, beforeRender, identity: user })) ||
+      (musicOn(options.music, options.beta) && (await handleMusicApi(request, response, path, options.music))) ||
       (await handlePosterApi(request, response, path, { store, posters: options.render?.posters })) ||
       (await handleKeepApi(request, response, path, { store, user: user.id })) ||
       (Boolean(options.beta?.editor) &&

@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 
 import type { SlowSpot } from './slow-spots.ts';
 import type { FrameBand } from './performance/frames.ts';
+import type { ReplayMusic } from '../../shared/music.ts';
 import type { ReplayStep } from '../../shared/replay.ts';
 import type { ReplayError } from '../issues.ts';
 import type { ProjectedHighlight } from '../../shared/highlights.ts';
@@ -58,6 +59,8 @@ export interface ViewerActions {
   editsVersion?: string;
   /** The saved edits carry their own captions: they replace the step captions (and their switch). */
   editCaptions?: boolean;
+  /** The saved edits' background music, when the edited version is on screen. */
+  music?: ReplayMusic;
   /** Saved navigation marks mapped onto the playback timeline. */
   highlights?: ProjectedHighlight[];
   /** The open view's built-in seek bar tracks (`core:steps`, `core:errors`, `core:highlights`); undefined shows all. */

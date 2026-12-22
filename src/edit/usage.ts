@@ -1,7 +1,7 @@
 export const EDIT_USAGE = `Usage: replays edit <id|viewer-link> <command> [options]
 
 Edit a replay on the server from the terminal: everything the web editor saves (cuts, speed-ups, zooms, blur and remove
-boxes, captions, highlights, step names, trim, cursor), without a browser. Edits are non-destructive and stored beside the
+boxes, captions, highlights, step names, trim, cursor, music), without a browser. Edits are non-destructive and stored beside the
 replay; undo any of them by removing it. <id|viewer-link> is a replay id (saved server, see \`replays connect\`) or a viewer
 link such as https://replays.example.com/r/<id>.
 
@@ -35,6 +35,9 @@ Change one thing (each reads, changes and saves safely; a concurrent edit by som
   highlight rm <n>
   trim --from 1s --to end       keep only this stretch;  trim --reset  keeps everything
   cursor [--size 1.5] [--motion m] [--appearance a] [--color c] [--click-effect e] [--visible true|false] [--reset]
+  music set <track> [--volume 40%]             lay a background track under the finished video (loops, fades out at the end);
+                                --volume is 0.4 or 40% (default 40%; kept when only the track changes). Run music list for ids
+  music rm                      no background music;  music list  the server's tracks: id, title, length, licence
   undo                          not available: the server keeps no edit history (pull before a big change to keep a copy)
 
 Export

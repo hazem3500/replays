@@ -10,6 +10,7 @@ import { EditError, usageError } from './errors.ts';
 import { cursor, cut, rename, region, speed, trim, zoom } from './edit-commands.ts';
 import { exportVideo } from './export-command.ts';
 import { inspect } from './inspect-command.ts';
+import { music } from './music-command.ts';
 import { pull, push, show } from './read-commands.ts';
 import { type EditOutput, only, type Session } from './session.ts';
 import { caption, highlight } from './text-commands.ts';
@@ -49,6 +50,7 @@ const VALUE_FLAGS = [
   'hide-when-idle',
   'click-feedback',
   'selector',
+  'volume',
 ];
 
 const BOOLEAN_FLAGS = ['json', 'force', 'dry-run', 'reset', 'captions', 'full', 'help'];
@@ -74,6 +76,7 @@ const HANDLERS: Record<string, Handler> = {
   trim,
   cursor,
   export: exportVideo,
+  music,
   context,
 };
 

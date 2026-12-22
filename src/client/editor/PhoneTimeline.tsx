@@ -1,5 +1,5 @@
 import { ScanIcon } from 'lucide-react';
-import { type PointerEvent as ReactPointerEvent, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useState } from 'react';
 
 import { IconButton } from '@/components/icon-button.tsx';
 import { editTimeline } from '../../shared/edit-timeline.ts';
@@ -175,7 +175,10 @@ export function PhoneTimeline({
   selection,
   dispatch,
   onPlayPause,
+  music,
 }: {
+  /** The music strip, when the replay has music: one line under the lanes. */
+  music?: ReactNode;
   /** The original recording's length, the timeline's scale. */
   duration: number;
   /** What the edits leave. */
@@ -221,7 +224,9 @@ export function PhoneTimeline({
           </div>
         </div>
       </div>
-      {hasEffectLanes(edits) ? null : (
+      {music ? (
+        <div className="phone-timeline-foot">{music}</div>
+      ) : hasEffectLanes(edits) ? null : (
         <p className="phone-lanes-hint" data-testid="phone-lanes-hint">
           Captions, blur and zoom from the tools below go here
         </p>

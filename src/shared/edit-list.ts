@@ -1,5 +1,6 @@
 import { normalizeCursor, type ReplayCursorSettings } from './cursor.ts';
 import type { ReplayBlur, ReplayCaption, ReplaySpeedRange, ReplayZoomRegion } from './effects.ts';
+import type { ReplayMusic } from './music.ts';
 
 export const EDITS_VERSION = 1;
 /** Most cuts one replay can hold. */
@@ -59,6 +60,8 @@ export interface ReplayEdits {
   /** Playback navigation marks on the original timeline; not burned into MP4s. */
   highlights?: ReplayHighlight[];
   cursor?: ReplayCursorSettings;
+  /** One background track under the finished video (src/shared/music.ts); absent: silent. */
+  music?: ReplayMusic;
   /** Author names for steps, by `stepNameKeys` (src/shared/step-names.ts); a step without one keeps its automatic label. */
   stepNames?: Record<string, string>;
 }
@@ -77,7 +80,15 @@ export const EMPTY_EDITS: ReplayEdits = { version: EDITS_VERSION, cuts: [] };
 
 /** True when the list has no saved edit or playback-navigation annotation. */
 export function isEmptyEdits(edits: ReplayEdits | undefined): boolean {
-  return !edits || (!edits.trim && edits.cuts.length === 0 && !hasEffectEdits(edits) && !edits.highlights?.length && !hasStepNames(edits));
+  return (
+    !edits ||
+    (!edits.trim &&
+      edits.cuts.length === 0 &&
+      !hasEffectEdits(edits) &&
+      !edits.highlights?.length &&
+      !edits.music?.track &&
+      !hasStepNames(edits))
+  );
 }
 
 /** True when the list has any effect (zoom, speed, blur, caption or cursor presentation). */

@@ -10,6 +10,7 @@ import type { RenderJob } from '../plugin/types.ts';
 import type { Identity } from './auth/types.ts';
 import { editsVersion } from '../shared/edits.ts';
 import type { BetaFlags } from './beta.ts';
+import { type MusicSettings, renderMusicFor } from './music-config.ts';
 import { renderFilename } from '../shared/render-variant.ts';
 import {
   EDITS_VERSION_PATTERN,
@@ -167,7 +168,7 @@ export async function handleRenderApi(
   response: ServerResponse,
   path: string,
   search: URLSearchParams,
-  options: { store: ReplayStore; render?: RenderService; beta?: BetaFlags } & RenderRequestContext,
+  options: { store: ReplayStore; render?: RenderService; beta?: BetaFlags; music?: MusicSettings } & RenderRequestContext,
 ) {
   const match = /^\/api\/replays\/([a-z0-9][a-z0-9-]{0,79})\/render(\/file)?$/.exec(path);
   if (!match) return false;
@@ -213,10 +214,11 @@ export async function handleRenderApi(
   }
   // why: edits exist only with the beta editor on; without it exports render the replay as recorded.
   const editorOn = Boolean(options.beta?.editor);
-  const current =
+  const stored =
     editorOn && (requested === undefined || requested === null || method === 'POST')
-      ? editsVersion((await options.store.readEdits(id)).edits)
-      : '';
+      ? (await options.store.readEdits(id)).edits
+      : undefined;
+  const current = stored ? editsVersion(stored) : '';
   const edits = editorOn && typeof requested === 'string' ? requested : current;
   if (method === 'POST' && edits !== current) {
     json(response, 409, { error: 'the edits changed since this page loaded; reload to export the current version' });
@@ -265,7 +267,9 @@ export async function handleRenderApi(
         return true;
       }
       try {
-        const job = await queue.enqueue(id, speed, variant, { identity: options.identity });
+        // invariant: `stored` is the list `current` (and so the job's variant) was computed from, so the track matches the version.
+        const music = edits ? renderMusicFor(options.music, stored, (line) => console.log(`${line} (${id})`)) : undefined;
+        const job = await queue.enqueue(id, speed, variant, { identity: options.identity, ...(music ? { music } : {}) });
         json(response, job.status === 'done' ? 200 : 202, job);
       } catch (error) {
         if (error instanceof RenderQueueFullError) json(response, 429, { error: error.message });

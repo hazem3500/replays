@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu.tsx';
 import { BAR_TOOLS, type EditorTool } from './bar-tools.ts';
-import { ADD_ITEMS } from './editor-tools.ts';
+import { ADD_ITEMS, MUSIC_ITEM } from './editor-tools.ts';
 import type { EffectKind } from './state.ts';
 import { useHasKeyboard } from '../hooks/use-has-keyboard.ts';
 
@@ -79,10 +79,12 @@ const MENU_HINT = 'Adds at the playhead, or over the selection';
 /**
  * The effects that can be added, by short name and key (Highlight is a toolbar tool, so it is not repeated here).
  * What the item under the pointer or focus does shows once, on the menu's last line, instead of in every row.
+ * `onMusic` adds the Music item, when the host has a music library.
  */
-export function AddMenu({ onAdd }: { onAdd: (kind: EffectKind) => void }) {
+export function AddMenu({ onAdd, onMusic }: { onAdd: (kind: EffectKind) => void; onMusic?: (() => void) | undefined }) {
   const hasKeyboard = useHasKeyboard();
-  const [hinted, setHinted] = useState<EffectKind>();
+  const [hinted, setHinted] = useState<EffectKind | typeof MUSIC_ITEM.kind>();
+  const items = onMusic ? [...ADD_ITEMS, MUSIC_ITEM] : ADD_ITEMS;
   const ids = useId();
   return (
     <DropdownMenu onOpenChange={() => setHinted(undefined)}>
@@ -106,14 +108,27 @@ export function AddMenu({ onAdd }: { onAdd: (kind: EffectKind) => void }) {
             {hasKeyboard ? <KeySuffix shortcut={item.key} /> : null}
           </DropdownMenuItem>
         ))}
-        {ADD_ITEMS.map((item) => (
+        {onMusic ? (
+          <DropdownMenuItem
+            className="min-h-10"
+            data-kind={MUSIC_ITEM.kind}
+            onClick={onMusic}
+            onFocus={() => setHinted(MUSIC_ITEM.kind)}
+            onPointerEnter={() => setHinted(MUSIC_ITEM.kind)}
+            aria-describedby={`${ids}-${MUSIC_ITEM.kind}`}
+            data-testid="add-music"
+          >
+            <AnimatedIcon name={MUSIC_ITEM.icon} /> {MUSIC_ITEM.label}
+          </DropdownMenuItem>
+        ) : null}
+        {items.map((item) => (
           <span key={item.kind} id={`${ids}-${item.kind}`} hidden>
             {item.action}
           </span>
         ))}
         <DropdownMenuSeparator />
         <p className="editor-add-hint" aria-hidden="true" data-testid="add-hint">
-          {ADD_ITEMS.find((item) => item.kind === hinted)?.action ?? MENU_HINT}
+          {items.find((item) => item.kind === hinted)?.action ?? MENU_HINT}
         </p>
       </DropdownMenuContent>
     </DropdownMenu>

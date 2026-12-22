@@ -2,6 +2,7 @@ import { normalizeCursor } from './cursor.ts';
 import { type EditTimeline, editTimeline } from './edit-timeline.ts';
 import { NO_EFFECTS, type PlaybackEffects, playbackEffects } from './effects.ts';
 import { separateSpans } from './effect-room.ts';
+import { normalizeMusic } from './music.ts';
 import { renameSteps } from './step-rename-names.ts';
 import type { ReplayBundle, ReplayConsoleEntry, ReplayNetworkEntry, ReplayPerformanceEntry, ReplayStep } from './replay.ts';
 import {
@@ -47,6 +48,7 @@ export function editListOf(stored: ReplayEdits | StoredReplayEdits): ReplayEdits
 export function normalizeEdits(edits: ReplayEdits): ReplayEdits {
   const round = Math.round;
   const cursor = normalizeCursor(edits.cursor);
+  const music = normalizeMusic(edits.music);
   return {
     version: EDITS_VERSION,
     ...(edits.trim ? { trim: { start: round(edits.trim.start), end: round(edits.trim.end) } } : {}),
@@ -77,6 +79,7 @@ export function normalizeEdits(edits: ReplayEdits): ReplayEdits {
         }
       : {}),
     ...(cursor ? { cursor } : {}),
+    ...(music ? { music } : {}),
     ...stepNamesOf(edits),
   };
 }

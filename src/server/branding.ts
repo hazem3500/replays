@@ -160,6 +160,8 @@ export function publicConfig(
     indexFilters?: Array<{ plugin: string; id: string; param: string }>;
     beta?: { editor: boolean; cursorCustomization?: boolean; malleable?: boolean };
     comments?: boolean;
+    /** Background music tracks are available to pick (`music.tracks` in the config, with the beta editor on); sent only when true. */
+    music?: boolean;
     editing?: { enabled: boolean };
     versions?: HostVersions;
     malleable?: MalleablePolicy;
@@ -185,6 +187,7 @@ export function publicConfig(
     beta: extra.beta ?? { editor: false, malleable: false },
     ...(extra.editing ? { editing: extra.editing } : {}),
     ...(extra.comments === undefined ? {} : { comments: extra.comments }),
+    ...(extra.music ? { music: true } : {}),
     ...(extra.versions ? { core: extra.versions.core } : {}),
     ...(extra.versions?.distribution ? { distribution: extra.versions.distribution } : {}),
     ...(extra.malleable ? { malleable: extra.malleable } : {}),
