@@ -54,7 +54,8 @@ function mount(specs: Array<OverviewSpec | undefined>, focus = 'run-4000') {
     player: session.playerFor(tile),
     overview: runs[index]?.overview,
   }));
-  const focused = sides.find((side) => side.focused) ?? sides[0]!;
+  const focused = sides.find((side) => side.focused) ?? sides[0];
+  if (!focused) throw new Error('no recording loaded');
   act(() =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
@@ -72,6 +73,9 @@ function mount(specs: Array<OverviewSpec | undefined>, focus = 'run-4000') {
 const all = (testId: string) => [...host.querySelectorAll(`[data-testid="${testId}"]`)];
 const stepRows = () => [...host.querySelectorAll('[data-testid="glance-steps"] li')];
 const liveCounts = () => [...host.querySelectorAll('.gl-now')].map((node) => node.firstChild?.textContent);
+
+const requestsSoFar = (side: ReturnType<typeof mount>['sides'][number]) =>
+  String(side.bundle.network.filter((entry) => entry.at <= side.player.getTime()).length);
 
 describe('the overview of compared recordings', () => {
   beforeEach(() => {
@@ -107,7 +111,7 @@ describe('the overview of compared recordings', () => {
     const { session, sides } = mount([guide(2000), guide(4000)]);
     expect(liveCounts()).toEqual(['0', '0']);
     act(() => session.player.seek(2500));
-    const own = sides.map((side) => String(side.bundle.network.filter((entry) => entry.at <= side.player.getTime()).length));
+    const own = sides.map(requestsSoFar);
     expect(liveCounts()).toEqual(own);
     act(() => session.player.seek(session.player.duration));
     expect(liveCounts()).toEqual(['2', '2']);
@@ -115,11 +119,11 @@ describe('the overview of compared recordings', () => {
 
   it('moves the recordings to a picked step and opens its tab', () => {
     const { session, sides } = mount([guide(2000), guide(4000)]);
-    act(() =>
+    act(() => {
       stepRows()[0]
         ?.querySelector('button')
-        ?.dispatchEvent(new MouseEvent('click', { bubbles: true })),
-    );
+        ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
     expect(sides.find((side) => side.focused)?.player.getTime()).toBe(4000);
     expect(session.player.getTime()).toBeGreaterThan(0);
     expect(setTab).toHaveBeenCalledWith('network');

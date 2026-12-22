@@ -80,7 +80,7 @@ function Cell({
   player: Playback | undefined;
   tile: number | undefined;
 }) {
-  if (!cell) return <td className="gl-cell" />;
+  if (!cell) return <td className="gl-cell" aria-hidden="true" />;
   if (cell.missing) return <td className="gl-cell gl-muted">{STRINGS.missing}</td>;
   if (cell.live && player)
     return (
@@ -197,7 +197,7 @@ export function Numbers({
             <th scope="col" title={STRINGS.finalHint}>
               {STRINGS.final}
             </th>
-            {live.length ? <td colSpan={sides.length} /> : columns}
+            {live.length ? <td colSpan={sides.length} aria-hidden="true" /> : columns}
           </tr>
           {final.map((row) => (
             <Row key={row.id} row={row} sides={sides} players={players} />

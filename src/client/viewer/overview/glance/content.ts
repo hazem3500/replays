@@ -233,7 +233,7 @@ function fromSlots(side: GlanceSide, spec: Extract<OverviewSpec, { version: 2 }>
 }
 
 function authored(side: GlanceSide) {
-  if (!side.spec) return undefined;
+  if (!side.spec) return;
   // why: a spec stored before guide filters were redacted must not show them, so the page cleans what it draws.
   const spec = redactOverview(side.spec);
   return spec.version === 1 ? fromBlocks(side, spec) : fromSlots(side, spec);

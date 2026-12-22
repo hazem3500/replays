@@ -133,6 +133,8 @@ const look = (title: string, at: number, extra: object = {}) => ({
 
 const guide = (...steps: Array<ReturnType<typeof look>>) => v1({ type: 'guide', steps });
 
+const sidesOf = (row: { members: ReadonlyArray<{ side: string }> }) => row.members.map((member) => member.side);
+
 describe('the one list of places to look', () => {
   it('merges a step both recordings wrote and keeps each one’s own time', () => {
     const { steps } = glanceModel([
@@ -148,7 +150,7 @@ describe('the one list of places to look', () => {
       side('main', { spec: guide(look('Coupon request', 4000), look('Warning', 5000)) }),
       side('pr', { spec: guide(look('Coupon request', 3000)) }),
     ]);
-    expect(model.steps.map((row) => [row.title, row.members.map((member) => member.side)])).toEqual([
+    expect(model.steps.map((row) => [row.title, sidesOf(row)])).toEqual([
       ['Coupon request', ['main', 'pr']],
       ['Warning', ['main']],
     ]);
@@ -166,7 +168,7 @@ describe('the one list of places to look', () => {
       side('main', { spec: guide(look('Coupon request', 4000, { filter: 'coupons' })) }),
       side('pr', { spec: guide(look('Coupon request', 4000, { filter: 'orders' })) }),
     ]).steps;
-    expect(rows.map((row) => row.members.map((member) => member.side))).toEqual([['main'], ['pr']]);
+    expect(rows.map(sidesOf)).toEqual([['main'], ['pr']]);
   });
 
   it('does not guess which twin a repeated step pairs with', () => {

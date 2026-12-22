@@ -164,12 +164,12 @@ export function Details({
   suiteSummary: string | undefined;
   /** Undefined keeps the details closed. */
   tab: DetailsTab | undefined;
-  onTab: (tab: DetailsTab | undefined) => void;
+  onTab: (tab?: DetailsTab) => void;
 }) {
   const viewer = useViewer();
   const { sides } = model;
   const compared = sides.length > 1;
-  const close = () => onTab(undefined);
+  const close = () => onTab();
   // why: a step or a guide inside the details leads to another tab, which the open details would cover.
   const leaving: typeof viewer = {
     ...viewer,

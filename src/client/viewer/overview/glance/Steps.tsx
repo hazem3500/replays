@@ -62,6 +62,54 @@ function reached(rows: readonly StepRow[], sides: readonly GlanceSide[], times: 
   return current;
 }
 
+function StepItem({
+  row,
+  sides,
+  owner,
+  detailed,
+  place,
+  onGo,
+}: {
+  row: StepRow;
+  sides: readonly GlanceSide[];
+  owner: GlanceSide | undefined;
+  detailed: boolean | undefined;
+  /** Where the row sits against the playhead: behind it (-1), the one being played (0) or still ahead (1). */
+  place: number;
+  onGo: (row: StepRow) => void;
+}) {
+  const where = row.tab ? TAB_NAMES[row.tab] : undefined;
+  const only = owner ? undefined : partial(row, sides);
+  return (
+    <li data-current={place === 0 || undefined} data-ahead={place > 0 || undefined} data-tone={row.tone}>
+      <button
+        type="button"
+        aria-label={spoken(row, sides, where, only)}
+        aria-current={place === 0 ? 'step' : undefined}
+        onClick={() => onGo(row)}
+      >
+        <span className="gl-times">
+          {sides.map((side) => {
+            const at = memberFor(row, side.id)?.at;
+            return (
+              <time key={side.id} data-tile={side.colour} data-absent={at === undefined || undefined}>
+                {at === undefined ? '' : formatClock(at)}
+              </time>
+            );
+          })}
+        </span>
+        <span className="gl-step-body">
+          <span className="gl-step-title">{row.title}</span>
+          {detailed && row.detail ? <span className="gl-step-detail">{row.detail}</span> : null}
+        </span>
+        {only ? <span className="gl-only">{only}</span> : null}
+        {where ? <span className="gl-where">{where}</span> : null}
+        <AnimatedIcon name="arrow-up-right" size={14} className="gl-go" />
+      </button>
+    </li>
+  );
+}
+
 /**
  * The one list of places to look. A row every recording has shows each one's own time under its colour; a row only
  * some have says which. Picking a row sets its filter, moves the recordings to that moment and opens its tab.
@@ -113,7 +161,7 @@ export function Steps({
     const own = focused ? memberFor(row, focused.id) : undefined;
     const timed = own?.at === undefined ? row.members.find((member) => member.at !== undefined) : own;
     // why: only the focused recording's steps are the viewer's steps; any other recording seeks by its own time.
-    if (own && own.step !== undefined) goToStep(own.step);
+    if (own?.step !== undefined) goToStep(own.step);
     else if (timed?.at !== undefined) players.get(timed.side)?.seek(timed.at);
     const tab = row.tab && currentTab(row.tab);
     if (isInspectorTab(tab)) setTab(tab);
@@ -133,39 +181,17 @@ export function Steps({
         ) : null}
       </h3>
       <ol className="gl-step-list" data-detailed={detailed ? true : undefined}>
-        {shown.map((row, offset) => {
-          const index = start + offset;
-          const where = row.tab ? TAB_NAMES[row.tab] : undefined;
-          const only = owner ? undefined : partial(row, sides);
-          return (
-            <li key={row.id} data-current={index === current || undefined} data-ahead={index > current || undefined} data-tone={row.tone}>
-              <button
-                type="button"
-                aria-label={spoken(row, sides, where, only)}
-                aria-current={index === current ? 'step' : undefined}
-                onClick={() => go(row)}
-              >
-                <span className="gl-times">
-                  {sides.map((side) => {
-                    const at = memberFor(row, side.id)?.at;
-                    return (
-                      <time key={side.id} data-tile={side.colour} data-absent={at === undefined || undefined}>
-                        {at === undefined ? '' : formatClock(at)}
-                      </time>
-                    );
-                  })}
-                </span>
-                <span className="gl-step-body">
-                  <span className="gl-step-title">{row.title}</span>
-                  {detailed && row.detail ? <span className="gl-step-detail">{row.detail}</span> : null}
-                </span>
-                {only ? <span className="gl-only">{only}</span> : null}
-                {where ? <span className="gl-where">{where}</span> : null}
-                <AnimatedIcon name="arrow-up-right" size={14} className="gl-go" />
-              </button>
-            </li>
-          );
-        })}
+        {shown.map((row, offset) => (
+          <StepItem
+            key={row.id}
+            row={row}
+            sides={sides}
+            owner={owner}
+            detailed={detailed}
+            place={Math.sign(start + offset - current)}
+            onGo={go}
+          />
+        ))}
       </ol>
     </section>
   );

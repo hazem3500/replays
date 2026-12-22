@@ -59,7 +59,7 @@ const bare = (name: string) => keyOf(name.replace(/\s*\([^()]*\)$/, ''));
 function total(agg: OverviewAgg, points: { times: readonly number[]; values?: readonly number[] | undefined }) {
   if (agg === 'count') return points.times.length;
   if (agg === 'latest') return points.values?.at(-1) ?? (points.times.length || undefined);
-  return undefined;
+  return;
 }
 
 function liveRows(sides: readonly GlanceSide[], sources: ReadonlyArray<readonly LiveSource[]>): MetricRow[] {
@@ -103,7 +103,7 @@ function liveRows(sides: readonly GlanceSide[], sources: ReadonlyArray<readonly 
 function sideFor(label: string | undefined, role: 'baseline' | 'candidate', sides: readonly GlanceSide[]) {
   const named = label ? sides.filter((side) => bare(side.name) === bare(label)) : [];
   if (named.length === 1) return named[0];
-  if (sides.length !== 2 || !sides.some((side) => side.baseline)) return undefined;
+  if (sides.length !== 2 || !sides.some((side) => side.baseline)) return;
   return sides.find((side) => side.baseline === (role === 'baseline'));
 }
 

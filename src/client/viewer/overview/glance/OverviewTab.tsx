@@ -67,7 +67,8 @@ export function OverviewTab({
   const compared = list.length > 1;
   const recordings = list.map((item): GlanceRecording => {
     const itemRows = item.focused ? rows : buildNetworkRows(item.bundle);
-    const spec = item.focused ? own : preview ? undefined : item.overview;
+    const stored = preview ? undefined : item.overview;
+    const spec = item.focused ? own : stored;
     const itemSummary = item.focused ? summary : item.summary;
     const page = {
       bundle: item.bundle,

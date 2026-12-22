@@ -40,20 +40,15 @@ export function glanceVerdicts(
   const eligible = baselined ? candidates.filter(({ side }) => !side.baseline) : candidates;
   const pool = eligible.length ? eligible : candidates;
   const picked = pool.find(({ side }) => side.focused) ?? pool[0];
+  const unwritten: GlanceVerdict = suite
+    ? { result: suite.result, title: suite.title, detail: suite.detail, source: 'summary', sides: [] }
+    : { result: 'pass', title: '', source: 'facts', sides: [] };
   const lead: GlanceVerdict = picked
     ? {
         ...picked.verdict,
         sides: candidates.filter(({ verdict }) => same(verdict, picked.verdict)).map(({ side }) => side.id),
       }
-    : suite
-      ? {
-          result: suite.result,
-          title: suite.title,
-          detail: suite.detail,
-          source: 'summary',
-          sides: [],
-        }
-      : { result: 'pass', title: '', source: 'facts', sides: [] };
+    : unwritten;
   // why: a recording whose own facts show failures still gets its say when only someone else wrote a verdict.
   const unspoken = sides.flatMap((side, index): GlanceVerdict[] => {
     const fallback = contents[index]?.defaultVerdict;
