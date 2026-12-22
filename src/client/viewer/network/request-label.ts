@@ -3,21 +3,28 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LONG_HEX = /^[0-9a-f]{16,}$/i;
 const NUMBER = /^\d+$/;
+const SHORT_NUMBER = /^\d{1,6}$/;
 const ID_TOKEN = ':id';
 const ELLIPSIS = '…';
+
+/** The glyph width of the 12 px monospace label, with a little slack. */
+export const LABEL_CHAR_PX = 7.4;
 
 /** A numeric, uuid or long hex segment is an id: it differs per request and says nothing about the endpoint. */
 export function isIdSegment(segment: string) {
   return NUMBER.test(segment) || UUID.test(segment) || LONG_HEX.test(segment);
 }
 
-/** The path's segments with ids as `:id`; no query, no origin. */
+/** Short numbers stay visible so two requests that differ only by id can still be told apart. */
+function shownSegment(segment: string) {
+  if (SHORT_NUMBER.test(segment)) return segment;
+  return isIdSegment(segment) ? ID_TOKEN : segment;
+}
+
+/** The path's segments with long ids as `:id`; no query, no origin. */
 export function labelSegments(path: string) {
   const bare = path.split(/[?#]/)[0] ?? '';
-  return bare
-    .split('/')
-    .filter(Boolean)
-    .map((segment) => (isIdSegment(segment) ? ID_TOKEN : segment));
+  return bare.split('/').filter(Boolean).map(shownSegment);
 }
 
 const join = (segments: readonly string[]) => `/${segments.join('/')}`;
@@ -37,9 +44,32 @@ function keepOnly(segments: readonly string[], kept: ReadonlySet<number>) {
   return join(parts);
 }
 
+function keptIndexes(segments: readonly string[], hits: readonly number[], prefix: number, suffix: number) {
+  const last = segments.length - 1;
+  const kept = new Set<number>([0, ...hits]);
+  for (let index = 1; index < prefix; index += 1) kept.add(index);
+  for (let index = last - suffix + 1; index <= last; index += 1) if (index > 0) kept.add(index);
+  return kept;
+}
+
+/** Grow the kept prefix while the candidate still fits, so leftover characters show more of the path. */
+function fillPrefix(segments: readonly string[], hits: readonly number[], suffix: number, maxChars: number) {
+  const last = segments.length - 1;
+  let prefix = 1;
+  let best = keepOnly(segments, keptIndexes(segments, hits, prefix, suffix));
+  while (prefix < last - suffix + 1) {
+    const next = keepOnly(segments, keptIndexes(segments, hits, prefix + 1, suffix));
+    if (next.length > maxChars) break;
+    prefix += 1;
+    best = next;
+  }
+  return best;
+}
+
 /**
- * The path to show in `maxChars` characters: ids as `:id`, short paths unchanged, otherwise the first segment and the
- * last three, two or one that fit around an ellipsis, so `/api/…/workspaces/:id/search` keeps what names the endpoint.
+ * The path to show in `maxChars` characters: short ids kept, long ids as `:id`, short paths unchanged. When the full path
+ * would not fit, keep the first segment and as many trailing segments as the budget allows, then fill leftover room from
+ * the left, so `/api/…/workspaces/12/search` keeps what names the endpoint and still uses the column.
  * A segment holding one of the search `words` is never cut: it stays between the ellipses (`/api/…/capacities/…/users`).
  * A budget that still cannot fit gets the tightest form; CSS clips the rest. Without a budget nothing is cut.
  */
@@ -52,13 +82,21 @@ export function shortenPath(path: string, maxChars?: number, words: readonly str
   // why: a word that only matches across a slash marks no segment; the label then shortens as without a search.
   const hits = [...segments.keys()].filter((index) => wanted.some((word) => segments[index]?.toLowerCase().includes(word)));
   const last = segments.length - 1;
-  for (const count of [3, 2, 1]) {
+  let tightest = full;
+  for (let suffix = last; suffix >= 1; suffix -= 1) {
     // why: cutting nothing but an ellipsis would only make it longer.
-    if (count >= last) continue;
-    const candidate = keepOnly(segments, new Set([0, ...hits, ...[...segments.keys()].filter((index) => index > last - count)]));
-    if (candidate.length <= maxChars || count === 1) return candidate;
+    if (suffix >= last) continue;
+    const candidate = fillPrefix(segments, hits, suffix, maxChars);
+    if (candidate.length <= maxChars) return candidate;
+    tightest = candidate;
   }
-  return full;
+  return tightest;
+}
+
+/** Whether `text` fits a measured label width. Unmeasured widths count as fitting so the first paint stays complete. */
+export function labelFits(text: string, width: number) {
+  const budget = charBudget(width, LABEL_CHAR_PX);
+  return budget === undefined || text.length <= budget;
 }
 
 /** Full text for a tooltip or label: method and path, then the query when there is one. */
