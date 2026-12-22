@@ -46,6 +46,33 @@ function probe(file: string) {
   return JSON.parse(result.stdout) as Probed;
 }
 
+/** Mean volume in dB of `seconds` of the file's audio from `start`, optionally through an audio `filter` first. */
+function loudness(file: string, start: number, seconds: number, filter?: string) {
+  const result = spawnSync(
+    tools.ffmpegPath,
+    [
+      '-v',
+      'info',
+      '-ss',
+      String(start),
+      '-t',
+      String(seconds),
+      '-i',
+      file,
+      '-vn',
+      '-af',
+      [filter, 'volumedetect'].filter(Boolean).join(','),
+      '-f',
+      'null',
+      '-',
+    ],
+    { encoding: 'utf8' },
+  );
+  const match = /mean_volume: (-?[\d.]+) dB/.exec(result.stderr);
+  if (!match) throw new Error(`no volume measured: ${result.stderr.slice(-400)}`);
+  return Number(match[1]);
+}
+
 const servers: Array<ReturnType<typeof createServer>> = [];
 afterAll(() => Promise.all(servers.map((server) => new Promise((done) => server.close(done)))));
 
@@ -132,6 +159,34 @@ describe.skipIf(!ready)('server-side render with background music (Chromium + ff
     expect(videoSeconds).toBeGreaterThan(TONE_SECONDS + 0.5);
     expect(Math.abs(Number(audio[0]?.duration) - videoSeconds)).toBeLessThanOrEqual(0.15);
   });
+
+  it(
+    'keeps the track at its own pace through a cut and a speed-up, ending with the shorter video in a fade',
+    { timeout: 300_000 },
+    async () => {
+      const { exportWith } = await boot();
+      const { job, file } = await exportWith({
+        version: 1,
+        cuts: [{ id: 'cut-1', from: 1000, to: 2500 }],
+        speeds: [{ id: 'speed-1', from: 4000, to: 7000, rate: 3 }],
+        music: { track: 'tone', volume: 1 },
+      });
+      expect(job).toMatchObject({ status: 'done' });
+      const info = probe(file!);
+      const audio = info.streams.filter((stream) => stream.codec_type === 'audio');
+      const videoSeconds = Number(info.streams.find((stream) => stream.codec_type === 'video')!.duration ?? info.format.duration);
+      console.log(`edited music export: video ${videoSeconds.toFixed(3)} s, audio ${audio[0]?.duration} s`);
+      // why: 8.8 s recorded, less the 1.5 s cut and the 2 s the 3x stretch saves.
+      expect(videoSeconds).toBeGreaterThan(4.5);
+      expect(videoSeconds).toBeLessThan(6);
+      expect(Math.abs(Number(audio[0]?.duration) - videoSeconds)).toBeLessThanOrEqual(0.15);
+      // why: a sped-up track would be a higher tone; the 440 Hz tone must still be 440 Hz inside the sped-up stretch.
+      expect(loudness(file!, 3, 0.5, 'bandpass=f=440:width_type=h:w=40')).toBeGreaterThan(
+        loudness(file!, 3, 0.5, 'bandpass=f=1320:width_type=h:w=40') + 20,
+      );
+      expect(loudness(file!, videoSeconds - 0.3, 0.25)).toBeLessThan(loudness(file!, 1, 0.5) - 12);
+    },
+  );
 
   it('has no audio stream at all without music', { timeout: 300_000 }, async () => {
     const { exportWith } = await boot();
