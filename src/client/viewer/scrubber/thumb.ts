@@ -1,10 +1,8 @@
-import { Replayer } from 'rrweb';
+import type { Replayer } from 'rrweb';
 
 import type { ReplayBundle } from '../../../shared/replay.ts';
-import { withDottedMasks } from '../../../shared/mask-display.ts';
 import { renderOffset, snapshotGroups } from '../../../shared/snapshots.ts';
-import { withoutForeignMediaEvents } from '../../playback/media-events.ts';
-import { rrwebEvents } from '../../playback/rrweb-wire.ts';
+import { createReplayer } from '../../playback/replayer.ts';
 
 /** The preview's width in the bubble (px); its height follows the recorded viewport. */
 export const THUMB_WIDTH = 168;
@@ -41,7 +39,7 @@ export function createHoverThumb(element: HTMLElement, source: ThumbSource) {
   const build = () => {
     if (replayer || off) return replayer;
     try {
-      replayer = new Replayer(rrwebEvents(withoutForeignMediaEvents(withDottedMasks(events))), {
+      replayer = createReplayer(events, {
         root: host,
         skipInactive: false,
         mouseTail: false,

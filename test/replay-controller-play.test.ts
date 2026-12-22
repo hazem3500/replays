@@ -14,6 +14,8 @@ vi.mock('rrweb', () => ({
     on = vi.fn<() => void>();
     getCurrentTime = () => 0;
     setConfig = vi.fn<() => void>();
+    applyIncremental = vi.fn<() => void>();
+    rebuildFullSnapshot = vi.fn<() => void>();
   },
 }));
 

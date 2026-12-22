@@ -1,9 +1,7 @@
-import { Replayer } from 'rrweb';
+import type { Replayer } from 'rrweb';
 
-import { withDottedMasks } from '../../../../shared/mask-display.ts';
 import { renderOffset, snapshotGroups } from '../../../../shared/snapshots.ts';
-import { withoutForeignMediaEvents } from '../../../playback/media-events.ts';
-import { rrwebEvents } from '../../../playback/rrweb-wire.ts';
+import { createReplayer } from '../../../playback/replayer.ts';
 import type { ThumbSource } from '../../scrubber/thumb.ts';
 
 /** Recordings heavier than this get no stills; the card keeps its text and time instead. */
@@ -18,7 +16,7 @@ export function createStill(host: HTMLElement, source: ThumbSource, onReady: () 
   if (events.length === 0 || events.length > MAX_EVENTS) return;
   let replayer: Replayer;
   try {
-    replayer = new Replayer(rrwebEvents(withoutForeignMediaEvents(withDottedMasks(events))), {
+    replayer = createReplayer(events, {
       root: host,
       skipInactive: false,
       mouseTail: false,

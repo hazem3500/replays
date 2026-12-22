@@ -1,12 +1,10 @@
 import { Replayer } from 'rrweb';
 import { type PlayerState, type PlayHold, type Viewport, type Speed, type Listener } from './types.ts';
 import { TargetOutline } from './target-outline.ts';
-import { rrwebEvents } from './rrweb-wire.ts';
-import { withoutForeignMediaEvents } from './media-events.ts';
+import { createReplayer } from './replayer.ts';
 import { settleAnimations } from './settle-animations.ts';
 import { VideoStage } from './video-stage.ts';
 
-import { withDottedMasks } from '../../shared/mask-display.ts';
 import { isVideoReplay, type ReplayBundle } from '../../shared/replay.ts';
 import { NO_EFFECTS, type PlaybackEffects } from '../../shared/effects.ts';
 import { EffectsLayer } from '../effects-layer.ts';
@@ -155,7 +153,7 @@ export class ReplayController {
   }
 
   private rrwebReplayer(root: HTMLElement) {
-    const replayer = new Replayer(rrwebEvents(withoutForeignMediaEvents(withDottedMasks(this.events))), {
+    const replayer = createReplayer(this.events, {
       root,
       speed: this.state.speed,
       skipInactive: false,
