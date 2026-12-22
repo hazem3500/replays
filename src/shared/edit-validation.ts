@@ -21,12 +21,13 @@ import {
   MIN_SPEED_RATE,
   MIN_ZOOM_SCALE,
 } from './effects.ts';
+import { MUSIC_TRACK_ID } from './music.ts';
 
 type Fields = Record<string, unknown>;
 type Range = { from: number; to: number };
 
 const EDIT_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const EDIT_FIELDS = ['version', 'trim', 'cuts', 'zooms', 'speeds', 'blurs', 'captions', 'highlights', 'cursor', 'stepNames'];
+const EDIT_FIELDS = ['version', 'trim', 'cuts', 'zooms', 'speeds', 'blurs', 'captions', 'highlights', 'cursor', 'music', 'stepNames'];
 const STORED_FIELDS = [...EDIT_FIELDS, 'revision', 'updatedBy', 'updatedAt'];
 /** The cursor's enumerated settings, in the order they are checked: the setting, its guard and its allowed values. */
 const CURSOR_CHOICES = [
@@ -205,6 +206,14 @@ function assertCursor(value: unknown, name: string): void {
   }
 }
 
+function assertMusic(value: unknown, name: string): void {
+  if (value === undefined) return;
+  const music = object(value, `${name}.music`, ['track', 'volume']);
+  if (typeof music.track !== 'string' || !MUSIC_TRACK_ID.test(music.track))
+    throw new Error(`${name}.music.track must be a track id (lowercase letters, digits and dashes)`);
+  if (music.volume !== undefined) fraction(music.volume, `${name}.music.volume`);
+}
+
 /**
  * Validates an edit list (the editor's PUT body). With `duration` (the replay's, ms) every time must fall inside the replay
  * and something must remain once trimmed and cut. Throws an Error naming the field, like the other validators in src/shared.
@@ -215,6 +224,7 @@ export function assertReplayEdits(value: unknown, duration?: number, name = 'edi
   const trim = assertTrim(edits.trim, name, duration);
   const cuts = assertCuts(edits.cuts, name, duration);
   assertCursor(edits.cursor, name);
+  assertMusic(edits.music, name);
   const speeds = assertEffects(edits, name, duration);
   assertHighlights(edits.highlights, duration, `${name}.highlights`);
   assertStepNames(edits.stepNames, `${name}.stepNames`);
