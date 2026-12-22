@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { access, constants } from 'node:fs/promises';
 import { once } from 'node:events';
 
+import { musicArgs, type RenderMusic } from './media/music-args.ts';
 import type { RenderRunner, RenderTask } from './render-queue.ts';
 import { NOOP_SPAN, type SpanHandle, startSpan, traceHeaders, withSpan } from './tracing.ts';
 
@@ -148,7 +149,18 @@ export function chromiumArgs(env: NodeJS.ProcessEnv = process.env) {
   return args;
 }
 
-export function ffmpegArgs(options: { fps: number; crf: number; output: string; input?: 'jpeg' | 'png' }) {
+/**
+ * The encoder's arguments. With `music` (the finished video's length in ms, `outputMs`, sets where its fade starts and where
+ * the looping track is cut) the MP4 gets one AAC stream; without it the output has no audio at all.
+ */
+export function ffmpegArgs(options: {
+  fps: number;
+  crf: number;
+  output: string;
+  input?: 'jpeg' | 'png';
+  music?: RenderMusic & { outputMs: number };
+}) {
+  const audio = options.music ? musicArgs(options.music, options.music.outputMs) : undefined;
   return [
     '-hide_banner',
     '-nostats',
@@ -164,6 +176,7 @@ export function ffmpegArgs(options: { fps: number; crf: number; output: string; 
     String(options.fps),
     '-i',
     '-',
+    ...(audio?.inputs ?? []),
     // why: yuv420p needs even dimensions; JPEG frames are full range, players expect limited (tv) range.
     '-vf',
     'pad=ceil(iw/2)*2:ceil(ih/2)*2,scale=out_range=tv,format=yuv420p',
@@ -175,6 +188,7 @@ export function ffmpegArgs(options: { fps: number; crf: number; output: string; 
     String(options.crf),
     '-pix_fmt',
     'yuv420p',
+    ...(audio?.output ?? []),
     '-movflags',
     '+faststart',
     '-f',
@@ -252,9 +266,9 @@ export function createRenderer(options: RendererOptions): RenderRunner {
       ] as const);
       const dirty = new Set(plan.dirty);
 
-      const child = spawn(options.tools.ffmpegPath, ffmpegArgs({ fps, crf, output: task.output, input: quality > 0 ? 'jpeg' : 'png' }), {
-        stdio: ['pipe', 'ignore', 'pipe'],
-      });
+      const music = task.music ? { ...task.music, outputMs: (plan.count / fps) * 1000 } : undefined;
+      const args = ffmpegArgs({ fps, crf, output: task.output, input: quality > 0 ? 'jpeg' : 'png', ...(music ? { music } : {}) });
+      const child = spawn(options.tools.ffmpegPath, args, { stdio: ['pipe', 'ignore', 'pipe'] });
       ffmpeg = child;
       // why: ffmpeg encodes while frames are captured: its span runs from spawn to exit, alongside render.frames.
       const encodeSpan = startSpan('render.ffmpeg', { 'render.fps': fps, 'render.crf': crf });

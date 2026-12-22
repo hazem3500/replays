@@ -200,6 +200,24 @@ export function setTrim(edits: ReplayEdits, trim: { start: number; end: number }
   return trim ? { ...rest, trim } : rest;
 }
 
+/** `0.4` or `40%` as a linear gain; a bare number above 1 is refused (it could be a percentage). */
+export function parseVolume(text: string): number {
+  const match = /^(\d+(?:\.\d+)?)(%)?$/.exec(text.trim());
+  if (!match) throw usageError(`--volume "${text}" is not a number; write 0.4 or 40%`);
+  const value = Number(match[1]);
+  if (match[2]) {
+    if (value > 100) throw usageError(`--volume ${text} is above 100%`);
+    return round4(value / 100);
+  }
+  if (value > 1) throw usageError(`--volume ${text} is above 1; write a fraction (0.4) or a percentage (40%)`);
+  return round4(value);
+}
+
+export function setMusic(edits: ReplayEdits, music: ReplayEdits['music']): ReplayEdits {
+  const { music: _old, ...rest } = edits;
+  return music ? { ...rest, music } : rest;
+}
+
 export function setCursor(edits: ReplayEdits, cursor: ReplayEdits['cursor']): ReplayEdits {
   const { cursor: _old, ...rest } = edits;
   return cursor && Object.keys(cursor).length ? { ...rest, cursor } : rest;

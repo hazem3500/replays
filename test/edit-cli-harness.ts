@@ -49,8 +49,8 @@ function recording(id = 'edit-me'): ReplayBundle {
   };
 }
 
-export async function boot(options: { beta?: boolean; editing?: boolean; render?: boolean } = {}) {
-  const { beta = true, editing, render = false } = options;
+export async function boot(options: { beta?: boolean; editing?: boolean; render?: boolean; music?: boolean } = {}) {
+  const { beta = true, editing, render = false, music = false } = options;
   const root = await mkdtemp(join(tmpdir(), 'replays-edit-cli-'));
   const sample = join(root, 'sample');
   await mkdir(sample);
@@ -74,8 +74,28 @@ export async function boot(options: { beta?: boolean; editing?: boolean; render?
     clientDir,
     maxDurationMs: 60_000,
   };
+  const tone = join(root, 'tone.mp3');
+  await writeFile(tone, 'tone');
   const handle = createApp({
     ...appDefaults(),
+    ...(music
+      ? {
+          music: {
+            tracks: [
+              {
+                id: 'calm',
+                title: 'Calm morning',
+                artist: 'Ada',
+                durationMs: 95_000,
+                license: 'CC0 1.0',
+                file: tone,
+                contentType: 'audio/mpeg',
+              },
+              { id: 'bright', title: 'Bright start', license: 'CC BY 4.0', file: tone, contentType: 'audio/mpeg' },
+            ],
+          },
+        }
+      : {}),
     beta: { editor: beta, malleable: false },
     ...(editing === undefined ? {} : { editing: { enabled: editing } }),
     store,

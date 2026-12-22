@@ -11,6 +11,7 @@ import { type BetaFlags, betaFromEnv, parseFlag } from './beta.ts';
 import { type CommentsSettings, commentsFromEnv } from './comments-config.ts';
 import { type GithubConnectSettings, githubConnectFromEnv } from './github-connect-config.ts';
 import { type EditingSettings, editingFromEnv } from './editing-config.ts';
+import { type MusicConfig, type MusicSettings, musicFromConfig } from './music-config.ts';
 import { type PrivacyConfig, privacyFromConfig, type PrivacySettings } from './privacy-config.ts';
 import type { PluginSpec } from '../plugin/types.ts';
 import { assertRedactionRules, type RedactionRules } from '../shared/redaction.ts';
@@ -51,6 +52,8 @@ import { createViewCatalog, type ViewCatalog } from './views.ts';
  *                                                  the host's policy for user plugins (file only; src/shared/malleable-policy.ts)
  *     "distribution": { "name": "acme-replays", "version": "2.3.0" },  what this deployment is (file only)
  *     "editing": { "enabled": false },            EDITING_ENABLED (writes on by default, requires beta.editor)
+ *     "music": { "tracks": [{ "id": "calm", "title": "Calm", "file": "./calm.mp3", "license": "CC0 1.0" }] },
+ *                                                  background tracks for exports (file only; src/server/music-config.ts); none = off
  *     "comments": { "enabled": true },             REPLAYS_COMMENTS (on by default; src/server/comments-config.ts)
  *     "auth": "iap-header",                        AUTH_MODE (a built-in mode or an auth adapter a plugin registered)
  *     "storage": "gcs",                            STORAGE (fs, s3 or a storage backend a plugin registered)
@@ -101,6 +104,8 @@ export interface FileConfig {
   distribution?: { name: string; version: string };
   comments?: { enabled?: boolean };
   editing?: { enabled?: boolean };
+  /** The host's background-music library for edited exports; every track needs its `license`. No tracks: the feature is off. */
+  music?: MusicConfig;
   auth?: string;
   storage?: string;
   plugins?: readonly PluginSpec[];
@@ -137,6 +142,8 @@ export interface AppSettings {
   /** The config file's `privacy` switches, checked; absent means all off. */
   privacy?: PrivacySettings;
   editing: EditingSettings;
+  /** The checked background-music library (src/server/music-config.ts); no tracks when the feature is off. */
+  music: MusicSettings;
   /** Minutes before an unrecorded `running` suite run reads as ended; 0 = never. */
   staleRunMinutes: number;
 }
@@ -166,6 +173,7 @@ export const CONFIG_KEYS = new Set([
   'distribution',
   'comments',
   'editing',
+  'music',
   'auth',
   'signIn',
   'storage',
@@ -256,6 +264,7 @@ export async function loadSettings(env: NodeJS.ProcessEnv, file: FileConfig = {}
     comments: commentsFromEnv(env, file.comments),
     ...(githubConnect ? { githubConnect } : {}),
     editing: editingFromEnv(env, file.editing),
+    music: await musicFromConfig(file.music, cwd),
     privacy,
     ...(contextSchema ? { contextSchema } : {}),
     ...(file.redaction ? { redaction: file.redaction } : {}),

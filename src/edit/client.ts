@@ -3,6 +3,7 @@ import { open, rename, rm } from 'node:fs/promises';
 import { CliAuthError } from '../capture/device-auth.ts';
 import { assertStoredReplayEdits, type ReplayEdits, type StoredReplayEdits } from '../shared/edits.ts';
 import type { ReplayBundle } from '../shared/replay.ts';
+import type { MusicTrack } from '../shared/music.ts';
 import { renderQuery } from '../shared/render-variant.ts';
 import { EditError, isRecord, messageOf } from './errors.ts';
 
@@ -191,6 +192,19 @@ export class EditClient implements EditsApi {
     const bundle = await jsonBody(response);
     if (!isBundle(bundle)) throw new EditError(`${this.server} did not return a replay for ${this.id}`);
     return bundle;
+  }
+
+  /** The server's background tracks (`GET /api/music`); undefined when the host lists none (the route is a 404). */
+  async musicTracks(): Promise<MusicTrack[] | undefined> {
+    const response = await this.#send(`${this.server}/api/music`);
+    if (response.status === 404) {
+      await response.body?.cancel();
+      return undefined;
+    }
+    if (!response.ok) return this.#fail(response, 'read');
+    const body = await jsonBody(response);
+    if (!isRecord(body) || !Array.isArray(body.tracks)) throw new EditError(`${this.server} did not return its music tracks`);
+    return body.tracks as MusicTrack[];
   }
 
   async getEdits(): Promise<EditsRead> {

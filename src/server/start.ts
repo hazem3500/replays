@@ -278,6 +278,7 @@ async function startOwnedServer(options: StartOptions, resources: ServerResource
     malleable: settings.malleable,
     versions: { core: coreVersion(), ...(settings.distribution ? { distribution: settings.distribution } : {}) },
     editing: settings.editing,
+    music: settings.music,
     ...(bridgeHub ? { bridgeHub } : {}),
     comments: settings.comments,
     ...(settings.githubConnect ? { githubConnect: settings.githubConnect } : {}),
