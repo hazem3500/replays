@@ -60,7 +60,7 @@ test('a Network request label grows again after the column is narrowed and then 
   const gaps = await page
     .locator('.np-host')
     .evaluateAll((nodes) =>
-      nodes.map((node) => node.getBoundingClientRect().left - node.previousElementSibling!.getBoundingClientRect().right),
+      nodes.map((node) => node.getBoundingClientRect().left - (node.previousElementSibling?.getBoundingClientRect().right ?? 0)),
     );
   expect(gaps.every((gap) => gap < 24)).toBe(true);
 });
