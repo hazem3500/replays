@@ -98,6 +98,15 @@ describe('besideName', () => {
     expect(besideName(name, ['cdn'], 120).host).toBe('cdn.example.test');
   });
 
+  it('keeps the whole width for the path on a panel that leaves hosts out of its rows, even on a host match', () => {
+    expect(besideName(name, ['cdn'], 250, false)).toEqual({ query: '', host: '', pathWidth: 250 });
+  });
+
+  it('takes no more than the two fifths a long host can fill from the path', () => {
+    const long = { path: '/api/cart', host: 'static-assets.eu-central.cdn.example.test' };
+    expect(besideName(long, ['cdn'], 300).pathWidth).toBeCloseTo(180);
+  });
+
   it('shows nothing beside the path before the row is measured', () => {
     expect(besideName(name, [], 0)).toEqual({ query: '', host: '', pathWidth: 0 });
   });

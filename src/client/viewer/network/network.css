@@ -120,7 +120,7 @@
   .np { --np-row: 40px; }
   .np-table { --np-cols: minmax(0, 1fr) auto auto; }
   .np-row:not(.np-head) { gap: 0 12px; }
-  .np-row:not(.np-head) :is(.np-time, .np-step, .np-bar, .np-host) { display: none; }
+  .np-row:not(.np-head) :is(.np-time, .np-step, .np-bar) { display: none; }
   .np-row:not(.np-head) .np-duration { --np-duration-gap: 0; min-width: 6ch; }
   .np-head { grid-template-columns: minmax(0, 1fr) auto auto; }
   .np-head > :is(:first-child, .np-step) { display: none; }
