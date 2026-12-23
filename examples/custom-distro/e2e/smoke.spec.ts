@@ -284,28 +284,32 @@ test.describe('context adapter, source provider, hooks, custom tab, action and p
   });
 
   test('the Context section draws inside All context and follows a boolean setting from the More menu', async ({ page }) => {
+    const openAllContext = async () => {
+      await page.getByTestId('overview-tab').click();
+      await page.getByRole('button', { name: 'All context' }).click();
+      return page.getByTestId('plugin:acme-distro:release-section');
+    };
     await page.goto(`${origin}${BASE}/r/${id}`);
     await expect(page.getByTestId('replay-player').locator('iframe')).toBeAttached();
-    await page.getByTestId('overview-tab').click();
-    await page.getByRole('button', { name: 'All context' }).click();
-    const section = page.getByTestId('plugin:acme-distro:release-section');
+    const section = await openAllContext();
     await expect(section).toContainText('Acme release');
     await expect(section.getByTestId('acme-release')).toHaveText(/^Released to staging, recorded /);
 
+    // why: All context is a modal dialog, so the viewer behind it, the More menu included, is inert until it closes.
+    await page.keyboard.press('Escape');
+    await expect(section).toHaveCount(0);
     await page.getByRole('button', { name: 'More actions' }).click();
     const compact = page.getByTestId('plugin-setting:acme-distro:compact');
     await expect(compact).toHaveAttribute('aria-checked', 'false');
     await compact.click();
     await expect(compact).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');
-    await expect(section.getByTestId('acme-release')).toHaveText('staging');
+    await expect((await openAllContext()).getByTestId('acme-release')).toHaveText('staging');
     expect(await page.evaluate(() => localStorage.getItem('replays-plugin:acme-distro:setting:compact'))).toBe('true');
 
     // Stored per person in this browser: still on after a reload.
     await page.reload();
-    await page.getByTestId('overview-tab').click();
-    await page.getByRole('button', { name: 'All context' }).click();
-    await expect(page.getByTestId('plugin:acme-distro:release-section').getByTestId('acme-release')).toHaveText('staging');
+    await expect((await openAllContext()).getByTestId('acme-release')).toHaveText('staging');
   });
 
   test('a choice setting changes what the plugin panel draws', async ({ page }) => {
