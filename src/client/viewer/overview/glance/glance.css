@@ -272,11 +272,15 @@
   font-weight: 600;
   text-align: right;
 }
-.gl-now[data-tone="bad"] {
+.gl-now[data-tone="danger"] {
   color: var(--danger);
 }
 .gl-now[data-tone="good"] {
   color: var(--success);
+}
+.gl-now[data-empty] {
+  color: var(--text-muted);
+  font-weight: 400;
 }
 .gl-of {
   flex: none;
@@ -419,6 +423,12 @@
 }
 .gl-step-list li[data-ahead] .gl-step-title {
   color: var(--text-secondary);
+}
+.gl-step-list li[data-tone="danger"] .gl-step-title {
+  color: var(--danger);
+}
+.gl-step-list li[data-tone="warn"] .gl-step-title {
+  color: var(--warning);
 }
 .gl-times {
   flex: none;

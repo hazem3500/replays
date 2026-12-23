@@ -47,11 +47,22 @@ function Lane({ cell }: { cell: LiveCell }) {
 
 function LiveNumber({ cell, row }: { cell: MetricCell & { live: LiveCell }; row: MetricRow }) {
   const now = usePlayhead((time) => liveValue(cell.live, time));
-  const width = Math.max(2, (cell.text ?? '').length, formatValue(cell.live.times.length).length);
+  // why: a latest-value number has nothing to show before its first sample, and the column must not widen when it arrives.
+  const width = Math.max(
+    2,
+    (cell.text ?? '').length,
+    formatValue(cell.live.times.length).length,
+    cell.live.agg === 'count' ? 0 : STRINGS.none.length,
+  );
   return (
     <span className="gl-live">
-      <span className="gl-now" data-tone={goodTone(row.good, now)} style={{ minWidth: `${width}ch` }}>
-        {now === undefined ? '0' : formatValue(now)}
+      <span
+        className="gl-now"
+        data-tone={goodTone(row.good, now)}
+        data-empty={now === undefined ? true : undefined}
+        style={{ minWidth: `${width}ch` }}
+      >
+        {now === undefined ? STRINGS.none : formatValue(now)}
         <span className="sr-only"> {STRINGS.soFar}</span>
       </span>
       {cell.text === undefined || cell.live.times.length === 0 ? null : <span className="gl-of">{STRINGS.of(cell.text)}</span>}

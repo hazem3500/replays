@@ -125,3 +125,26 @@ export function stepOwner({ sides, contents }: { sides: readonly GlanceSide[]; c
   const writers = sides.filter((_, index) => contents[index]?.steps.length);
   return writers.length === 1 ? writers[0] : undefined;
 }
+
+/** How long ago a recording reached the row on its own clock; nothing while every recording is still before it. */
+function lagOf(row: StepRow, times: ReadonlyMap<string, number>) {
+  const lags = row.members.flatMap((member) => {
+    const time = times.get(member.side);
+    return member.at === undefined || time === undefined || member.at > time ? [] : [time - member.at];
+  });
+  return lags.length ? Math.min(...lags) : undefined;
+}
+
+/**
+ * Where playback is in the list: which rows some recording has reached, and the one reached most recently. Rows are
+ * in the authors' order, not time order, so the row being played is the latest one reached, wherever it sits.
+ */
+export function stepProgress(rows: readonly StepRow[], times: ReadonlyMap<string, number>) {
+  const lags = rows.map((row) => lagOf(row, times));
+  let current = -1;
+  for (const [index, lag] of lags.entries()) {
+    // why: recordings run on their own clocks, so "latest" is the smallest time since a recording passed the row.
+    if (lag !== undefined && lag <= (lags[current] ?? Infinity)) current = index;
+  }
+  return { current, reached: lags.map((lag) => lag !== undefined) };
+}

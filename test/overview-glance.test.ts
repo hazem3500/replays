@@ -4,7 +4,7 @@ import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts
 import { planFit, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
 import { liveValue } from '../src/client/viewer/overview/glance/metrics.ts';
 import { glanceModel } from '../src/client/viewer/overview/glance/model.ts';
-import { memberFor, stepOwner } from '../src/client/viewer/overview/glance/steps.ts';
+import { memberFor, stepOwner, stepProgress } from '../src/client/viewer/overview/glance/steps.ts';
 import type { OverviewBlock, OverviewSpec } from '../src/shared/overview.ts';
 
 const step = (at: number, label: string) => ({ at, kind: 'click' as const, label });
@@ -266,5 +266,29 @@ describe('fitting the overview to its panel', () => {
 
   it('turns the step window a page at a time so rows do not slide while playing', () => {
     expect([0, 3, 4, 7, 9].map((current) => windowStart(10, 4, current))).toEqual([0, 0, 4, 4, 6]);
+  });
+});
+
+const clocks = (times: Record<string, number>) => new Map(Object.entries(times));
+
+describe('the step being played', () => {
+  it('is the row reached most recently when the list is not in time order', () => {
+    const { steps } = glanceModel([side('main', { spec: guide(look('Late', 9000), look('Early', 2000), look('Middle', 5000)) })]);
+    expect(stepProgress(steps, clocks({ main: 6000 }))).toEqual({ current: 2, reached: [false, true, true] });
+  });
+
+  it('follows each recording on its own clock when a step is only in one of them', () => {
+    const { steps } = glanceModel([
+      side('main', { spec: guide(look('First', 2000), look('Last', 9000)) }),
+      side('pr', { spec: guide(look('Only here', 3000)) }),
+    ]);
+    const names = steps.map((row) => row.title);
+    const { current, reached } = stepProgress(steps, clocks({ main: 9000, pr: 9000 }));
+    expect([names[current], reached]).toEqual(['Last', [true, true, true]]);
+  });
+
+  it('is no row before any recording reaches its first step', () => {
+    const { steps } = glanceModel([side('main', { spec: guide(look('First', 2000)) })]);
+    expect(stepProgress(steps, clocks({ main: 500 }))).toEqual({ current: -1, reached: [false] });
   });
 });

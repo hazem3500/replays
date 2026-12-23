@@ -8,7 +8,7 @@ import { isInspectorTab, useViewer } from '../../context.ts';
 import { guideFilters } from '../guide-step.ts';
 import type { GlanceSide } from './content.ts';
 import { windowStart } from './fit.ts';
-import { memberFor, type StepRow } from './steps.ts';
+import { memberFor, stepProgress, type StepRow } from './steps.ts';
 
 const TAB_NAMES: Readonly<Record<string, string>> = {
   network: 'Network',
@@ -49,17 +49,15 @@ function spoken(row: StepRow, sides: readonly GlanceSide[], where: string | unde
   return [row.title, row.detail, ...times, only, where ? STRINGS.opens(where) : undefined].filter(Boolean).join(', ');
 }
 
-/** The last row some recording has already reached on its own clock; -1 before the first. */
-function reached(rows: readonly StepRow[], sides: readonly GlanceSide[], times: readonly number[]) {
-  let current = -1;
-  for (const [index, row] of rows.entries())
-    if (
-      row.members.some(
-        (member) => member.at !== undefined && member.at <= (times[sides.findIndex((side) => side.id === member.side)] ?? -1),
-      )
-    )
-      current = index;
-  return current;
+/** Playback's place in the list as one value a playhead subscription can compare: the current row, then a mark per row reached. */
+function progressKey(rows: readonly StepRow[], sides: readonly GlanceSide[], times: readonly number[]) {
+  const { current, reached } = stepProgress(rows, new Map(sides.map((side, index) => [side.id, times[index] ?? -1])));
+  return `${current}:${reached.map((done) => (done ? 1 : 0)).join('')}`;
+}
+
+function placeOf(index: number, current: number, marks: string) {
+  if (index === current) return 0;
+  return marks[index] === '1' ? -1 : 1;
 }
 
 function StepItem({
@@ -141,10 +139,11 @@ export function Steps({
     return player ? [{ side, player }] : [];
   });
   const order = playing.map((entry) => entry.side);
-  const current = usePlayheads(
+  const [at = '-1', marks = ''] = usePlayheads(
     playing.map((entry) => entry.player),
-    (times) => reached(rows, order, times),
-  );
+    (times) => progressKey(rows, order, times),
+  ).split(':');
+  const current = Number(at);
   if (!rows.length) return null;
   const size = Math.min(rows.length, limit ?? rows.length);
   const start = windowStart(rows.length, size, current);
@@ -188,7 +187,7 @@ export function Steps({
             sides={sides}
             owner={owner}
             detailed={detailed}
-            place={Math.sign(start + offset - current)}
+            place={placeOf(start + offset, current, marks)}
             onGo={go}
           />
         ))}
