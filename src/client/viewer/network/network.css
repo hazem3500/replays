@@ -63,9 +63,8 @@
 .np-time time { color: var(--text-tertiary); font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .np-request button { width: 100%; min-height: calc(var(--np-row) - 1px); display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .np-name { display: flex; align-items: baseline; flex: 1 1 auto; min-width: 0; overflow: hidden; font-family: var(--mono); line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
-/* why: the path box must own the leftover column, otherwise a shortened label measures its own text and never grows back. */
-.np-path { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.np-path .rl { width: 100%; }
+/* why: the path sizes to its text so a query or host sits right beside it; the row passes the label its room (RequestCell), so it still grows back when the column widens. */
+.np-path { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* why: the method shares the path's font, size and line box, so "GET /api/cart" sits on one baseline as one line of code. */
 .np-request .method { min-width: 3.6ch; font-family: var(--mono); font-size: inherit; font-weight: 500; letter-spacing: 0; line-height: 16px; }
 .np-query, .np-host { color: var(--text-tertiary); }
