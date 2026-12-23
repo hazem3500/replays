@@ -55,6 +55,14 @@ test('a Network request label grows again after the column is narrowed and then 
   expect(narrow[2]?.text.endsWith('/members/search')).toBe(true);
   expect(narrow[0]?.text).toBe('/api/workspaces/12/current');
 
+  await page.getByTestId('network-search-toggle').click();
+  const search = page.getByRole('searchbox', { name: 'Search requests' });
+  await search.fill('cdn');
+  await expect(page.getByTestId('request-label')).toHaveCount(1);
+  await expect(page.getByTestId('request-label')).toHaveText(narrow[2]?.text ?? '');
+  await expect(page.locator('.np-host')).toHaveCount(0);
+  await search.fill('');
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect.poll(async () => (await labels(page)).map((row) => row.text)).toEqual(wide.map((row) => row.text));
   const gaps = await page

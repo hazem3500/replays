@@ -103,14 +103,27 @@ const hits = (text: string, words: readonly string[]) => words.some((word) => te
 
 /**
  * What a Network row shows beside its path, and the width left for the path. The query shows only on a search match. The
- * host shows on a match, or once the whole path and the host fit `width` together; an unmeasured row shows neither.
+ * host shows on a match, or once the whole path and the host fit `width` together; an unmeasured row shows neither, and
+ * a panel that keeps hosts out of its rows (`hostRoom` false) never shows one. The path gives up only the room the host
+ * can take, which the stylesheet caps at `HOST_SHARE` of the row.
  */
-export function besideName(name: { path: string; query?: string; host?: string }, words: readonly string[], width: number) {
+export function besideName(
+  name: { path: string; query?: string; host?: string },
+  words: readonly string[],
+  width: number,
+  hostRoom = true,
+) {
   const query = name.query && hits(name.query, words) ? name.query : '';
-  const fits = width > 0 && labelFits(`${shortenPath(name.path)} ${name.host}`, width);
-  const host = name.host && (hits(name.host, words) || fits) ? name.host : '';
-  const taken = (query.length + (host ? host.length + 1 : 0)) * LABEL_CHAR_PX;
-  return { query, host, pathWidth: width > 0 ? Math.max(1, width - taken) : 0 };
+  const host = hostRoom && name.host && hostShows(name.path, name.host, words, width) ? name.host : '';
+  const hostWidth = host ? Math.min((host.length + 1) * LABEL_CHAR_PX, width * HOST_SHARE) : 0;
+  return { query, host, pathWidth: width > 0 ? Math.max(1, width - query.length * LABEL_CHAR_PX - hostWidth) : 0 };
+}
+
+/** invariant: matches `max-width` on `.np-host` (network.css). */
+const HOST_SHARE = 0.4;
+
+function hostShows(path: string, host: string, words: readonly string[], width: number) {
+  return hits(host, words) || (width > 0 && labelFits(`${shortenPath(path)} ${host}`, width));
 }
 
 /** Full text for a tooltip or label: method and path, then the query when there is one. */
