@@ -99,6 +99,20 @@ export function labelFits(text: string, width: number) {
   return budget === undefined || text.length <= budget;
 }
 
+const hits = (text: string, words: readonly string[]) => words.some((word) => text.toLowerCase().includes(word));
+
+/**
+ * What a Network row shows beside its path, and the width left for the path. The query shows only on a search match. The
+ * host shows on a match, or once the whole path and the host fit `width` together; an unmeasured row shows neither.
+ */
+export function besideName(name: { path: string; query?: string; host?: string }, words: readonly string[], width: number) {
+  const query = name.query && hits(name.query, words) ? name.query : '';
+  const fits = width > 0 && labelFits(`${shortenPath(name.path)} ${name.host}`, width);
+  const host = name.host && (hits(name.host, words) || fits) ? name.host : '';
+  const taken = (query.length + (host ? host.length + 1 : 0)) * LABEL_CHAR_PX;
+  return { query, host, pathWidth: width > 0 ? Math.max(1, width - taken) : 0 };
+}
+
 /** Full text for a tooltip or label: method and path, then the query when there is one. */
 export function requestTitle(method: string, url: string) {
   return `${method} ${url}`;

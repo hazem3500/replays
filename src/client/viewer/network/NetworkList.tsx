@@ -22,9 +22,9 @@ import { useWindowedRows } from '../../windowing.ts';
 import { HEADER_HEIGHT, SeekTime, TrackList } from '../TrackList.tsx';
 import { durationShare, formatDuration, type NetworkRow, playheadHorizon, stepAt } from './model.ts';
 import { FocusMark, focusLabel } from '../FocusMark.tsx';
-import { RequestLabel, SearchMarked } from './RequestLabel.tsx';
+import { RequestLabelIn, SearchMarked } from './RequestLabel.tsx';
 import { LabelSearch } from './label-search.ts';
-import { labelFits, shortenPath } from './request-label.ts';
+import { besideName } from './request-label.ts';
 import { KEY_MOVES, moveIndex, rowIdOf, type StepMove } from '../list-keys.ts';
 import { ListSpacer } from '../ListSpacer.tsx';
 import { cssVars } from '../../lib/css-vars.ts';
@@ -328,10 +328,7 @@ function RequestCell({
   const words = use(LabelSearch);
   const name = useRef<HTMLSpanElement>(null);
   const nameWidth = useElementWidth(name, 0);
-  const labeled = shortenPath(row.name.path);
-  const hostHit = row.name.host ? textHit(row.name.host, words) : false;
-  // why: the host may take leftover room only after the full path already fits the name column.
-  const showHost = Boolean(row.name.host) && (hostHit || (nameWidth > 0 && labelFits(`${labeled} ${row.name.host}`, nameWidth)));
+  const beside = besideName(row.name, words, nameWidth);
   return (
     <Tooltip>
       <TooltipTrigger
@@ -354,16 +351,22 @@ function RequestCell({
         </span>
         <span ref={name} className="np-name">
           <span className="np-path">
-            <RequestLabel method={row.entry.method} path={row.name.path} url={row.entry.url} showMethod={false} />
+            <RequestLabelIn
+              width={beside.pathWidth}
+              method={row.entry.method}
+              path={row.name.path}
+              url={row.entry.url}
+              showMethod={false}
+            />
           </span>
-          {row.name.query && textHit(row.name.query, words) ? (
+          {beside.query ? (
             <span className="np-query">
-              <SearchMarked text={row.name.query} />
+              <SearchMarked text={beside.query} />
             </span>
           ) : null}
-          {showHost && row.name.host ? (
+          {beside.host ? (
             <span className="np-host">
-              <SearchMarked text={row.name.host} />
+              <SearchMarked text={beside.host} />
             </span>
           ) : null}
         </span>

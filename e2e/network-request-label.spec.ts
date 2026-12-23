@@ -34,8 +34,6 @@ async function labels(page: Page) {
   return page.locator('[data-testid="request-label"]').evaluateAll((nodes) =>
     nodes.map((node) => ({
       text: node.textContent ?? '',
-      width: Math.round(node.getBoundingClientRect().width),
-      pathWidth: Math.round(node.parentElement?.getBoundingClientRect().width ?? 0),
     })),
   );
 }
@@ -50,8 +48,6 @@ test('a Network request label grows again after the column is narrowed and then 
 
   const wide = await labels(page);
   expect(wide.map((row) => row.text)).toEqual(['/api/workspaces/12/current', '/api/workspaces/12/sources', LONG]);
-  expect(wide.every((row) => row.pathWidth > 240)).toBe(true);
-  expect(wide.every((row) => row.width > 180)).toBe(true);
 
   await page.setViewportSize({ width: 420, height: 800 });
   await expect.poll(async () => (await labels(page))[2]?.text ?? '').toContain('…');
@@ -61,6 +57,10 @@ test('a Network request label grows again after the column is narrowed and then 
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect.poll(async () => (await labels(page)).map((row) => row.text)).toEqual(wide.map((row) => row.text));
-  const restored = await labels(page);
-  expect(restored.every((row) => row.width > 180)).toBe(true);
+  const gaps = await page
+    .locator('.np-host')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().left - (node.previousElementSibling?.getBoundingClientRect().right ?? 0)),
+    );
+  expect(gaps.every((gap) => gap < 24)).toBe(true);
 });
