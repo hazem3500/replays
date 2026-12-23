@@ -31,6 +31,14 @@ export function musicTarget(input: {
   return { playing, output, gain: input.muted ? 0 : musicGain(output, input.clock.outputMs, input.volume) };
 }
 
+/**
+ * True when `next` shows the playhead at `time` somewhere else in the finished video than `previous` did, or the video
+ * ends elsewhere: an edit made while it plays (a cut, a trim, a speed range, an undo). A new volume or mute is not one.
+ */
+export function clockMoved(previous: MusicClock, next: MusicClock, time: number): boolean {
+  return previous.outputMs !== next.outputMs || previous.outputAt(time) !== next.outputAt(time);
+}
+
 /** Where the music was last lined up with the video: wall-clock ms and the output time it had then. */
 export interface MusicAnchor {
   wall: number;

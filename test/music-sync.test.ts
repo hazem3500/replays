@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { musicJumped, musicTarget, trackSeconds } from '../src/client/playback/music-sync.ts';
+import { clockMoved, musicJumped, musicTarget, trackSeconds } from '../src/client/playback/music-sync.ts';
 
 /** A 10 s replay whose second half plays at 2×: 7.5 s of video. */
 const clock = { outputMs: 7500, outputAt: (time: number) => (time <= 5000 ? time : 5000 + (time - 5000) / 2) };
@@ -51,6 +51,24 @@ describe('musicJumped', () => {
 
   it('places a track that has not been lined up yet', () => {
     expect(musicJumped(undefined, 0, 0)).toBe(true);
+  });
+});
+
+/** A finished video `outputMs` long whose first `cut` ms of recording were removed. */
+const edited = (cut: number, outputMs: number) => ({ outputMs, outputAt: (time: number) => Math.max(0, time - cut) });
+
+describe('clockMoved', () => {
+
+  it('notices a cut added before the playhead', () => {
+    expect(clockMoved(edited(0, 10_000), edited(1000, 9000), 5000)).toBe(true);
+  });
+
+  it('notices the video ending elsewhere, which moves the closing fade', () => {
+    expect(clockMoved(edited(0, 10_000), edited(0, 8000), 2000)).toBe(true);
+  });
+
+  it('ignores a clock rebuilt with the same timeline, as a volume change does', () => {
+    expect(clockMoved(edited(1000, 9000), edited(1000, 9000), 5000)).toBe(false);
   });
 });
 

@@ -111,6 +111,34 @@ test('the preview plays the track with the video and stops with it', async ({ pa
   await expect.poll(() => paused(page)).toBe(true);
 });
 
+/** Where the two second track sits against the wall clock, in seconds: steady while it plays on, shifted when it is moved. */
+const phase = (page: Page) =>
+  audio(page).evaluate((element: HTMLAudioElement) => (((element.currentTime - performance.now() / 1000) % 2) + 2) % 2);
+const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 2 - Math.abs(a - b));
+/** The playhead in seconds, from its clock text such as 0:01.5. */
+const playheadSeconds = async (page: Page) => {
+  const [minutes = '0', seconds = '0'] = ((await page.getByTestId('editor-clock').textContent()) ?? '').split(':');
+  return Number(minutes) * 60 + Number(seconds);
+};
+
+test('removing a cut the playhead has already passed moves the music, so the preview matches the export', async ({ page }) => {
+  const id = await upload(page, base(), 'music-live-edit', {
+    music: { track: 'calm' },
+    cuts: [{ id: 'cut-1', from: 500, to: 1500 }],
+  });
+  await openEditor(page, base(), id);
+  await page.getByTestId('editor-play').click();
+  // invariant: the preview skips the cut, so it lies behind the playhead from here on.
+  await expect.poll(() => playheadSeconds(page), { timeout: 10_000 }).toBeGreaterThan(2);
+  expect(await paused(page)).toBe(false);
+  const before = await phase(page);
+  await page.getByTestId('region-cut').locator('.tl-region-body').click();
+  await page.keyboard.press('Backspace');
+  await expect(page.getByTestId('region-cut')).toHaveCount(0);
+  // invariant: the second the cut hid is back before the playhead, so the track moves by it: half a turn of the two second track.
+  await expect.poll(async () => apart(await phase(page), before)).toBeGreaterThan(0.7);
+});
+
 test('listening to a track in the picker does not choose it', async ({ page }) => {
   const id = await upload(page, base(), 'music-listen', { music: { track: 'calm' } });
   await openEditor(page, base(), id);

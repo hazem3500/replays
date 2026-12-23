@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { type MusicAnchor, type MusicClock, musicJumped, musicTarget, trackSeconds } from '../playback/music-sync.ts';
+import { clockMoved, type MusicAnchor, type MusicClock, musicJumped, musicTarget, trackSeconds } from '../playback/music-sync.ts';
 import { soundAllowed } from '../playback/sound-consent.ts';
 import type { Playback } from '../playback/types.ts';
 
@@ -23,15 +23,18 @@ function volumeIsFixed() {
 /**
  * Returns a ref that keeps its `<audio>` under the replay: it sounds only while `player` plays and the person has allowed
  * sound (sound-consent.ts), sits at the output time of the playhead, runs in real time whatever the replay's speed, and
- * takes its gain (volume, closing fade, mute) from the playhead. Only a real jump moves it (music-sync.ts musicJumped).
+ * takes its gain (volume, closing fade, mute) from the playhead. Only a real jump moves it (music-sync.ts musicJumped):
+ * a seek, or an edit that moves the playhead in the finished video.
  */
 export function useReplayMusic(player: Playback, options: ReplayMusicOptions) {
   const audio = useRef<HTMLAudioElement>(null);
   const latest = useRef(options);
-  const resync = useRef<() => void>(undefined);
+  const resync = useRef<(moved: boolean) => void>(undefined);
   useEffect(() => {
+    const previous = latest.current.clock;
     latest.current = options;
-    resync.current?.();
+    // why: an edit made during playback puts the playhead elsewhere in the finished video, and the export follows it.
+    resync.current?.(clockMoved(previous, options.clock, player.getTime()));
   });
   useEffect(() => {
     const element = audio.current;
@@ -83,7 +86,7 @@ export function useReplayMusic(player: Playback, options: ReplayMusicOptions) {
         element.play().catch(() => {});
       }
     };
-    resync.current = () => sync(false);
+    resync.current = sync;
     // why: a track that started before its length was known could not be placed; place it once it is.
     const onReady = () => {
       anchor = undefined;
