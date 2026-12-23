@@ -23,7 +23,7 @@ import { HEADER_HEIGHT, SeekTime, TrackList } from '../TrackList.tsx';
 import { durationShare, formatDuration, type NetworkRow, playheadHorizon, stepAt } from './model.ts';
 import { FocusMark, focusLabel } from '../FocusMark.tsx';
 import { RequestLabelIn, SearchMarked } from './RequestLabel.tsx';
-import { LabelSearch } from './label-search.ts';
+import { HostBesidePath, LabelSearch } from './label-search.ts';
 import { besideName } from './request-label.ts';
 import { KEY_MOVES, moveIndex, rowIdOf, type StepMove } from '../list-keys.ts';
 import { ListSpacer } from '../ListSpacer.tsx';
@@ -328,7 +328,7 @@ function RequestCell({
   const words = use(LabelSearch);
   const name = useRef<HTMLSpanElement>(null);
   const nameWidth = useElementWidth(name, 0);
-  const beside = besideName(row.name, words, nameWidth);
+  const beside = besideName(row.name, words, nameWidth, use(HostBesidePath));
   return (
     <Tooltip>
       <TooltipTrigger

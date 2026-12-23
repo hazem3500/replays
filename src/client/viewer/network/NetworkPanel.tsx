@@ -20,7 +20,7 @@ import {
 } from './model.ts';
 import { useCarriedFilter } from '../carried-filters.ts';
 import { clearLinkedFocus, LINKED_WINDOW_MS, setLinkedFocus, useLinkedNearest } from '../linked-focus.ts';
-import { LabelSearch } from './label-search.ts';
+import { HostBesidePath, LabelSearch } from './label-search.ts';
 import { NetworkList } from './NetworkList.tsx';
 import { searchWords } from './request-label.ts';
 import { NetworkTimeline } from './NetworkTimeline.tsx';
@@ -34,6 +34,8 @@ export type { NetworkPeer } from './RequestDetail.tsx';
 
 /** Narrower than this, the detail takes the list's place instead of sitting beside it. */
 const SIDE_DETAIL_MIN_WIDTH = 760;
+/** invariant: matches the `network` container query that turns rows into a one-line feed (network.css). */
+const HOST_IN_ROW_MIN_WIDTH = 560;
 const NO_PEERS: readonly NetworkPeer[] = [];
 /** The time range is this recording's clock; another run starts without it. */
 const withoutRange = (filter: NetworkFilter): NetworkFilter => ({ ...filter, range: undefined });
@@ -139,18 +141,20 @@ export function NetworkPanel({
       <div className="np-body">
         <div className="np-list" hidden={(stacked && open !== undefined) || undefined}>
           <LabelSearch value={words}>
-            <NetworkList
-              rows={sortNetworkRows(shown, sort, steps)}
-              sort={sort}
-              onSort={setSort}
-              steps={steps}
-              ceiling={slowestMeasured(rows)}
-              selected={selected}
-              onSelect={onSelect}
-              onHover={hover}
-              highlight={hovered ?? linkedId}
-              empty={empty}
-            />
+            <HostBesidePath value={panelWidth >= HOST_IN_ROW_MIN_WIDTH}>
+              <NetworkList
+                rows={sortNetworkRows(shown, sort, steps)}
+                sort={sort}
+                onSort={setSort}
+                steps={steps}
+                ceiling={slowestMeasured(rows)}
+                selected={selected}
+                onSelect={onSelect}
+                onHover={hover}
+                highlight={hovered ?? linkedId}
+                empty={empty}
+              />
+            </HostBesidePath>
           </LabelSearch>
         </div>
         {open && !stacked ? (
