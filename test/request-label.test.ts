@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  LABEL_CHAR_PX,
+  besideName,
   charBudget,
   isIdSegment,
   labelFits,
@@ -80,5 +82,23 @@ describe('request label', () => {
       { text: '.com', hit: false },
     ]);
     expect(markWords('plain', [])).toEqual([{ text: 'plain', hit: false }]);
+  });
+});
+
+describe('besideName', () => {
+  const name = { path: '/api/cart', query: '?coupon=SPRING10', host: 'cdn.example.test' };
+
+  it('shows the host once the path and host fit together, and leaves the path the rest of the width', () => {
+    expect(besideName(name, [], 400)).toEqual({ query: '', host: 'cdn.example.test', pathWidth: 400 - 17 * LABEL_CHAR_PX });
+    expect(besideName(name, [], 120)).toEqual({ query: '', host: '', pathWidth: 120 });
+  });
+
+  it('shows the query and the host on a search match even when the row is narrow', () => {
+    expect(besideName(name, ['spring'], 120).query).toBe('?coupon=SPRING10');
+    expect(besideName(name, ['cdn'], 120).host).toBe('cdn.example.test');
+  });
+
+  it('shows nothing beside the path before the row is measured', () => {
+    expect(besideName(name, [], 0)).toEqual({ query: '', host: '', pathWidth: 0 });
   });
 });

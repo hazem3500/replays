@@ -1,4 +1,4 @@
-import { type ReactNode, use, useRef } from 'react';
+import { type ReactNode, type RefObject, use, useRef } from 'react';
 
 import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { LabelSearch } from './label-search.ts';
@@ -58,9 +58,28 @@ export function RequestLabel({
   url: string;
   showMethod?: boolean;
 }) {
-  const words = use(LabelSearch);
   const box = useRef<HTMLSpanElement>(null);
   const width = useElementWidth(box, 0);
+  return <RequestLabelIn box={box} width={width} method={method} path={path} url={url} showMethod={showMethod} />;
+}
+
+/** The label in `width` px given by the caller, for a row that already knows its room (its own box is sized by its text). */
+export function RequestLabelIn({
+  box,
+  width,
+  method,
+  path,
+  url,
+  showMethod = true,
+}: {
+  box?: RefObject<HTMLSpanElement | null>;
+  width: number;
+  method: string;
+  path: string;
+  url: string;
+  showMethod?: boolean;
+}) {
+  const words = use(LabelSearch);
   const own = showMethod ? method.length + METHOD_GAP : 0;
   const budget = charBudget(width, LABEL_CHAR_PX);
   const shown = shortenPath(path, budget === undefined ? undefined : Math.max(8, budget - own), words);
