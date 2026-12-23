@@ -58,7 +58,6 @@ describe('musicJumped', () => {
 const edited = (cut: number, outputMs: number) => ({ outputMs, outputAt: (time: number) => Math.max(0, time - cut) });
 
 describe('clockMoved', () => {
-
   it('notices a cut added before the playhead', () => {
     expect(clockMoved(edited(0, 10_000), edited(1000, 9000), 5000)).toBe(true);
   });
