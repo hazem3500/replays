@@ -269,7 +269,8 @@ describe('fitting the overview to its panel', () => {
   });
 });
 
-const clocks = (times: Record<string, number>) => new Map(Object.entries(times));
+const clocks = (times: Record<string, number>, ruler: Record<string, (time: number) => number> = {}) =>
+  new Map(Object.entries(times).map(([id, now]) => [id, { now, shared: ruler[id] ?? ((time: number) => time) }]));
 
 describe('the step being played', () => {
   it('is the row reached most recently when the list is not in time order', () => {
@@ -277,18 +278,27 @@ describe('the step being played', () => {
     expect(stepProgress(steps, clocks({ main: 6000 }))).toEqual({ current: 2, reached: [false, true, true] });
   });
 
-  it('follows each recording on its own clock when a step is only in one of them', () => {
-    const { steps } = glanceModel([
-      side('main', { spec: guide(look('First', 2000), look('Last', 9000)) }),
-      side('pr', { spec: guide(look('Only here', 3000)) }),
-    ]);
-    const names = steps.map((row) => row.title);
-    const { current, reached } = stepProgress(steps, clocks({ main: 9000, pr: 9000 }));
-    expect([names[current], reached]).toEqual(['Last', [true, true, true]]);
-  });
-
   it('is no row before any recording reaches its first step', () => {
     const { steps } = glanceModel([side('main', { spec: guide(look('First', 2000)) })]);
     expect(stepProgress(steps, clocks({ main: 500 }))).toEqual({ current: -1, reached: [false] });
+  });
+
+  it('stays on the step one recording is at while the other waits for it', () => {
+    const { steps } = glanceModel([
+      side('main', { spec: guide(look('Log in', 1000), look('Check out', 3000)) }),
+      side('pr', { spec: guide(look('Log in', 1000), look('Retry payment', 4000), look('Check out', 8000)) }),
+    ]);
+    // why: main waits at 3s for pr to reach Check out, so its own clock stops and its Check out sits at the shared 8s.
+    const ruler = { main: (time: number) => (time <= 1000 ? time : time + 5000) };
+    const names = steps.map((row) => row.title);
+    const at = (shared: number) => names[stepProgress(steps, clocks({ main: shared, pr: shared }, ruler)).current];
+    expect([at(2000), at(4000), at(7000), at(8000)]).toEqual(['Log in', 'Retry payment', 'Retry payment', 'Check out']);
+  });
+
+  it('stays on the step of the recording still playing after the other has ended', () => {
+    const { steps } = glanceModel([side('main', { spec: guide(look('Early', 2000)) }), side('pr', { spec: guide(look('Late', 9000)) })]);
+    const names = steps.map((row) => row.title);
+    const at = (shared: number) => names[stepProgress(steps, clocks({ main: shared, pr: shared })).current];
+    expect([at(3000), at(9000), at(10500)]).toEqual(['Early', 'Late', 'Late']);
   });
 });

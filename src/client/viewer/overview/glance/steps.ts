@@ -126,25 +126,32 @@ export function stepOwner({ sides, contents }: { sides: readonly GlanceSide[]; c
   return writers.length === 1 ? writers[0] : undefined;
 }
 
-/** How long ago a recording reached the row on its own clock; nothing while every recording is still before it. */
-function lagOf(row: StepRow, times: ReadonlyMap<string, number>) {
-  const lags = row.members.flatMap((member) => {
-    const time = times.get(member.side);
-    return member.at === undefined || time === undefined || member.at > time ? [] : [time - member.at];
+/** A recording's place on the comparison's shared ruler: the playhead now and where one of its own moments falls. */
+export interface StepClock {
+  now: number;
+  shared: (time: number) => number;
+}
+
+/** The latest moment, on the shared ruler, of a row some recording has reached; nothing while all are before it. */
+function reachedAt(row: StepRow, clocks: ReadonlyMap<string, StepClock>) {
+  const moments = row.members.flatMap((member) => {
+    const clock = clocks.get(member.side);
+    const moment = member.at === undefined ? undefined : clock?.shared(member.at);
+    return clock === undefined || moment === undefined || moment > clock.now ? [] : [moment];
   });
-  return lags.length ? Math.min(...lags) : undefined;
+  return moments.length ? Math.max(...moments) : undefined;
 }
 
 /**
- * Where playback is in the list: which rows some recording has reached, and the one reached most recently. Rows are
- * in the authors' order, not time order, so the row being played is the latest one reached, wherever it sits.
+ * Where playback is in the list: which rows some recording has reached, and the one whose moment is latest on the
+ * shared ruler. Rows are in the authors' order, not time order, and a recording that waits for another or has ended
+ * stops its own clock, so only a row's place on the shared ruler says which one is being played.
  */
-export function stepProgress(rows: readonly StepRow[], times: ReadonlyMap<string, number>) {
-  const lags = rows.map((row) => lagOf(row, times));
+export function stepProgress(rows: readonly StepRow[], clocks: ReadonlyMap<string, StepClock>) {
+  const moments = rows.map((row) => reachedAt(row, clocks));
   let current = -1;
-  for (const [index, lag] of lags.entries()) {
-    // why: recordings run on their own clocks, so "latest" is the smallest time since a recording passed the row.
-    if (lag !== undefined && lag <= (lags[current] ?? Infinity)) current = index;
+  for (const [index, moment] of moments.entries()) {
+    if (moment !== undefined && moment >= (moments[current] ?? -Infinity)) current = index;
   }
-  return { current, reached: lags.map((lag) => lag !== undefined) };
+  return { current, reached: moments.map((moment) => moment !== undefined) };
 }

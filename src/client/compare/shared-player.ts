@@ -37,6 +37,11 @@ export class SharedPlayer implements Playback {
     return this.timeline === 'tile' || this.clock.isAligned();
   }
 
+  /** A moment of this recording's own as the comparison's shared clock counts it. */
+  readonly sharedTime = (time: number) => this.clock.sharedTime(this.focusedId, time);
+
+  readonly sharedNow = () => this.clock.getTime();
+
   get duration() {
     return this.localTime ? this.focused.duration : this.clock.getSnapshot().duration;
   }

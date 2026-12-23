@@ -66,4 +66,8 @@ export type Playback = Pick<
 > & {
   /** False when the playback cannot fast-forward idle stretches (a shared clock: one ruler for every recording). */
   readonly canSkipInactive?: boolean;
+  /** Where the recording's own time falls on the comparison's shared ruler; absent when nothing is shared. */
+  readonly sharedTime?: (time: number) => number;
+  /** The comparison's shared playhead, which keeps running while this recording waits for another or has ended. */
+  readonly sharedNow?: () => number;
 };

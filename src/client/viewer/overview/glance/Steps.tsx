@@ -50,10 +50,18 @@ function spoken(row: StepRow, sides: readonly GlanceSide[], where: string | unde
 }
 
 /** Playback's place in the list as one value a playhead subscription can compare: the current row, then a mark per row reached. */
-function progressKey(rows: readonly StepRow[], sides: readonly GlanceSide[], times: readonly number[]) {
-  const { current, reached } = stepProgress(rows, new Map(sides.map((side, index) => [side.id, times[index] ?? -1])));
+function progressKey(rows: readonly StepRow[], entries: ReadonlyArray<{ side: GlanceSide; player: Playback }>, times: readonly number[]) {
+  const clocks = new Map(
+    entries.map(({ side, player }, index) => [
+      side.id,
+      { now: player.sharedNow?.() ?? times[index] ?? -1, shared: player.sharedTime ?? identity },
+    ]),
+  );
+  const { current, reached } = stepProgress(rows, clocks);
   return `${current}:${reached.map((done) => (done ? 1 : 0)).join('')}`;
 }
+
+const identity = (time: number) => time;
 
 function placeOf(index: number, current: number, marks: string) {
   if (index === current) return 0;
@@ -138,10 +146,9 @@ export function Steps({
     const player = players.get(side.id);
     return player ? [{ side, player }] : [];
   });
-  const order = playing.map((entry) => entry.side);
   const [at = '-1', marks = ''] = usePlayheads(
     playing.map((entry) => entry.player),
-    (times) => progressKey(rows, order, times),
+    (times) => progressKey(rows, playing, times),
   ).split(':');
   const current = Number(at);
   if (!rows.length) return null;
