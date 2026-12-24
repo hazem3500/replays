@@ -1,4 +1,4 @@
-import type { OverviewAgg } from '../../../../shared/overview.ts';
+import type { OverviewAgg, OverviewBetter, OverviewScenarios } from '../../../../shared/overview.ts';
 import { type Change, changeOf, formatDelta, formatValue, median, takesOf } from '../compare.ts';
 import { valueAt } from '../layout/series.ts';
 import type { FinalSource, GlanceSide, LiveSource, SideContent } from './content.ts';
@@ -9,6 +9,10 @@ export interface LiveCell {
   values?: readonly number[] | undefined;
   agg: OverviewAgg;
   duration: number;
+  keys?: readonly string[] | undefined;
+  /** Where counting starts on the recording's own clock, when it is not the start. */
+  from?: number | undefined;
+  fromTitle?: string | undefined;
 }
 
 /** One recording's (or one authored side's) part of a number. */
@@ -37,6 +41,12 @@ export interface MetricRow {
   cells: MetricCell[];
   /** The recording whose author wrote this row, when it is not every recording's. */
   from?: string | undefined;
+  /** The author marked this counted number as the one the verdict is about. */
+  headline?: true | undefined;
+  better?: OverviewBetter | undefined;
+  opens?: LiveSource['opens'];
+  /** The most takes behind either side of a scenario row; absent for a single written number. */
+  takes?: number | undefined;
 }
 
 /** The number a counted cell shows at `time` on its own recording's clock. */
@@ -81,13 +91,17 @@ function liveRows(sides: readonly GlanceSide[], sources: ReadonlyArray<readonly 
           values: points.values,
           agg: source.agg,
           duration: side.duration,
+          keys: points.keys,
+          from: points.from,
+          fromTitle: points.fromTitle,
         },
         final: end,
         text: end === undefined ? undefined : formatValue(end),
       };
     });
     const base = cells.find((cell) => cell.side === baseline?.id)?.final;
-    const better = first.good === 'zero' ? 'lower' : undefined;
+    const named = sources.flatMap((list) => list.filter((item) => keyOf(item.label) === key));
+    const better = named.find((item) => item.better)?.better ?? (first.good === 'zero' ? 'lower' : undefined);
     if (base !== undefined && first.agg === 'count')
       for (const cell of cells)
         if (cell.side !== baseline?.id && cell.final !== undefined)
@@ -95,7 +109,16 @@ function liveRows(sides: readonly GlanceSide[], sources: ReadonlyArray<readonly 
             text: formatDelta(base, cell.final),
             tone: changeOf(base, cell.final, better),
           };
-    return { id: `live-${key}`, label: first.label, live: true, good: first.good, cells };
+    return {
+      id: `live-${key}`,
+      label: first.label,
+      live: true,
+      good: first.good,
+      cells,
+      better,
+      opens: first.opens,
+      ...(named.some((item) => item.headline) ? { headline: true as const } : {}),
+    };
   });
 }
 
@@ -168,20 +191,10 @@ function finalRows(sides: readonly GlanceSide[], contents: readonly SideContent[
     for (const [block, scenarios] of content.scenarios.entries())
       for (const [position, row] of scenarios.rows.entries())
         add(
-          pairRow(
-            {
-              kind: 'pair',
-              label: row.label,
-              baseline: median(takesOf(row.baseline)),
-              candidate: median(takesOf(row.candidate)),
-              unit: scenarios.unit,
-              better: scenarios.better,
-              baselineLabel: scenarios.baselineLabel,
-              candidateLabel: scenarios.candidateLabel,
-            },
-            sides,
-            `scenario-${side.id}-${block}-${position}`,
-          ),
+          {
+            ...scenarioRow(row, scenarios, sides, `scenario-${side.id}-${block}-${position}`),
+            takes: Math.max(takesOf(row.baseline).length, takesOf(row.candidate).length),
+          },
           side.id,
         );
   }
@@ -190,6 +203,23 @@ function finalRows(sides: readonly GlanceSide[], contents: readonly SideContent[
     const shared = owners.length === sides.length || row.cells.every((cell) => cell.side);
     return shared ? row : { ...row, from: owners[0] };
   });
+}
+
+function scenarioRow(row: OverviewScenarios['rows'][number], scenarios: OverviewScenarios, sides: readonly GlanceSide[], id: string) {
+  return pairRow(
+    {
+      kind: 'pair',
+      label: row.label,
+      baseline: median(takesOf(row.baseline)),
+      candidate: median(takesOf(row.candidate)),
+      unit: scenarios.unit,
+      better: scenarios.better,
+      baselineLabel: scenarios.baselineLabel,
+      candidateLabel: scenarios.candidateLabel,
+    },
+    sides,
+    id,
+  );
 }
 
 const changed = (row: MetricRow) => row.cells.some((cell) => cell.change && cell.change.tone !== 'same');

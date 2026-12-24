@@ -136,3 +136,45 @@ describe('the overview of compared recordings', () => {
     expect(all('glance-number').length).toBeGreaterThan(0);
   });
 });
+
+const reads = (at: number): OverviewSpec => ({
+  version: 1,
+  blocks: [
+    { type: 'verdict', result: 'pass', title: 'Fewer requests' },
+    { type: 'stat', label: 'Requests after 3 s', count: 'network:*', from: 3000, headline: true, better: 'lower' },
+    { type: 'guide', steps: [{ title: 'Apply request', tab: 'network', at }] },
+  ],
+});
+const counts = () => all('glance-hero-count').map((node) => node.firstChild?.textContent);
+const result = () => all('glance-hero-result').map((node) => node.textContent);
+
+describe('the number a comparison is about', () => {
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it('says the result is still to come before either recording has reached its requests', () => {
+    mount([undefined, reads(4000)]);
+    expect([counts(), result()]).toEqual([['0', '0'], ['Result still to come']]);
+  });
+
+  it('counts what each recording really has and then says the difference in words', () => {
+    const { session } = mount([undefined, reads(4000)]);
+    act(() => session.player.seek(session.player.duration));
+    expect([counts(), result()]).toEqual([['0', '1'], ['1 more than Main']]);
+  });
+
+  it('moves playback to a mark that is picked', () => {
+    const { sides } = mount([undefined, reads(4000)]);
+    act(() => {
+      all('glance-hero-burst')[0]?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(sides.find((side) => side.focused)?.player.getTime()).toBe(4100);
+  });
+});

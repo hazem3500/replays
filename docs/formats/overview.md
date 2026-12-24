@@ -28,9 +28,10 @@ author for this: the viewer picks what to show from the spec you already write, 
 | Priority | What                  | From                                                                     | In the panel                                                                                                               |
 | -------- | --------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | 1        | The answer            | the `verdict` (else a summary's result line, else counted failures)      | One line: result and title. The `detail` is in Details                                                                     |
+| 1        | The headline number   | the `stat` marked `headline`                                             | Its own strip under the answer: each recording on one time axis, counting as its rows land. See [below](#the-number-the-verdict-is-about) |
 | 2        | Numbers that count up | every `stat`, and a version 2 metric with a `query`                      | "So far": the count at the playhead, "of" its end value, and where its events fall on the recording                        |
 | 3        | Where to look         | `guide` steps, `beats`, version 2 `lookHere` and `moments`               | One line a step: time, title and the tab it opens. The step being played is marked. `detail` and beat notes are in Details |
-| 4        | Written results       | `scorecard` and `scenarios` rows, a version 2 metric with only a `value` | "Final results": the same at any moment, never shown as counting                                                           |
+| 4        | Written results       | `scorecard` and `scenarios` rows, a version 2 metric with only a `value` | "Measured outside this recording": the same at any moment, in quieter type, never shown as counting                         |
 | 5        | Context               | the recording's own context                                              | One line of headline facts; "All context" opens the rest                                                                   |
 
 Everything else opens on demand from "Details": verdict details, step details, `note` blocks, the scenario grid with
@@ -43,8 +44,52 @@ results. On a phone, or when one row of each list cannot fit, the page scrolls i
 pinned at the top.
 
 A number is shown as counting only when the viewer can count it from the recording: a `stat` matcher, or a version 2
-`query`. A total you typed (a scorecard cell, a metric `value`) has nothing to count, so it stays under "Final results".
-To make a number live, give it a matcher.
+`query`. A total you typed (a scorecard cell, a metric `value`) has nothing to count, so it stays under "Measured
+outside this recording", in quieter type. To make a number live, give it a matcher.
+
+## The number the verdict is about
+
+A verdict such as "A reconnect now costs 6 reads instead of 14" is about one number. Make that number a counted
+`stat` and mark it `headline: true`, so a reviewer watches it happen instead of reading it in a table:
+
+```json
+{
+  "type": "stat",
+  "label": "Reads after the connection is back",
+  "count": "network:GET *",
+  "fromStep": 2,
+  "headline": true,
+  "better": "lower"
+}
+```
+
+The headline is drawn on its own, above the other numbers: every recording on the seek bar's time axis, a mark where
+its matching rows land (rows close together are one mark), a large count for each recording, and one line of words on
+each. The part before `from` or `fromStep` is hatched and named under the axis. Before a recording's rows arrive it
+says when they land and shows an empty slot there; the count climbs one row at a time as the playhead crosses a mark;
+once every recording has played its part the heading says the difference in words ("8 fewer than main, 57% less").
+Until then it says "Result still to come". A mark is a button that seeks to it.
+
+- **Only real rows are counted.** Nothing moves toward a total you typed. If the count does not reach the number in
+  your verdict, the matcher or its start is wrong, or the verdict is.
+- **Start the count where the comparison starts.** Use `fromStep` when both recordings have the step (each uses its
+  own step's time), `from` for a fixed time. Without either the whole recording is counted.
+- **Do not repeat it.** A `scorecard` row, or a `scenarios` row with a single take, that only restates the counted
+  totals under the same recordings is left out of the panel (it stays in Details). Keep written rows for results
+  measured somewhere else: more takes, another scenario, another commit.
+- **One headline a spec.** In a comparison the headline of the recording that gives the answer is used, and every
+  recording is counted with it from its own rows.
+
+### Failures
+
+Do not add a "Failed requests" stat by habit. A whole-recording failure count says something about a comparison only
+when the recordings differ, and it draws the eye in red when they do not. Add one when failures are what the change
+is about, and start it where the comparison starts (`fromStep`).
+
+When a `good: "zero"` count is the same on every compared recording (the same rows, none of them inside the part the
+headline counts) it becomes one quiet line, "Failed requests: 2 in both recordings, before counting starts", with a
+link that opens the filtered Network or Console list. A failure only one recording has, more of them on one
+recording, different rows, or one inside the counted part always stays a number in its column.
 
 ## Comparing recordings
 
@@ -102,7 +147,7 @@ title each step reads where it goes, such as "Network · clients · 0:04.8".
 
 | Block | Fields | Shows |
 | --- | --- | --- |
-| `stat` | `label`, `count`, `good?` (`zero` or `nonzero`) | A number that counts up as the playhead moves. `good: "zero"` turns it red above 0; `nonzero` turns it red while it is 0. |
+| `stat` | `label`, `count`, `good?` (`zero` or `nonzero`), `from?` or `fromStep?`, `headline?`, `better?` (`lower` or `higher`) | A number that counts up as the playhead moves. `good: "zero"` turns it red above 0; `nonzero` turns it red while it is 0. `from` (ms on the replay's clock) or `fromStep` (index of a recording step) starts the count there, so rows before it are not counted. `headline: true` (one stat a spec) makes it [the number the verdict is about](#the-number-the-verdict-is-about); `better` says which way is an improvement. |
 | `beats` | `beats`: `{ at?, step?, title, note?, chips? }` (1 to 60) | The moments. A beat needs `at` (ms on the replay's clock) or `step` (index of a recording step; its time is used when `at` is absent). The current beat is accented, later ones are dimmed, and a click seeks. A chip counts a matcher inside the beat, from its start to the next beat's, and shows only above 0. |
 | `note` | `text`, `from?` | One line of text; with `from` (ms) it appears once the playhead gets there. |
 

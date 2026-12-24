@@ -1,5 +1,6 @@
 import { type GlanceSide, sideContent, type SideContent } from './content.ts';
 import { type GlanceContext, glanceContext } from './context.ts';
+import { panelNumbers, type QuietRow } from './hero.ts';
 import { glanceMetrics, type MetricRow } from './metrics.ts';
 import { glanceSteps, type StepRow } from './steps.ts';
 import { type GlanceVerdicts, glanceVerdicts } from './verdict.ts';
@@ -9,7 +10,14 @@ export interface GlanceModel {
   sides: readonly GlanceSide[];
   contents: readonly SideContent[];
   verdicts: GlanceVerdicts;
+  /** Every number, for the details. */
   metrics: MetricRow[];
+  /** The counted number the verdict is about, drawn on its own. */
+  hero?: MetricRow | undefined;
+  /** Failure counts that are the same on every recording: one quiet line each. */
+  quiet: QuietRow[];
+  /** The numbers the panel lists under the hero: no hero, nothing that repeats it, no background failures. */
+  rows: MetricRow[];
   steps: StepRow[];
   context: GlanceContext;
   /** Written notes, each with the recording whose author wrote it. */
@@ -22,11 +30,13 @@ export interface GlanceModel {
  */
 export function glanceModel(sides: readonly GlanceSide[], suiteSummary?: string): GlanceModel {
   const contents = sides.map(sideContent);
+  const metrics = glanceMetrics(sides, contents);
   return {
     sides,
     contents,
     verdicts: glanceVerdicts(sides, contents, suiteSummary),
-    metrics: glanceMetrics(sides, contents),
+    metrics,
+    ...panelNumbers(metrics),
     steps: glanceSteps(sides, contents),
     context: glanceContext(sides),
     notes: contents.flatMap((content, index) => content.notes.map((text) => ({ side: sides[index]?.id ?? '', text }))),

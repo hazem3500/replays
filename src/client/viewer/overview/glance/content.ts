@@ -10,7 +10,7 @@ import {
 import type { ContextFact } from '../context-facts.ts';
 import { resolveLayout } from '../layout/defaults.ts';
 import { type LayoutData, seriesPoints } from '../layout/series.ts';
-import { matchTimes } from '../resolve.ts';
+import { statMarks, statStart } from '../resolve.ts';
 import { summaryVerdict } from '../summary-verdict.ts';
 
 /** One recording as the glance page reads it: who it is, its own rows and clock, and whatever its author wrote. */
@@ -44,8 +44,44 @@ export interface LiveSource {
   label: string;
   good?: 'zero' | 'nonzero' | undefined;
   agg: OverviewAgg;
-  /** Undefined when the recorder never measured this series for `data`. */
-  points: (data: LayoutData) => { times: readonly number[]; values?: readonly number[] | undefined } | undefined;
+  /** Undefined when the recorder never measured this series for `data`, or the step it counts from is not in it. */
+  points: (data: LayoutData) => LivePoints | undefined;
+  /** The author marked this the number the verdict is about. */
+  headline?: boolean | undefined;
+  better?: OverviewBetter | undefined;
+  /** The list that shows the counted rows themselves. */
+  opens?: { tab: 'network' | 'console'; filter: string } | undefined;
+}
+
+export interface LivePoints {
+  times: readonly number[];
+  values?: readonly number[] | undefined;
+  /** What each counted row was, so two recordings can be asked whether they counted the same things. */
+  keys?: readonly string[] | undefined;
+  /** Where counting starts on the recording's own clock, when it is not the start. */
+  from?: number | undefined;
+  /** The recorded step counting starts at. */
+  fromTitle?: string | undefined;
+}
+
+const LISTS: ReadonlyMap<string, NonNullable<LiveSource['opens']>> = new Map([
+  ['network:failed', { tab: 'network', filter: 'failed' }],
+  ['console:error', { tab: 'console', filter: 'error' }],
+  ['console:warn', { tab: 'console', filter: 'warn' }],
+]);
+
+type StatBlock = Extract<Extract<OverviewSpec, { version: 1 }>['blocks'][number], { type: 'stat' }>;
+
+function statPoints(block: StatBlock, data: LayoutData): LivePoints | undefined {
+  const from = statStart(block, data);
+  if (from === undefined) return;
+  const marks = statMarks(block, data);
+  return {
+    times: marks.map((mark) => mark.at),
+    keys: marks.map((mark) => mark.key),
+    ...(from > 0 ? { from } : {}),
+    ...(block.fromStep === undefined ? {} : { fromTitle: data.steps[block.fromStep]?.label }),
+  };
 }
 
 /** An authored result: two numbers under the author's own side names, or a fixed text value. */
@@ -157,7 +193,10 @@ function fromBlocks(side: GlanceSide, spec: Extract<OverviewSpec, { version: 1 }
         label: block.label,
         good: block.good,
         agg: 'count',
-        points: (data) => ({ times: matchTimes(block.count, data) }),
+        points: (data) => statPoints(block, data),
+        headline: block.headline,
+        better: block.better,
+        opens: LISTS.get(block.count.replaceAll(/\s+/g, '').toLowerCase()),
       });
     else if (block.type === 'scorecard')
       for (const row of block.rows)

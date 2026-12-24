@@ -11,8 +11,8 @@ import { type LiveCell, liveValue, type MetricCell, type MetricRow } from './met
 const STRINGS = {
   live: 'So far',
   liveHint: 'Counted from the recording as it plays',
-  final: 'Final results',
-  finalHint: 'Written by the author, the same at any moment',
+  final: 'Measured outside this recording',
+  finalHint: 'Written by the author from other runs: the same at any moment, never counted here',
   value: 'Value',
   of: (total: string) => `of ${total}`,
   missing: 'Not recorded',

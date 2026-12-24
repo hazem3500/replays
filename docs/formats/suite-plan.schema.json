@@ -69,8 +69,25 @@
                   "type": { "const": "stat" },
                   "label": { "type": "string", "minLength": 1, "maxLength": 40 },
                   "count": { "$ref": "#/$defs/overviewMatch" },
-                  "good": { "enum": ["zero", "nonzero"] }
-                }
+                  "good": { "enum": ["zero", "nonzero"] },
+                  "from": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Count only rows at or after this time, in milliseconds on the replay's clock. Not together with fromStep."
+                  },
+                  "fromStep": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000,
+                    "description": "Count only rows at or after this recording step (its index). Not together with from."
+                  },
+                  "headline": {
+                    "type": "boolean",
+                    "description": "The number the verdict is about, drawn on its own time axis. At most one stat a spec."
+                  },
+                  "better": { "enum": ["lower", "higher"] }
+                },
+                "not": { "required": ["from", "fromStep"] }
               },
               {
                 "type": "object",

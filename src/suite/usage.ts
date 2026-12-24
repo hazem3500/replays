@@ -36,7 +36,9 @@ more (at most 20); --focus @file reads a JSON list or one spec per line. On run 
 
 The Overview tab tells the recording's story from the replay itself; --overview @file replaces that with your own: a JSON
 spec of verdict, scorecard, guide, scenarios, stat, beats and note blocks (see docs/formats/overview.md). On run set,
---overview none removes it (and the Overview tab).
+--overview none removes it (and the Overview tab). Make the number your verdict is about a counted stat with
+"headline": true (and "fromStep" or "from" where the comparison starts), so it is watched as it happens; add a
+failure count only when failures are what changed.
 
 Run lifecycle: running, then passed or failed. A finished run keeps its status and cannot be changed
 (register a new run id instead); a suite's title, source and profile are fixed once it exists.

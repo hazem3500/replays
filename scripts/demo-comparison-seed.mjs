@@ -112,11 +112,17 @@ function applyFix(original) {
   }
 }
 
-const COUNTS = [
-  { type: 'stat', label: 'Failed requests', count: 'network:failed', good: 'zero' },
-  { type: 'stat', label: 'Console warnings', count: 'console:warn', good: 'zero' },
-  { type: 'stat', label: 'Requests', count: 'network:*' },
-];
+// why: the demo shows the practice the format docs ask for: the number a verdict is about is counted from where the
+// comparison starts, and a whole-recording failure count is not added by habit.
+const COUPON_FAILURES = {
+  type: 'stat',
+  label: 'Failed requests from the coupon step',
+  count: 'network:failed',
+  fromStep: 3,
+  headline: true,
+  better: 'lower',
+};
+const WARNINGS = { type: 'stat', label: 'Console warnings', count: 'console:warn', good: 'zero' };
 const ORDER_STEP = {
   title: 'Order request',
   detail: 'The order goes through either way.',
@@ -158,7 +164,8 @@ const OVERVIEWS = {
           ORDER_STEP,
         ],
       },
-      ...COUNTS,
+      COUPON_FAILURES,
+      WARNINGS,
     ],
   },
   'coupon-passed': {
@@ -189,7 +196,8 @@ const OVERVIEWS = {
           ORDER_STEP,
         ],
       },
-      ...COUNTS,
+      COUPON_FAILURES,
+      WARNINGS,
     ],
   },
   'performance-after': {
