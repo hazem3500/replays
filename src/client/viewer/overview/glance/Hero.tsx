@@ -27,6 +27,7 @@ const STRINGS = {
   one: (time: string) => `Landed at ${time}`,
   none: 'None in this recording',
   missing: 'Not recorded',
+  unmatched: (name: string) => `No difference to show: not recorded in ${name}`,
   countedFrom: (what: string) => `Counted from ${what}`,
   burst: (name: string, count: string, time: string) => `${name}: ${count} at ${time}. Go to that moment`,
   soFarSpoken: 'so far',
@@ -164,11 +165,14 @@ function resultOf(lanes: readonly Lane[], row: MetricRow) {
   const base = lanes.find((lane) => lane.side.baseline) ?? lanes[0];
   const pair = lanes.length === 2 ? lanes.find((lane) => lane !== base) : undefined;
   if (!base || !pair) return { base, words: '', tone: undefined };
+  // why: a recording that never reached the counted part has no count; calling that zero would invent a result.
+  const absent = [base, pair].find((lane) => !lane.cell);
+  if (absent) return { base, words: STRINGS.unmatched(absent.side.name), tone: undefined };
   return { base, words: changeWords(base, pair), tone: changeOf(total(base), total(pair), row.better) };
 }
 
 const laneChange = (lanes: readonly Lane[], base: Lane | undefined, lane: Lane) =>
-  lanes.length > 2 && base && lane !== base && lane.cell ? changeWords(base, lane) : undefined;
+  lanes.length > 2 && base?.cell && lane !== base && lane.cell ? changeWords(base, lane) : undefined;
 
 /**
  * The number the verdict is about, watched instead of read: every recording on one time axis, a mark where its

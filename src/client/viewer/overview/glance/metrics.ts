@@ -43,6 +43,8 @@ export interface MetricRow {
   from?: string | undefined;
   /** The author marked this counted number as the one the verdict is about. */
   headline?: true | undefined;
+  /** The recordings whose author marked it. */
+  headlineOf?: readonly string[] | undefined;
   better?: OverviewBetter | undefined;
   opens?: LiveSource['opens'];
   /** The most takes behind either side of a scenario row; absent for a single written number. */
@@ -101,6 +103,7 @@ function liveRows(sides: readonly GlanceSide[], sources: ReadonlyArray<readonly 
     });
     const base = cells.find((cell) => cell.side === baseline?.id)?.final;
     const named = sources.flatMap((list) => list.filter((item) => keyOf(item.label) === key));
+    const markedBy = sides.filter((_, index) => sources[index]?.some((item) => keyOf(item.label) === key && item.headline));
     const better = named.find((item) => item.better)?.better ?? (first.good === 'zero' ? 'lower' : undefined);
     if (base !== undefined && first.agg === 'count')
       for (const cell of cells)
@@ -117,7 +120,7 @@ function liveRows(sides: readonly GlanceSide[], sources: ReadonlyArray<readonly 
       cells,
       better,
       opens: first.opens,
-      ...(named.some((item) => item.headline) ? { headline: true as const } : {}),
+      ...(markedBy.length ? { headline: true as const, headlineOf: markedBy.map((side) => side.id) } : {}),
     };
   });
 }

@@ -1,4 +1,5 @@
 import { countAtOrBefore } from '../../../timeline.ts';
+import { formatValue } from '../compare.ts';
 import type { LiveCell, MetricRow } from './metrics.ts';
 
 /** Requests that land together: one mark on the time axis, counted one by one as the playhead crosses it. */
@@ -52,18 +53,29 @@ export function laneState(cell: Pick<LiveCell, 'times' | 'from'>, marks: readonl
 export const reachedIn = (cell: Pick<LiveCell, 'times'>, mark: Burst, now: number) =>
   Math.max(0, countAtOrBefore(cell.times, Math.min(now, mark.to)) - countAtOrBefore(cell.times, mark.from - 1));
 
-/** The counted number the author marked as the one the verdict is about, when some recording can count it. */
-export const heroRow = (rows: readonly MetricRow[]) => rows.find((row) => row.headline && row.live && row.cells.some((cell) => cell.live));
+/**
+ * The counted number the author marked as the one the verdict is about, when some recording can count it. When
+ * recordings mark different numbers, the one marked by a recording the answer belongs to wins.
+ */
+export function heroRow(rows: readonly MetricRow[], answering: readonly string[] = []) {
+  const marked = rows.filter((row) => row.headline && row.live && row.cells.some((cell) => cell.live));
+  return marked.find((row) => row.headlineOf?.some((side) => answering.includes(side))) ?? marked[0];
+}
+
+const named = (label: string) => label.trim().replaceAll(/\s+/g, ' ').toLocaleLowerCase();
 
 /**
- * A written result that only repeats the hero: one take, placed under the same recordings, with the same totals the
- * recordings count. The panel leaves it out so one result is not said twice; the details keep every written row.
+ * A written result that only repeats the hero: the same name, one take, plain counts placed under the same
+ * recordings, with the totals the recordings count. The panel leaves it out so one result is not said twice; the
+ * details keep every written row.
+ * invariant: a result under another name, or in a unit, stays, however its numbers happen to fall.
  */
 export function echoesHero(row: MetricRow, hero: MetricRow) {
-  if (row.live || (row.takes ?? 1) > 1 || row.cells.length < 2) return false;
+  if (row.live || (row.takes ?? 1) > 1 || row.cells.length < 2 || named(row.label) !== named(hero.label)) return false;
   return row.cells.every((cell) => {
     const counted = hero.cells.find((other) => other.side === cell.side);
-    return cell.side !== undefined && counted?.final !== undefined && counted.final === cell.final;
+    if (cell.side === undefined || cell.final === undefined || cell.text !== formatValue(cell.final)) return false;
+    return counted?.final === cell.final;
   });
 }
 
@@ -78,8 +90,9 @@ export interface QuietRow {
   opens?: MetricRow['opens'];
 }
 
+/** why: a count that cannot say which rows it counted cannot claim two recordings counted the same ones. */
 const sameKeys = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
-  JSON.stringify((a ?? []).toSorted()) === JSON.stringify((b ?? []).toSorted());
+  a !== undefined && b !== undefined && JSON.stringify(a.toSorted()) === JSON.stringify(b.toSorted());
 
 /**
  * Whether a failure count bears on the comparison. It does when the recordings differ in how many or which rows
@@ -102,8 +115,8 @@ export function quietRow(row: MetricRow, hero: MetricRow | undefined): QuietRow 
 }
 
 /** What the panel draws from the numbers: the hero on its own, background failures as one line each, the rest as rows. */
-export function panelNumbers(metrics: readonly MetricRow[]) {
-  const hero = heroRow(metrics);
+export function panelNumbers(metrics: readonly MetricRow[], answering: readonly string[] = []) {
+  const hero = heroRow(metrics, answering);
   const quiet: QuietRow[] = [];
   const rows: MetricRow[] = [];
   for (const row of metrics) {

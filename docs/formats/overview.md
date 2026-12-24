@@ -74,9 +74,12 @@ Until then it says "Result still to come". A mark is a button that seeks to it.
   your verdict, the matcher or its start is wrong, or the verdict is.
 - **Start the count where the comparison starts.** Use `fromStep` when both recordings have the step (each uses its
   own step's time), `from` for a fixed time. Without either the whole recording is counted.
-- **Do not repeat it.** A `scorecard` row, or a `scenarios` row with a single take, that only restates the counted
-  totals under the same recordings is left out of the panel (it stays in Details). Keep written rows for results
-  measured somewhere else: more takes, another scenario, another commit.
+- **Do not repeat it.** A `scorecard` row, or a `scenarios` row with a single take, that has the headline's label, no
+  unit and the counted totals under the same recordings is left out of the panel (it stays in Details). A row under
+  another label always stays. Keep written rows for results measured somewhere else: more takes, another scenario,
+  another commit.
+- **Both recordings must reach the start.** When one of two recordings does not have the `fromStep` step, its lane
+  says "Not recorded" and the heading says no difference can be shown; a missing count is never read as zero.
 - **One headline a spec.** In a comparison the headline of the recording that gives the answer is used, and every
   recording is counted with it from its own rows.
 
