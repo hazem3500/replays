@@ -167,7 +167,7 @@ try {
         events.push(event as unknown as RecorderChunk['events'][number]);
       },
       // why: rrweb's maskAllInputs set plus hidden inputs (CSRF tokens); see sanitize.ts.
-      maskInputOptions: MASK_INPUT_OPTIONS,
+      maskInputOptions: { ...MASK_INPUT_OPTIONS, email: false },
       ...(maskTextSelector ? { maskTextSelector } : {}),
       ...(modeOptions ? privacy.rrwebOptions() : {}),
     });
