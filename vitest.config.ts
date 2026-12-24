@@ -14,10 +14,10 @@ export default defineConfig({
     // select no test; changing one of these files reruns the whole suite instead.
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
-      'bin/**',
-      'docs/formats/theme-tokens.json',
-      'examples/auth-signed-header/**',
-      'src/capture/injected-recorder.ts',
+      '**/bin/**',
+      '**/docs/formats/theme-tokens.json',
+      '**/examples/auth-signed-header/**',
+      '**/src/capture/injected-recorder.ts',
     ],
     coverage: { reporter: ['text', 'json-summary'] },
   },
