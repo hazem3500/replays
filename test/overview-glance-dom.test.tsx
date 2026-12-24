@@ -28,7 +28,7 @@ const guide = (at: number, extra: Array<{ title: string; at: number }> = []): Ov
   ],
 });
 
-function run(at: number, spec: OverviewSpec | undefined) {
+function run(at: number, spec: OverviewSpec | undefined, cut = false) {
   const bundle = waterfallFixture();
   bundle.meta.id = `run-${at}`;
   bundle.meta.title = `Checkout · ${at === 2000 ? 'main' : 'pr'}`;
@@ -36,6 +36,7 @@ function run(at: number, spec: OverviewSpec | undefined) {
     { at: 0, kind: 'click', label: 'Open' },
     { at, kind: 'click', label: 'Apply' },
   ];
+  if (cut) bundle.steps.length = 1;
   bundle.network = [1000, at + 100].map((time) => request({ id: String(time), at: time }));
   return { id: bundle.meta.id, bundle, overview: spec };
 }
@@ -44,8 +45,8 @@ let host: HTMLDivElement;
 let root: Root;
 const setTab = vi.fn<(tab: string) => void>();
 
-function mount(specs: Array<OverviewSpec | undefined>, focus = 'run-4000') {
-  const runs = [run(2000, specs[0]), run(4000, specs[1])];
+function mount(specs: Array<OverviewSpec | undefined>, focus = 'run-4000', cut?: number) {
+  const runs = [run(2000, specs[0], cut === 0), run(4000, specs[1], cut === 1)];
   const tiles = compareTiles(runs).filter(isLoaded);
   const session = new CompareSession(tiles, focus);
   const sides = tiles.map((tile, index) => ({
@@ -168,6 +169,20 @@ describe('the number a comparison is about', () => {
     const { session } = mount([undefined, reads(4000)]);
     act(() => session.player.seek(session.player.duration));
     expect([counts(), result()]).toEqual([['0', '1'], ['1 more than Main']]);
+  });
+
+  it.each([
+    [0, 'Main'],
+    [1, 'Pr'],
+  ])('states no difference when recording %i never reached the counted step', (cut, name) => {
+    const fromStep: OverviewSpec = {
+      version: 1,
+      blocks: [{ type: 'stat', label: 'Requests after Apply', count: 'network:*', fromStep: 1, headline: true, better: 'lower' }],
+    };
+    const { session } = mount([undefined, fromStep], 'run-4000', cut);
+    act(() => session.player.seek(session.player.duration));
+    const heading = host.querySelector('[data-testid="glance-hero-result"]');
+    expect([heading?.textContent, heading?.getAttribute('data-change')]).toEqual([`No difference to show: not recorded in ${name}`, null]);
   });
 
   it('moves playback to a mark that is picked', () => {

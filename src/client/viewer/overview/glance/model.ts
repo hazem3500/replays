@@ -31,12 +31,13 @@ export interface GlanceModel {
 export function glanceModel(sides: readonly GlanceSide[], suiteSummary?: string): GlanceModel {
   const contents = sides.map(sideContent);
   const metrics = glanceMetrics(sides, contents);
+  const verdicts = glanceVerdicts(sides, contents, suiteSummary);
   return {
     sides,
     contents,
-    verdicts: glanceVerdicts(sides, contents, suiteSummary),
+    verdicts,
     metrics,
-    ...panelNumbers(metrics),
+    ...panelNumbers(metrics, verdicts.lead.sides),
     steps: glanceSteps(sides, contents),
     context: glanceContext(sides),
     notes: contents.flatMap((content, index) => content.notes.map((text) => ({ side: sides[index]?.id ?? '', text }))),

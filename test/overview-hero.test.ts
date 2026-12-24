@@ -69,11 +69,11 @@ describe('the number the verdict is about', () => {
   });
 });
 
-const card = (candidate: number): OverviewBlock => ({
+const card = (candidate: number, label = 'Reads after reconnect', unit?: string): OverviewBlock => ({
   type: 'scorecard',
   baselineLabel: 'main',
   candidateLabel: 'pr',
-  rows: [{ label: 'Reads in this recording', baseline: 4, candidate }],
+  rows: [{ label, baseline: 4, candidate, ...(unit ? { unit } : {}) }],
 });
 const takes = (count: number): OverviewBlock => ({
   type: 'scenarios',
@@ -82,17 +82,40 @@ const takes = (count: number): OverviewBlock => ({
   rows: [{ label: 'Short drop', baseline: Array.from({ length: count }, () => 4), candidate: Array.from({ length: count }, () => 2) }],
 });
 
+const marked = (label: string): OverviewSpec =>
+  v1({ type: 'verdict', result: 'pass', title: label }, { type: 'stat', label, count: 'network:GET api/orders', headline: true });
+
+describe('two recordings that each mark a headline', () => {
+  const model = glanceModel([side('main', MAIN, marked('Main reads')), side('pr', PR, marked('PR reads'))]);
+
+  it('draws the one marked by the recording the answer belongs to', () => {
+    expect([model.verdicts.lead.title, model.hero?.label]).toEqual(['PR reads', 'PR reads']);
+  });
+
+  it('lists the other as an ordinary number', () => {
+    expect(model.rows.map((row) => row.label)).toEqual(['Main reads']);
+  });
+});
+
 describe('written results beside a counted headline', () => {
   it('drops a row that only repeats the counted totals from the panel', () => {
     expect(compared(card(2)).rows.map((row) => row.label)).toEqual([]);
   });
 
   it('keeps that row in the details', () => {
-    expect(compared(card(2)).metrics.map((row) => row.label)).toContain('Reads in this recording');
+    expect(compared(card(2)).metrics.map((row) => row.label)).toContain('Reads after reconnect');
   });
 
   it('keeps a written row whose numbers differ from what was counted', () => {
-    expect(compared(card(3)).rows.map((row) => row.label)).toEqual(['Reads in this recording']);
+    expect(compared(card(3)).rows.map((row) => row.label)).toEqual(['Reads after reconnect']);
+  });
+
+  it('keeps a result under another name whose numbers happen to match', () => {
+    expect(compared(card(2, 'Console errors')).rows.map((row) => row.label)).toEqual(['Console errors']);
+  });
+
+  it('keeps a result in a unit even under the same name', () => {
+    expect(compared(card(2, 'Reads after reconnect', 's')).rows.map((row) => row.label)).toEqual(['Reads after reconnect']);
   });
 
   it('keeps a result measured over several takes even when its medians match', () => {
@@ -130,6 +153,25 @@ describe('failures in a comparison', () => {
   it('stay a number when one falls inside the compared part', () => {
     const late = (rows: typeof MAIN) => rows.map((row) => (row.failed ? { ...row, at: 5000 } : row));
     expect(quiet(late(MAIN), late(PR)).loud).toEqual(['Failed requests']);
+  });
+
+  const elsewhere = [get(500), failed(900, 'https://shop.test/api/cart')];
+
+  it('stay a number when no spec names them and the recordings failed on different requests', () => {
+    const model = glanceModel([side('main', MAIN), side('pr', elsewhere)]);
+    expect([model.quiet, model.rows.map((row) => row.label)]).toEqual([[], expect.arrayContaining(['Failed request'])]);
+  });
+
+  it('stay a number when a layout counts them and the recordings failed on different requests', () => {
+    const layout: OverviewSpec = {
+      version: 2,
+      layout: 'review',
+      slots: {
+        changes: { id: 'changes', metrics: [{ id: 'failed', label: 'Failed', query: { series: 'network.failed' }, good: 'zero' }] },
+      },
+    };
+    const model = glanceModel([side('main', MAIN, layout), side('pr', elsewhere, layout)]);
+    expect([model.quiet, model.rows.map((row) => row.label)]).toEqual([[], ['Failed']]);
   });
 
   it('stay a number for a recording on its own', () => {
