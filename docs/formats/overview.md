@@ -93,6 +93,8 @@ When a `good: "zero"` count is the same on every compared recording (the same ro
 headline counts) it becomes one quiet line, "Failed requests: 2 in both recordings, before counting starts", with a
 link that opens the filtered Network or Console list. A failure only one recording has, more of them on one
 recording, different rows, or one inside the counted part always stays a number in its column.
+The quiet line needs a headline with a start (`fromStep` or `from`). A headline with no start counts the whole
+recording, so there is no "before" to fold into and every shared failure stays a number in its column.
 
 ## Comparing recordings
 
