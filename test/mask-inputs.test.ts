@@ -33,6 +33,40 @@ describe('hidden inputs', () => {
   });
 });
 
+const MASKED_TYPES = [
+  'color',
+  'date',
+  'datetime-local',
+  'email',
+  'hidden',
+  'month',
+  'number',
+  'password',
+  'range',
+  'search',
+  'tel',
+  'text',
+  'time',
+  'url',
+  'week',
+];
+
+describe('every masked input type', () => {
+  it('is masked in the capture recorder and in a recorded snapshot', () => {
+    expect(Object.keys(MASK_INPUT_OPTIONS).toSorted()).toEqual([...MASKED_TYPES, 'select', 'textarea'].toSorted());
+    const inputs = MASKED_TYPES.map((type, index) => ({
+      type: 2,
+      id: index + 2,
+      tagName: 'input',
+      attributes: { type, value: `leak-${type}` },
+      childNodes: [],
+    }));
+    const events = maskCapturedInputs([{ type: 2, data: { node: { type: 0, id: 1, childNodes: inputs } } }]);
+    const serialized = JSON.stringify(events);
+    expect(MASKED_TYPES.filter((type) => serialized.includes(`leak-${type}`))).toEqual([]);
+  });
+});
+
 const textInput = (id: number, value: string) => ({ type: 2, id, tagName: 'input', attributes: { type: 'text', value }, childNodes: [] });
 const snapshot = (...childNodes: unknown[]) => ({ type: 2, data: { node: { type: 0, id: 1, childNodes } } });
 const attributeChange = (id: number, attributes: Record<string, unknown>) => ({
