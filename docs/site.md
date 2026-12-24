@@ -41,7 +41,7 @@ directory `dist/site`, environment variable `NODE_VERSION=22`.
 
 The viewer is the production build. It reads `<base>/api/...` JSON, so the build writes those responses as static files:
 `api/me`, `api/config`, `api/suites`, `api/replays` (the whole library as one `?library=1` page), `api/replays/<id>` (the bundle) and
-`api/replays/<id>/keep` and `/render`. Each is stored as `<path>/index.html` because a file and a folder of the same
+`api/replays/<id>/keep`, `/render`, `/overview` and `/context` (the answers for a recording nobody edited). Each is stored as `<path>/index.html` because a file and a folder of the same
 name cannot coexist and every static host serves directory indexes. The viewer parses the body regardless of content type;
 `_headers` sets `application/json` where supported (GitHub Pages serves `text/html`, which is harmless).
 
