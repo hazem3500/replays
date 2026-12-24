@@ -98,12 +98,7 @@ export function filterHeaders(
   const result: { name: string; value: string }[] = [];
   for (const [name, value] of headers) {
     // why: never allow authentication material, even in a host-provided allow-list.
-    if (
-      allow.has(name.toLowerCase()) &&
-      !/^(authorization|cookie|x-api-key)$|(?:^|[-_])(token|api[-_]?key)(?:$|[-_])/i.test(
-        name,
-      )
-    ) {
+    if (allow.has(name.toLowerCase()) && !/^(authorization|cookie|x-api-key)$|(?:^|[-_])(token|api[-_]?key)(?:$|[-_])/i.test(name)) {
       const lower = name.toLowerCase();
       // why: Server-Timing metrics can name internals; only its trace metrics are kept.
       const kept = lower === 'server-timing' ? traceOnlyServerTiming(value) : value;
