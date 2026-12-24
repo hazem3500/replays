@@ -7,7 +7,7 @@ import type { GlanceSide } from './content.ts';
 import { Details, type DetailsTab } from './Details.tsx';
 import { heroHeight, PINNED_METRICS, planFit } from './fit.ts';
 import { Hero } from './Hero.tsx';
-import { glanceModel } from './model.ts';
+import { type GlanceModel, glanceModel } from './model.ts';
 import { Numbers } from './Numbers.tsx';
 import { QuietLines } from './Quiet.tsx';
 import { Steps } from './Steps.tsx';
@@ -31,10 +31,29 @@ export interface GlanceRecording {
   contextPage: ReactNode;
 }
 
+/** What the panel has room for, the headline strip and the quiet lines included. */
+function fitOf(model: GlanceModel, sides: number, size: { width: number; height: number }, context: boolean) {
+  const live = model.rows.filter((row) => row.live).length;
+  const counted = model.hero?.cells.some((cell) => cell.live?.from !== undefined) ?? false;
+  const fit = planFit({
+    width: size.width,
+    height: size.height,
+    sides,
+    metrics: model.rows.length,
+    live,
+    steps: model.steps.length,
+    context,
+    hero: model.hero ? heroHeight(sides, counted) : 0,
+    quiet: model.quiet.length,
+  });
+  return { fit, live };
+}
+
 /**
  * The Overview as something to watch: one page for one recording or a whole comparison that fits its panel without
- * scrolling. The answer is one line, the number it is about is drawn on one time axis, the numbers count up with each recording's own playhead, the step being played
- * lights up, and everything that does not fit is one click away with a line saying how much there is.
+ * scrolling. The answer is one line, the number it is about is drawn on one time axis, the other numbers count up
+ * with each recording's own playhead, the step being played lights up, and everything that does not fit is one click
+ * away with a line saying how much there is.
  * invariant: nothing is cut off silently; a panel too small to fit scrolls instead (phones always do).
  */
 export function OverviewGlance({
@@ -53,19 +72,7 @@ export function OverviewGlance({
   const compared = sides.length > 1;
   const first = sides[0]?.id ?? '';
   const hasContext = compared || model.context.shared.length > 0;
-  const live = model.rows.filter((row) => row.live).length;
-  const counted = model.hero?.cells.some((cell) => cell.live?.from !== undefined) ?? false;
-  const fit = planFit({
-    width: size.width,
-    height: size.height,
-    sides: sides.length,
-    metrics: model.rows.length,
-    live,
-    steps: model.steps.length,
-    context: hasContext,
-    hero: model.hero ? heroHeight(sides.length, counted) : 0,
-    quiet: model.quiet.length,
-  });
+  const { fit, live } = fitOf(model, sides.length, size, hasContext);
   const owner = stepOwner(model);
   const open = (tab: DetailsTab, context = false) => setDetails({ tab, context });
   const whole = () => open(compared ? 'comparison' : first);
@@ -73,7 +80,6 @@ export function OverviewGlance({
     <ContextLine context={model.context} sides={sides} onAll={() => open(compared ? 'context' : first, true)} />
   ) : null;
   const hidden = model.rows.length - fit.metrics;
-  const hero = model.hero ? <Hero row={model.hero} sides={sides} players={players} /> : null;
   const quiet = <QuietLines rows={model.quiet} sides={sides.length} />;
   const pinned = fit.scrolls ? Math.min(live, PINNED_METRICS) : 0;
   return (
@@ -87,9 +93,9 @@ export function OverviewGlance({
       data-testid="overview-panel"
     >
       <Answer verdicts={model.verdicts} sides={sides} onDetails={whole} />
+      {model.hero ? <Hero row={model.hero} sides={sides} players={players} /> : null}
       {fit.scrolls ? (
         <>
-          {hero}
           <Numbers rows={model.rows.slice(0, pinned)} sides={sides} players={players} pinned />
           <Steps rows={model.steps} sides={sides} players={players} owner={owner} onAll={whole} />
           <Numbers rows={model.rows.slice(pinned)} sides={sides} players={players} />
@@ -98,7 +104,6 @@ export function OverviewGlance({
         </>
       ) : (
         <>
-          {hero}
           {fit.context ? context : null}
           <div className="gl-body">
             <div className="gl-numbers-box">
