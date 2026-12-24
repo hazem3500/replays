@@ -24,7 +24,14 @@ export interface FitInput {
   steps: number;
   /** There is a context line to show. */
   context: boolean;
+  /** The height the hero takes above both lists; 0 without one. */
+  hero?: number;
+  /** One-line notes under the numbers (failures every recording shares). */
+  quiet?: number;
 }
+
+/** invariant: hero.css gives the hero these heights: heading 24, a lane 36 a recording, caption 20, 12 below. */
+export const heroHeight = (sides: number, caption: boolean) => 24 + sides * 36 + (caption ? 20 : 0) + 12;
 
 export interface Fit {
   /** The page scrolls instead: a phone, or a panel too short for one row of each list. Nothing is cut off. */
@@ -45,26 +52,26 @@ export const ROW_MORE = 24;
 const heads = (shown: number, live: number) => (shown ? ROW_HEAD : 0) + (live && shown > live ? ROW_HEAD : 0);
 
 /** The most numbers `room` holds with their headings and, when some are left out, the line that says so. */
-function metricsIn(room: number, metrics: number, live: number) {
-  const needs = (shown: number) => heads(shown, live) + shown * ROW_METRIC + (shown < metrics ? ROW_MORE : 0);
+function metricsIn(room: number, metrics: number, live: number, quiet: number) {
+  const needs = (shown: number) => heads(shown, live) + shown * ROW_METRIC + (shown < metrics ? ROW_MORE : 0) + quiet * ROW_MORE;
   let shown = metrics;
   while (shown > 0 && needs(shown) > room) shown -= 1;
   return shown;
 }
 
-function rows(columns: 1 | 2, room: number, { metrics, live, steps }: FitInput) {
+function rows(columns: 1 | 2, room: number, { metrics, live, steps, quiet = 0 }: FitInput) {
   const stepHead = steps ? ROW_HEAD : 0;
   if (columns === 2)
     return {
-      metrics: metricsIn(room, metrics, live),
+      metrics: metricsIn(room, metrics, live, quiet),
       steps: Math.min(steps, rowsIn(room - stepHead, ROW_STEP)),
     };
   const reserve = stepHead + Math.min(steps, 1) * ROW_STEP;
-  let shown = metricsIn(Math.min(room - reserve, Math.max(room * 0.6, ROW_HEAD + ROW_METRIC + ROW_MORE)), metrics, live);
-  const used = heads(shown, live) + shown * ROW_METRIC + (shown < metrics ? ROW_MORE : 0);
+  let shown = metricsIn(Math.min(room - reserve, Math.max(room * 0.6, ROW_HEAD + ROW_METRIC + ROW_MORE)), metrics, live, quiet);
+  const used = heads(shown, live) + shown * ROW_METRIC + (shown < metrics ? ROW_MORE : 0) + quiet * ROW_MORE;
   const shownSteps = Math.min(steps, rowsIn(room - used - stepHead, ROW_STEP));
   // why: a short list of steps leaves room that goes back to the numbers, so the panel has no dead band.
-  if (shownSteps === steps) shown = metricsIn(room - stepHead - shownSteps * ROW_STEP, metrics, live);
+  if (shownSteps === steps) shown = metricsIn(room - stepHead - shownSteps * ROW_STEP, metrics, live, quiet);
   return { metrics: shown, steps: shownSteps };
 }
 
@@ -82,7 +89,8 @@ export function planFit(input: FitInput): Fit {
   const all: Fit = { scrolls: true, columns: 1, metrics, steps, context: input.context };
   if (width < SCROLL_WIDTH) return all;
   const columns = width >= TWO_COLUMN_WIDTH + Math.max(0, sides - 2) * SIDE_WIDTH ? 2 : 1;
-  const room = height - ANSWER - PADDING;
+  const room = height - ANSWER - PADDING - (input.hero ?? 0);
+  if (room < 0) return all;
   const bare = rows(columns, room, input);
   const fits = (metrics === 0 || bare.metrics > 0) && (steps === 0 || bare.steps > 0);
   if (!fits) return all;

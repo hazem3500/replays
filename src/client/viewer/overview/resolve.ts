@@ -50,22 +50,58 @@ export type ResolvedBlock = { id: string } & (
 
 export const isStoryStep = (step: ReplayStep) => !step.folded && step.kind !== 'stop';
 
-function sourceTimes(source: OverviewSource, data: OverviewData): number[] {
-  if (source.kind === 'steps') return data.steps.filter(isStoryStep).map((step) => step.at);
-  if (source.kind === 'network') return data.requests.filter((request) => source.test(request)).map((request) => request.at);
-  return data.console.filter((entry) => source.test(entry)).map((entry) => entry.at);
+/** One row a matcher found: when, and what it was, so two recordings can be asked whether they found the same things. */
+export interface MatchMark {
+  at: number;
+  key: string;
 }
 
-/** Ascending times of everything `match` finds (an invalid matcher finds nothing). */
-export function matchTimes(match: string, data: OverviewData): number[] {
+function pathOf(url: string) {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url.split('?')[0] ?? url;
+  }
+}
+
+function sourceMarks(source: OverviewSource, data: OverviewData): MatchMark[] {
+  if (source.kind === 'steps') return data.steps.filter(isStoryStep).map((step) => ({ at: step.at, key: step.label }));
+  if (source.kind === 'network')
+    return data.requests
+      .filter((request) => source.test(request))
+      .map((request) => ({ at: request.at, key: `${request.method.toUpperCase()} ${request.status ?? ''} ${pathOf(request.url)}` }));
+  return data.console.filter((entry) => source.test(entry)).map((entry) => ({ at: entry.at, key: `${entry.level} ${entry.message}` }));
+}
+
+/** Everything `match` finds, earliest first (an invalid matcher finds nothing). */
+export function matchMarks(match: string, data: OverviewData): MatchMark[] {
   let source;
   try {
     source = parseOverviewMatch(match);
   } catch {
     return [];
   }
-  const times = sourceTimes(source, data);
-  return times.sort((a, b) => a - b);
+  return sourceMarks(source, data).sort((a, b) => a.at - b.at);
+}
+
+/** Ascending times of everything `match` finds (an invalid matcher finds nothing). */
+export const matchTimes = (match: string, data: OverviewData): number[] => matchMarks(match, data).map((mark) => mark.at);
+
+type StatBlock = Extract<OverviewSpecV1['blocks'][number], { type: 'stat' }>;
+
+/**
+ * Where a stat starts counting on this recording's clock: 0 with no start, its `from` time, or its `fromStep`'s time.
+ * Undefined when the recording has no such step, so nothing is counted from a guessed moment.
+ */
+export function statStart(block: Pick<StatBlock, 'from' | 'fromStep'>, data: OverviewData): number | undefined {
+  if (block.fromStep !== undefined) return data.steps[block.fromStep]?.at;
+  return block.from ?? 0;
+}
+
+/** What a stat counts on this recording: only rows really in it, at or after its start. */
+export function statMarks(block: Pick<StatBlock, 'count' | 'from' | 'fromStep'>, data: OverviewData): MatchMark[] {
+  const start = statStart(block, data);
+  return start === undefined ? [] : matchMarks(block.count, data).filter((mark) => mark.at >= start);
 }
 
 const countIn = (ats: readonly number[], from: number, to: number) => countAtOrBefore(ats, to - 1) - countAtOrBefore(ats, from - 1);
@@ -108,7 +144,13 @@ export function resolveOverview(spec: OverviewSpecV1, data: OverviewData): Resol
   return spec.blocks.map((block, position): ResolvedBlock => {
     const id = `block-${position}`;
     if (block.type === 'stat')
-      return { id, type: 'stat', label: block.label, ats: matchTimes(block.count, data), ...(block.good ? { good: block.good } : {}) };
+      return {
+        id,
+        type: 'stat',
+        label: block.label,
+        ats: statMarks(block, data).map((mark) => mark.at),
+        ...(block.good ? { good: block.good } : {}),
+      };
     if (block.type === 'note') return { id, type: 'note', text: block.text, from: block.from ?? 0 };
     if (block.type === 'beats') return { id, type: 'beats', beats: resolveBeats(id, block.beats, data) };
     return { id, ...block };

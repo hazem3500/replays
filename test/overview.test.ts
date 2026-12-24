@@ -209,6 +209,50 @@ describe('resolved beats', () => {
   });
 });
 
+const reads = (extra: Record<string, unknown>) => ({ type: 'stat', label: 'Reads', count: 'network:GET api/items', ...extra });
+
+describe('a stat that starts counting part-way', () => {
+  const data: OverviewData = {
+    steps: [
+      { at: 0, kind: 'click', label: 'Open' },
+      { at: 3000, kind: 'click', label: 'Reconnect' },
+    ],
+    requests: [request(1000, 'GET', 'https://shop.test/api/items'), request(3500, 'GET', 'https://shop.test/api/items')],
+    console: [],
+  };
+  const counted = (extra: Record<string, unknown>) => {
+    const [block] = resolveOverview(
+      { version: 1, blocks: [{ type: 'stat', label: 'Reads', count: 'network:GET api/items', ...extra }] },
+      data,
+    );
+    return block?.type === 'stat' ? block.ats : undefined;
+  };
+
+  it('accepts a start, a headline mark and a better direction', () => {
+    expect(accepted({ version: 1, blocks: [reads({ fromStep: 1, headline: true, better: 'lower' })] })).toBe('accepted');
+  });
+
+  it('rejects a start given both as a time and as a step', () => {
+    expect(accepted({ version: 1, blocks: [reads({ from: 10, fromStep: 1 })] })).toContain('from or fromStep');
+  });
+
+  it('rejects a second headline', () => {
+    expect(accepted({ version: 1, blocks: [reads({ headline: true }), reads({ headline: true })] })).toContain('one headline');
+  });
+
+  it('counts only rows at or after its step', () => {
+    expect(counted({ fromStep: 1 })).toEqual([3500]);
+  });
+
+  it('counts nothing when the recording has no such step', () => {
+    expect(counted({ fromStep: 7 })).toEqual([]);
+  });
+
+  it('still counts the whole recording without a start', () => {
+    expect(counted({})).toEqual([1000, 3500]);
+  });
+});
+
 describe('resolved stats and the live-sync example', () => {
   it('keeps stat times so the panel counts only up to the playhead, and a note waits for its time', () => {
     const [stat, note] = resolveOverview(

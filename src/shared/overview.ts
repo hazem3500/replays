@@ -2,7 +2,14 @@ import { type CompiledRedaction, compileRedaction, type RedactionRules } from '.
 import { cleanString } from './panels.ts';
 import { focusPattern, networkMatcher } from './run-focus.ts';
 import { assertKnownKeys, isRecord, oneOf, wholeNumber } from './validate.ts';
-import { assertText, GUIDE_BLOCK_CHECKS, isTime, type OverviewGuideBlock, redactGuideBlock } from './overview-blocks.ts';
+import {
+  assertText,
+  GUIDE_BLOCK_CHECKS,
+  isTime,
+  type OverviewBetter,
+  type OverviewGuideBlock,
+  redactGuideBlock,
+} from './overview-blocks.ts';
 import { assertOverviewLayout, type OverviewLayoutSpec, redactOverviewLayoutWith } from './overview-layout.ts';
 
 export type * from './overview-blocks.ts';
@@ -20,7 +27,8 @@ export {
 /**
  * Overview spec: the story a replay's Overview tab tells, as data an agent or author attaches to a recording or a suite
  * run. A small fixed vocabulary of blocks, no code: a `verdict`, a `scorecard`, a `guide` checklist and `scenarios` lead the
- * tab; `stat`, `beats` and `note` follow and stay in step with the playhead. The tab is always there: a recording with no spec shows the default layout.
+ * tab; `stat`, `beats` and `note` follow and stay in step with the playhead. A `stat` marked `headline` is the number the
+ * verdict is about. The tab is always there: a recording with no spec shows the default layout.
  *
  * A count names what to tally with a focus-style matcher: `steps`, `network:[METHOD ]pattern` (`network:failed` for failed
  * requests, `network:*` for all) or `console:pattern` (a bare level, `error`, `warn`, `info`, `log` or `debug`, matches the level).
@@ -54,6 +62,14 @@ export type OverviewBlock =
       count: string;
       /** The tone the number takes: `zero` is good at 0 and flagged above it, `nonzero` the other way round. */
       good?: 'zero' | 'nonzero';
+      /** Count only what happens at or after this many milliseconds on the replay's clock. */
+      from?: number;
+      /** Count only what happens at or after this recorded step (an index into the recording's steps). */
+      fromStep?: number;
+      /** The number the verdict is about: the Overview draws it large, on one time axis for every compared recording. */
+      headline?: boolean;
+      /** Which way is an improvement when recordings are compared. */
+      better?: OverviewBetter;
     }
   | { type: 'beats'; beats: OverviewBeatSpec[] }
   | {
@@ -151,10 +167,19 @@ function assertBeat(value: unknown, where: string) {
 }
 
 function assertStat(value: Record<string, unknown>, where: string) {
-  assertKnownKeys(value, new Set(['type', 'label', 'count', 'good']), where);
+  assertKnownKeys(value, new Set(['type', 'label', 'count', 'good', 'from', 'fromStep', 'headline', 'better']), where);
   assertText(value.label, `${where}.label`, OVERVIEW_LIMITS.label);
   assertMatch(value.count, `${where}.count`);
   if (value.good !== undefined && !oneOf(['zero', 'nonzero'])(value.good)) throw new Error(`${where}.good must be zero or nonzero`);
+  assertStatStart(value, where);
+  if (value.headline !== undefined && typeof value.headline !== 'boolean') throw new Error(`${where}.headline must be true or false`);
+  if (value.better !== undefined && !oneOf(['lower', 'higher'])(value.better)) throw new Error(`${where}.better must be lower or higher`);
+}
+
+function assertStatStart(value: Record<string, unknown>, where: string) {
+  if (value.from !== undefined && value.fromStep !== undefined) throw new Error(`${where} takes from or fromStep, not both`);
+  if (value.from !== undefined && !isTime(value.from)) throw new Error(`${where}.from must be milliseconds from the first event`);
+  if (value.fromStep !== undefined && !wholeNumber(0, 100_000)(value.fromStep)) throw new Error(`${where}.fromStep must be a step index`);
 }
 
 function assertBeats(value: Record<string, unknown>, where: string) {
@@ -191,6 +216,8 @@ export function assertOverview(value: unknown, name = 'overview'): asserts value
   for (const [index, block] of value.blocks.entries()) assertBlock(block, `${name}.blocks[${index}]`);
   if (value.blocks.filter((block) => isRecord(block) && block.type === 'verdict').length > 1)
     throw new Error(`${name}.blocks may hold at most one verdict`);
+  if (value.blocks.filter((block) => isRecord(block) && block.type === 'stat' && block.headline === true).length > 1)
+    throw new Error(`${name}.blocks may hold at most one headline stat`);
   if (new TextEncoder().encode(JSON.stringify(value)).length > OVERVIEW_LIMITS.bytes)
     throw new Error(`${name} is larger than ${OVERVIEW_LIMITS.bytes / 1024} KiB`);
 }

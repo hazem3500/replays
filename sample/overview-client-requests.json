@@ -12,9 +12,7 @@
       "baselineLabel": "main",
       "candidateLabel": "PR",
       "rows": [
-        { "label": "Client-list requests, whole case", "baseline": 9, "candidate": 6, "better": "lower" },
         { "label": "Duplicate client-list requests", "baseline": 4, "candidate": 0, "better": "lower" },
-        { "label": "Failed requests", "baseline": 0, "candidate": 0, "better": "lower" },
         { "label": "Console errors", "baseline": 0, "candidate": 0, "better": "lower" },
         { "label": "Time to client picker", "baseline": 1240, "candidate": 1080, "unit": "ms", "better": "lower" }
       ]
@@ -44,8 +42,7 @@
         { "label": "Projects reload", "baseline": [1, 1, 1], "candidate": [1, 1, 1] }
       ]
     },
-    { "type": "stat", "label": "Clients requests", "count": "network:GET clients", "good": "nonzero" },
-    { "type": "stat", "label": "Failed", "count": "network:failed", "good": "zero" },
+    { "type": "stat", "label": "Client-list requests", "count": "network:GET clients", "headline": true, "better": "lower" },
     { "type": "stat", "label": "Errors", "count": "console:error", "good": "zero" }
   ]
 }
