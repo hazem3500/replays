@@ -108,6 +108,9 @@ for (const bundle of bundles) {
   await writeApi(`replays/${bundle.meta.id}/keep`, { expiresAt: null, committed: true });
   // The video export asks whether a render service exists; "unavailable" disables it without an error.
   await writeApi(`replays/${bundle.meta.id}/render`, { status: 'unavailable' });
+  // What the server answers for a recording nobody edited, so the viewer's reads (and the Overview's poll) succeed.
+  await writeApi(`replays/${bundle.meta.id}/overview`, { spec: bundle.overview?.version === 2 ? bundle.overview : null });
+  await writeApi(`replays/${bundle.meta.id}/context`, { context: null, edited: null });
 }
 
 /**
