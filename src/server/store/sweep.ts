@@ -84,7 +84,7 @@ async function sweepReplay(
   now: number,
 ): Promise<boolean> {
   const trashed = group.file('trash.json');
-  if (trashed && trashExpiryMs(trashed.updatedMs) < now) {
+  if (trashed && trashExpiryMs(trashed.updatedMs) > now) {
     await removeReplay(context, group.id);
     return true;
   }

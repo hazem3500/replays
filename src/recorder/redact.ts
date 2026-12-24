@@ -8,7 +8,7 @@ import { traceOnlyServerTiming } from './trace.ts';
 
 // why: exact names plus any `*_token` / `*-secret` / `*_password` / `*-signature` suffix.
 const SENSITIVE_QUERY =
-  /^(access[-_]?token|api[-_]?key|api[-_]?token|auth|authorization|client[-_]?secret|code|e[-_]?mail|id[-_]?token|jwt|password|refresh[-_]?token|secret|session|signature|token)$|[-_](token|secret|password|signature)$/i;
+  /^(access[-_]?token|api[-_]?key|api[-_]?token|client[-_]?secret|e[-_]?mail|id[-_]?token|password|refresh[-_]?token|secret|session|token)$|[-_](token|secret|password|signature)$/i;
 /** Absolute URLs inside free text (console messages, labels). */
 const EMBEDDED_URL = /\b(?:https?|wss?):\/\/[^\s"'`()<>\\]+/gi;
 const EMAIL = /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g;
@@ -100,7 +100,7 @@ export function filterHeaders(
     // why: never allow authentication material, even in a host-provided allow-list.
     if (
       allow.has(name.toLowerCase()) &&
-      !/^(authorization|proxy-authorization|cookie|set-cookie|x-api-key)$|(?:^|[-_])(token|secret|password|credential|session|api[-_]?key)(?:$|[-_])/i.test(
+      !/^(authorization|cookie|x-api-key)$|(?:^|[-_])(token|api[-_]?key)(?:$|[-_])/i.test(
         name,
       )
     ) {

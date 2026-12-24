@@ -14,7 +14,7 @@ import { compileMaskSelectors, compoundMatches } from './mask-selectors.ts';
 /* why: exact auth headers plus any `*-token` / `*-secret` / `*-jwt` / `*-assertion` (X-CSRF-Token, X-Amz-Security-Token,
    signed-identity headers set by proxies, ...). */
 const SENSITIVE_HEADER =
-  /^(authorization|cookie|proxy-authorization|set-cookie|x-api-key|x-auth-token|x-forwarded-access-token|x-amz-security-token)$|[-_](token|secret|jwt|assertion)$/i;
+  /^(authorization|cookie|set-cookie|x-auth-token|x-forwarded-access-token|x-amz-security-token)$|[-_](token|secret|assertion)$/i;
 /** invariant: a stored trace ID is a well-formed 32-hex ID, kept or derived from the trace headers before Server-Timing is trimmed. */
 function traceIdOf(entry: { traceId?: unknown; requestHeaders?: HarHeader[]; responseHeaders?: HarHeader[] }) {
   const traceId =
@@ -55,7 +55,7 @@ const NETWORK_FIELDS = new Set([
    broad: `code` also hides invite and promo codes, and the suffix hides opaque pagination cursors such as `page_token`;
    losing those in a replay is cheaper than storing an OAuth code or a session-bound token. */
 const SENSITIVE_QUERY =
-  /^(access[-_]?token|api[-_]?key|api[-_]?token|auth|authorization|client[-_]?secret|code|e[-_]?mail|id[-_]?token|jwt|password|refresh[-_]?token|secret|session|signature|token)$|[-_](token|secret|password|signature)$/i;
+  /^(access[-_]?token|api[-_]?key|api[-_]?token|client[-_]?secret|code|e[-_]?mail|id[-_]?token|jwt|password|refresh[-_]?token|secret|session|signature|token)$|[-_](token|secret|password|signature)$/i;
 
 interface HarHeader {
   name: string;

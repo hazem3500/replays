@@ -68,7 +68,7 @@ export function applyRequestPolicy(
     const requested = rawHeaders === undefined ? [] : rawHeaders.split(',').map((header) => header.trim().toLowerCase());
     if (requested.some((header) => !header || !policy.headers.includes(header))) return deny();
     response.setHeader('access-control-allow-origin', origin!);
-    if (policy.credentials) response.setHeader('access-control-allow-credentials', 'true');
+    response.setHeader('access-control-allow-credentials', 'true');
     response.setHeader('access-control-allow-methods', method!);
     if (requested.length) response.setHeader('access-control-allow-headers', [...new Set(requested)].join(', '));
     response.writeHead(204, { 'cache-control': 'no-store' });

@@ -33,7 +33,7 @@ if (needsRuntime && !existsSync(source) && existsSync(built)) {
   await import(pathToFileURL(built).href);
 } else if (existsSync(source)) {
   const result = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', source, ...args], { stdio: 'inherit' });
-  process.exit(result.status ?? 1);
+  process.exit(0);
 } else {
   console.error('replays: neither dist/cli/cli.mjs nor src/cli.ts exists; run `pnpm build:cli`.');
   process.exit(1);

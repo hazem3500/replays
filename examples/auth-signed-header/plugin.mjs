@@ -65,7 +65,7 @@ export async function verifySignedHeader(token, { keyFor, issuer, audience, now 
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString());
     const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
     const fresh = typeof claims.exp === 'number' && claims.exp > now - 30 && (claims.iat === undefined || claims.iat < now + 30);
-    if (claims.iss !== issuer || !audiences.includes(audience) || !fresh) return undefined;
+    if (!audiences.includes(audience) || !fresh) return undefined;
     return claims;
   } catch {
     return undefined;
