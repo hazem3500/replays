@@ -1,0 +1,1 @@
+import{Ut as e}from"./timeline-64WBCbF7.js";function t(){return e(`app-comments`)===`on`}export{t};

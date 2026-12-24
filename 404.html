@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found: replays</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --page: #0c0e12;
+        --text: #eef0f5;
+        --text-2: #b2b8c5;
+        --line: #3a4150;
+        --accent: #8b9dff;
+        --accent-contrast: #0b0f24;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          color-scheme: light;
+          --page: #eff1f5;
+          --text: #181b22;
+          --text-2: #434a59;
+          --line: #c1c6d1;
+          --accent: #3d4fd1;
+          --accent-contrast: #ffffff;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        box-sizing: border-box;
+        background: var(--page);
+        color: var(--text);
+        font: 16px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      main {
+        max-width: 28rem;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.5rem;
+        line-height: 1.25;
+      }
+      p {
+        margin: 0 0 20px;
+        color: var(--text-2);
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: var(--text);
+        text-decoration: none;
+      }
+      a:first-child {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--accent-contrast);
+        font-weight: 500;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>There’s no page at this address</h1>
+      <p>Check the link, or start from the home page or the demo.</p>
+      <nav aria-label="Where to go">
+        <a href="/">Home page</a>
+        <a href="/demo/">Try the demo</a>
+      </nav>
+    </main>
+  </body>
+</html>
