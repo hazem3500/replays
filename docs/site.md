@@ -16,6 +16,9 @@ Output in `dist/site`:
   domain root and under a sub-path such as `/replays/`.
 - `demo/`: the viewer build, with JSON files under `demo/api/` generated from `sample/demo-shop.json` and
   `sample/human-demo.json`.
+- `404.html`: the page for addresses that don't exist. Cloudflare Pages and GitHub Pages both serve it; without it,
+  Cloudflare Pages answers every unknown address with the landing page, whose relative links then break. Its two links
+  point at `/` and `/demo/`, so they assume a domain root.
 - `_headers`, `_redirects` (Cloudflare Pages) and `.nojekyll` (GitHub Pages).
 
 Screenshots: `docs/screenshots/*.png` are copied into `assets/` when present. A missing screenshot hides its figure, and
@@ -45,7 +48,8 @@ name cannot coexist and every static host serves directory indexes. The viewer p
 A small inline script in each demo page sets `<meta name="app-base">` at load time from the URL (everything up to
 `/demo`), so the folder can be mounted under any prefix. `demo/r/demo-shop/` and `demo/r/human-demo/` are real files, so
 reloads and deep links (including `?t=<seconds>`) work on any host. `demo/` itself is the replay index. On Cloudflare
-Pages, `_redirects` sends unknown `/demo/r/*` paths to the viewer, which reports "Replay not found".
+Pages, `_redirects` sends any other `/demo/r/*` or `/demo/s/*` address to `demo/fallback/`, a copy of the viewer
+that links its assets from `/demo/`, so the viewer reports "Replay not found" (or no such page) at any depth.
 
 What works: the index, playback, scrubbing, tabs, previous/next error, shortcuts, permalinks, theme switch.
 

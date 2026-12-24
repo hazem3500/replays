@@ -16,8 +16,6 @@ const out = join(root, 'dist/site');
 const demo = join(out, 'demo');
 
 const SAMPLES = ['demo-shop', 'human-demo'];
-/** The replay the landing page embeds, and the one the demo index opens first. */
-const FEATURED = 'demo-shop';
 
 /** The shared TypeScript modules, bundled in memory so this script runs on any supported Node without type stripping. */
 async function loadShared() {
@@ -135,6 +133,12 @@ function viewerPage(depth) {
 
 await writeText(join(demo, 'index.html'), viewerPage(0));
 for (const bundle of bundles) await writeText(join(demo, 'r', bundle.meta.id, 'index.html'), viewerPage(2));
+/**
+ * The page `_redirects` serves for any other `/demo/r/*` or `/demo/s/*` address. A rewrite keeps the visitor's URL,
+ * so relative asset links would resolve against it; this copy links its assets from `/demo/`, as `_redirects` does.
+ */
+const FALLBACK = '/demo/fallback/';
+await writeText(join(demo, 'fallback', 'index.html'), viewerPage(0).replaceAll('./assets/', '/demo/assets/'));
 
 // 4. Host files. `_headers` and `_redirects` are read by Cloudflare Pages; GitHub Pages ignores them.
 await writeText(
@@ -148,10 +152,11 @@ await writeText(
 `,
 );
 // Replays other than the two bundled ones fall back to the viewer, which reports "Replay not found".
+// why: Cloudflare Pages ignores a rewrite whose target redirects, and it redirects every `.../index.html` to its folder.
 await writeText(
   join(out, '_redirects'),
-  `/demo/r/* /demo/r/${FEATURED}/index.html 200
-/demo/s/* /demo/index.html 200
+  `/demo/r/* ${FALLBACK} 200
+/demo/s/* ${FALLBACK} 200
 `,
 );
 // Keeps GitHub Pages from running Jekyll over the output (it would skip files whose names start with an underscore).
