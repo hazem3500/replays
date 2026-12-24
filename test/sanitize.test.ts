@@ -232,11 +232,19 @@ describe('URLs outside URL-named fields', () => {
 
 describe('sanitizeHeaders', () => {
   it('drops each named credential header and any *-jwt header', () => {
-    const credentials = ['Authorization', 'Proxy-Authorization', 'Cookie', 'Set-Cookie', 'X-Api-Key', 'X-Forwarded-Access-Token', 'X-Proxy-JWT'];
+    const credentials = [
+      'Authorization',
+      'Proxy-Authorization',
+      'Cookie',
+      'Set-Cookie',
+      'X-Api-Key',
+      'X-Forwarded-Access-Token',
+      'X-Proxy-JWT',
+    ];
 
-    expect(sanitizeHeaders([...credentials.map((name) => ({ name, value: 'secret' })), { name: 'Accept', value: 'application/json' }])).toEqual([
-      { name: 'Accept', value: 'application/json' },
-    ]);
+    expect(
+      sanitizeHeaders([...credentials.map((name) => ({ name, value: 'secret' })), { name: 'Accept', value: 'application/json' }]),
+    ).toEqual([{ name: 'Accept', value: 'application/json' }]);
   });
 
   it('drops proxy assertions, CSRF and other *-token / *-secret headers', () => {

@@ -91,9 +91,12 @@ describe('filterHeaders with a host allow-list', () => {
       'Api-Key',
     ];
 
-    expect(filterHeaders([...credentials.map((name): [string, string] => [name, 'secret']), ['Accept', 'text/html']], [...credentials, 'accept'])).toEqual([
-      { name: 'accept', value: 'text/html' },
-    ]);
+    expect(
+      filterHeaders(
+        [...credentials.map((name): [string, string] => [name, 'secret']), ['Accept', 'text/html']],
+        [...credentials, 'accept'],
+      ),
+    ).toEqual([{ name: 'accept', value: 'text/html' }]);
   });
 });
 
