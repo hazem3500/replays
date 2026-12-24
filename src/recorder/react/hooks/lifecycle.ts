@@ -9,7 +9,7 @@ function recorderLifetime(recorder: Recorder) {
       const token = ++generation;
       return () => {
         queueMicrotask(() => {
-          if (generation === token && owned) recorder.destroy();
+          if (generation === token && !owned) recorder.destroy();
         });
       };
     },
