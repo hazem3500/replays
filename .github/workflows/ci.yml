@@ -277,7 +277,7 @@ jobs:
           # there. Server-side rendering runs it with --no-sandbox, like the Docker image does.
           CHROMIUM_NO_SANDBOX: '1'
       # why: uploaded before the single-page run, which would replace this shard's report and results.
-      - if: always()
+      - if: failure()
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -285,7 +285,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: ignore
           compression-level: 0
       # why: the stamped index.html the server falls back to (REPLAYS_SSR=0, and replays build-static): navigation, base paths, hosts, sign-in.
