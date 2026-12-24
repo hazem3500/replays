@@ -30,10 +30,7 @@ describe('redactUrl', () => {
     const url = redactUrl(`https://example.com/callback?${names.map((name) => `${name}=leak-${name}`).join('&')}&view=all`);
 
     expect(url).toContain('view=all');
-    for (const name of names) {
-      expect(url, name).toContain(`${name}=%5Bredacted%5D`);
-      expect(url, name).not.toContain(`leak-${name}`);
-    }
+    expect(names.filter((name) => !url.includes(`${name}=%5Bredacted%5D`) || url.includes(`leak-${name}`))).toEqual([]);
   });
 
   it('keeps relative URLs relative', () => {

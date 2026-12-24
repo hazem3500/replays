@@ -63,7 +63,7 @@ describe('every masked input type', () => {
     }));
     const events = maskCapturedInputs([{ type: 2, data: { node: { type: 0, id: 1, childNodes: inputs } } }]);
     const serialized = JSON.stringify(events);
-    for (const type of MASKED_TYPES) expect(serialized, type).not.toContain(`leak-${type}`);
+    expect(MASKED_TYPES.filter((type) => serialized.includes(`leak-${type}`))).toEqual([]);
   });
 });
 
