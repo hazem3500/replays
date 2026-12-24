@@ -49,13 +49,9 @@ jobs:
       - run: pnpm build:capture
       - run: node scripts/capture-package-smoke.mjs > dist/capture-package/smoke-evidence.json
       - uses: actions/upload-artifact@v4
-        # Nothing downloads it; a full storage quota must not fail the build.
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
         with:
           name: capture-only-${{ github.sha }}
           path: dist/capture-package/
-          retention-days: 1
 
   # The pull request gate: lint, format, types, unit tests, builds and the quality audits as Turborepo tasks. Pull
   # requests run only the tasks whose inputs changed against the base (`--affected`), and every task replays from the
