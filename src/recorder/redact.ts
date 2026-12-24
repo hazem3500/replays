@@ -8,7 +8,7 @@ import { traceOnlyServerTiming } from './trace.ts';
 
 // why: exact names plus any `*_token` / `*-secret` / `*_password` / `*-signature` suffix.
 const SENSITIVE_QUERY =
-  /^(access[-_]?token|api[-_]?key|api[-_]?token|client[-_]?secret|e[-_]?mail|id[-_]?token|password|refresh[-_]?token|secret|session|token)$|[-_](token|secret|password|signature)$/i;
+  /^(access[-_]?token|api[-_]?key|api[-_]?token|client[-_]?secret|code|e[-_]?mail|id[-_]?token|password|refresh[-_]?token|secret|session|signature|token)$|[-_](token|secret|password|signature)$/i;
 /** Absolute URLs inside free text (console messages, labels). */
 const EMBEDDED_URL = /\b(?:https?|wss?):\/\/[^\s"'`()<>\\]+/gi;
 const EMAIL = /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g;
