@@ -103,6 +103,24 @@
         "!src/client/route-tree.gen.ts"
       ]
     },
+    "//#test:recorder": {
+      "passThroughEnv": ["CHROME_PATH", "CHROMIUM_NO_SANDBOX"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "examples/**",
+        "!**/*.md",
+        "!docs/**",
+        "!.github/**",
+        "!LICENSE",
+        "!e2e/**",
+        "!stories/**",
+        "!.storybook/**",
+        "!**/playwright.config.ts",
+        "!budgets/**",
+        "!site/**",
+        "!src/client/route-tree.gen.ts"
+      ]
+    },
     "//#build": {
       "env": ["NODE_ENV", "BASE_PATH", "REPLAYS_BETA_EDITOR", "REPLAYS_DEV_PLUGINS"],
       "outputs": ["dist/client/**", "dist/start/**"],

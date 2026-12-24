@@ -107,7 +107,7 @@ jobs:
           tasks=(lint format:check typecheck typecheck:storybook build build:cli lint:ratchet lint:ratchet:test
             quality:knip quality:boundaries quality:dedupe quality:hooks quality:test quality:package)
           flags=(--summarize --continue)
-          units=(test test:postgres)
+          units=(test test:recorder test:postgres)
           if [ -n "$PR_BASE" ]; then
             export SIZE_BASE_SHA="$PR_BASE"
             tasks+=(lint:new-files quality:size:ci)
@@ -115,7 +115,7 @@ jobs:
             # why: pull requests run only the unit tests whose module graph reaches a changed file (Vitest --changed);
             # main, nightly and the weekly run keep the full suite, and a red main opens the main-health issue.
             export TEST_CHANGED_SINCE="$PR_BASE"
-            units=(test:affected test:postgres)
+            units=(test:affected test:recorder test:postgres)
           else
             # why: main measures its own bundle sizes, so pull requests on this base replay them instead of building main.
             export SIZE_BASE_SHA="$GITHUB_SHA"
@@ -129,6 +129,7 @@ jobs:
             [ "$i" = 60 ] && { cat "$RUNNER_TEMP/postgres.log"; docker logs postgres; echo '::error::PostgreSQL did not start'; status=1; }
             sleep 1
           done
+          # why: the recorder's React tests (src/recorder/*.test.tsx) are outside the main unit suite; test:recorder runs them under happy-dom.
           # why: the unit suites have 5 second timeouts tuned for a quiet runner; sharing two cores with builds timed them out.
           pnpm exec turbo run "${units[@]}" "${flags[@]}" --concurrency=1 || status=1
           if [ -n "$PR_BASE" ]; then
@@ -314,20 +315,24 @@ jobs:
         with:
           key: ${{ matrix.shard == 1 && needs.smoke-scope.outputs.key_e2e_1 || matrix.shard == 2 && needs.smoke-scope.outputs.key_e2e_2 || needs.smoke-scope.outputs.key_e2e_3 }}
 
-  # The one required end-to-end check: green when every selected shard passed, or when none was needed or all were reused.
+  # The one required check (the ruleset on main requires only this name): green when the Gate passed and every selected
+  # end-to-end shard passed, or when none was needed or all were reused.
   e2e-result:
     name: End-to-end result
-    needs: [smoke-scope, e2e-build, e2e]
+    needs: [gate, smoke-scope, e2e-build, e2e]
     if: ${{ always() }}
     runs-on: ubicloud-standard-2
     timeout-minutes: 2
     steps:
       - env:
+          GATE: ${{ needs.gate.result }}
           SCOPE: ${{ needs.smoke-scope.result }}
           BUILD: ${{ needs.e2e-build.result }}
           E2E: ${{ needs.e2e.result }}
         run: |
-          echo "Scope: $SCOPE, build: $BUILD, end-to-end: $E2E"
+          echo "Gate: $GATE, scope: $SCOPE, build: $BUILD, end-to-end: $E2E"
+          # why: only this check is required to merge, so a red Gate (lint, types, unit tests, privacy tests) must turn it red too.
+          case "$GATE" in success | skipped) ;; *) echo "::error::Gate $GATE."; exit 1 ;; esac
           case "$BUILD" in success | skipped) ;; *) echo "::error::End-to-end build $BUILD."; exit 1 ;; esac
           case "$SCOPE" in success | skipped) ;; *) echo '::error::Suite selection did not finish.'; exit 1 ;; esac
           case "$E2E" in success | skipped) ;; *) echo "::error::End-to-end $E2E."; exit 1 ;; esac
