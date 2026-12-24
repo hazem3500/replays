@@ -55,7 +55,7 @@ const NETWORK_FIELDS = new Set([
    broad: `code` also hides invite and promo codes, and the suffix hides opaque pagination cursors such as `page_token`;
    losing those in a replay is cheaper than storing an OAuth code or a session-bound token. */
 const SENSITIVE_QUERY =
-  /^(access[-_]?token|api[-_]?key|api[-_]?token|auth|authorization|client[-_]?secret|code|e[-_]?mail|id[-_]?token|jwt|password|refresh[-_]?token|secret|session|signature|token)$|[-_](token|secret|password|signature)$/i;
+  /^(access[-_]?token|api[-_]?key|api[-_]?token|client[-_]?secret|code|e[-_]?mail|id[-_]?token|jwt|password|refresh[-_]?token|secret|session|signature|token)$|[-_](token|secret|password|signature)$/i;
 
 interface HarHeader {
   name: string;
