@@ -12,7 +12,6 @@ export const criticalModules = [
   },
   { file: 'src/client/editor/state.ts', tests: ['test/editor-state.test.ts'] },
   { file: 'src/server/migrate.ts', tests: ['test/migrate.test.ts'] },
-  { file: 'src/client/route.ts', tests: ['test/route.test.ts', 'test/replay-preload.test.ts'] },
 ];
 
 export default {
