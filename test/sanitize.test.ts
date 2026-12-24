@@ -91,6 +91,33 @@ describe('HAR sanitization', () => {
     expect(url).not.toContain('track-secret');
   });
 
+  it('redacts every named sensitive query parameter, not only the suffix patterns', () => {
+    const names = [
+      'auth',
+      'authorization',
+      'code',
+      'email',
+      'jwt',
+      'password',
+      'secret',
+      'session',
+      'signature',
+      'token',
+      'accesstoken',
+      'apikey',
+      'idtoken',
+      'refreshtoken',
+      'clientsecret',
+    ];
+    const url = sanitizeUrl(`https://example.com/callback?${names.map((name) => `${name}=leak-${name}`).join('&')}&view=all`);
+
+    expect(url).toContain('view=all');
+    for (const name of names) {
+      expect(url, name).toContain(`${name}=%5Bredacted%5D`);
+      expect(url, name).not.toContain(`leak-${name}`);
+    }
+  });
+
   it('redacts an email mirrored into a link query while the user types', () => {
     const url = sanitizeUrl('https://accounts.example.com/signup?email=person%40example.com&next=%2Fcalendar');
 
@@ -204,6 +231,14 @@ describe('URLs outside URL-named fields', () => {
 });
 
 describe('sanitizeHeaders', () => {
+  it('drops each named credential header and any *-jwt header', () => {
+    const credentials = ['Authorization', 'Proxy-Authorization', 'Cookie', 'Set-Cookie', 'X-Api-Key', 'X-Forwarded-Access-Token', 'X-Proxy-JWT'];
+
+    expect(sanitizeHeaders([...credentials.map((name) => ({ name, value: 'secret' })), { name: 'Accept', value: 'application/json' }])).toEqual([
+      { name: 'Accept', value: 'application/json' },
+    ]);
+  });
+
   it('drops proxy assertions, CSRF and other *-token / *-secret headers', () => {
     expect(
       sanitizeHeaders([
