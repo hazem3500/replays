@@ -196,6 +196,36 @@ describe('createRecorder', () => {
     expect(recorder.getState()).toEqual({ status: 'uploaded', receipt });
   });
 
+  it('asks rrweb to mask every input type it can record, not only the common ones', async () => {
+    const { recorder, rrweb } = setup();
+    await recorder.start({ consent: true });
+    const masked = Object.entries(rrweb.options().maskInputOptions as Record<string, boolean>)
+      .filter(([, on]) => on)
+      .map(([type]) => type);
+    expect(masked.toSorted()).toEqual(
+      [
+        'color',
+        'date',
+        'datetime-local',
+        'email',
+        'hidden',
+        'month',
+        'number',
+        'password',
+        'range',
+        'search',
+        'select',
+        'tel',
+        'text',
+        'textarea',
+        'time',
+        'url',
+        'week',
+      ].toSorted(),
+    );
+    recorder.destroy();
+  });
+
   it('supports explicit unsanitized capture without unmasking passwords or hidden fields', async () => {
     const { recorder, rrweb } = setup({ privacy: { sanitize: false } });
     await recorder.start({ consent: true });

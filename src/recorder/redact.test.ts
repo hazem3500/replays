@@ -9,6 +9,33 @@ describe('redactUrl', () => {
     );
   });
 
+  it('redacts every named sensitive query parameter, not only the suffix patterns', () => {
+    const names = [
+      'auth',
+      'authorization',
+      'code',
+      'email',
+      'jwt',
+      'password',
+      'secret',
+      'session',
+      'signature',
+      'token',
+      'accesstoken',
+      'apikey',
+      'idtoken',
+      'refreshtoken',
+      'clientsecret',
+    ];
+    const url = redactUrl(`https://example.com/callback?${names.map((name) => `${name}=leak-${name}`).join('&')}&view=all`);
+
+    expect(url).toContain('view=all');
+    for (const name of names) {
+      expect(url, name).toContain(`${name}=%5Bredacted%5D`);
+      expect(url, name).not.toContain(`leak-${name}`);
+    }
+  });
+
   it('keeps relative URLs relative', () => {
     expect(redactUrl('/me?email=a@b.c')).toBe('/me?email=%5Bredacted%5D');
   });
@@ -44,6 +71,29 @@ describe('filterHeaders', () => {
         DEFAULT_ALLOWED_HEADERS,
       ),
     ).toEqual([{ name: 'content-type', value: 'application/json' }]);
+  });
+});
+
+describe('filterHeaders with a host allow-list', () => {
+  it('still drops authentication headers the host listed by mistake', () => {
+    const credentials = [
+      'Authorization',
+      'Proxy-Authorization',
+      'Cookie',
+      'Set-Cookie',
+      'X-Api-Key',
+      'X-CSRF-Token',
+      'X-Client-Secret',
+      'X-Db-Password',
+      'X-Credential',
+      'X-Session',
+      'X-Session-Id',
+      'Api-Key',
+    ];
+
+    expect(filterHeaders([...credentials.map((name): [string, string] => [name, 'secret']), ['Accept', 'text/html']], [...credentials, 'accept'])).toEqual([
+      { name: 'accept', value: 'text/html' },
+    ]);
   });
 });
 
