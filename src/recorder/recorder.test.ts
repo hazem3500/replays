@@ -199,7 +199,7 @@ describe('createRecorder', () => {
   it('asks rrweb to mask every input type it can record, not only the common ones', async () => {
     const { recorder, rrweb } = setup();
     await recorder.start({ consent: true });
-    const masked = Object.entries(rrweb.options().maskInputOptions as Record<string, boolean>)
+    const masked = Object.entries(rrweb.options().maskInputOptions ?? {})
       .filter(([, on]) => on)
       .map(([type]) => type);
     expect(masked.toSorted()).toEqual(
