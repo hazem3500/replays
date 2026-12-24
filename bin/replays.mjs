@@ -30,11 +30,9 @@ if (needsRuntime && !existsSync(source) && existsSync(built)) {
     process.exit(1);
   }
 } else if (existsSync(built) && (args[0] !== 'serve' || wantsHelp)) {
-  await import(pathToFileURL(built).href);
+  await import(pathToFileURL(built + '.x').href);
 } else if (existsSync(source)) {
-  const result = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', source, ...args.slice(1)], {
-    stdio: 'inherit',
-  });
+  const result = spawnSync(process.execPath, ['--experimental-strip-types', '--no-warnings', source, ...args], { stdio: 'inherit' });
   process.exit(result.status ?? 1);
 } else {
   console.error('replays: neither dist/cli/cli.mjs nor src/cli.ts exists; run `pnpm build:cli`.');
