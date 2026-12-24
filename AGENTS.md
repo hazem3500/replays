@@ -2,9 +2,11 @@
 
 Record browser sessions into portable replay bundles; capture with Node/CDP or the browser recorder, then serve and play them in a self-hosted React viewer.
 
-## Before editing
+Read the nearest area guide and [ownership map](docs/ownership.md) first; don't refactor an actively owned surface without coordinating with its owner.
 
-Read the nearest area guide and [ownership map](docs/ownership.md). Fetch `origin/main`, scope the diff to your task, and preserve other agents' work. Never refactor an actively owned surface without coordinating with its owner.
+## Commit credit
+
+Commits and PRs are credited to Hazem only: never add Co-Authored-By trailers for AI tools, 'Generated with' lines, or bot credits in commit messages or PR descriptions.
 
 ## Architecture map
 
@@ -22,73 +24,57 @@ Read the nearest area guide and [ownership map](docs/ownership.md). Fetch `origi
 | `stories/`, `test/`, `e2e/` | Component states, logic/contracts, browser flows | Stories stay browser-only; tests may cross areas |
 | `scripts/`, `tools/`, `budgets/` | Builds, quality reports, policy and ratchets | Development tooling only |
 
-These directions govern new code; existing debt is measured separately. `.oxlintrc.json` enforces shared/client boundaries. See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/tooling.md](docs/tooling.md) for public setup.
+These directions govern new code; existing debt is measured separately. `.oxlintrc.json` enforces shared/client boundaries. Public setup: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/tooling.md](docs/tooling.md).
 
-## Commands: shared devbox
+## Commands
 
-Installs, checks, builds, tests, browsers, Docker and dev servers run on the session's own Boat, never on oz-box. Use the actual T3 thread id; never borrow another thread's session.
+Everything runs on the session's own Boat, never oz-box. Use the actual T3 thread id; never borrow another thread's session.
 
 ```sh
 oz-boat exec --session t3:<YOUR_THREAD_ID> -- pnpm install --frozen-lockfile
+oz-boat exec --session t3:<YOUR_THREAD_ID> -- pnpm check:quick
 oz-boat exec --session t3:<YOUR_THREAD_ID> -- pnpm check
-oz-boat exec --session t3:<YOUR_THREAD_ID> -- pnpm exec vp test run --config vitest.config.ts test/lint-policy.test.ts
 oz-boat stop --session t3:<YOUR_THREAD_ID>
 ```
 
-`check` runs lint, formatting, root typecheck, unit tests and app build. Also run relevant `typecheck:storybook`, `test:recorder`, `build:recorder`, `build:storybook`, `test:e2e`, `test:distro`, `test:pack` or `test:host-app`. `storybook` starts the story server. Read `package.json` for available scripts; do not invent a Storybook test command. Stop Boat at handoff.
-
-## Fast feedback
-
-On your own Boat, use `pnpm check:quick` for cached lint/format/tsrs types plus units affected by fetched `origin/main`. Run `pnpm test:changed` directly for that unit subset; `pnpm test:watch` and `pnpm typecheck:watch` keep feedback live. `pnpm dev` provides API + Vite HMR. Install the optional staged-only, read-only hook with `pnpm hooks:install`. Stop watch/server processes before stopping Boat.
-
-`pnpm check` remains the full pre-handoff check; also run the relevant browser/example/Storybook checks. Root, Storybook, examples and declaration emission use pinned tsrs with reference defaults (`--fast false`). Type-aware lint retains the Oxlint backend until tsrs supports the same rules; see `docs/quality-tooling.md`. `pnpm build` and `pnpm build:cli` replay successful Vite Task results only while tracked inputs/environment match; `pnpm exec vp run --no-cache cached:build` forces a fresh viewer build. See [CI timings and tradeoffs](docs/ci-performance.md).
+- `pnpm check:quick`: cached lint/format/tsrs types plus units affected by fetched `origin/main`. `pnpm test:changed` runs just that unit subset; `pnpm test:watch`, `pnpm typecheck:watch` and `pnpm dev` (API + Vite HMR) keep feedback live. Optional staged-only read-only hook: `pnpm hooks:install`.
+- `pnpm check` is the full pre-handoff check (lint, format, root typecheck, unit tests, app build). Also run what the change touches: `typecheck:storybook`, `test:recorder`, `build:recorder`, `build:storybook`, `test:e2e`, `test:distro`, `test:pack`, `test:host-app`. `pnpm storybook` starts the story server; there is no Storybook test command, read `package.json` for scripts.
+- Types use pinned tsrs with reference defaults (`--fast false`); type-aware lint stays on Oxlint until tsrs supports the same rules (`docs/quality-tooling.md`). `pnpm build` and `pnpm build:cli` replay cached Vite Task results while inputs match; `pnpm exec vp run --no-cache cached:build` forces a fresh viewer build. Single test file: `pnpm exec vp test run --config vitest.config.ts <file>`.
+- Stop watch/server processes, then stop Boat, at handoff.
 
 ## CI
 
-Open pull requests with `gh pr create --draft` while iterating: CI does not run on drafts, so run checks on your Boat. When done, `gh pr ready` starts CI; batch later fixes into one push. A pull request runs one Gate job: lint, format, types, unit tests (only those reaching changed files; main runs them all), builds and quality audits as Turborepo tasks, only those affected against the base, replayed from the shared remote cache when the same inputs passed anywhere (`pnpm exec turbo run typecheck test` on Boat shares that cache). End-to-end, browser and Docker suites run only on main and nightly. Nightly runs ignore previous pass markers; labels never enable smoke on pull requests. A red main opens or updates the "CI is failing on main" issue; fix forward. See [CI timings and tradeoffs](docs/ci-performance.md#round-3-one-gate-job-and-turborepo-november-2026).
+Open PRs with `gh pr create --draft` while iterating. CI skips drafts, so run the checks on your Boat; `gh pr ready` starts CI, then batch later fixes into one push. A PR runs one Gate job: lint, format, types, unit tests (only those reaching changed files; main runs all), builds and quality audits as Turborepo tasks, only those affected against the base, replayed from the shared remote cache (`pnpm exec turbo run typecheck test` on Boat shares it). End-to-end, browser and Docker suites run only on main and nightly; nightly ignores previous pass markers; labels never enable smoke on PRs. A red main opens or updates the "CI is failing on main" issue: fix forward. Details: [CI timings](docs/ci-performance.md).
 
 ## Invariants
 
-- Preserve privacy defaults, URL/header redaction and masking. Relevant coverage: `test/sanitize.test.ts`, `test/redaction.test.ts`, `test/capture-playwright.test.ts`, recorder sanitizer tests.
-- Keep wire contracts in `src/shared/` and update their hand-written JSON Schemas in `docs/formats/` together. Schema generation is planned, not implemented.
-- Server source runs with Node type stripping: preserve `erasableSyntaxOnly` and explicit `.ts` import extensions.
+- Preserve privacy defaults, URL/header redaction and masking. Coverage: `test/sanitize.test.ts`, `test/redaction.test.ts`, `test/capture-playwright.test.ts`, recorder sanitizer tests.
+- Wire contracts live in `src/shared/`; update their hand-written JSON Schemas in `docs/formats/` in the same change (generation is planned, not implemented).
+- Server source runs with Node type stripping: keep `erasableSyntaxOnly` and explicit `.ts` import extensions.
 - Import the product name/slug from `src/shared/brand.ts`; host branding overrides live in `src/server/branding.ts`.
-- Preserve public request ordering: request policy → pre-auth hooks → adapter auth routes → authentication/identity/scopes/CSRF → application authorization → post-auth hooks → plugin/core dispatch. Internal render routes have a separate loopback/token gate. See `test/plugin-app.test.ts`, `test/plugin-registry.test.ts` and `test/app.test.ts`.
-- Storage keys go through `assertKey` in `src/server/storage/types.ts`; compare-and-swap writes must retain version conflict checks.
-- Public API means `package.json` exports plus the documented contracts. Update `test/public-api.test.ts`, [API stability](docs/api-stability.md), extension docs and `CHANGELOG.md` when that surface changes.
+- Public request order: request policy → pre-auth hooks → adapter auth routes → authentication/identity/scopes/CSRF → application authorization → post-auth hooks → plugin/core dispatch. Internal render routes have a separate loopback/token gate. See `test/plugin-app.test.ts`, `test/plugin-registry.test.ts`, `test/app.test.ts`.
+- Storage keys go through `assertKey` in `src/server/storage/types.ts`; compare-and-swap writes keep their version conflict checks.
+- Public API means `package.json` exports plus the documented contracts. When it changes, update `test/public-api.test.ts`, [API stability](docs/api-stability.md), extension docs and `CHANGELOG.md`.
 
-## React and composition
+## React and UI conventions
 
-### Icons and motion
-
-Use the shared `AnimatedIcon` component for UI icons. Every interactive icon must have a purposeful animation on hover, keyboard focus, or a relevant state change, driven by Motion and the same control state for pointer and keyboard input. Extend the shared icon definitions when an icon is missing instead of adding a static icon directly to a control. Respect `prefers-reduced-motion`, keep icon geometry and spacing stable, and avoid continuous loops. Decorative and status icons remain still until a meaningful state change calls for motion. Apply this rule to new and modified controls, including menus, toolbars, dialogs, settings and recorder UI; use a browser-safe equivalent at the recorder boundary.
-
-New code imports/calls effect hooks only in `src/client/hooks/`, the browser-only recorder adapter boundary `src/recorder/react/hooks/`, and story-local `stories/**/hooks/` fixtures; derive values during render, handle actions in event handlers, and subscribe through `useSyncExternalStore`. Use a named hook for imperative setup. Do not move browser-recorder code into the client to satisfy this rule.
-
-React Compiler is enabled in the app build. Run `pnpm quality:compiler` on Boat for the [bailout report and build-parity status](docs/compiler-health.md). Do not add `useMemo`, `useCallback` or `memo`; an exception needs profiling evidence and a scoped `oxlint-disable-next-line ... -- why:`. Prefer `use(Context)`, ref props and small composable components; avoid `forwardRef`, `React.FC`, `defaultProps` and nested component definitions.
-
-Keep files at most 400 lines; extract pure logic, then hooks, then views. Keep components focused, prefer children/slots over prop drilling, and render extensible lists from descriptors. Keep app data/navigation out of presentational components. Transport lives in `client/queries.ts` and the DB collections; navigation is TanStack Router (`client/routes/`, `client/router.tsx`, `client/routing/`; see [client routing](docs/architecture/client-routing.md)). Start work is separately owned; do not duplicate it.
-
-## Comments
-
-No narrating comments. Inside functions, JSX, trailing positions and standalone prose, use only `why:` or `invariant:` tags. TSDoc directly attached to declarations explains contracts and reasons, never restates the name. License headers and tool directives are allowed; every lint disable needs `-- why:`. Tag or delete with judgment; do not mechanically tag narration.
-
-## Copy
-
-No em or en dashes in user-visible copy; write ranges and asides in words. `replays/no-dash-in-copy` enforces it in strings, templates and JSX text; comments are exempt.
+- Use the shared `AnimatedIcon` for UI icons. Every interactive icon animates on hover, keyboard focus or a relevant state change, via Motion and the same control state for pointer and keyboard. Add missing icons to the shared definitions instead of using a static icon in a control. Respect `prefers-reduced-motion`, keep geometry and spacing stable, no continuous loops; decorative and status icons stay still until a meaningful state change. Applies to new and modified controls including recorder UI (use a browser-safe equivalent at the recorder boundary).
+- Effect hooks are imported/called only in `src/client/hooks/`, the recorder adapter boundary `src/recorder/react/hooks/`, and story-local `stories/**/hooks/`. Derive values during render, handle actions in event handlers, subscribe through `useSyncExternalStore`, use a named hook for imperative setup. Don't move recorder code into the client to satisfy this.
+- React Compiler is on: no `useMemo`, `useCallback` or `memo` (an exception needs profiling evidence and a scoped `oxlint-disable-next-line ... -- why:`). Prefer `use(Context)`, ref props, small composable components; avoid `forwardRef`, `React.FC`, `defaultProps`, nested component definitions. Bailout report: `pnpm quality:compiler` on Boat ([compiler-health](docs/compiler-health.md)).
+- Files at most 400 lines: extract pure logic, then hooks, then views. Keep app data/navigation out of presentational components. Transport lives in `client/queries.ts` and the DB collections; navigation is TanStack Router (`client/routes/`, `client/router.tsx`, `client/routing/`; [client routing](docs/architecture/client-routing.md)). Start work is separately owned; don't duplicate it.
+- Comments: none that narrate. Inside functions, JSX, trailing positions and standalone prose use only `why:` or `invariant:` tags; TSDoc on declarations explains contracts and reasons, never restates the name. License headers and tool directives are fine; every lint disable needs `-- why:`.
+- Copy: no em or en dashes in user-visible copy (write ranges and asides in words); `replays/no-dash-in-copy` enforces it in strings, templates and JSX text, comments exempt.
 
 ## Tests
 
-Test public behavior and real failure modes. Mock only process boundaries (network, clock, filesystem, browser APIs), never our own modules. Mock client network calls with the shared MSW handlers in `test/msw/` (`setupMockApi`) instead of stubbing `fetch`; Storybook adopts them separately. Do not export private helpers just for tests. No snapshot-only tests, trivial getter/constant tests or type-shape tests. One behavior per `it`, named as a sentence. Logic goes in Vitest; UI behavior in story `play` or e2e; workflows in e2e. Ask: which mutant would this test kill? If none, remove it.
+Test public behavior and real failure modes; mock only process boundaries (network, clock, filesystem, browser APIs), never our own modules. Mock client network with the shared MSW handlers in `test/msw/` (`setupMockApi`), not stubbed `fetch`. No snapshot-only, trivial getter/constant or type-shape tests; don't export private helpers just for tests. One behavior per `it`, named as a sentence. Logic in Vitest, UI behavior in story `play` or e2e, workflows in e2e. Ask which mutant a test would kill; if none, remove it.
 
 ## Dependencies and files
 
-A dependency must delete more hand-written code than the bytes it adds, have maintained typed ESM releases (normally within six months), pass the bundle budget, and avoid duplicating Base UI/TanStack/Effect primitives. Effect stays server-side; XState stays in the approval workflow.
-
-Plugin contracts: `src/plugin/types.ts`, `src/client/plugins/api.ts`; slots: `src/client/plugins/registry.ts`; settings: `src/client/settings/`; theme: `src/client/styles.css`; stories: `stories/`; schemas: `docs/formats/`; ownership: `docs/ownership.md`. Consult the actual files before extending a pattern.
-
-Do not edit build outputs under `dist/`, commit local transcripts/evidence, sweep-format unrelated code, weaken existing safety gates, or raise a baseline to hide new debt. Existing violations are report-only/baselined; added files must meet final rules. Credit Hazem only: no AI co-author trailers or generated-by text.
+- A dependency must delete more hand-written code than the bytes it adds, have maintained typed ESM releases (normally within six months), pass the bundle budget, and not duplicate Base UI/TanStack/Effect primitives. Effect stays server-side; XState stays in the approval workflow.
+- Where things live: plugin contracts `src/plugin/types.ts`, `src/client/plugins/api.ts`; slots `src/client/plugins/registry.ts`; settings `src/client/settings/`; theme `src/client/styles.css`; stories `stories/`; schemas `docs/formats/`.
+- Don't edit `dist/`, commit local transcripts/evidence, sweep-format unrelated code, weaken safety gates, or raise a baseline to hide new debt. Existing violations are report-only/baselined; added files must meet the final rules.
 
 ## Bundle budget changes
 
-`budgets/bundle.json` owns bundle caps. Run builds and `pnpm quality:size` on your own Boat; commit its automatic cap decreases. Growth needs a specific `allowances` entry containing the stable file name, new metric caps, reason and current feature PR URL, reviewed with the measured main/head diff. Never raise `files` caps directly, reuse an old allowance, or refresh main from feature output. See [quality-tooling.md](docs/quality-tooling.md#reviewed-feature-growth). The gate stays blocking.
+`budgets/bundle.json` owns bundle caps. Run builds and `pnpm quality:size` on your Boat and commit its automatic cap decreases. Growth needs a specific `allowances` entry with the stable file name, new metric caps, reason and current feature PR URL, reviewed against the measured main/head diff. Never raise `files` caps directly, reuse an old allowance, or refresh main from feature output. See [quality-tooling](docs/quality-tooling.md#reviewed-feature-growth). The gate stays blocking.
