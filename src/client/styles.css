@@ -723,6 +723,9 @@ svg.lucide.lucide { stroke-width: 2; }
 .sk-run-meta { width: 46%; }
 .sk-layout-switch { width: 88px; height: 32px; flex: none; align-self: center; margin-right: 6px; border-radius: var(--radius); background: var(--surface-hover); }
 .sk-headline { flex: none; height: 45px; box-sizing: border-box; border-bottom: 1px solid var(--line); background: var(--surface); }
+/* why: reserve the loaded comparison's visibility row so its tiles land without shifting. */
+.sk-visibility { flex: none; height: 36px; }
+@media (pointer: coarse) { .sk-visibility { height: 44px; } }
 .suite-workspace:not([data-rail]):not([data-narrow]) .sk-headline { display: none; }
 /* why: the loaded Grid's cells fill the stage from the top (compare/layout.ts gridRects), so the stand-ins do too. */
 .sk-stage.sk-tiles { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 8px; padding: 12px; }

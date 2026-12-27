@@ -75,14 +75,17 @@ export function TilesSkeleton({ count }: { count: number }) {
   const columns = useGridColumns(tiles, stage);
   const style: TilesStyle = { '--sk-cols': columns, '--sk-rows': Math.ceil(tiles / columns) };
   return (
-    <div className="stage-wrap">
-      <div ref={stage} className="player-stage sk-stage sk-tiles" style={style}>
-        {SLOTS.slice(0, tiles).map((slot) => (
-          <div key={slot} className="sk-tile">
-            <span className="skeleton sk-tile-name" />
-          </div>
-        ))}
+    <>
+      <div className="sk-visibility" />
+      <div className="stage-wrap">
+        <div ref={stage} className="player-stage sk-stage sk-tiles" style={style}>
+          {SLOTS.slice(0, tiles).map((slot) => (
+            <div key={slot} className="sk-tile">
+              <span className="skeleton sk-tile-name" />
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

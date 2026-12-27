@@ -36,7 +36,9 @@ describe('comparison visibility', () => {
     });
     const tiles = compareTiles(bundles.map((bundle) => ({ id: bundle.meta.id, bundle })));
     const session = new CompareSession(tiles, 'candidate');
-    const keeper = { id: 'candidate', bundle: bundles[1]! };
+    const candidate = bundles.find((bundle) => bundle.meta.id === 'candidate');
+    if (!candidate) throw new Error('Candidate fixture is missing');
+    const keeper = { id: 'candidate', bundle: candidate };
     const original = session.controller(keeper);
     session.clock.setSpeed(2);
     session.clock.seek(5000);
@@ -51,7 +53,8 @@ describe('comparison visibility', () => {
   });
 
   it('keeps the playhead when hiding the focused replay in Single layout', () => {
-    const bundles = ['main', 'candidate'].map((id) => replay(id));
+    const candidate = replay('candidate');
+    const bundles = [replay('main'), candidate];
     const tiles = compareTiles(bundles.map((bundle) => ({ id: bundle.meta.id, bundle })));
     const session = new CompareSession(tiles, 'main');
     session.clock.setScope('main');
@@ -59,6 +62,6 @@ describe('comparison visibility', () => {
     session.sync(shownReplays(tiles, ['main']), 'candidate');
     session.focus('candidate');
     expect(session.clock.getTime()).toBe(500);
-    expect(session.clock.getSnapshot().duration).toBe(session.controller({ id: 'candidate', bundle: bundles[1]! }).duration);
+    expect(session.clock.getSnapshot().duration).toBe(session.controller({ id: 'candidate', bundle: candidate }).duration);
   });
 });

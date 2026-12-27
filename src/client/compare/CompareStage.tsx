@@ -29,20 +29,7 @@ function fidelityFor(placement: Placement | undefined, count: number, focused: b
   return count <= LIVE_BUDGET ? 'live' : 'thumb';
 }
 
-/**
- * The compared recordings in the viewer's stage. Every tile is absolutely placed, so a layout change (Single,
- * Grid, Spotlight, a new focus, a resize) only moves and resizes each one: it glides there and its player never
- * remounts. Phones get a row of full-width tiles to swipe through; the one in view is the focus.
- */
-export function CompareStage({
-  session,
-  tiles,
-  layout,
-  focus,
-  mobile,
-  commands,
-  visibility,
-}: {
+interface CompareStageProps {
   session: CompareSession;
   tiles: readonly CompareTile[];
   layout: CompareLayout;
@@ -50,7 +37,14 @@ export function CompareStage({
   mobile: boolean;
   commands: TileCommands;
   visibility: ReplayVisibilityState;
-}) {
+}
+
+/**
+ * The compared recordings in the viewer's stage. Every tile is absolutely placed, so a layout change (Single,
+ * Grid, Spotlight, a new focus, a resize) only moves and resizes each one: it glides there and its player never
+ * remounts. Phones get a row of full-width tiles to swipe through; the one in view is the focus.
+ */
+export function CompareStage({ session, tiles, layout, focus, mobile, commands, visibility }: CompareStageProps) {
   const area = useRef<HTMLDivElement>(null);
   const switchRow = useRef<HTMLDivElement>(null);
   const box = useStageBox(area);

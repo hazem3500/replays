@@ -13,13 +13,13 @@ for (const width of [1440, 390]) {
       page.request,
       server().origin,
       suite,
-      ids.map((replayId, index) => ({
+      ['Main', 'Candidate', 'Other'].map((name, index) => ({
         id: String(index),
-        label: ['Main', 'Candidate', 'Other'][index]!,
-        target: ['Main', 'Candidate', 'Other'][index]!,
+        label: name,
+        target: name,
         group: 'Checkout',
         status: 'passed',
-        replayId,
+        replayId: `${suite}-${name.toLowerCase()}`,
       })),
       undefined,
       { baseline: 'Main' },
@@ -27,12 +27,14 @@ for (const width of [1440, 390]) {
     await openReplay(page, `${server().origin}/s/${suite}/r/${ids[0]}?view=compare`);
     const stage = page.getByTestId('compare-stage');
     await expect(stage.locator('iframe')).toHaveCount(3);
-    await stage.locator('iframe').evaluateAll((frames) => frames.forEach((frame) => frame.setAttribute('data-kept', '')));
+    await stage.locator('iframe').evaluateAll((frames) => {
+      for (const frame of frames) frame.setAttribute('data-kept', '');
+    });
     const seek = page.getByRole('slider', { name: 'Seek', exact: true });
     await seek.fill('2000');
-    const before = await page.getByTestId('playhead').textContent();
+    const before = await page.getByTestId('playhead').innerText();
     await page.getByRole('button', { name: /^Playback:/ }).click({ modifiers: ['Shift'] });
-    const speed = await page.getByTestId('speed-tag').textContent();
+    const speed = await page.getByTestId('speed-tag').innerText();
     const hide =
       width === 390
         ? page.getByTestId('phone-switch').getByRole('button', { name: 'Hide Main (baseline)', exact: true })
@@ -41,8 +43,8 @@ for (const width of [1440, 390]) {
     await hide.press('Enter');
     await expect(stage.locator('.ct-tile')).toHaveCount(2);
     await expect(stage.locator('iframe[data-kept]')).toHaveCount(2);
-    await expect(page.getByTestId('playhead')).toHaveText(before!);
-    await expect(page.getByTestId('speed-tag')).toHaveText(speed!);
+    await expect(page.getByTestId('playhead')).toHaveText(before);
+    await expect(page.getByTestId('speed-tag')).toHaveText(speed);
     await expect(page.locator('.ct-visibility')).toContainText('Compared against Candidate');
     await expect(page.getByRole('button', { name: '2 of 3 shown' })).toBeFocused();
     if (width > 390) await expect(page.locator(`.suite-sidebar [data-replay-id="${ids[0]}"]`)).toHaveCount(0);
