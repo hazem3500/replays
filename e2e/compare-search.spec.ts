@@ -42,6 +42,21 @@ test('Console shares one search and keeps its query in single view', async ({ pa
   await expect(search).toHaveValue('coupon');
 });
 
+test('Performance keeps one set of controls above the replay results', async ({ page }) => {
+  await openReplay(page, url());
+  await page.getByRole('tab', { name: /^Performance/ }).click();
+  const controls = page.locator('.comparison-controls');
+  await expect(controls.getByRole('button', { name: 'Blocking tasks', exact: true })).toHaveCount(1);
+  await expect(controls.getByRole('button', { name: 'Details', exact: true })).toHaveCount(1);
+  await expect(page.locator('[data-testid="split-column"] .pp-details-toggle')).toHaveCount(0);
+  await controls.getByRole('button', { name: 'Blocking tasks', exact: true }).click();
+  await controls.getByRole('button', { name: 'Worst first', exact: true }).click();
+  await page.reload();
+  await page.getByRole('tab', { name: /^Performance/ }).click();
+  await expect(controls.getByRole('button', { name: 'Blocking tasks', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(controls.getByRole('button', { name: 'In order', exact: true })).toBeVisible();
+});
+
 test('invalid link filters are ignored and removing the link state restores unfiltered results', async ({ page }) => {
   const invalid = new URL(url());
   invalid.searchParams.set('filters', '{broken');
