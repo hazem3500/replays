@@ -27,6 +27,21 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('Console shares one search and keeps its query in single view', async ({ page }) => {
+  await openReplay(page, url());
+  await page.getByRole('tab', { name: /^Console/ }).click();
+  const search = page.getByRole('searchbox', { name: 'Search messages', exact: true });
+  await expect(search).toHaveCount(1);
+  await search.fill('coupon');
+  await expect(page.getByTestId('split-column')).toHaveCount(2);
+  await expect(page.locator('.compare-result-count').first()).toContainText('messages');
+  await expect(page.locator('[data-testid="split-column"] .np-toolbar')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Single', exact: true }).click();
+  await expect(search).toHaveValue('coupon');
+  await page.getByRole('radio', { name: 'Grid', exact: true }).click();
+  await expect(search).toHaveValue('coupon');
+});
+
 test('invalid link filters are ignored and removing the link state restores unfiltered results', async ({ page }) => {
   const invalid = new URL(url());
   invalid.searchParams.set('filters', '{broken');

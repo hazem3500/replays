@@ -132,6 +132,7 @@ function SearchField({
       <span className="visually-hidden">{STRINGS.search}</span>
       <input
         type="search"
+        aria-label={STRINGS.search}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- why: the field appears because its button was pressed; focus belongs there.
         autoFocus={!restored}
         placeholder={STRINGS.placeholder}
