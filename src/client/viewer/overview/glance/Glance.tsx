@@ -5,7 +5,7 @@ import type { Playback } from '../../../player.ts';
 import { Answer, ContextLine } from './Answer.tsx';
 import type { GlanceSide } from './content.ts';
 import { Details, type DetailsTab } from './Details.tsx';
-import { heroHeight, type MeasuredRows, PINNED_METRICS, planFit, type RowHeights, tallestRows } from './fit.ts';
+import { heroHeight, type MeasuredRows, PINNED_METRICS, planFit, type RowHeights, rowsKey, tallestRows } from './fit.ts';
 import { Hero } from './Hero.tsx';
 import { type GlanceModel, glanceModel } from './model.ts';
 import { Numbers } from './Numbers.tsx';
@@ -88,7 +88,7 @@ export function OverviewGlance({
   const compared = sides.length > 1;
   const first = sides[0]?.id ?? '';
   const hasContext = compared || model.context.shared.length > 0;
-  const measured = useTallestRows(`${size.width} ${model.rows.map((row) => row.id).join(' ')}`);
+  const measured = useTallestRows(rowsKey(size.width, sides, model.rows));
   const { fit, live } = fitOf(model, sides.length, size, hasContext, measured.rows);
   const owner = stepOwner(model);
   const open = (tab: DetailsTab, context = false) => setDetails({ tab, context });
