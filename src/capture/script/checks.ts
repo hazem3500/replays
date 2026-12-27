@@ -1,9 +1,6 @@
-/** The parts of a recorded bundle the checks read; a full ReplayBundle fits. */
-export interface CheckedBundle {
-  readonly meta: { readonly duration: number };
-  readonly steps: readonly { readonly label: string; readonly at: number }[];
-  readonly network: readonly { readonly method: string; readonly url: string; readonly at: number }[];
-}
+import type { Locator } from 'playwright-core';
+
+import type { CaptureNetwork } from '../../shared/capture-profile.ts';
 import { type FocusMarker, networkMatcher } from '../../shared/run-focus.ts';
 import { isRecord } from '../../shared/validate.ts';
 import type {
@@ -14,10 +11,16 @@ import type {
   RequestCheckOptions,
   SideVerdict,
   TextCheckOptions,
-  TextLocator,
   TimingCheckOptions,
 } from './types.ts';
 import { until } from './waits.ts';
+
+/** The parts of a recorded bundle the checks read; a full ReplayBundle fits. */
+export interface CheckedBundle {
+  readonly meta: { readonly duration: number; readonly captured?: { readonly network?: CaptureNetwork } };
+  readonly steps: readonly { readonly label: string; readonly at: number }[];
+  readonly network: readonly { readonly method: string; readonly url: string; readonly at: number }[];
+}
 
 export interface PendingRequestCheck {
   readonly kind: 'requests';
@@ -42,6 +45,41 @@ export type PendingBundleCheck = PendingRequestCheck | PendingTimingCheck;
 export interface StepEndMark {
   readonly label: string;
   readonly at: number;
+  readonly startAt?: number;
+  readonly endAt?: number;
+  readonly barrierWaitMs?: number;
+}
+
+export interface CaseExpectOptions {
+  readonly ownsPage?: (page: unknown) => boolean;
+}
+
+interface LocatorLike {
+  textContent(options?: { timeout?: number }): Promise<string | null>;
+  page(): unknown;
+  evaluate: (...args: never[]) => unknown;
+  waitFor: (...args: never[]) => unknown;
+}
+
+function isLocatorLike(value: unknown): value is LocatorLike {
+  return (
+    isRecord(value) &&
+    typeof value.textContent === 'function' &&
+    typeof value.page === 'function' &&
+    typeof value.evaluate === 'function' &&
+    typeof value.waitFor === 'function'
+  );
+}
+
+function assertOwnedLocator(locator: unknown, ownsPage?: (page: unknown) => boolean): LocatorLike {
+  if (!isLocatorLike(locator)) {
+    throw new Error('expect.text requires a Playwright Locator (e.g. page.locator(...))');
+  }
+  const owner = locator.page();
+  if (!isRecord(owner) || (ownsPage && !ownsPage(owner))) {
+    throw new Error('expect.text locator must belong to a page owned by this case');
+  }
+  return locator;
 }
 
 export interface CaseExpectController {
@@ -94,7 +132,8 @@ function matchesText(actual: string, expected: string | RegExp, exact: boolean):
 /** The caller's label when it has text, else the default. */
 function labelOr(label: string | undefined, fallback: () => string): string {
   const trimmed = label?.trim();
-  return trimmed ? trimmed : fallback();
+  if (trimmed) return trimmed;
+  return fallback();
 }
 
 function defaultRequestLabel(pattern: string, options: RequestCheckOptions): string {
@@ -112,12 +151,12 @@ function formatExpectedTiming(max: number, min: number | undefined): string {
 }
 
 /** Creates the per-side `expect` API that collects live DOM assertions and post-capture network/timing checks. */
-export function createCaseExpect(): CaseExpectController {
+export function createCaseExpect(options: CaseExpectOptions = {}): CaseExpectController {
   const live: CheckResult[] = [];
   const pending: PendingBundleCheck[] = [];
 
   const expect: CaseExpect = {
-    requests(pattern: string, options: RequestCheckOptions = {}) {
+    requests(pattern: string, requestOptions: RequestCheckOptions = {}) {
       const trimmed = pattern.trim();
       if (!trimmed) throw new Error('expect.requests pattern must be non-empty');
       return {
@@ -126,24 +165,25 @@ export function createCaseExpect(): CaseExpectController {
           pending.push({
             kind: 'requests',
             pattern: trimmed,
-            label: labelOr(options.label, () => defaultRequestLabel(trimmed, options)),
+            label: labelOr(requestOptions.label, () => defaultRequestLabel(trimmed, requestOptions)),
             expected: normalized,
-            ...(options.from ? { from: options.from } : {}),
-            ...(options.to ? { to: options.to } : {}),
+            ...(requestOptions.from ? { from: requestOptions.from } : {}),
+            ...(requestOptions.to ? { to: requestOptions.to } : {}),
           });
         },
       };
     },
 
-    async text(locator: TextLocator, expected: string | RegExp, options: TextCheckOptions = {}) {
-      const exact = options.exact === true;
-      const timeout = options.timeout ?? 5000;
+    async text(locator: Locator, expected: string | RegExp, textOptions: TextCheckOptions = {}) {
+      const checked = assertOwnedLocator(locator, options.ownsPage);
+      const exact = textOptions.exact === true;
+      const timeout = textOptions.timeout ?? 5000;
       const expectedText = expected instanceof RegExp ? expected.toString() : expected;
-      const label = labelOr(options.label, () => `text matches ${expectedText}`);
+      const label = labelOr(textOptions.label, () => `text matches ${expectedText}`);
       let lastActual: string | null = null;
       let passed = false;
       const readText = async () => {
-        const text = await locator.textContent({ timeout: Math.min(1000, Math.max(100, timeout)) });
+        const text = await checked.textContent({ timeout: Math.min(1000, Math.max(100, timeout)) });
         lastActual = text;
         return text !== null && matchesText(text, expected, exact);
       };
@@ -163,19 +203,24 @@ export function createCaseExpect(): CaseExpectController {
       });
     },
 
-    timing(fromStep: string, toStep: string, options: TimingCheckOptions) {
+    timing(fromStep: string, toStep: string, timingOptions: TimingCheckOptions) {
       if (!fromStep.trim() || !toStep.trim()) throw new Error('expect.timing requires non-empty step labels');
-      if (!Number.isFinite(options.max) || options.max < 0) throw new Error('expect.timing max must be a non-negative number');
-      if (options.min !== undefined && (!Number.isFinite(options.min) || options.min < 0 || options.min > options.max)) {
+      if (!Number.isFinite(timingOptions.max) || timingOptions.max < 0) {
+        throw new Error('expect.timing max must be a non-negative number');
+      }
+      if (
+        timingOptions.min !== undefined &&
+        (!Number.isFinite(timingOptions.min) || timingOptions.min < 0 || timingOptions.min > timingOptions.max)
+      ) {
         throw new Error('expect.timing min must be a non-negative number no greater than max');
       }
       pending.push({
         kind: 'timing',
         fromStep,
         toStep,
-        max: options.max,
-        label: labelOr(options.label, () => defaultTimingLabel(fromStep, toStep)),
-        ...(options.min === undefined ? {} : { min: options.min }),
+        max: timingOptions.max,
+        label: labelOr(timingOptions.label, () => defaultTimingLabel(fromStep, toStep)),
+        ...(timingOptions.min === undefined ? {} : { min: timingOptions.min }),
       });
     },
   };
@@ -187,42 +232,90 @@ export function createCaseExpect(): CaseExpectController {
   };
 }
 
-function evaluateRequestCheck(bundle: CheckedBundle, check: PendingRequestCheck): CheckResult {
-  const steps = bundle.steps.toSorted((a, b) => a.at - b.at);
-  const fromStep = check.from ? steps.find((step) => step.label === check.from) : undefined;
-  const toStep = check.to ? steps.find((step) => step.label === check.to) : undefined;
-  const expected = formatCountExpectation(check.expected);
-  const meta = {
+function resolveRequestUpperBound(
+  bundle: CheckedBundle,
+  steps: readonly { readonly label: string; readonly at: number }[],
+  check: PendingRequestCheck,
+  stepEnds: readonly StepEndMark[],
+): { readonly at: number; readonly inclusive: boolean } | undefined {
+  if (!check.to) return undefined;
+  if (check.from && check.from === check.to) {
+    const endMark = stepEnds.find((mark) => mark.label === check.from);
+    if (endMark) return { at: endMark.at, inclusive: true };
+    const fromIndex = steps.findIndex((step) => step.label === check.from);
+    const nextStep = fromIndex >= 0 ? steps[fromIndex + 1] : undefined;
+    if (nextStep) return { at: nextStep.at, inclusive: false };
+    return { at: bundle.meta.duration, inclusive: true };
+  }
+  const toStep = steps.find((step) => step.label === check.to);
+  return toStep ? { at: toStep.at, inclusive: false } : undefined;
+}
+
+function failedRequestCheck(check: PendingRequestCheck, expected: string, detail: string, actual?: number): CheckResult {
+  return {
+    kind: 'requests',
+    label: check.label,
+    pass: false,
+    ...(actual === undefined ? {} : { actual }),
+    expected,
+    detail,
     pattern: check.pattern,
     ...(check.from ? { fromStep: check.from } : {}),
     ...(check.to ? { toStep: check.to } : {}),
   };
-  if (check.from && !fromStep) {
-    return {
-      kind: 'requests',
-      label: check.label,
-      pass: false,
-      actual: 0,
-      expected,
-      detail: `step "${check.from}" was not recorded`,
-      ...meta,
+}
+
+type RequestWindow =
+  | { readonly ok: false; readonly detail: string }
+  | {
+      readonly ok: true;
+      readonly lowerAt?: number;
+      readonly upper?: { readonly at: number; readonly inclusive: boolean };
     };
+
+type SortedStep = { readonly label: string; readonly at: number };
+
+/** Index and step for `label` in the sorted steps, or index -1 when absent or no label was given. */
+function findStep(steps: readonly SortedStep[], label: string | undefined): { readonly index: number; readonly step?: SortedStep } {
+  const index = label ? steps.findIndex((step) => step.label === label) : -1;
+  const step = index >= 0 ? steps[index] : undefined;
+  return step ? { index, step } : { index: -1 };
+}
+
+function missingStep(check: PendingRequestCheck, from: { readonly step?: SortedStep }, to: { readonly step?: SortedStep }) {
+  if (check.from && !from.step) return `step "${check.from}" was not recorded`;
+  if (check.to && !to.step) return `step "${check.to}" was not recorded`;
+  return undefined;
+}
+
+function resolveRequestWindow(bundle: CheckedBundle, check: PendingRequestCheck, stepEnds: readonly StepEndMark[]): RequestWindow {
+  const steps = bundle.steps.toSorted((a, b) => a.at - b.at);
+  const from = findStep(steps, check.from);
+  const to = findStep(steps, check.to);
+  const missing = missingStep(check, from, to);
+  if (missing) return { ok: false, detail: missing };
+  const upper = resolveRequestUpperBound(bundle, steps, check, stepEnds);
+  const fromStep = from.step;
+  const inverted =
+    fromStep !== undefined &&
+    upper !== undefined &&
+    (upper.at < fromStep.at || (check.from !== check.to && to.index >= 0 && to.index < from.index));
+  if (inverted) return { ok: false, detail: `step "${check.to}" occurred before "${check.from}"` };
+  return { ok: true, ...(fromStep ? { lowerAt: fromStep.at } : {}), ...(upper ? { upper } : {}) };
+}
+
+function evaluateRequestCheck(bundle: CheckedBundle, check: PendingRequestCheck, stepEnds: readonly StepEndMark[]): CheckResult {
+  const expected = formatCountExpectation(check.expected);
+  if (bundle.meta.captured?.network === 'off') {
+    return failedRequestCheck(check, expected, 'network capture is off (--network off); cannot verify expect.requests checks');
   }
-  if (check.to && !toStep) {
-    return {
-      kind: 'requests',
-      label: check.label,
-      pass: false,
-      actual: 0,
-      expected,
-      detail: `step "${check.to}" was not recorded`,
-      ...meta,
-    };
-  }
+  const window = resolveRequestWindow(bundle, check, stepEnds);
+  if (!window.ok) return failedRequestCheck(check, expected, window.detail, 0);
+
   const matcher = networkMatcher(check.pattern);
   const actual = bundle.network.filter((entry) => {
-    if (fromStep && entry.at < fromStep.at) return false;
-    if (toStep && entry.at >= toStep.at) return false;
+    if (window.lowerAt !== undefined && entry.at < window.lowerAt) return false;
+    if (window.upper && (window.upper.inclusive ? entry.at > window.upper.at : entry.at >= window.upper.at)) return false;
     return matcher({ method: entry.method, url: entry.url });
   }).length;
   const pass = matchesCount(actual, check.expected);
@@ -233,40 +326,69 @@ function evaluateRequestCheck(bundle: CheckedBundle, check: PendingRequestCheck)
     actual,
     expected,
     ...(pass ? {} : { detail: `expected ${expected} matching requests, got ${actual}` }),
-    ...meta,
+    pattern: check.pattern,
+    ...(check.from ? { fromStep: check.from } : {}),
+    ...(check.to ? { toStep: check.to } : {}),
   };
 }
 
-function evaluateTimingCheck(bundle: CheckedBundle, check: PendingTimingCheck, stepEnds: readonly StepEndMark[]): CheckResult {
+function barrierWaitBetween(
+  steps: readonly { readonly label: string; readonly at: number }[],
+  startIndex: number,
+  endIndex: number,
+  stepEnds: readonly StepEndMark[],
+): number {
+  let total = 0;
+  for (let index = startIndex + 1; index <= endIndex; index += 1) {
+    const label = steps[index]?.label;
+    if (!label) continue;
+    total += stepEnds.find((mark) => mark.label === label)?.barrierWaitMs ?? 0;
+  }
+  return total;
+}
+
+type TimingWindow =
+  | { readonly ok: false; readonly detail: string }
+  | { readonly ok: true; readonly startAt: number; readonly endAt: number; readonly barrierWait: number };
+
+function sameStepTimingWindow(
+  bundle: CheckedBundle,
+  check: PendingTimingCheck,
+  steps: readonly SortedStep[],
+  startIndex: number,
+  startAt: number,
+  startMark: StepEndMark | undefined,
+): TimingWindow {
+  const endAt = startMark?.endAt ?? startMark?.at ?? steps[startIndex + 1]?.at ?? bundle.meta.duration;
+  if (endAt < startAt) return { ok: false, detail: `step "${check.toStep}" occurred before "${check.fromStep}"` };
+  return { ok: true, startAt, endAt, barrierWait: 0 };
+}
+
+function resolveTimingWindow(bundle: CheckedBundle, check: PendingTimingCheck, stepEnds: readonly StepEndMark[]): TimingWindow {
   const steps = bundle.steps.toSorted((a, b) => a.at - b.at);
-  const startIndex = steps.findIndex((step) => step.label === check.fromStep);
-  const startStep = startIndex >= 0 ? steps[startIndex] : undefined;
+  const start = findStep(steps, check.fromStep);
+  if (!start.step) return { ok: false, detail: `step "${check.fromStep}" was not recorded` };
+
+  const startMark = stepEnds.find((mark) => mark.label === check.fromStep);
+  const startAt = startMark?.startAt ?? start.step.at;
+  if (check.fromStep === check.toStep) return sameStepTimingWindow(bundle, check, steps, start.index, startAt, startMark);
+
+  const end = findStep(steps, check.toStep);
+  if (!end.step) return { ok: false, detail: `step "${check.toStep}" was not recorded` };
+  const endAt = stepEnds.find((mark) => mark.label === check.toStep)?.startAt ?? end.step.at;
+  if (endAt < startAt || end.index < start.index) {
+    return { ok: false, detail: `step "${check.toStep}" occurred before "${check.fromStep}"` };
+  }
+  return { ok: true, startAt, endAt, barrierWait: barrierWaitBetween(steps, start.index, end.index, stepEnds) };
+}
+
+function evaluateTimingCheck(bundle: CheckedBundle, check: PendingTimingCheck, stepEnds: readonly StepEndMark[]): CheckResult {
   const expected = formatExpectedTiming(check.max, check.min);
   const meta = { fromStep: check.fromStep, toStep: check.toStep };
-  if (!startStep) {
-    return { kind: 'timing', label: check.label, pass: false, expected, detail: `step "${check.fromStep}" was not recorded`, ...meta };
-  }
-  let endAt: number | undefined;
-  if (check.fromStep === check.toStep) {
-    endAt = stepEnds.find((mark) => mark.label === check.fromStep)?.at ?? steps[startIndex + 1]?.at ?? bundle.meta.duration;
-  } else {
-    const endStep = steps.find((step) => step.label === check.toStep);
-    if (!endStep) {
-      return { kind: 'timing', label: check.label, pass: false, expected, detail: `step "${check.toStep}" was not recorded`, ...meta };
-    }
-    endAt = endStep.at;
-  }
-  if (endAt < startStep.at) {
-    return {
-      kind: 'timing',
-      label: check.label,
-      pass: false,
-      expected,
-      detail: `step "${check.toStep}" occurred before "${check.fromStep}"`,
-      ...meta,
-    };
-  }
-  const elapsed = Math.round(endAt - startStep.at);
+  const window = resolveTimingWindow(bundle, check, stepEnds);
+  if (!window.ok) return { kind: 'timing', label: check.label, pass: false, expected, detail: window.detail, ...meta };
+
+  const elapsed = Math.max(0, Math.round(window.endAt - window.startAt - window.barrierWait));
   const pass = elapsed <= check.max && (check.min === undefined || elapsed >= check.min);
   return {
     kind: 'timing',
@@ -286,7 +408,7 @@ export function evaluateBundleChecks(
   stepEnds: readonly StepEndMark[] = [],
 ): CheckResult[] {
   return pending.map((check) =>
-    check.kind === 'requests' ? evaluateRequestCheck(bundle, check) : evaluateTimingCheck(bundle, check, stepEnds),
+    check.kind === 'requests' ? evaluateRequestCheck(bundle, check, stepEnds) : evaluateTimingCheck(bundle, check, stepEnds),
   );
 }
 

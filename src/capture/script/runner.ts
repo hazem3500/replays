@@ -3,19 +3,30 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
+import type { Browser } from 'playwright-core';
+
+import type { RedactionRules } from '../../shared/redaction.ts';
 import { isRecord } from '../../shared/validate.ts';
 import { connect } from '../../suite/connection.ts';
 import { assertCaptureUrl } from '../capture-steps.ts';
 import { loadCaptureRedaction } from '../capture.ts';
 import { launchChromium } from '../drivers/playwright.ts';
-import { readStateFile } from '../drivers/storage-state.ts';
 import { findFfmpeg, NO_FFMPEG_MESSAGE } from '../drivers/system-tools.ts';
 import { StepBarrier } from './barrier.ts';
-import { extractStateSecrets, sanitizeRunResult } from './redact.ts';
+import { redactOutputText, sanitizeRunResult } from './redact.ts';
 import { scheduleCases } from './scheduler.ts';
-import { runSingleSide, slugId, type HelperFactory, type StateStore } from './side-runner.ts';
+import {
+  beginSideSlot,
+  createStateStore,
+  loadStateFileSecrets,
+  runSingleSide,
+  slugId,
+  type HelperFactory,
+  type SideRunContext,
+  type StateStore,
+} from './side-runner.ts';
 import { SuiteSync, type UploadConfig } from './suite-sync.ts';
-import type { CaseRunResult, RecordingCase, RecordingSpec, RunScriptOptions, RunScriptResult, SideTarget } from './types.ts';
+import type { CaseRunResult, RecordingCase, RecordingSpec, RunScriptOptions, RunScriptResult, SideRunResult, SideTarget } from './types.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -57,17 +68,11 @@ export function resolveSideTargets(
 }
 
 async function loadStateStore(options: Pick<RunScriptOptions, 'defaultState' | 'sessionStates'>): Promise<StateStore> {
-  const secrets = new Set<string>();
-  const inspect = async (path: string) => {
-    const verified = await readStateFile(path);
-    const parsed: unknown = JSON.parse(await readFile(verified, 'utf8'));
-    for (const secret of extractStateSecrets(parsed)) secrets.add(secret);
-    return verified;
-  };
-  const defaultState = options.defaultState ? await inspect(options.defaultState) : undefined;
+  const store = createStateStore();
+  const defaultState = options.defaultState ? await loadStateFileSecrets(options.defaultState, store) : undefined;
   const named: Record<string, string> = {};
-  for (const [key, path] of Object.entries(options.sessionStates)) named[key] = await inspect(path);
-  return { ...(defaultState ? { defaultState } : {}), named, secrets: [...secrets] };
+  for (const [key, path] of Object.entries(options.sessionStates)) named[key] = await loadStateFileSecrets(path, store);
+  return createStateStore({ ...(defaultState ? { defaultState } : {}), named, secrets: store.secrets });
 }
 
 async function ensureFfmpeg(env: NodeJS.ProcessEnv): Promise<string> {
@@ -88,29 +93,108 @@ function selectCases(spec: RecordingSpec, only: readonly string[]): RecordingCas
   return spec.cases.filter((item) => wanted.has(item.id));
 }
 
-function isCaseResult(entry: unknown): entry is CaseRunResult {
-  return isRecord(entry) && typeof entry.id === 'string' && Array.isArray(entry.sides);
+function isSideResult(entry: unknown): entry is SideRunResult {
+  return isRecord(entry) && typeof entry.side === 'string' && (entry.verdict === 'passed' || entry.verdict === 'failed');
 }
 
-async function mergePreviousResult(outputRoot: string, updated: readonly CaseRunResult[], spec: RecordingSpec): Promise<CaseRunResult[]> {
+function isCaseResult(entry: unknown): entry is CaseRunResult {
+  return isRecord(entry) && typeof entry.id === 'string' && Array.isArray(entry.sides) && entry.sides.every(isSideResult);
+}
+
+interface PreviousRunSnapshot {
+  readonly cases: CaseRunResult[];
+  readonly sides: string[];
+}
+
+async function readPreviousResult(outputRoot: string): Promise<PreviousRunSnapshot | undefined> {
   const resultPath = join(outputRoot, 'result.json');
   const existingText = await readFile(resultPath, 'utf8').catch(() => null);
-  if (!existingText) return [...updated];
+  if (!existingText) return undefined;
   try {
     const parsed: unknown = JSON.parse(existingText);
-    if (!isRecord(parsed) || !Array.isArray(parsed.cases)) return [...updated];
-    const byId = new Map<string, CaseRunResult>();
-    for (const entry of parsed.cases) {
-      if (isCaseResult(entry)) byId.set(entry.id, entry);
+    if (!isRecord(parsed) || !Array.isArray(parsed.cases)) return undefined;
+    const cases = parsed.cases.filter(isCaseResult);
+    const sideSet = new Set<string>();
+    if (Array.isArray(parsed.sides)) {
+      for (const side of parsed.sides) {
+        if (typeof side === 'string') sideSet.add(side);
+      }
     }
-    for (const item of updated) byId.set(item.id, item);
-    return spec.cases.flatMap((definition) => {
-      const found = byId.get(definition.id);
-      return found ? [found] : [];
-    });
+    for (const item of cases) {
+      for (const side of item.sides) sideSet.add(side.side);
+    }
+    return { cases, sides: [...sideSet] };
   } catch {
-    return [...updated];
+    return undefined;
   }
+}
+
+/** Collects every side name known to this script, CLI flags, suite or previous run so single-side re-runs keep `${id}-${side}`. */
+export function collectKnownSides(params: {
+  readonly activeSides: readonly SideTarget[];
+  readonly spec: Pick<RecordingSpec, 'sides'>;
+  readonly origins: Readonly<Record<string, string>>;
+  readonly suiteTargets?: readonly string[];
+  readonly previousSides?: readonly string[];
+}): string[] {
+  const known = new Set<string>();
+  for (const side of params.previousSides ?? []) known.add(side);
+  for (const side of Object.keys(params.spec.sides ?? {})) known.add(side);
+  for (const side of Object.keys(params.origins)) known.add(side);
+  for (const side of params.suiteTargets ?? []) known.add(side);
+  for (const side of params.activeSides) known.add(side.name);
+  return [...known];
+}
+
+function mergeOneCase(prev: CaseRunResult, next: CaseRunResult, sideOrder: readonly string[]): CaseRunResult {
+  const bySide = new Map<string, SideRunResult>();
+  for (const side of prev.sides) bySide.set(side.side, side);
+  for (const side of next.sides) bySide.set(side.side, side);
+  const orderedNames = [...new Set([...sideOrder, ...prev.sides.map((side) => side.side), ...next.sides.map((side) => side.side)])];
+  const mergedSides = orderedNames.flatMap((name) => {
+    const found = bySide.get(name);
+    return found ? [found] : [];
+  });
+  const verdict = mergedSides.every((side) => side.verdict === 'passed') ? 'passed' : 'failed';
+  return {
+    id: next.id,
+    title: next.title,
+    timing: next.timing,
+    verdict,
+    sides: mergedSides,
+    ...(next.error ? { error: next.error } : {}),
+  };
+}
+
+/** Merges updated case/side results into a prior run snapshot per side and recomputes each merged case's verdict. */
+export function mergeCaseResults(
+  previous: readonly CaseRunResult[],
+  updated: readonly CaseRunResult[],
+  spec: Pick<RecordingSpec, 'cases'>,
+  sideOrder: readonly string[] = [],
+): CaseRunResult[] {
+  const byId = new Map<string, CaseRunResult>();
+  for (const entry of previous) byId.set(entry.id, entry);
+  for (const item of updated) {
+    const prior = byId.get(item.id);
+    byId.set(item.id, prior ? mergeOneCase(prior, item, sideOrder) : item);
+  }
+  return spec.cases.flatMap((definition) => {
+    const found = byId.get(definition.id);
+    return found ? [found] : [];
+  });
+}
+
+function collectMergedSideNames(cases: readonly CaseRunResult[], knownSides: readonly string[]): string[] {
+  const present = new Set<string>();
+  for (const item of cases) {
+    for (const side of item.sides) present.add(side.side);
+  }
+  const ordered = knownSides.filter((side) => present.has(side));
+  for (const side of present) {
+    if (!ordered.includes(side)) ordered.push(side);
+  }
+  return ordered;
 }
 
 function uploadConfig(options: RunScriptOptions): UploadConfig {
@@ -153,6 +237,137 @@ async function createSuiteSync(
   return sync;
 }
 
+export interface RunCaseSidesParams {
+  readonly browser: Browser;
+  readonly spec: RecordingSpec;
+  readonly item: RecordingCase;
+  readonly sides: readonly SideTarget[];
+  readonly singleSide: boolean;
+  readonly options: RunScriptOptions;
+  readonly outputRoot: string;
+  readonly suiteId: string;
+  readonly states: StateStore;
+  readonly redaction?: RedactionRules;
+  readonly ffmpeg?: string;
+  readonly suiteSync?: SuiteSync;
+  readonly helperFactory?: HelperFactory;
+  readonly barrierTimeoutMs?: number;
+  readonly runSide?: (ctx: SideRunContext) => Promise<SideRunResult>;
+}
+
+/** A failed side result whose error text is redacted before it reaches local output or the suite. */
+function failedSide(target: SideTarget, error: unknown, secrets: readonly string[], redaction?: RedactionRules): SideRunResult {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    side: target.name,
+    origin: target.origin,
+    verdict: 'failed',
+    steps: 0,
+    checks: [],
+    warnings: [],
+    error: redactOutputText(message, secrets, redaction),
+  };
+}
+
+/**
+ * Resolves suite slots for every side before creating the lockstep barrier so skipped or failed-setup sides never
+ * block peers, and waits for every active side's cleanup to finish before returning.
+ */
+export async function runCaseSides(params: RunCaseSidesParams): Promise<CaseRunResult> {
+  const { item, sides, singleSide, options, states, redaction, suiteSync } = params;
+  const retry = options.only.length > 0 || options.rerecord;
+  const outcomes = await Promise.all(
+    sides.map(async (target) => {
+      try {
+        return {
+          target,
+          outcome: await beginSideSlot({
+            item,
+            target,
+            singleSide,
+            retry,
+            states,
+            ...(suiteSync ? { suiteSync } : {}),
+            ...(redaction ? { redaction } : {}),
+          }),
+        };
+      } catch (error) {
+        return { target, outcome: { kind: 'failed' as const, result: failedSide(target, error, states.secrets, redaction) } };
+      }
+    }),
+  );
+
+  const ready = outcomes.filter((entry) => entry.outcome.kind === 'ready');
+  const barrier = new StepBarrier(
+    ready.map((entry) => entry.target.name),
+    params.barrierTimeoutMs,
+  );
+  const executeSide = params.runSide ?? runSingleSide;
+  const ranBySide = new Map<string, SideRunResult>();
+  await Promise.all(
+    ready.map(async ({ target, outcome }) => {
+      if (outcome.kind !== 'ready') return;
+      try {
+        const result = await executeSide({
+          browser: params.browser,
+          spec: params.spec,
+          item,
+          target,
+          singleSide,
+          options,
+          outputRoot: params.outputRoot,
+          suiteId: params.suiteId,
+          states,
+          barrier,
+          slotResolved: true,
+          ...(outcome.slot ? { slot: outcome.slot } : {}),
+          ...(redaction ? { redaction } : {}),
+          ...(params.ffmpeg ? { ffmpeg: params.ffmpeg } : {}),
+          ...(suiteSync ? { suiteSync } : {}),
+          ...(params.helperFactory ? { helperFactory: params.helperFactory } : {}),
+        });
+        ranBySide.set(target.name, result);
+      } catch (error) {
+        barrier.leave(target.name, error);
+        ranBySide.set(target.name, failedSide(target, error, states.secrets, redaction));
+      }
+    }),
+  );
+
+  const sideResults = outcomes.map(({ target, outcome }) =>
+    outcome.kind === 'ready' ? (ranBySide.get(target.name) ?? failedSide(target, 'missing side result', [])) : outcome.result,
+  );
+  const verdict = sideResults.every((side) => side.verdict === 'passed') ? 'passed' : 'failed';
+  return { id: item.id, title: item.title, timing: item.timing === true, verdict, sides: sideResults };
+}
+
+function assembleRunResult(params: {
+  readonly spec: RecordingSpec;
+  readonly options: RunScriptOptions;
+  readonly sides: readonly SideTarget[];
+  readonly knownSides: readonly string[];
+  readonly previous?: PreviousRunSnapshot;
+  readonly executed: readonly CaseRunResult[];
+  readonly suiteId: string;
+  readonly suiteSync?: SuiteSync;
+  readonly outputRoot: string;
+}): RunScriptResult {
+  const { spec, options, sides, knownSides, previous, executed, suiteId, suiteSync, outputRoot } = params;
+  const partialRun = options.only.length > 0 || sides.length < knownSides.length;
+  const merged = partialRun && previous ? mergeCaseResults(previous.cases, executed, spec, knownSides) : [...executed];
+  const mergedSides = partialRun && previous ? collectMergedSideNames(merged, knownSides) : sides.map((side) => side.name);
+  const warnings = merged.flatMap((item) => item.sides.flatMap((side) => side.warnings.map((w) => `${item.id}/${side.side}: ${w}`)));
+  return {
+    success: merged.every((item) => item.verdict === 'passed'),
+    title: spec.title,
+    ...(suiteSync || options.suiteId ? { suite: { id: suiteId, ...(suiteSync ? { url: suiteSync.url } : {}) } } : {}),
+    sides: mergedSides,
+    output: outputRoot,
+    cases: merged,
+    warnings,
+  };
+}
+
 /** Executes a loaded recording script across configured sides, writing replays and optional suite updates. */
 export async function runRecordingScript(
   spec: RecordingSpec,
@@ -166,53 +381,54 @@ export async function runRecordingScript(
   const outputRoot = resolve(options.output ?? join('replays-run', suiteId));
   await mkdir(outputRoot, { recursive: true });
 
+  const previous = await readPreviousResult(outputRoot);
   const states = await loadStateStore(options);
   const redaction = await loadCaptureRedaction({ ...(options.configFile ? { configFile: options.configFile } : {}), env });
   const ffmpeg = options.video ? await ensureFfmpeg(env) : undefined;
   const suiteSync = await createSuiteSync(spec, options, suiteId, sides);
+  const knownSides = collectKnownSides({
+    activeSides: sides,
+    spec,
+    origins: options.origins,
+    ...(suiteSync ? { suiteTargets: suiteSync.knownTargets() } : {}),
+    ...(previous ? { previousSides: previous.sides } : {}),
+  });
+  const singleSide = knownSides.length <= 1;
 
   const browser = await launchChromium({ headless: !options.headed }, env);
   try {
     const executed = await scheduleCases(selected, options.concurrency, async (item): Promise<CaseRunResult> => {
       deps.onCaseStart?.(item);
-      const barrier = new StepBarrier(sides.map((side) => side.name));
-      const sideResults = await Promise.all(
-        sides.map((target) =>
-          runSingleSide({
-            browser,
-            spec,
-            item,
-            target,
-            singleSide: sides.length === 1,
-            options,
-            outputRoot,
-            suiteId,
-            states,
-            barrier,
-            ...(redaction ? { redaction } : {}),
-            ...(ffmpeg ? { ffmpeg } : {}),
-            ...(suiteSync ? { suiteSync } : {}),
-            ...(deps.helperFactory ? { helperFactory: deps.helperFactory } : {}),
-          }),
-        ),
-      );
-      const verdict = sideResults.every((side) => side.verdict === 'passed') ? 'passed' : 'failed';
-      const result: CaseRunResult = { id: item.id, title: item.title, timing: item.timing === true, verdict, sides: sideResults };
+      const result = await runCaseSides({
+        browser,
+        spec,
+        item,
+        sides,
+        singleSide,
+        options,
+        outputRoot,
+        suiteId,
+        states,
+        ...(redaction ? { redaction } : {}),
+        ...(ffmpeg ? { ffmpeg } : {}),
+        ...(suiteSync ? { suiteSync } : {}),
+        ...(deps.helperFactory ? { helperFactory: deps.helperFactory } : {}),
+      });
       deps.onCaseFinish?.(result);
       return result;
     });
 
-    const merged = options.only.length ? await mergePreviousResult(outputRoot, executed, spec) : executed;
-    const warnings = merged.flatMap((item) => item.sides.flatMap((side) => side.warnings.map((w) => `${item.id}/${side.side}: ${w}`)));
-    const rawResult: RunScriptResult = {
-      success: executed.every((item) => item.verdict === 'passed'),
-      title: spec.title,
-      ...(suiteSync || options.suiteId ? { suite: { id: suiteId, ...(suiteSync ? { url: suiteSync.url } : {}) } } : {}),
-      sides: sides.map((side) => side.name),
-      output: outputRoot,
-      cases: merged,
-      warnings,
-    };
+    const rawResult = assembleRunResult({
+      spec,
+      options,
+      sides,
+      knownSides,
+      executed,
+      suiteId,
+      outputRoot,
+      ...(previous ? { previous } : {}),
+      ...(suiteSync ? { suiteSync } : {}),
+    });
     const clean = sanitizeRunResult(rawResult, states.secrets, redaction);
     await writeFile(join(outputRoot, 'result.json'), `${JSON.stringify(clean, null, 2)}\n`);
     return clean;

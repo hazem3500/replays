@@ -46,6 +46,13 @@ export interface RunFinishInput {
   readonly measure?: string;
   readonly measureMs?: number;
   readonly error?: string;
+  readonly redact?: (text: string) => string;
+}
+
+/** The parts of a suite that decide a run's slot. */
+export interface SuiteRuns {
+  readonly id: string;
+  readonly runs: ReadonlyArray<{ readonly id: string; readonly status: ReviewRunStatus; readonly replayId?: string }>;
 }
 
 /**
@@ -53,12 +60,6 @@ export interface RunFinishInput {
  * already-passed run unless retrying, and allocates the next attempt id inside the same suite when a prior attempt is
  * already terminal on the server (the server keeps terminal runs immutable).
  */
-/** The parts of a suite that decide a run's slot. */
-export interface SuiteRuns {
-  readonly id: string;
-  readonly runs: ReadonlyArray<{ readonly id: string; readonly status: ReviewRunStatus; readonly replayId?: string }>;
-}
-
 export function resolveRunSlot(suite: SuiteRuns, baseRunId: string, options: { readonly retry: boolean }): RunSlot {
   const existing = suite.runs.find((run) => run.id === baseRunId);
   if (!existing || !isTerminal(existing.status)) {
@@ -80,7 +81,7 @@ export function resolveRunSlot(suite: SuiteRuns, baseRunId: string, options: { r
 }
 
 /** Formats check results into the plain-text run summary shown in the suite viewer. */
-export function formatRunSummary(checks: readonly CheckResult[], error?: string): string | undefined {
+export function formatRunSummary(checks: readonly CheckResult[], error?: string, redact?: (text: string) => string): string | undefined {
   const lines: string[] = [];
   if (error) lines.push(`Error: ${error}`);
   for (const check of checks) {
@@ -89,8 +90,10 @@ export function formatRunSummary(checks: readonly CheckResult[], error?: string)
     const detail = !check.pass && check.detail ? `: ${check.detail}` : '';
     lines.push(`- ${mark} ${check.label}${actual}${detail}`);
   }
-  const text = lines.join('\n').trim();
-  return text ? text.slice(0, MAX_SUMMARY_LENGTH) : undefined;
+  const raw = lines.join('\n').trim();
+  if (!raw) return undefined;
+  const clean = redact ? redact(raw) : raw;
+  return clean.slice(0, MAX_SUMMARY_LENGTH);
 }
 
 /**
@@ -116,6 +119,17 @@ export class SuiteSync {
 
   get url(): string {
     return suiteUrl(this.connection.server, this.meta.id);
+  }
+
+  /** Returns all distinct target/side names already recorded on the registered suite (baseline and existing runs). */
+  knownTargets(): string[] {
+    if (!this.suite) return [];
+    const targets = new Set<string>();
+    if (this.suite.baseline) targets.add(this.suite.baseline);
+    for (const run of this.suite.runs) {
+      if (run.target) targets.add(run.target);
+    }
+    return [...targets];
   }
 
   private serialized<T>(task: () => Promise<T>): Promise<T> {
@@ -177,7 +191,7 @@ export class SuiteSync {
       if (!current) throw new Error(`suite ${this.meta.id} is not registered`);
       const uploadedUrl =
         input.bundle && input.outputDir ? await this.uploadReplay(current, input.runId, input.bundle, input.outputDir) : undefined;
-      const summary = formatRunSummary(input.checks, input.error);
+      const summary = formatRunSummary(input.checks, input.error, input.redact);
       const updated = await putRun(
         this.connection.api,
         current,

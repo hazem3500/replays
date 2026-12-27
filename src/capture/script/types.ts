@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from 'playwright-core';
+import type { BrowserContext, Locator, Page } from 'playwright-core';
 
 import type { CaptureNetwork } from '../../shared/capture-profile.ts';
 import type { ReplayPerson } from '../../shared/people.ts';
@@ -42,11 +42,6 @@ export interface SessionOptions {
   readonly viewport?: { readonly width: number; readonly height: number };
 }
 
-/** Structural subset of Playwright's Locator used by `expect.text`, so both real locators and test doubles fit. */
-export interface TextLocator {
-  textContent(options?: { timeout?: number }): Promise<string | null>;
-}
-
 /** A separate browser context (for example a second signed-in user) outside the primary recording track. */
 export interface SecondarySession {
   readonly name: string;
@@ -64,7 +59,7 @@ export interface RequestCheckBuilder {
 /** Declarative checks that determine a run's pass or fail verdict. */
 export interface CaseExpect {
   requests(pattern: string, options?: RequestCheckOptions): RequestCheckBuilder;
-  text(locator: TextLocator, expected: string | RegExp, options?: TextCheckOptions): Promise<void>;
+  text(locator: Locator, expected: string | RegExp, options?: TextCheckOptions): Promise<void>;
   timing(fromStep: string, toStep: string, options: TimingCheckOptions): void;
 }
 

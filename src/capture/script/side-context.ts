@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Browser, Page } from 'playwright-core';
@@ -9,20 +9,38 @@ import type { EpochStep } from '../agent-bundle.ts';
 import { assertCaptureUrl } from '../capture-steps.ts';
 import { parseViewport } from '../capture.ts';
 import { readStateFile } from '../drivers/storage-state.ts';
+import { sanitizeUrl } from '../sanitize.ts';
 import type { RecorderSession } from '../session.ts';
 import type { StepBarrier } from './barrier.ts';
 import type { createCaseExpect } from './checks.ts';
-import { redactOutputText } from './redact.ts';
-import type { SuiteSync } from './suite-sync.ts';
-import type { CaseContext, RecordingCase, RecordingSpec, RunScriptOptions, SecondarySession, SetupContext, SideTarget } from './types.ts';
+import { extractStateSecrets, redactOutputText } from './redact.ts';
+import type { RunSlot, SuiteSync } from './suite-sync.ts';
+import type {
+  CaseContext,
+  RecordingCase,
+  RecordingSpec,
+  RunScriptOptions,
+  SecondarySession,
+  SetupContext,
+  SideRunResult,
+  SideTarget,
+} from './types.ts';
 import { guardWaitForTimeout, until } from './waits.ts';
 
 export type HelperFactory = (page: Page, origin: string) => Record<string, unknown>;
+
+export interface StepEpochRecord {
+  readonly label: string;
+  readonly startEpoch: number;
+  readonly epoch: number;
+  readonly barrierWaitMs: number;
+}
 
 export interface StateStore {
   readonly defaultState?: string;
   readonly named: Readonly<Record<string, string>>;
   readonly secrets: readonly string[];
+  addSecrets(values: readonly string[]): void;
 }
 
 export interface SideRunContext {
@@ -36,10 +54,115 @@ export interface SideRunContext {
   readonly suiteId: string;
   readonly states: StateStore;
   readonly barrier: StepBarrier;
+  readonly slot?: RunSlot;
+  readonly slotResolved?: boolean;
   readonly redaction?: RedactionRules;
   readonly ffmpeg?: string;
   readonly suiteSync?: SuiteSync;
   readonly helperFactory?: HelperFactory;
+}
+
+/** Creates a mutable secret-aware store of Playwright storage state files, keeping secrets sorted longest-first. */
+export function createStateStore(
+  init: {
+    readonly defaultState?: string;
+    readonly named?: Readonly<Record<string, string>>;
+    readonly secrets?: readonly string[];
+  } = {},
+): StateStore {
+  const known = new Set<string>();
+  const secrets: string[] = [];
+  const addSecrets = (values: readonly string[]) => {
+    let changed = false;
+    for (const value of values) {
+      if (known.has(value)) continue;
+      known.add(value);
+      changed = true;
+    }
+    if (!changed) return;
+    const sorted = [...known].sort((a, b) => b.length - a.length);
+    secrets.splice(0, secrets.length, ...sorted);
+  };
+  if (init.secrets?.length) addSecrets(init.secrets);
+  return {
+    ...(init.defaultState ? { defaultState: init.defaultState } : {}),
+    named: init.named ?? {},
+    secrets,
+    addSecrets,
+  };
+}
+
+/** Validates a Playwright storage state file and registers its cookies and sensitive localStorage values for redaction. */
+export async function loadStateFileSecrets(path: string, store: StateStore): Promise<string> {
+  const verified = await readStateFile(path);
+  const parsed: unknown = JSON.parse(await readFile(verified, 'utf8'));
+  store.addSecrets(extractStateSecrets(parsed));
+  return verified;
+}
+
+/** Computes the run id and display title for one side of a case, keeping `${id}-${side}` for multi-side runs. */
+export function sideIdentity(
+  item: Pick<RecordingCase, 'id' | 'title'>,
+  target: SideTarget,
+  singleSide: boolean,
+): { readonly baseRunId: string; readonly runTitle: string } {
+  return {
+    baseRunId: singleSide ? item.id : `${item.id}-${target.name}`,
+    runTitle: singleSide ? item.title : `${item.title} (${target.name})`,
+  };
+}
+
+export type SideSlotOutcome =
+  | { readonly kind: 'skipped'; readonly result: SideRunResult }
+  | { readonly kind: 'failed'; readonly result: SideRunResult }
+  | { readonly kind: 'ready'; readonly slot?: RunSlot; readonly baseRunId: string; readonly runTitle: string };
+
+/** Resolves a side's suite run slot before constructing the lockstep barrier, catching any `beginRun` failure per side. */
+export async function beginSideSlot(params: {
+  readonly item: RecordingCase;
+  readonly target: SideTarget;
+  readonly singleSide: boolean;
+  readonly retry: boolean;
+  readonly suiteSync?: SuiteSync;
+  readonly states: StateStore;
+  readonly redaction?: RedactionRules;
+}): Promise<SideSlotOutcome> {
+  const { item, target, singleSide, retry, suiteSync, states, redaction } = params;
+  const { baseRunId, runTitle } = sideIdentity(item, target, singleSide);
+  if (!suiteSync) return { kind: 'ready', baseRunId, runTitle };
+  try {
+    const slot = await suiteSync.beginRun({ baseRunId, title: runTitle, group: item.title, target: target.name, retry });
+    if (slot.skip) {
+      return {
+        kind: 'skipped',
+        result: {
+          side: target.name,
+          origin: sanitizeUrl(target.origin, redaction),
+          verdict: 'passed',
+          skipped: true,
+          replayId: slot.replayId,
+          ...(slot.existingReplayUrl ? { replayUrl: slot.existingReplayUrl } : {}),
+          steps: 0,
+          checks: [],
+          warnings: [],
+        },
+      };
+    }
+    return { kind: 'ready', slot, baseRunId, runTitle };
+  } catch (error) {
+    return {
+      kind: 'failed',
+      result: {
+        side: target.name,
+        origin: sanitizeUrl(target.origin, redaction),
+        verdict: 'failed',
+        steps: 0,
+        checks: [],
+        warnings: [],
+        error: firstErrorLine(error, states.secrets, redaction),
+      },
+    };
+  }
 }
 
 export function slugId(value: string): string {
@@ -76,7 +199,7 @@ function createSessionFactory(
     name: string,
     opts: { readonly state?: string; readonly viewport?: { readonly width: number; readonly height: number } } = {},
   ): Promise<SecondarySession> => {
-    const state = opts.state ? await readStateFile(opts.state) : stateFor(ctx.states, ctx.target.name, name);
+    const state = opts.state ? await loadStateFileSecrets(opts.state, ctx.states) : stateFor(ctx.states, ctx.target.name, name);
     const secondaryContext = await ctx.browser.newContext({
       viewport: opts.viewport ? { width: opts.viewport.width, height: opts.viewport.height } : viewport,
       ...(state ? { storageState: state } : {}),
@@ -159,7 +282,7 @@ export function createCaseContext(params: {
   readonly rawPage: Page;
   readonly sideOutput: string;
   readonly rawSteps: EpochStep[];
-  readonly stepEndEpochs: Array<{ label: string; epoch: number }>;
+  readonly stepEndEpochs: StepEpochRecord[];
 }): CaseContext {
   const { setupCtx, setupData, expectCtrl, barrier, side, recorder, rawPage, sideOutput, rawSteps, stepEndEpochs } = params;
   let stepIndex = 0;
@@ -170,11 +293,14 @@ export function createCaseContext(params: {
     step: async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
       const index = stepIndex;
       stepIndex += 1;
+      const barrierStart = Date.now();
       await barrier.arrive(index, side, label);
+      const barrierWaitMs = Math.max(0, Date.now() - barrierStart);
       await recorder.flush();
-      rawSteps.push({ epoch: Date.now(), kind: 'step', label });
+      const startEpoch = Date.now();
+      rawSteps.push({ epoch: startEpoch, kind: 'step', label });
       const result = await fn();
-      stepEndEpochs.push({ label, epoch: Date.now() });
+      stepEndEpochs.push({ label, startEpoch, epoch: Date.now(), barrierWaitMs });
       await recorder.flush();
       return result;
     },

@@ -210,11 +210,24 @@ describe('checks', () => {
   });
 
   it('checks text with a condition wait', async () => {
-    const ctrl = createCaseExpect();
+    const ownedPage = { id: 'page-1' };
+    const ctrl = createCaseExpect({ ownsPage: (page) => page === ownedPage });
     let reads = 0;
-    const locator = { textContent: () => Promise.resolve(++reads > 2 ? 'Read 20 books' : 'Read books') };
+    const makeLocator = (read: () => Promise<string | null>) =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- why: minimal structural Playwright Locator double for unit tests.
+      ({
+        textContent: read,
+        page: () => ownedPage,
+        evaluate: () => Promise.resolve(null),
+        waitFor: () => Promise.resolve(),
+      }) as unknown as Parameters<typeof ctrl.expect.text>[0];
+    const locator = makeLocator(() => Promise.resolve(++reads > 2 ? 'Read 20 books' : 'Read books'));
     await ctrl.expect.text(locator, 'Read 20 books', { timeout: 1000, exact: true });
-    await ctrl.expect.text({ textContent: () => Promise.resolve('nope') }, /20 books/, { timeout: 60 });
+    await ctrl.expect.text(
+      makeLocator(() => Promise.resolve('nope')),
+      /20 books/,
+      { timeout: 60 },
+    );
     const [renamed, missing] = ctrl.getLiveResults();
     expect(renamed).toMatchObject({ kind: 'text', pass: true, actual: 'Read 20 books' });
     expect(missing).toMatchObject({ kind: 'text', pass: false, actual: 'nope' });

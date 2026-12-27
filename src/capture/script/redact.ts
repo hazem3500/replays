@@ -9,7 +9,7 @@ const SENSITIVE_STORAGE_KEY = /(?:token|auth|secret|session|jwt|password|passwd|
 const JWT_LIKE = /^eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}$/;
 
 const BEARER_HEADER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi;
-const COOKIE_LINE = /\b((?:set-)?cookie|authorization)\s*[:=]\s*[^\r\n;]+/gi;
+const COOKIE_LINE = /\b((?:set-)?cookie|authorization)\s*[:=]\s*[^\r\n]+/gi;
 const SECRET_KV =
   /(["']?(?:password|passwd|cookie|cookies|storageState|access_token|refresh_token|id_token|api_key|api_token|secret|authorization)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,}&;]+)/gi;
 
@@ -57,7 +57,8 @@ export function redactOutputText(text: string, secrets: readonly string[] = [], 
   return rules ? sanitizeEmbeddedUrls(redactConsoleMessage(clean, rules), rules) : clean;
 }
 
-function redactCheck(check: CheckResult, secrets: readonly string[], rules?: RedactionRules): CheckResult {
+/** Redacts secrets and sensitive patterns from one check result before local output or server upload. */
+export function redactCheck(check: CheckResult, secrets: readonly string[], rules?: RedactionRules): CheckResult {
   const actual = typeof check.actual === 'string' ? redactOutputText(check.actual, secrets, rules) : check.actual;
   return {
     ...check,
