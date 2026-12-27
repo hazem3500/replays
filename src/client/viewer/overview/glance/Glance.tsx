@@ -5,7 +5,7 @@ import type { Playback } from '../../../player.ts';
 import { Answer, ContextLine } from './Answer.tsx';
 import type { GlanceSide } from './content.ts';
 import { Details, type DetailsTab } from './Details.tsx';
-import { heroHeight, PINNED_METRICS, planFit, type RowHeights } from './fit.ts';
+import { heroHeight, type MeasuredRows, PINNED_METRICS, planFit, type RowHeights, tallestRows } from './fit.ts';
 import { Hero } from './Hero.tsx';
 import { type GlanceModel, glanceModel } from './model.ts';
 import { Numbers } from './Numbers.tsx';
@@ -72,7 +72,7 @@ export function OverviewGlance({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const size = useElementSize(box);
-  const [rowHeights, setRowHeights] = useState<RowHeights | undefined>();
+  const [measured, setMeasured] = useState<MeasuredRows | undefined>();
   const [details, setDetails] = useState<{ tab: DetailsTab; context: boolean } | undefined>();
   const sides = recordings.map((recording) => recording.side);
   const model = glanceModel(sides, suiteSummary);
@@ -80,7 +80,8 @@ export function OverviewGlance({
   const compared = sides.length > 1;
   const first = sides[0]?.id ?? '';
   const hasContext = compared || model.context.shared.length > 0;
-  const { fit, live } = fitOf(model, sides.length, size, hasContext, rowHeights);
+  const rowsKey = `${size.width} ${model.rows.map((row) => row.id).join(' ')}`;
+  const { fit, live } = fitOf(model, sides.length, size, hasContext, measured?.key === rowsKey ? measured.rows : undefined);
   const owner = stepOwner(model);
   const open = (tab: DetailsTab, context = false) => setDetails({ tab, context });
   const whole = () => open(compared ? 'comparison' : first);
@@ -115,7 +116,12 @@ export function OverviewGlance({
           {fit.context ? context : null}
           <div className="gl-body">
             <div className="gl-numbers-box">
-              <Numbers rows={model.rows.slice(0, fit.metrics)} sides={sides} players={players} onRows={setRowHeights} />
+              <Numbers
+                rows={model.rows.slice(0, fit.metrics)}
+                sides={sides}
+                players={players}
+                onRows={(rows) => setMeasured((seen) => tallestRows(seen, rowsKey, rows))}
+              />
               {hidden > 0 ? (
                 <button type="button" className="gl-link gl-more" onClick={whole} data-testid="glance-more-numbers">
                   {STRINGS.more(hidden)}

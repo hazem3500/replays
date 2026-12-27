@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts';
-import { planFit, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
+import { type MeasuredRows, planFit, tallestRows, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
 import { liveValue } from '../src/client/viewer/overview/glance/metrics.ts';
 import { glanceModel } from '../src/client/viewer/overview/glance/model.ts';
 import { memberFor, stepOwner, stepProgress } from '../src/client/viewer/overview/glance/steps.ts';
@@ -213,6 +213,9 @@ describe('the context of a compared overview', () => {
   });
 });
 
+/** Row heights as the page measures them when only the fourth number wraps to a taller row. */
+const onlyLastWraps = (shown: number) => ({ metric: shown >= 4 ? 41 : 30, head: 26 });
+
 describe('fitting the overview to its panel', () => {
   const input = {
     width: 1184,
@@ -258,6 +261,20 @@ describe('fitting the overview to its panel', () => {
     expect(planFit(many).metrics).toBe(7);
     expect(fit.metrics).toBeLessThan(7);
     expect(26 + fit.metrics * 41 + 24).toBeLessThanOrEqual(input.height - 60);
+  });
+
+  it('settles when the one tall row is the last one and dropping it would make the rest short again', () => {
+    const short = { ...input, height: 240 };
+    let seen: MeasuredRows | undefined;
+    const plans: number[] = [];
+    for (let round = 0; round < 6; round += 1) {
+      const { metrics } = planFit({ ...short, measured: seen?.rows });
+      plans.push(metrics);
+      const next = tallestRows(seen, 'panel', onlyLastWraps(metrics));
+      if (next === seen) break;
+      seen = next;
+    }
+    expect(plans).toEqual([4, 3]);
   });
 
   it('scrolls on a phone instead of squeezing', () => {

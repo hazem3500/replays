@@ -59,7 +59,7 @@ export function shortValues(values: ReadonlyArray<string | undefined>, max = SHO
     if (value === undefined || value.length <= max) return value;
     const half = Math.ceil(keep / 2);
     const from = sharedStart(value, known);
-    if (from <= half) return `${value.slice(0, half)}…${value.slice(value.length - (keep - half))}`;
+    if (from < half) return `${value.slice(0, half)}…${value.slice(value.length - (keep - half))}`;
     const head = 6;
     const room = max - head - 1;
     const at = Math.max(head, Math.min(from - 4, value.length - room));

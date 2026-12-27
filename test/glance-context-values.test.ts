@@ -26,4 +26,10 @@ describe('differing context values on the Overview line', () => {
     expect(week).toContain('week');
     expect(day).toContain('day');
   });
+
+  it('keeps two values apart when they split exactly where a plain middle cut would end', () => {
+    const [one, two] = shortValues(['feature/FOCUS-1201-overview-fit', 'feature/FOCUS-2201-overview-fit']);
+    expect(one).toContain('1201');
+    expect(two).toContain('2201');
+  });
 });
