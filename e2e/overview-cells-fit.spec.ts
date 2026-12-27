@@ -35,21 +35,20 @@ function withCounts(bundle: Bundle, { requests, failed, errors }: (typeof RECORD
 
 /** Every number, label and name in the Overview's table that runs past its cell, or is cut short inside it. */
 async function clipped(page: Page) {
-  return page.getByTestId('glance-numbers').evaluateAll((tables) =>
-    tables.flatMap((table) =>
-      [...table.querySelectorAll<HTMLElement>('th, td')].flatMap((cell) => {
-        const box = cell.getBoundingClientRect();
-        const right = box.right - Number.parseFloat(getComputedStyle(cell).paddingRight);
-        const texts = [...cell.querySelectorAll<HTMLElement>('.gl-now, .gl-of, .gl-final, .gl-delta, .ct-name, .gl-label > span')];
-        const cut = texts.filter((text) => {
-          if (getComputedStyle(text).display === 'none') return false;
-          return text.getBoundingClientRect().right > right + 0.5 || text.scrollWidth > text.clientWidth + 0.5;
-        });
-        const spills = cell.scrollWidth > cell.clientWidth + 0.5;
-        return spills || cut.length ? [`${cell.textContent?.trim()} (${Math.round(box.width)} px)`] : [];
-      }),
-    ),
-  );
+  return page.locator('[data-testid="glance-numbers"] :is(th, td)').evaluateAll((cells) => {
+    const found: string[] = [];
+    for (const cell of cells) {
+      const box = cell.getBoundingClientRect();
+      const right = box.right - Number.parseFloat(getComputedStyle(cell).paddingRight);
+      let cut = cell.scrollWidth > cell.clientWidth + 0.5;
+      for (const text of cell.querySelectorAll<HTMLElement>('.gl-now, .gl-of, .gl-final, .gl-delta, .ct-name, .gl-label > span')) {
+        if (getComputedStyle(text).display === 'none') continue;
+        if (text.getBoundingClientRect().right > right + 0.5 || text.scrollWidth > text.clientWidth + 0.5) cut = true;
+      }
+      if (cut) found.push(`${cell.textContent?.trim()} (${Math.round(box.width)} px)`);
+    }
+    return found;
+  });
 }
 
 for (const count of [2, 3, 4]) {

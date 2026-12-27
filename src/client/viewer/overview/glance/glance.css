@@ -417,6 +417,12 @@
 .gl-numbers[data-fit~="7"] .gl-of {
   white-space: normal;
 }
+.gl-numbers[data-fit~="8"] :is(.gl-delta, .gl-of) {
+  font-size: var(--text-2xs, 11px);
+}
+.gl-numbers[data-fit~="8"] :is(td, th) {
+  padding-right: 4px;
+}
 .gl-more {
   display: block;
   height: 24px;

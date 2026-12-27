@@ -26,10 +26,11 @@ const STRINGS = {
 /**
  * How a narrow column gives way, one step at a time, so a number is never clipped: 1 hides the lanes, 2 moves "of"
  * to a line of its own, 3 puts the change under its number, 4 narrows the label column, 5 lets a change break
- * between its amount and its percentage, 6 narrows the labels again, 7 lets "of" sit above its total. A number itself
+ * between its amount and its percentage, 6 narrows the labels again, 7 lets "of" sit above its total, 8 sets
+ * totals and changes a size smaller. A number itself
  * never breaks. The steps live in glance.css under `[data-fit~="n"]`.
  */
-const FIT_STEPS = 7;
+const FIT_STEPS = 8;
 
 /** At most this many ticks on a lane: more than a lane can show apart. */
 const LANE_TICKS = 80;
