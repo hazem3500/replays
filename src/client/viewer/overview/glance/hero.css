@@ -242,17 +242,8 @@
   font-weight: 500;
 }
 
-/* why: a phone column is too narrow for a label or a change on one line, and a cut-off number says less than none. */
+/* why: a phone column is too narrow for a label on one line; numbers give way through the fit steps in glance.css. */
 .gl[data-scrolls] .gl-numbers :is(th, td) {
   padding-block: 5px;
-  white-space: normal;
   text-wrap: pretty;
-}
-.gl[data-scrolls] .gl-numbers .gl-delta {
-  display: block;
-  margin-left: 0;
-}
-.gl[data-scrolls] .gl-numbers .ct-name {
-  overflow: visible;
-  white-space: normal;
 }

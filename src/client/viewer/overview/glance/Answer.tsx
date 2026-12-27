@@ -2,7 +2,7 @@ import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import type { OverviewResult } from '../../../../shared/overview.ts';
 import { Identity } from '../../../compare/Identity.tsx';
 import type { GlanceSide } from './content.ts';
-import type { GlanceContext } from './context.ts';
+import { type GlanceContext, shortValues } from './context.ts';
 import type { GlanceVerdict, GlanceVerdicts } from './verdict.ts';
 
 const RESULT_NAMES: Readonly<Record<OverviewResult, string>> = {
@@ -80,23 +80,27 @@ export function ContextLine({ context, sides, onAll }: { context: GlanceContext;
       ) : null}
       <dl className="gl-facts">
         {compared
-          ? context.differing.map((fact) => (
-              <div key={fact.key} className="gl-fact" data-testid="overview-context-fact" data-key={fact.key}>
-                <dt>{fact.label}</dt>
-                {sides.map((side, index) => (
-                  <dd
-                    key={side.id}
-                    data-tile={side.colour}
-                    data-mono={fact.mono ? true : undefined}
-                    data-absent={fact.values[index] === undefined || undefined}
-                  >
-                    <span className="ct-swatch" aria-hidden="true" />
-                    <span className="sr-only">{side.name}: </span>
-                    {fact.values[index] ?? STRINGS.none}
-                  </dd>
-                ))}
-              </div>
-            ))
+          ? context.differing.map((fact) => {
+              const short = shortValues(fact.values);
+              return (
+                <div key={fact.key} className="gl-fact" data-testid="overview-context-fact" data-key={fact.key}>
+                  <dt>{fact.label}</dt>
+                  {sides.map((side, index) => (
+                    <dd
+                      key={side.id}
+                      data-tile={side.colour}
+                      data-mono={fact.mono ? true : undefined}
+                      data-absent={fact.values[index] === undefined || undefined}
+                      title={short[index] === fact.values[index] ? undefined : fact.values[index]}
+                    >
+                      <span className="ct-swatch" aria-hidden="true" />
+                      <span className="sr-only">{side.name}: </span>
+                      {short[index] ?? STRINGS.none}
+                    </dd>
+                  ))}
+                </div>
+              );
+            })
           : context.shared.map((fact) => (
               <div key={fact.key} className="gl-fact" data-testid="overview-context-fact" data-key={fact.key}>
                 <dt>{fact.label}</dt>

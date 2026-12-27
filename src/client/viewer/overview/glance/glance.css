@@ -177,7 +177,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: 28ch;
+  /* invariant: room for SHORT_VALUE characters (context.ts) after the 8 px swatch and its gap. */
+  max-width: calc(28ch + 13px);
   margin: 0;
   overflow: hidden;
   color: var(--text);
@@ -215,14 +216,28 @@
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
 }
+/* why: a cell never clips; labels and names wrap, numbers stay whole and the fit steps below make room for them. */
 .gl-numbers :is(th, td) {
   height: 30px;
   padding: 0 12px 0 0;
   overflow: hidden;
   text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   vertical-align: middle;
+}
+.gl-numbers .gl-label {
+  overflow-wrap: anywhere;
+}
+/* why: inline, a long name wraps under its swatch and keeps the column's whole width for its second line. */
+.gl-numbers .gl-col .ct-identity {
+  display: inline;
+}
+.gl-numbers .gl-col .ct-swatch {
+  display: inline-block;
+  margin-right: 6px;
+}
+.gl-numbers .ct-name {
+  overflow: visible;
+  white-space: normal;
 }
 .gl-numbers .gl-head :is(th, td) {
   height: 26px;
@@ -262,8 +277,15 @@
 .gl-live {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
   min-width: 0;
+}
+.gl-now,
+.gl-of,
+.gl-final,
+.gl-delta {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 .gl-now {
   flex: none;
@@ -320,8 +342,8 @@
 .gl-lane {
   --progress: 0;
   position: relative;
-  flex: 1;
-  min-width: 32px;
+  flex: 1 1 0;
+  min-width: 24px;
   max-width: 220px;
   height: 12px;
   background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
@@ -353,6 +375,47 @@
   left: calc(var(--progress) * 100%);
   width: 1px;
   background: var(--text-tertiary);
+}
+/* invariant: the steps are taken in order and add up; use-cell-fit takes the fewest that let every cell fit whole. */
+.gl-numbers[data-fit~="1"] .gl-lane {
+  display: none;
+}
+.gl-numbers[data-fit~="2"] .gl-live {
+  flex-wrap: wrap;
+}
+.gl-numbers[data-fit~="2"] .gl-now {
+  text-align: left;
+}
+.gl-numbers[data-fit~="2"] .gl-of {
+  order: 3;
+  flex-basis: 100%;
+}
+.gl-numbers[data-fit~="2"] :is(td, th) {
+  padding-block: 4px;
+}
+.gl-numbers[data-fit~="3"] .gl-delta {
+  display: block;
+  flex-basis: 100%;
+  margin-left: 0;
+}
+/* why: a phone's wider label column must give way too, so this outranks its rule further down. */
+.gl-numbers[data-fit~="3"] .gl-pair {
+  flex-wrap: wrap;
+}
+:is(.gl, .gl[data-scrolls]) .gl-numbers[data-fit~="4"] .gl-head > :first-child {
+  width: 26%;
+}
+.gl-numbers[data-fit~="5"] .gl-delta {
+  white-space: normal;
+}
+.gl-numbers[data-fit~="5"] :is(td, th) {
+  padding-right: 8px;
+}
+:is(.gl, .gl[data-scrolls]) .gl-numbers[data-fit~="6"] .gl-head > :first-child {
+  width: 20%;
+}
+.gl-numbers[data-fit~="7"] .gl-of {
+  white-space: normal;
 }
 .gl-more {
   display: block;

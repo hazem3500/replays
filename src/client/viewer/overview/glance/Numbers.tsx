@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 
 import { Identity } from '../../../compare/Identity.tsx';
+import { useCellFit } from '../../../hooks/use-cell-fit.ts';
 import { usePlayheadProgress } from '../../../hooks/use-playhead-progress.ts';
 import { type Playback, PlayerContext, usePlayhead } from '../../../player.ts';
 import { formatValue } from '../compare.ts';
@@ -21,6 +22,14 @@ const STRINGS = {
   soFar: 'so far',
   to: 'to',
 };
+
+/**
+ * How a narrow column gives way, one step at a time, so a number is never clipped: 1 hides the lanes, 2 moves "of"
+ * to a line of its own, 3 puts the change under its number, 4 narrows the label column, 5 lets a change break
+ * between its amount and its percentage, 6 narrows the labels again, 7 lets "of" sit above its total. A number itself
+ * never breaks. The steps live in glance.css under `[data-fit~="n"]`.
+ */
+const FIT_STEPS = 7;
 
 /** At most this many ticks on a lane: more than a lane can show apart. */
 const LANE_TICKS = 80;
@@ -169,6 +178,15 @@ export function Numbers({
   /** A scrolling page keeps these rows in view. */
   pinned?: boolean;
 }) {
+  const table = useRef<HTMLTableElement>(null);
+  useCellFit(
+    table,
+    FIT_STEPS,
+    [
+      ...sides.map((side) => side.name),
+      ...rows.flatMap((row) => [row.label, ...row.cells.map((cell) => `${cell.text}${cell.change?.text}`)]),
+    ].join('\n'),
+  );
   const live = rows.filter((row) => row.live);
   const final = rows.filter((row) => !row.live);
   const compared = sides.length > 1;
@@ -187,7 +205,13 @@ export function Numbers({
   );
   if (!rows.length) return null;
   return (
-    <table className="gl-numbers" data-pinned={pinned ? true : undefined} data-sides={sides.length} data-testid="glance-numbers">
+    <table
+      ref={table}
+      className="gl-numbers"
+      data-pinned={pinned ? true : undefined}
+      data-sides={sides.length}
+      data-testid="glance-numbers"
+    >
       {live.length ? (
         <tbody>
           <tr className="gl-head">
