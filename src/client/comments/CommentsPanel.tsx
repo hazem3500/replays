@@ -15,10 +15,7 @@ import { ThreadItem } from './Thread.tsx';
 import { effectiveFilter, listItems, threadCounts, type ThreadFilter } from './thread-list.ts';
 import './comments.css';
 
-/**
- * The Comments tab of the open replay (in compare mode, of the focused recording: a new recording starts a fresh
- * panel, draft and filter included).
- */
+/** The focused recording's Comments tab; drafts belong to that recording, while the link keeps its thread filter. */
 export function CommentsPanel() {
   const comments = useComments();
   if (!comments) return null;

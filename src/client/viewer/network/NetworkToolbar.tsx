@@ -111,7 +111,7 @@ export function NetworkToolbar({
         </span>
       )}
       <TypeMenu types={types} value={filter.type} onChange={(type) => onFilter({ ...filter, type })} />
-      {comparison ? (
+      {comparison || filter.preflight !== undefined ? (
         <button
           type="button"
           className="np-chip"
@@ -208,6 +208,7 @@ function SearchField({
       <span className="visually-hidden">{STRINGS.search}</span>
       <input
         type="search"
+        aria-label={STRINGS.search}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- why: the field appears because its button was pressed; focus belongs there.
         autoFocus={!restored}
         placeholder={STRINGS.placeholder}

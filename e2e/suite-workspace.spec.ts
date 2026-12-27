@@ -51,6 +51,24 @@ test('a suite opens on its first failed run; J, Shift+J and Back move between ru
   await expect(page.getByRole('heading', { level: 1, name: 'Desktop: run 1' })).toBeVisible();
 });
 
+// why: switching a non-comparison suite used to drop the URL filters and reset every linked panel.
+test('search stays in the link when switching suite runs and reloading', async ({ page }) => {
+  const { suite, one, two } = await threeRuns(page.request);
+  await openReplay(page, `${server().origin}/s/${suite}/r/${one}`);
+  await page.getByTestId('network-tab').click();
+  await page.getByTestId('network-search-toggle').click();
+  await page.getByRole('searchbox', { name: 'Search requests', exact: true }).fill('coupon');
+  await page.getByTestId('network-status-failed').click();
+  await page.getByRole('complementary', { name: 'Review suite' }).locator(`[data-replay-id="${two}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/r/${two}\\?filters=`));
+  await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
+  await expect(page.getByTestId('network-status-failed')).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await page.getByTestId('network-tab').click();
+  await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
+  await expect(page.getByTestId('network-status-failed')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a run without a source of its own shows the suite’s subject', async ({ page }) => {
   const { suite, one } = await threeRuns(page.request);
   await openReplay(page, `${server().origin}/s/${suite}/r/${one}`);
