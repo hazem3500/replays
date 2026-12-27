@@ -4,6 +4,28 @@ import { boxOf, createSuite, openReplay, serveApp, uniqueId } from './support.ts
 
 const server = serveApp();
 
+test.describe('coarse pointer comparison', () => {
+  test.use({ hasTouch: true });
+  test('hides a replay through the persistent picker instead of a hover action', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await openReplay(page, `${server().origin}/r/demo-shop?with=human-demo&layout=grid`);
+    const stage = page.getByTestId('compare-stage');
+    await expect(stage.locator('.ct-action[data-hide]').first()).toBeHidden();
+    const trigger = page.getByRole('button', { name: '2 of 2 shown' });
+    expect((await boxOf(trigger)).height).toBeGreaterThanOrEqual(44);
+    await trigger.tap();
+    const checkbox = page.getByRole('checkbox').first();
+    await checkbox.locator('..').tap({ position: { x: 90, y: 22 } });
+    await expect(checkbox).not.toBeChecked();
+    await expect(stage.locator('.ct-tile')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    const restore = page.locator('.ct-hidden-chip');
+    expect((await boxOf(restore)).height).toBeGreaterThanOrEqual(44);
+    await restore.tap();
+    await expect(stage.locator('.ct-tile')).toHaveCount(2);
+  });
+});
+
 async function hideReplay(page: Page, hide: Locator, touch: boolean) {
   if (!touch) {
     await hide.focus();
