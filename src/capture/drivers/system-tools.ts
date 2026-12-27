@@ -102,6 +102,35 @@ export function hasPlaywrightBrowser(env: NodeJS.ProcessEnv, host: ToolHost = sy
   return host.list(playwrightCache(env, host)).some((name) => name.startsWith('chromium'));
 }
 
+const HEADLESS_SHELL_FILES = [
+  'chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  'chrome-headless-shell-mac-x64/chrome-headless-shell',
+  'chrome-headless-shell-linux64/chrome-headless-shell',
+  'chrome-headless-shell-linux-arm64/chrome-headless-shell',
+  'chrome-linux/headless_shell',
+  'chrome-headless-shell-win64/chrome-headless-shell.exe',
+];
+
+/**
+ * Playwright's chrome-headless-shell (`npx playwright install chromium-headless-shell`), newest revision first.
+ * It records the same page events and requests as full Chrome with about a third less memory, so headless captures
+ * prefer it over an installed Chrome.
+ */
+export function findHeadlessShell(env: NodeJS.ProcessEnv, host: ToolHost = systemHost): string | undefined {
+  const paths = pathFor(host);
+  const cache = playwrightCache(env, host);
+  const revisions = host
+    .list(cache)
+    .filter((name) => name.startsWith('chromium_headless_shell-'))
+    .sort((a, b) => Number(b.split('-').pop()) - Number(a.split('-').pop()));
+  for (const revision of revisions)
+    for (const file of HEADLESS_SHELL_FILES) {
+      const full = paths.join(cache, revision, ...file.split('/'));
+      if (host.executable(full)) return full;
+    }
+  return undefined;
+}
+
 export const NO_BROWSER_MESSAGE =
   'No Chrome, Chromium or Edge found for capture. Install Google Chrome (https://www.google.com/chrome) or run `npx playwright install chromium`, or set CHROME_PATH to a browser executable.';
 export const NO_FFMPEG_MESSAGE =

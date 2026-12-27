@@ -68,4 +68,9 @@ export const CAPTURE_USAGE = `Usage: replays capture --url <https-url> --output 
   --max-duration <time>    with --manual, stop after this long: 90, 90s or 2m (default 3m, at most 10m)
   --json                   print the result as JSON, with no colour or spinner (the default when not at a terminal)
   --config <file>          replays.config.* whose redaction rules apply (default: REPLAYS_CONFIG, else
-                           replays.config.* in the working directory)`;
+                           replays.config.* in the working directory)
+
+Browser: headless captures use Playwright's headless shell when it is installed (about a third less memory than
+full Chrome), else CHROME_PATH or an installed Chrome. REPLAYS_FULL_CHROME=1 skips the headless shell.
+REPLAYS_BROWSER_ENDPOINT=<ws:// or http:// URL> records in a warm browser (see browser serve) in a context of its
+own; --video and --desktop captures still start their own browser.`;

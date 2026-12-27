@@ -15,6 +15,9 @@ else
     case 'capture':
       await (await import('./capture/capture.ts')).runCaptureCli(rest, process.env);
       break;
+    case 'browser':
+      await (await import('./capture/browser-serve.ts')).runBrowserCli(rest, process.env);
+      break;
     case 'probe':
       await (await import('./capture/probe.ts')).runProbeCli(rest, process.env);
       break;

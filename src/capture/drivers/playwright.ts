@@ -8,7 +8,14 @@ import type { Browser, BrowserContext, CDPSession, Page } from 'playwright-core'
 
 import type { CdpLike } from '../session.ts';
 import { TYPE_DELAY_MS } from '../../shared/capture-pacing.ts';
-import { findFfmpeg, findSystemBrowser, hasPlaywrightBrowser, NO_BROWSER_MESSAGE, NO_FFMPEG_MESSAGE } from './system-tools.ts';
+import {
+  findFfmpeg,
+  findHeadlessShell,
+  findSystemBrowser,
+  hasPlaywrightBrowser,
+  NO_BROWSER_MESSAGE,
+  NO_FFMPEG_MESSAGE,
+} from './system-tools.ts';
 import { onFirstVisible, STEP_TIMEOUT, waitForSelector } from './locate.ts';
 import type { CaptureDriver, LaunchOptions, RawStep } from './types.ts';
 import { isSameUrl } from './same-url.ts';
@@ -40,13 +47,31 @@ export function cdpLike(session: CDPSession): CdpLike {
   };
 }
 
-/** Starts Chrome the way every Playwright-backed command does: the configured or system browser, else Playwright's own. */
+/**
+ * The browser binary a launch uses: the configured one, else (headless) Playwright's headless shell, else an installed
+ * Chrome/Chromium/Edge, else undefined for Playwright's own. `REPLAYS_FULL_CHROME=1` skips the headless shell.
+ */
+export function pickExecutable(
+  options: PlaywrightDriverOptions,
+  env: NodeJS.ProcessEnv,
+  find: { headlessShell: typeof findHeadlessShell; system: typeof findSystemBrowser } = {
+    headlessShell: findHeadlessShell,
+    system: findSystemBrowser,
+  },
+): string | undefined {
+  const configured = options.executablePath ?? env.CHROME_PATH ?? env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  if (configured) return configured;
+  const headless = options.headless ?? true;
+  return (headless && env.REPLAYS_FULL_CHROME !== '1' ? find.headlessShell(env) : undefined) ?? find.system(env);
+}
+
+/** Starts Chrome the way every Playwright-backed command does: see `pickExecutable` for which binary. */
 export async function launchChromium(
   options: PlaywrightDriverOptions = {},
   env: NodeJS.ProcessEnv = process.env,
   browserEnv?: Record<string, string>,
 ) {
-  const executablePath = options.executablePath ?? env.CHROME_PATH ?? env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? findSystemBrowser(env);
+  const executablePath = pickExecutable(options, env);
   if (!executablePath && !hasPlaywrightBrowser(env)) throw new Error(NO_BROWSER_MESSAGE);
   // why: loading Playwright costs seconds, so only the commands that open a browser pay for it (`suite show` must not).
   const { chromium } = await import('playwright-core');
@@ -56,6 +81,37 @@ export async function launchChromium(
     ...(browserEnv ? { env: { ...env, ...browserEnv } } : {}),
     args: (options.noSandbox ?? env.CHROMIUM_NO_SANDBOX === '1') ? ['--no-sandbox'] : [],
   });
+}
+
+/** Launch options for a warm headless browser server (`replays browser serve`): same binary choice as a capture. */
+export function launchServerOptions(env: NodeJS.ProcessEnv = process.env) {
+  const executablePath = pickExecutable({ headless: true }, env);
+  if (!executablePath && !hasPlaywrightBrowser(env)) throw new Error(NO_BROWSER_MESSAGE);
+  return {
+    headless: true,
+    ...(executablePath ? { executablePath } : {}),
+    args: env.CHROMIUM_NO_SANDBOX === '1' ? ['--no-sandbox'] : [],
+  };
+}
+
+/**
+ * A warm browser to record in, from `REPLAYS_BROWSER_ENDPOINT`: a `ws://` endpoint from `replays browser serve`
+ * (Playwright protocol) or an `http://` CDP endpoint (any Chromium-compatible browser). Each capture gets its own
+ * context there and closes only that; the browser stays up for the next one.
+ */
+export function browserEndpoint(env: NodeJS.ProcessEnv, launch: Pick<LaunchOptions, 'window' | 'videoPath'>): string | undefined {
+  const endpoint = env.REPLAYS_BROWSER_ENDPOINT?.trim();
+  // why: a desktop window or a raw video needs a browser of its own (headed, or its screencast on this machine).
+  if (!endpoint || launch.window || launch.videoPath) return undefined;
+  if (!/^(wss?|https?):\/\//.test(endpoint)) throw new Error(`REPLAYS_BROWSER_ENDPOINT must be a ws:// or http:// URL, got ${endpoint}`);
+  return endpoint;
+}
+
+async function connectBrowser(endpoint: string): Promise<Browser> {
+  const { chromium } = await import('playwright-core');
+  return endpoint.startsWith('ws')
+    ? chromium.connect(endpoint, { timeout: 30_000 })
+    : chromium.connectOverCDP(endpoint, { timeout: 30_000 });
 }
 
 /** Drives Chrome through Playwright: no extra CLI needed, `recordHar` for the network track, `recordVideo` for MP4 (needs ffmpeg). */
@@ -88,7 +144,10 @@ export function playwrightDriver(options: PlaywrightDriverOptions = {}): Capture
         });
         scratch = await mkdtemp(join(tmpdir(), 'replays-video-'));
       }
-      browser = await launchChromium(launch.window ? { ...options, headless: false } : options, env, launch.env);
+      const endpoint = browserEndpoint(env, launch);
+      browser = endpoint
+        ? await connectBrowser(endpoint)
+        : await launchChromium(launch.window ? { ...options, headless: false } : options, env, launch.env);
       context = await browser.newContext({
         // why: a tiled desktop window takes its size from the window manager; an emulated viewport would not follow it.
         viewport: launch.window ? null : launch.viewport,
@@ -200,6 +259,7 @@ export function playwrightDriver(options: PlaywrightDriverOptions = {}): Capture
     },
     async close() {
       await context?.close().catch(() => undefined);
+      // why: on a connected (warm) browser this only disconnects; the browser stays up for the next capture.
       await browser?.close().catch(() => undefined);
       if (scratch) await rm(scratch, { recursive: true, force: true });
     },
