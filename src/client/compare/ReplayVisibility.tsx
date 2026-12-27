@@ -52,22 +52,24 @@ export function ReplayVisibility({ tiles, hidden, onChange }: ReplayVisibilitySt
         </PopoverContent>
       </Popover>
       {hidden.length ? <span className="ct-hidden-label">Hidden</span> : null}
-      {tiles
-        .filter((tile) => hidden.includes(tile.id))
-        .map((tile) => (
-          <button
-            key={tile.id}
-            type="button"
-            className="ct-hidden-chip"
-            data-replay-id={tile.id}
-            aria-label={`Show ${tile.name}`}
-            title={`Show ${tile.name}`}
-            onClick={() => onChange(hidden.filter((id) => id !== tile.id))}
-          >
-            <Identity tile={tile} />
-            <AnimatedIcon name="plus" size={12} />
-          </button>
-        ))}
+      <div className="ct-hidden-replays">
+        {tiles
+          .filter((tile) => hidden.includes(tile.id))
+          .map((tile) => (
+            <button
+              key={tile.id}
+              type="button"
+              className="ct-hidden-chip"
+              data-replay-id={tile.id}
+              aria-label={`Show ${tile.name}`}
+              title={`Show ${tile.name}`}
+              onClick={() => onChange(hidden.filter((id) => id !== tile.id))}
+            >
+              <Identity tile={tile} />
+              <AnimatedIcon name="plus" size={12} />
+            </button>
+          ))}
+      </div>
       {hidden.length > 1 ? (
         <button type="button" className="ct-only" onClick={() => onChange([])}>
           Show all

@@ -30,6 +30,8 @@
   user-select: none;
 }
 
+.ct-hidden-replays { display: contents; }
+.ct-hidden-replays:empty { display: none; }
 .ct-hidden-chip { max-width: 220px; }
 .ct-hidden-chip > svg { flex: none; }
 .ct-hidden-label { margin-left: 4px; color: var(--text-tertiary); }
@@ -51,6 +53,11 @@
 .ct-visibility-option label { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 36px; }
 .ct-visibility-option input { accent-color: var(--accent); }
 .ct-tile[data-captioned] .ct-label { padding-right: 112px; }
+
+@media (max-width: 720px) {
+  .ct-hidden-replays { display: flex; flex: 1 1 100%; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; }
+  .ct-hidden-chip { flex: none; }
+}
 
 @media (pointer: coarse) {
   .ct-visibility-trigger,
