@@ -5,7 +5,7 @@ import type { Playback } from '../../../player.ts';
 import { Answer, ContextLine } from './Answer.tsx';
 import type { GlanceSide } from './content.ts';
 import { Details, type DetailsTab } from './Details.tsx';
-import { heroHeight, PINNED_METRICS, planFit } from './fit.ts';
+import { heroHeight, PINNED_METRICS, planFit, type RowHeights } from './fit.ts';
 import { Hero } from './Hero.tsx';
 import { type GlanceModel, glanceModel } from './model.ts';
 import { Numbers } from './Numbers.tsx';
@@ -32,7 +32,13 @@ export interface GlanceRecording {
 }
 
 /** What the panel has room for, the headline strip and the quiet lines included. */
-function fitOf(model: GlanceModel, sides: number, size: { width: number; height: number }, context: boolean) {
+function fitOf(
+  model: GlanceModel,
+  sides: number,
+  size: { width: number; height: number },
+  context: boolean,
+  measured: RowHeights | undefined,
+) {
   const live = model.rows.filter((row) => row.live).length;
   const counted = model.hero?.cells.some((cell) => cell.live?.from !== undefined) ?? false;
   const fit = planFit({
@@ -45,6 +51,7 @@ function fitOf(model: GlanceModel, sides: number, size: { width: number; height:
     context,
     hero: model.hero ? heroHeight(sides, counted) : 0,
     quiet: model.quiet.length,
+    measured,
   });
   return { fit, live };
 }
@@ -65,6 +72,7 @@ export function OverviewGlance({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const size = useElementSize(box);
+  const [rowHeights, setRowHeights] = useState<RowHeights | undefined>();
   const [details, setDetails] = useState<{ tab: DetailsTab; context: boolean } | undefined>();
   const sides = recordings.map((recording) => recording.side);
   const model = glanceModel(sides, suiteSummary);
@@ -72,7 +80,7 @@ export function OverviewGlance({
   const compared = sides.length > 1;
   const first = sides[0]?.id ?? '';
   const hasContext = compared || model.context.shared.length > 0;
-  const { fit, live } = fitOf(model, sides.length, size, hasContext);
+  const { fit, live } = fitOf(model, sides.length, size, hasContext, rowHeights);
   const owner = stepOwner(model);
   const open = (tab: DetailsTab, context = false) => setDetails({ tab, context });
   const whole = () => open(compared ? 'comparison' : first);
@@ -107,7 +115,7 @@ export function OverviewGlance({
           {fit.context ? context : null}
           <div className="gl-body">
             <div className="gl-numbers-box">
-              <Numbers rows={model.rows.slice(0, fit.metrics)} sides={sides} players={players} />
+              <Numbers rows={model.rows.slice(0, fit.metrics)} sides={sides} players={players} onRows={setRowHeights} />
               {hidden > 0 ? (
                 <button type="button" className="gl-link gl-more" onClick={whole} data-testid="glance-more-numbers">
                   {STRINGS.more(hidden)}

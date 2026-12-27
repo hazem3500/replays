@@ -19,4 +19,11 @@ describe('differing context values on the Overview line', () => {
     expect(main).toBe('app.example.test/workspace/40927144'.slice(0, 14) + '…' + 'app.example.test/workspace/40927144'.slice(-13));
     expect(change?.endsWith('40927144')).toBe(true);
   });
+
+  it('keeps two long values apart when a third differs from them all from its first character', () => {
+    const [, week, day] = shortValues(['main', 'feature/calendar-week-view-fix-header', 'feature/calendar-day-view-fix-header']);
+    expect(week).not.toBe(day);
+    expect(week).toContain('week');
+    expect(day).toContain('day');
+  });
 });

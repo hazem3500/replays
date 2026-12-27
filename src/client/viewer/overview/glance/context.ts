@@ -35,11 +35,17 @@ export function glanceContext(sides: readonly GlanceSide[]): GlanceContext {
 /** The longest value the context line shows whole, in characters; it matches the line's `max-width` in glance.css. */
 export const SHORT_VALUE = 28;
 
-function sharedStart(values: readonly string[]) {
-  const [first = '', ...rest] = values;
+const common = (a: string, b: string) => {
   let length = 0;
-  while (length < first.length && rest.every((value) => value[length] === first[length])) length += 1;
+  while (length < a.length && a[length] === b[length]) length += 1;
   return length;
+};
+
+/** How far `value` runs the same as the other value it shares the longest start with: where it starts to stand out. */
+function sharedStart(value: string, values: readonly string[]) {
+  let longest = 0;
+  for (const other of values) if (other !== value) longest = Math.max(longest, common(value, other));
+  return longest;
 }
 
 /**
@@ -47,11 +53,12 @@ function sharedStart(values: readonly string[]) {
  * from the others: two page addresses that share a long host still show where they differ. Values that fit are kept.
  */
 export function shortValues(values: ReadonlyArray<string | undefined>, max = SHORT_VALUE): Array<string | undefined> {
-  const from = sharedStart(values.filter((value) => value !== undefined));
+  const known = values.filter((value) => value !== undefined);
   const keep = max - 1;
   return values.map((value) => {
     if (value === undefined || value.length <= max) return value;
     const half = Math.ceil(keep / 2);
+    const from = sharedStart(value, known);
     if (from <= half) return `${value.slice(0, half)}…${value.slice(value.length - (keep - half))}`;
     const head = 6;
     const room = max - head - 1;

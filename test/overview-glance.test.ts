@@ -252,6 +252,14 @@ describe('fitting the overview to its panel', () => {
     expect(fit.steps).toBeLessThan(30);
   });
 
+  it('plans fewer numbers when they wrap into taller rows to fit narrow columns', () => {
+    const many = { ...input, sides: 3, metrics: 7, live: 7 };
+    const fit = planFit({ ...many, measured: { metric: 41, head: 26 } });
+    expect(planFit(many).metrics).toBe(7);
+    expect(fit.metrics).toBeLessThan(7);
+    expect(26 + fit.metrics * 41 + 24).toBeLessThanOrEqual(input.height - 60);
+  });
+
   it('scrolls on a phone instead of squeezing', () => {
     expect(planFit({ ...input, width: 390 })).toMatchObject({
       scrolls: true,

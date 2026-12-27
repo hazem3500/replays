@@ -51,6 +51,19 @@ async function clipped(page: Page) {
   });
 }
 
+/** Number and step rows that sit below the bottom of a panel that does not scroll, where nobody could reach them. */
+async function belowPanel(page: Page) {
+  return page.getByTestId('overview-panel').evaluate((panel) => {
+    if (panel.hasAttribute('data-scrolls')) return [];
+    const bottom = panel.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(panel).paddingBottom);
+    const found: string[] = [];
+    for (const row of panel.querySelectorAll<HTMLElement>('[data-testid="glance-number"], [data-testid="glance-steps"] li')) {
+      if (row.getBoundingClientRect().bottom > bottom + 0.5) found.push(row.textContent?.trim() ?? '');
+    }
+    return found;
+  });
+}
+
 for (const count of [2, 3, 4]) {
   test(`with ${count} recordings, every Overview number is whole at every width`, async ({ page }) => {
     const base = server().origin;
@@ -66,7 +79,8 @@ for (const count of [2, 3, 4]) {
     });
     for (const [index, counts] of RECORDINGS.slice(0, count).entries()) {
       const run = `run-${index + 1}`;
-      const label = index ? `#1078${index}, beta off` : 'main';
+      // why: a name with no place to break must wrap too, not be cut and push every column to its smallest fit.
+      const label = index === 3 ? 'reload_before_optimization' : index ? `#1078${index}, beta off` : 'main';
       await put(`suites/${suite}/runs/${run}`, {
         id: run,
         sequence: index + 1,
@@ -87,5 +101,7 @@ for (const count of [2, 3, 4]) {
       // why: the fit is measured after the resize settles; a poll waits for it without a fixed sleep.
       await expect.poll(() => clipped(page), { message: `at ${width} px` }).toEqual([]);
     }
+    await page.setViewportSize({ width: 1024, height: 520 });
+    await expect.poll(() => belowPanel(page), { message: 'in a short panel' }).toEqual([]);
   });
 }
