@@ -2,138 +2,131 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PlayerContext, ReplayController } from '@/player.ts';
 import { ViewerContext } from '@/viewer/context.ts';
-import type { NetworkRow } from '@/viewer/network/model.ts';
-import { NetworkPanel } from '@/viewer/network/NetworkPanel.tsx';
 import { CompareSession } from '@/compare/session.ts';
 import { compareTiles, isLoaded } from '@/compare/tiles.ts';
-import { SharedFilterScope, SplitPanel } from '@/viewer/SplitPanels.tsx';
+import { type InspectorColumn, SharedFilterScope, SplitPanel } from '@/viewer/SplitPanels.tsx';
 import { networkViewer, request, waterfallFixture } from './waterfall-fixture.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
-function row(id: string, at: number, failed: boolean): NetworkRow {
-  return {
-    id,
-    entry: {
-      id,
-      at,
-      duration: 10,
-      method: 'GET',
-      url: `https://x.test/${id}`,
-      status: failed ? 500 : 200,
-      statusText: '',
-      requestHeaders: [],
-      responseHeaders: [],
-    },
-    at,
-    end: at + 10,
-    measured: 10,
-    type: 'fetch',
-    failed,
-    pending: false,
-    slow: false,
-    name: { host: 'x.test', path: `/${id}`, query: '' },
-  };
-}
-
-const BASELINE = [row('a', 0, false), row('b', 100, true), row('c', 200, false), row('d', 300, false)];
-const CANDIDATE = [row('e', 0, true), row('f', 100, true), row('g', 200, false)];
-
+const runs = ['main', 'candidate', 'beta'].map((id, index) => {
+  const bundle = waterfallFixture();
+  bundle.meta.id = id;
+  bundle.network = [
+    request({ id: `${id}-other`, url: 'https://example.com/api/users' }),
+    ...(index === 1 ? [] : [request({ id: `${id}-project`, url: 'https://example.com/api/projects' })]),
+    ...(index === 2 ? [request({ id: `${id}-preflight`, method: 'OPTIONS' })] : []),
+  ];
+  return { id, bundle };
+});
+const player = new ReplayController(runs[0]!.bundle);
+const columns = compareTiles(runs)
+  .filter(isLoaded)
+  .map((tile) => ({ ...tile, focused: tile.id === 'main', player }));
 let host: HTMLDivElement;
 let root: Root;
-
-function Column({ name, rows }: { name: string; rows: NetworkRow[] }) {
-  return (
-    <section data-testid={`column-${name}`}>
-      <NetworkPanel rows={rows} steps={[]} duration={1000} human={false} selected={undefined} onSelect={() => {}} />
-    </section>
+const click = (selector: string) => act(() => host.querySelector<HTMLElement>(selector)?.click());
+const listed = () =>
+  [...host.querySelectorAll('[data-testid="split-column"]')].map((column) => column.querySelectorAll('[data-request-id]').length);
+const counts = () => [...host.querySelectorAll('.compare-result-count')].map((count) => count.textContent);
+const render = (visible: readonly InspectorColumn[] = columns) =>
+  act(() =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PlayerContext value={player}>
+          <ViewerContext value={networkViewer}>
+            <SharedFilterScope active>
+              <SplitPanel
+                panel="network"
+                columns={visible}
+                extras={{ sourceBundle: runs[0]!.bundle, timeline: undefined, expandedRequest: undefined }}
+              />
+            </SharedFilterScope>
+          </ViewerContext>
+        </PlayerContext>
+      </QueryClientProvider>,
+    ),
   );
+function search(text: string) {
+  act(() => {
+    const input = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 }
 
-const column = (name: string) => host.querySelector<HTMLElement>(`[data-testid="column-${name}"]`);
-const chips = (name: string) =>
-  [...(column(name)?.querySelectorAll('.np-chip[data-testid^="network-status-"]') ?? [])].map((chip) => chip.textContent);
-const listed = (name: string) => column(name)?.querySelectorAll('[data-request-id]').length;
-
-describe('the Network header of compared recordings', () => {
+// why: these regressions would return a toolbar in each column, discard an empty match, or reset filters when a column unmounts.
+describe('shared comparison controls', () => {
   beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('reduce'),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
-    act(() =>
-      root.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <PlayerContext value={new ReplayController(waterfallFixture())}>
-            <ViewerContext value={networkViewer}>
-              <SharedFilterScope active>
-                <Column name="baseline" rows={BASELINE} />
-                <Column name="candidate" rows={CANDIDATE} />
-              </SharedFilterScope>
-            </ViewerContext>
-          </PlayerContext>
-        </QueryClientProvider>,
-      ),
-    );
+    render();
   });
-  it('counts requests on each recording’s own clock while the faster run holds at a step', () => {
-    const runs = [2000, 4000].map((at) => {
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it('renders one search and one filter set outside the replay columns', () => {
+    expect(host.querySelectorAll('input[type="search"]')).toHaveLength(1);
+    expect(host.querySelectorAll('[data-testid="network-toolbar"]')).toHaveLength(1);
+    expect(host.querySelectorAll('[data-testid="network-timeline-toggle"]')).toHaveLength(1);
+    expect(host.querySelector('[data-testid="split-column"] [data-testid="network-toolbar"]')).toBeNull();
+  });
+
+  it('filters every replay and leaves an unmatched replay as a quiet line with its own count', () => {
+    search('projects');
+    expect(listed()).toEqual([1, 0, 1]);
+    expect(counts()).toEqual(['1 of 2 requests', '0 of 1 requests', '1 of 2 requests']);
+    const empty = host.querySelector('[data-column="candidate"]')!;
+    expect(empty.querySelector('.compare-empty')?.textContent).toBe('No matching requests');
+    expect(empty.querySelector('button')).toBeNull();
+  });
+
+  it('hides preflight requests until explicitly enabled', () => {
+    search('projects');
+    click('button[aria-pressed][class="np-chip"]:not([data-testid])');
+    expect(listed()).toEqual([1, 0, 2]);
+    expect(counts()[2]).toBe('2 of 3 requests');
+  });
+
+  it('keeps the query and filters when a replay is hidden and shown again', () => {
+    search('projects');
+    click('[data-testid="network-status-2xx"]');
+    render(columns.slice(0, 2));
+    render();
+    expect(host.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe('projects');
+    expect(host.querySelector('[data-testid="network-status-2xx"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(listed()).toEqual([1, 0, 1]);
+  });
+
+  it('counts requests on each recording clock while the faster run holds at a step', () => {
+    const timed = [2000, 4000].map((at) => {
       const bundle = waterfallFixture();
       bundle.meta.id = `run-${at}`;
       bundle.steps = [
-        { at: 0, kind: 'click', label: 'Open' },
-        { at, kind: 'click', label: 'Apply' },
-        { at: 6000, kind: 'click', label: 'Pay' },
+        { at: 0, kind: 'click' as const, label: 'Open' },
+        { at, kind: 'click' as const, label: 'Apply' },
+        { at: 6000, kind: 'click' as const, label: 'Pay' },
       ];
       bundle.network = [1000, 2500, 5000].map((time) => request({ id: String(time), at: time }));
       return { id: bundle.meta.id, bundle };
     });
-    const tiles = compareTiles(runs).filter(isLoaded);
+    const tiles = compareTiles(timed).filter(isLoaded);
     const session = new CompareSession(tiles, 'run-4000');
     session.player.seek(3000);
-    const columns = tiles.map((tile) => ({ ...tile, focused: tile.id === 'run-4000', player: session.playerFor(tile) }));
-    act(() =>
-      root.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <PlayerContext value={session.player}>
-            <ViewerContext value={networkViewer}>
-              <SharedFilterScope active>
-                <SplitPanel
-                  panel="network"
-                  columns={columns}
-                  extras={{ sourceBundle: runs[1]!.bundle, timeline: undefined, expandedRequest: undefined }}
-                />
-              </SharedFilterScope>
-            </ViewerContext>
-          </PlayerContext>
-        </QueryClientProvider>,
-      ),
-    );
+    render(tiles.map((tile) => ({ ...tile, focused: tile.id === 'run-4000', player: session.playerFor(tile) })));
     expect([...host.querySelectorAll('.now-divider')].map((line) => line.getAttribute('data-reached'))).toEqual(['1', '2']);
-  });
-
-  afterEach(() => {
-    act(() => root.unmount());
-    host.remove();
-  });
-
-  it('gives every column the same filter chips, each counting its own recording', () => {
-    expect(chips('baseline')).toEqual(['All4', 'Failed1', '2xx3', '5xx1']);
-    expect(chips('candidate')).toEqual(['All3', 'Failed2', '2xx1', '5xx2']);
-    for (const name of ['baseline', 'candidate']) {
-      expect(column(name)?.querySelector('[data-testid="network-toolbar"]')).not.toBeNull();
-      expect(column(name)?.querySelector('[data-testid="network-timeline-toggle"]')).not.toBeNull();
-      expect(column(name)?.querySelector('[data-testid="network-search-toggle"]')).not.toBeNull();
-    }
-  });
-
-  it('filters both tables from a chip in either column', () => {
-    act(() => column('candidate')?.querySelector<HTMLElement>('[data-testid="network-status-failed"]')?.click());
-    expect([listed('baseline'), listed('candidate')]).toEqual([1, 2]);
-    act(() => column('baseline')?.querySelector<HTMLElement>('[data-testid="network-status-failed"]')?.click());
-    expect([listed('baseline'), listed('candidate')]).toEqual([4, 3]);
   });
 });

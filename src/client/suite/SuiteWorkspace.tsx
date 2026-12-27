@@ -312,7 +312,12 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       setSelected(replayId);
       return;
     }
-    setPageUrl(replayInSuiteHref(replayId, id), { push: true });
+    const next = new URL(replayInSuiteHref(replayId, id), location.href);
+    const linkedFilters = new URLSearchParams(location.search).get('filters');
+    const hiddenReplays = new URLSearchParams(location.search).get('hidden');
+    if (linkedFilters) next.searchParams.set('filters', linkedFilters);
+    if (hiddenReplays) next.searchParams.set('hidden', hiddenReplays);
+    setPageUrl(next, { push: true });
     switchTo(replayId, instant);
   };
 

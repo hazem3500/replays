@@ -8,6 +8,12 @@ export interface CarriedFilterValues {
   network: NetworkFilter;
   consoleLevel: LevelFilter;
   consoleText: string;
+  performanceBlocking: boolean;
+  performanceOrder: 'worst' | 'time';
+  performanceRange: { from: number; to: number } | undefined;
+  comments: 'all' | 'open' | 'resolved';
+  networkTimeline: boolean;
+  performanceTimeline: boolean;
 }
 
 export interface FilterCarry {

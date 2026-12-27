@@ -10,6 +10,7 @@ import { HostSurfaceSlot } from '../../plugins/HostSurface.tsx';
 import { PluginContexts } from '../../plugins/PluginUi.tsx';
 import { useDetailsOpen } from './details-pref.ts';
 import { DetailsToggle, ScopeChips, StripStat } from './VitalsStrip.tsx';
+import { ComparisonColumn } from '../comparison-column.tsx';
 
 export interface VitalPeer {
   id: string;
@@ -147,7 +148,7 @@ export function VitalsBar({
   onSeek?: (at: number) => void;
   /** Whether the table is narrowed to the long tasks that make up blocking time. */
   blocking?: boolean;
-  onBlocking?: () => void;
+  onBlocking?: (() => void) | undefined;
   /** What the strip is scoped to, each with the way to clear it: a time range, the blocking filter. */
   scopes?: readonly { text: string; label: string; onClear: () => void }[];
   /** The strip shows a time range, so a stat with nothing in it is left out rather than explained. */
@@ -157,6 +158,7 @@ export function VitalsBar({
   /** Controls at the bar's end. */
   children?: ReactNode;
 }) {
+  const comparison = use(ComparisonColumn);
   const details = useDetailsOpen();
   const viewer = use(PluginContexts)?.('');
   const context = viewer ? { replay: viewer.replay, seek: viewer.seek.bind(viewer) } : {};
@@ -204,7 +206,7 @@ export function VitalsBar({
         <HostSurfaceSlot slot="performance.vitals" context={context} element="li" builtins={builtins} />
       </ul>
       <ScopeChips scopes={scopes} />
-      <DetailsToggle open={details} />
+      {comparison ? null : <DetailsToggle open={details} />}
       {children}
     </div>
   );

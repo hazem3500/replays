@@ -1,5 +1,5 @@
 import { usePanelSearchMotion } from '../../hooks/use-panel-search-motion.ts';
-import { ChartColumnIcon } from 'lucide-react';
+import { InspectorSearch } from '../ComparisonControls.tsx';
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from 'react';
 
 import { formatClock } from '../../../shared/replay.ts';
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu.tsx';
 
 import { usePanelSearch } from '../carried-filters.ts';
-import { toggleRibbonCollapsed, useRibbonCollapsed } from '../ribbon-collapse.ts';
+import { useTimelineCollapse } from '../ribbon-collapse.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { type NetworkFilter, REQUEST_TYPES, type RequestType, STATUS_CLASSES, type StatusFilter } from './model.ts';
 
@@ -49,6 +49,7 @@ const STRINGS = {
   hideTimeline: 'Hide timeline',
   closeSearch: 'Close search',
   placeholder: 'URL, method or status',
+  everyReplay: 'Every replay: URL, method or status',
   clearRange: (from: number, to: number) => `Show all times, not only ${formatClock(from)} to ${formatClock(to)}`,
   range: (from: number, to: number) => `${formatClock(from)} to ${formatClock(to)}`,
   shown: (shown: number) => `${shown} ${shown === 1 ? 'request' : 'requests'}`,
@@ -75,6 +76,7 @@ export function NetworkToolbar({
   shown,
   onFilter,
   focusChip = false,
+  comparison = false,
 }: {
   counts: Readonly<Record<StatusFilter, number>>;
   types: ReadonlyArray<{ type: RequestType; count: number }>;
@@ -84,6 +86,7 @@ export function NetworkToolbar({
   onFilter: (next: NetworkFilter) => void;
   /** Keeps Focus on show at 0: another compared run has markers this one does not match. */
   focusChip?: boolean;
+  comparison?: boolean;
 }) {
   const search = usePanelSearch('network', filter.text);
   const searching = search.state !== 'closed';
@@ -103,21 +106,40 @@ export function NetworkToolbar({
         </button>
       ) : null}
       <span className="np-spacer" />
-      {shown === counts.all ? null : (
+      {comparison || shown === counts.all ? null : (
         <span className="np-shown" aria-live="polite">
           {STRINGS.shown(shown)}
         </span>
       )}
       <TypeMenu types={types} value={filter.type} onChange={(type) => onFilter({ ...filter, type })} />
+      {comparison || filter.preflight !== undefined ? (
+        <button
+          type="button"
+          className="np-chip"
+          aria-pressed={filter.preflight === true}
+          onClick={() => onFilter({ ...filter, preflight: !filter.preflight })}
+        >
+          Show preflight
+        </button>
+      ) : null}
       <TimelineButton />
-      <NetworkSearch search={search} text={filter.text} onText={(text) => onFilter({ ...filter, text })} />
+      {comparison ? (
+        <InspectorSearch
+          text={filter.text}
+          onText={(text) => onFilter({ ...filter, text })}
+          label={STRINGS.search}
+          placeholder={STRINGS.everyReplay}
+        />
+      ) : (
+        <NetworkSearch search={search} text={filter.text} onText={(text) => onFilter({ ...filter, text })} />
+      )}
     </div>
   );
 }
 
 /** Shows or hides the timeline above the table, remembered for this tab. */
 function TimelineButton() {
-  const hidden = useRibbonCollapsed('network');
+  const [hidden, toggle] = useTimelineCollapse('network');
   const label = hidden ? STRINGS.showTimeline : STRINGS.hideTimeline;
   return (
     <button
@@ -128,10 +150,10 @@ function TimelineButton() {
       aria-pressed={!hidden}
       aria-controls={hidden ? undefined : 'network-timeline-plot'}
       data-testid="network-timeline-toggle"
-      onClick={() => toggleRibbonCollapsed('network')}
+      onClick={toggle}
       onKeyDown={keepKeys}
     >
-      <ChartColumnIcon aria-hidden="true" />
+      <AnimatedIcon name="chart-column" />
     </button>
   );
 }
@@ -187,6 +209,7 @@ function SearchField({
       <span className="visually-hidden">{STRINGS.search}</span>
       <input
         type="search"
+        aria-label={STRINGS.search}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- why: the field appears because its button was pressed; focus belongs there.
         autoFocus={!restored}
         placeholder={STRINGS.placeholder}

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useCarriedFilter } from '../viewer/carried-filters.ts';
 
 import { activeThread } from '../../shared/comments.ts';
 import { EmptyState } from '@/components/ui/empty-state.tsx';
@@ -14,10 +15,7 @@ import { ThreadItem } from './Thread.tsx';
 import { effectiveFilter, listItems, threadCounts, type ThreadFilter } from './thread-list.ts';
 import './comments.css';
 
-/**
- * The Comments tab of the open replay (in compare mode, of the focused recording: a new recording starts a fresh
- * panel, draft and filter included).
- */
+/** The focused recording's Comments tab; drafts belong to that recording, while the link keeps its thread filter. */
 export function CommentsPanel() {
   const comments = useComments();
   if (!comments) return null;
@@ -32,7 +30,7 @@ export function CommentsPanel() {
 export function CommentsPanelView({ comments }: { comments: CommentsApi }) {
   const list = useRef<HTMLDivElement>(null);
   useViewerPresenceMotion(list, 'comments');
-  const [filter, setFilter] = useState<ThreadFilter>('all');
+  const [filter, setFilter] = useCarriedFilter('comments', 'all');
   const { threads, pins, selectedId } = comments;
   const activeId = usePlayhead((time) =>
     activeThread(

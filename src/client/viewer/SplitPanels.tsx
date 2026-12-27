@@ -1,4 +1,7 @@
-import { type ContextType, Fragment, type ReactNode, type RefObject, use, useLayoutEffect, useRef, useState } from 'react';
+import { type ContextType, Fragment, type ReactNode, use, useRef, useState } from 'react';
+import { useGridWidth } from '../hooks/use-grid-width.ts';
+import { AnnouncedColumn, ComparisonColumn } from './comparison-column.tsx';
+import { SplitToolbar } from './SplitToolbar.tsx';
 
 import type { EditTimeline } from '../../shared/edits.ts';
 import type { ReplayBundle } from '../../shared/replay.ts';
@@ -40,6 +43,7 @@ export interface FocusedExtras {
 
 /** The inspector's filters, shared by every column: one change filters them all. */
 export function SharedFilterScope({ active, children }: { active: boolean; children: ReactNode }) {
+  const linked = use(SharedFilters);
   const carried = use(CarriedFilters);
   const [local] = useState(createFilterCarry);
   const store = carried ?? local;
@@ -64,7 +68,7 @@ export function SharedFilterScope({ active, children }: { active: boolean; child
   // invariant: the provider stays mounted when `active` flips, so resizing across the breakpoint never remounts the dock.
   return (
     <CarriedFilters value={store}>
-      <SharedFilters value={active ? { values, write, searches, openSearch } : undefined}>{children}</SharedFilters>
+      <SharedFilters value={linked ?? (active ? { values, write, searches, openSearch } : undefined)}>{children}</SharedFilters>
     </CarriedFilters>
   );
 }
@@ -76,19 +80,6 @@ const MIN_COLUMN_WIDTH = 280;
 const equalWidths = (count: number) => Array.from({ length: count }, () => 1);
 // why: the seams are `auto` tracks between the columns, each as wide as its 1 px line.
 export const gridColumns = (widths: readonly number[]) => widths.map((part) => `minmax(0, ${part}fr)`).join(' auto ');
-
-/** The grid's width, read on every resize (clientWidth, so the measured box is the one the columns share). */
-function useGridWidth(grid: RefObject<HTMLElement | null>) {
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const target = grid.current;
-    if (!target) return;
-    const observer = new ResizeObserver(() => setWidth(target.clientWidth));
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [grid]);
-  return width;
-}
 
 /** Each column's width in pixels, sharing the grid's width less the 1 px seams. */
 export function columnPixels(widths: readonly number[], width: number) {
@@ -135,40 +126,52 @@ export function SplitPanel({
   const grid = useRef<HTMLDivElement>(null);
   const { widths, pixels, resized, commit } = useSplitWidths(columns.length, useGridWidth(grid));
   return (
-    <div ref={grid} className="split-panel" style={{ gridTemplateColumns: gridColumns(widths) }} data-testid={`split-${panel}`}>
-      {columns.map((column, index) => {
-        const next = columns[index + 1];
-        const size = pixels[index] ?? 0;
-        const pair = size + (pixels[index + 1] ?? 0);
-        return (
-          <Fragment key={column.id}>
-            <section className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
-              <header className="split-column-head">
-                <Identity tile={column} />
-              </header>
-              <div className="split-column-body">
-                <PlayerContext value={column.player}>
-                  <ColumnBody panel={panel} column={column} others={columns.filter((other) => other.id !== column.id)} extras={extras} />
-                </PlayerContext>
-              </div>
-            </section>
-            {next ? (
-              <Splitter
-                orientation="vertical"
-                side="start"
-                value={Math.round(size)}
-                min={MIN_COLUMN_WIDTH}
-                max={Math.max(MIN_COLUMN_WIDTH, Math.round(pair - MIN_COLUMN_WIDTH))}
-                defaultValue={Math.round(pair / 2)}
-                onChange={(value) => commit(index, value)}
-                onPreview={(value) => grid.current?.style.setProperty('grid-template-columns', gridColumns(resized(index, value)))}
-                label={`Width of ${column.name} beside ${next.name}`}
-                testId="split-seam"
-              />
-            ) : null}
-          </Fragment>
-        );
-      })}
+    <div className="split-inspector">
+      <SplitToolbar panel={panel} columns={columns} extras={extras} />
+      <div ref={grid} className="split-panel" style={{ gridTemplateColumns: gridColumns(widths) }} data-testid={`split-${panel}`}>
+        {columns.map((column, index) => {
+          const next = columns[index + 1];
+          const size = pixels[index] ?? 0;
+          const pair = size + (pixels[index + 1] ?? 0);
+          return (
+            <Fragment key={column.id}>
+              <section className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
+                <header className="split-column-head">
+                  <Identity tile={column} />
+                </header>
+                <div className="split-column-body">
+                  <PlayerContext value={column.player}>
+                    <ComparisonColumn value>
+                      <AnnouncedColumn value={index === 0}>
+                        <ColumnBody
+                          panel={panel}
+                          column={column}
+                          others={columns.filter((other) => other.id !== column.id)}
+                          extras={extras}
+                        />
+                      </AnnouncedColumn>
+                    </ComparisonColumn>
+                  </PlayerContext>
+                </div>
+              </section>
+              {next ? (
+                <Splitter
+                  orientation="vertical"
+                  side="start"
+                  value={Math.round(size)}
+                  min={MIN_COLUMN_WIDTH}
+                  max={Math.max(MIN_COLUMN_WIDTH, Math.round(pair - MIN_COLUMN_WIDTH))}
+                  defaultValue={Math.round(pair / 2)}
+                  onChange={(value) => commit(index, value)}
+                  onPreview={(value) => grid.current?.style.setProperty('grid-template-columns', gridColumns(resized(index, value)))}
+                  label={`Width of ${column.name} beside ${next.name}`}
+                  testId="split-seam"
+                />
+              ) : null}
+            </Fragment>
+          );
+        })}
+      </div>
     </div>
   );
 }

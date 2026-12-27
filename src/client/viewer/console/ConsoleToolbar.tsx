@@ -3,6 +3,7 @@ import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from 'react';
 
 import { usePanelSearch } from '../carried-filters.ts';
+import { InspectorSearch } from '../ComparisonControls.tsx';
 
 import type { LevelFilter } from './model.ts';
 
@@ -20,6 +21,7 @@ const STRINGS = {
   search: 'Search messages',
   closeSearch: 'Close search',
   placeholder: 'Text in the message or page',
+  everyReplay: 'Every replay: message or page text',
   shown: (shown: number) => `${shown} ${shown === 1 ? 'message' : 'messages'}`,
   infoHint: 'Info and log',
   focusHint: 'What this run marked to look at',
@@ -41,6 +43,7 @@ export function ConsoleToolbar({
   onLevel,
   onText,
   focusChip = false,
+  comparison = false,
 }: {
   counts: Readonly<Record<LevelFilter, number>>;
   level: LevelFilter;
@@ -51,6 +54,7 @@ export function ConsoleToolbar({
   onText: (text: string) => void;
   /** Keeps Focus on show at 0: another compared run has markers this one does not match. */
   focusChip?: boolean;
+  comparison?: boolean;
 }) {
   const search = usePanelSearch('console', text);
   const searching = search.state !== 'closed';
@@ -84,12 +88,14 @@ export function ConsoleToolbar({
         ))}
       </div>
       <span className="np-spacer" />
-      {shown === counts.all ? null : (
+      {comparison || shown === counts.all ? null : (
         <span className="np-shown" aria-live="polite">
           {STRINGS.shown(shown)}
         </span>
       )}
-      {searching ? (
+      {comparison ? (
+        <InspectorSearch text={text} onText={onText} label={STRINGS.search} placeholder={STRINGS.everyReplay} />
+      ) : searching ? (
         <SearchField text={text} onText={onText} onClose={closeSearch} restored={search.state === 'restored'} />
       ) : (
         <button
@@ -127,6 +133,7 @@ function SearchField({
       <span className="visually-hidden">{STRINGS.search}</span>
       <input
         type="search"
+        aria-label={STRINGS.search}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- why: the field appears because its button was pressed; focus belongs there.
         autoFocus={!restored}
         placeholder={STRINGS.placeholder}

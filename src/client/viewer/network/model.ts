@@ -131,6 +131,7 @@ export interface NetworkFilter {
   status: StatusFilter;
   type: RequestType | 'all';
   text: string;
+  preflight?: boolean | undefined;
   /** Requests whose span touches this stretch of the player's clock. */
   range?: TimeRange | undefined;
 }
@@ -166,6 +167,7 @@ export function filterRows(rows: readonly NetworkRow[], filter: NetworkFilter) {
   const range = filter.range;
   return rows.filter(
     (row) =>
+      (filter.preflight !== false || row.entry.method.toUpperCase() !== 'OPTIONS') &&
       STATUS_TESTS[filter.status](row) &&
       (filter.type === 'all' || row.type === filter.type) &&
       (!range || (row.end >= range.from && row.at <= range.to)) &&
