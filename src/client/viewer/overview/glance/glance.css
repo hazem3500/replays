@@ -238,6 +238,7 @@
 .gl-numbers .ct-name {
   overflow: visible;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .gl-numbers .gl-head :is(th, td) {
   height: 26px;
@@ -398,10 +399,10 @@
   flex-basis: 100%;
   margin-left: 0;
 }
-/* why: a phone's wider label column must give way too, so this outranks its rule further down. */
 .gl-numbers[data-fit~="3"] .gl-pair {
   flex-wrap: wrap;
 }
+/* why: a phone's wider label column must give way too, so this outranks its rule further down. */
 :is(.gl, .gl[data-scrolls]) .gl-numbers[data-fit~="4"] .gl-head > :first-child {
   width: 26%;
 }

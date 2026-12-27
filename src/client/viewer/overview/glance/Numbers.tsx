@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 import { Identity } from '../../../compare/Identity.tsx';
-import { useCellFit } from '../../../hooks/use-cell-fit.ts';
+import { type TableRows, useCellFit } from '../../../hooks/use-cell-fit.ts';
 import { usePlayheadProgress } from '../../../hooks/use-playhead-progress.ts';
 import { type Playback, PlayerContext, usePlayhead } from '../../../player.ts';
 import { formatValue } from '../compare.ts';
@@ -172,12 +172,15 @@ export function Numbers({
   sides,
   players,
   pinned,
+  onRows,
 }: {
   rows: readonly MetricRow[];
   sides: readonly GlanceSide[];
   players: ReadonlyMap<string, Playback>;
   /** A scrolling page keeps these rows in view. */
   pinned?: boolean;
+  /** Told how tall the rows are once their numbers fit their columns. */
+  onRows?: (rows: TableRows) => void;
 }) {
   const table = useRef<HTMLTableElement>(null);
   useCellFit(
@@ -187,6 +190,7 @@ export function Numbers({
       ...sides.map((side) => side.name),
       ...rows.flatMap((row) => [row.label, ...row.cells.map((cell) => `${cell.text}${cell.change?.text}`)]),
     ].join('\n'),
+    onRows,
   );
   const live = rows.filter((row) => row.live);
   const final = rows.filter((row) => !row.live);
