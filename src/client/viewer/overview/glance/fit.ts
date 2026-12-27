@@ -56,11 +56,28 @@ const rowsIn = (room: number, row: number) => Math.max(0, Math.floor(room / row)
 /** The line under a list that is not whole: how many more there are, and the way to them. */
 export const ROW_MORE = 24;
 
-/** Headings above `shown` numbers: one for the counted rows, one more once written results follow them. */
 const PLANNED: RowHeights = { metric: ROW_METRIC, head: ROW_HEAD };
+
+/** Row heights measured for one panel width and list of numbers. */
+export interface MeasuredRows {
+  key: string;
+  rows: RowHeights;
+}
+
+/**
+ * The tallest rows seen so far for `key`, a new measurement folded in. Only a new panel width or list of numbers
+ * starts over.
+ * invariant: never shrinks for the same key, so dropping a tall row cannot bring it back and the plan settles.
+ */
+export function tallestRows(seen: MeasuredRows | undefined, key: string, next: RowHeights): MeasuredRows {
+  if (seen?.key !== key) return { key, rows: next };
+  if (next.metric <= seen.rows.metric && next.head <= seen.rows.head) return seen;
+  return { key, rows: { metric: Math.max(seen.rows.metric, next.metric), head: Math.max(seen.rows.head, next.head) } };
+}
 
 /** The height of `shown` numbers with their headings and, when some are left out, the line that says so. */
 function numbersHeight(shown: number, { metrics, live, quiet = 0, measured = PLANNED }: FitInput) {
+  // why: one heading for the counted rows, one more once written results follow them.
   const heads = (shown ? measured.head : 0) + (live && shown > live ? measured.head : 0);
   return heads + shown * measured.metric + (shown < metrics ? ROW_MORE : 0) + quiet * ROW_MORE;
 }
