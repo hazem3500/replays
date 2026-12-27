@@ -21,6 +21,7 @@ const STRINGS = {
   search: 'Search messages',
   closeSearch: 'Close search',
   placeholder: 'Text in the message or page',
+  everyReplay: 'Every replay: message or page text',
   shown: (shown: number) => `${shown} ${shown === 1 ? 'message' : 'messages'}`,
   infoHint: 'Info and log',
   focusHint: 'What this run marked to look at',
@@ -93,7 +94,7 @@ export function ConsoleToolbar({
         </span>
       )}
       {comparison ? (
-        <InspectorSearch text={text} onText={onText} label={STRINGS.search} placeholder={STRINGS.placeholder} />
+        <InspectorSearch text={text} onText={onText} label={STRINGS.search} placeholder={STRINGS.everyReplay} />
       ) : searching ? (
         <SearchField text={text} onText={onText} onClose={closeSearch} restored={search.state === 'restored'} />
       ) : (

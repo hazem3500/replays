@@ -49,6 +49,7 @@ const STRINGS = {
   hideTimeline: 'Hide timeline',
   closeSearch: 'Close search',
   placeholder: 'URL, method or status',
+  everyReplay: 'Every replay: URL, method or status',
   clearRange: (from: number, to: number) => `Show all times, not only ${formatClock(from)} to ${formatClock(to)}`,
   range: (from: number, to: number) => `${formatClock(from)} to ${formatClock(to)}`,
   shown: (shown: number) => `${shown} ${shown === 1 ? 'request' : 'requests'}`,
@@ -127,7 +128,7 @@ export function NetworkToolbar({
           text={filter.text}
           onText={(text) => onFilter({ ...filter, text })}
           label={STRINGS.search}
-          placeholder={STRINGS.placeholder}
+          placeholder={STRINGS.everyReplay}
         />
       ) : (
         <NetworkSearch search={search} text={filter.text} onText={(text) => onFilter({ ...filter, text })} />

@@ -1,6 +1,6 @@
 import { type ContextType, Fragment, type ReactNode, use, useRef, useState } from 'react';
 import { useGridWidth } from '../hooks/use-grid-width.ts';
-import { ComparisonColumn } from './comparison-column.tsx';
+import { AnnouncedColumn, ComparisonColumn } from './comparison-column.tsx';
 import { SplitToolbar } from './SplitToolbar.tsx';
 
 import type { EditTimeline } from '../../shared/edits.ts';
@@ -142,12 +142,14 @@ export function SplitPanel({
                 <div className="split-column-body">
                   <PlayerContext value={column.player}>
                     <ComparisonColumn value>
-                      <ColumnBody
-                        panel={panel}
-                        column={column}
-                        others={columns.filter((other) => other.id !== column.id)}
-                        extras={extras}
-                      />
+                      <AnnouncedColumn value={index === 0}>
+                        <ColumnBody
+                          panel={panel}
+                          column={column}
+                          others={columns.filter((other) => other.id !== column.id)}
+                          extras={extras}
+                        />
+                      </AnnouncedColumn>
                     </ComparisonColumn>
                   </PlayerContext>
                 </div>
