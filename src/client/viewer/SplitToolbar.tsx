@@ -3,10 +3,9 @@ import { ComparisonControls } from './ComparisonControls.tsx';
 import { useCarriedFilter } from './carried-filters.ts';
 import { groupRepeats, levelCounts } from './console/model.ts';
 import { ConsoleToolbar } from './console/ConsoleToolbar.tsx';
-import { filterRows, markFocus, NO_FILTER, statusCounts, typeCounts } from './network/model.ts';
+import { buildNetworkRows, filterRows, markFocus, NO_FILTER, statusCounts, typeCounts } from './network/model.ts';
 import { NetworkToolbar } from './network/NetworkToolbar.tsx';
 import { PerformanceControls } from './performance/PerformanceControls.tsx';
-import { buildNetworkRows } from './network/model.ts';
 import type { FocusedExtras, InspectorColumn, SplitPanelName } from './SplitPanels.tsx';
 
 export function SplitToolbar({

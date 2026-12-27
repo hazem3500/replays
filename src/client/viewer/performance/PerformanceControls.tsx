@@ -10,6 +10,7 @@ export function PerformanceControls() {
   const [order, setOrder] = useCarriedFilter('performanceOrder', 'worst');
   const [collapsed, toggle] = useTimelineCollapse();
   const details = useDetailsOpen();
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- why: this filter starts without a time range and the hook requires its initial value.
   const [range, setRange] = useCarriedFilter('performanceRange', undefined);
   return (
     <div className="np-toolbar">
