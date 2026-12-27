@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
+import { useCarriedFilter } from '../viewer/carried-filters.ts';
 
 import { activeThread } from '../../shared/comments.ts';
 import { EmptyState } from '@/components/ui/empty-state.tsx';
@@ -32,7 +33,7 @@ export function CommentsPanel() {
 export function CommentsPanelView({ comments }: { comments: CommentsApi }) {
   const list = useRef<HTMLDivElement>(null);
   useViewerPresenceMotion(list, 'comments');
-  const [filter, setFilter] = useState<ThreadFilter>('all');
+  const [filter, setFilter] = useCarriedFilter('comments', 'all');
   const { threads, pins, selectedId } = comments;
   const activeId = usePlayhead((time) =>
     activeThread(

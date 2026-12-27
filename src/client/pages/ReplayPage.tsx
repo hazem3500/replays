@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Suspense } from 'react';
+import { InspectorFilterLink } from '../viewer/filter-link.tsx';
 
 import { parseCompareSearch } from '../compare/compare-search.ts';
 import { compareDefaults } from '../compare/defaults.ts';
@@ -19,11 +20,16 @@ import { LoadingSwap, ViewerSkeleton } from '../ViewerSkeleton.tsx';
 export function ReplayPage({ id }: { id: string }) {
   const search = useLocationSearch();
   const { compare, layout } = compareDefaults({ page: 'replay', recordings: 1 });
-  if (!compare && parseCompareSearch(search, id, layout).with.length === 0) return <SingleReplayPage id={id} />;
   return (
-    <Suspense fallback={<ViewerSkeleton label="Loading recordings" />}>
-      <comparePage.Component id={id} />
-    </Suspense>
+    <InspectorFilterLink>
+      {!compare && parseCompareSearch(search, id, layout).with.length === 0 ? (
+        <SingleReplayPage id={id} />
+      ) : (
+        <Suspense fallback={<ViewerSkeleton label="Loading recordings" />}>
+          <comparePage.Component id={id} />
+        </Suspense>
+      )}
+    </InspectorFilterLink>
   );
 }
 

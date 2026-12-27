@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { InspectorFilterLink } from '../viewer/filter-link.tsx';
 
 import { usePageCode } from '../hooks/use-page-code.ts';
 import { suitePage } from '../routing/pages.ts';
@@ -11,7 +12,9 @@ export function SuitePage({ id, replayId }: { id: string; replayId?: string | un
   return (
     <LoadingSwap ready={ready} skeleton={<ViewerSkeleton suite />}>
       <Suspense fallback={<ViewerSkeleton suite />}>
-        <suitePage.Component id={id} {...(replayId ? { replayId } : {})} />
+        <InspectorFilterLink>
+          <suitePage.Component id={id} {...(replayId ? { replayId } : {})} />
+        </InspectorFilterLink>
       </Suspense>
     </LoadingSwap>
   );

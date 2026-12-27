@@ -1,13 +1,4 @@
-import {
-  ChartColumnIcon,
-  CircleAlertIcon,
-  GaugeIcon,
-  GlobeIcon,
-  HourglassIcon,
-  LayoutPanelLeftIcon,
-  MousePointerClickIcon,
-  TimerIcon,
-} from 'lucide-react';
+import { CircleAlertIcon, GaugeIcon, GlobeIcon, HourglassIcon, LayoutPanelLeftIcon, MousePointerClickIcon, TimerIcon } from 'lucide-react';
 import { type ReactNode, type RefObject, useRef } from 'react';
 
 import { formatClock } from '../../../shared/replay.ts';
@@ -16,7 +7,8 @@ import { IconButton } from '@/components/icon-button.tsx';
 import { usePlayheadAria } from '../../hooks/use-playhead-aria.ts';
 import { useRibbonScrub } from '../../hooks/use-ribbon-scrub.ts';
 import { usePlayer } from '../../player.ts';
-import { toggleRibbonCollapsed, useRibbonCollapsed } from '../ribbon-collapse.ts';
+import { useTimelineCollapse } from '../ribbon-collapse.ts';
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import type { RibbonRange } from '../TimeRibbon.tsx';
 import { FPS_GUIDES, type FrameBand, fpsCeiling, fpsY, readingAt } from './frames.ts';
 import { LaneMarkButton } from './LaneMarkButton.tsx';
@@ -276,7 +268,7 @@ export function Playhead({ span, plot, collapsed }: { span: number; plot: RefObj
 }
 
 export function TimelineToggle() {
-  const collapsed = useRibbonCollapsed();
+  const [collapsed, toggle] = useTimelineCollapse();
   return (
     <IconButton
       label={TIMELINE_STRINGS.toggle}
@@ -285,9 +277,9 @@ export function TimelineToggle() {
       className="pp-timeline-toggle"
       aria-pressed={!collapsed}
       aria-controls={collapsed ? undefined : 'performance-timeline-plot'}
-      onClick={() => toggleRibbonCollapsed()}
+      onClick={toggle}
     >
-      <ChartColumnIcon aria-hidden="true" />
+      <AnimatedIcon name="chart-column" />
     </IconButton>
   );
 }

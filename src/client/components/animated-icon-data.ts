@@ -250,6 +250,7 @@ const ICONS = {
   },
   'chevron-down': { ms: 220, parts: [path('m6 9 6 6 6-6', { kind: 'shift', y: 2 })] },
   'chevron-up': { ms: 220, parts: [path('m18 15-6-6-6 6', { kind: 'shift', y: -2 })] },
+  'chart-column': { ms: 220, parts: [path('M3 3v18h18'), path('M7 16v-3M12 16V8M17 16V5', { kind: 'shift', y: -1 })] },
   'panel-left-open': {
     ms: 220,
     parts: [path('M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM9 3v18'), path('m14 9 3 3-3 3', { kind: 'shift', x: 1.5 })],

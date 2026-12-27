@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+
+import { openReplay, origin } from './support.ts';
+
+const url = () => `${origin()}/r/demo-shop?with=human-demo&layout=grid`;
+
+// why: these flows catch a query lost by URL validation, a layout remount, or a narrow toolbar hiding its controls.
+for (const width of [1280, 390]) {
+  test(`one search filters every recording and reloads from its link at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await openReplay(page, url());
+    await page.getByRole('tab', { name: /^Network/ }).click();
+    const search = page.getByRole('searchbox', { name: 'Search requests', exact: true });
+    await expect(search).toHaveCount(1);
+    await search.fill('coupon');
+    await expect(page.locator('.compare-result-count').first()).toHaveText('1 of 8 requests');
+    await expect(page.locator('[data-testid="split-column"] [data-testid="network-toolbar"]')).toHaveCount(0);
+    await expect(page).toHaveURL(/filters=/);
+    await page.reload();
+    await page.getByRole('tab', { name: /^Network/ }).click();
+    await expect(search).toHaveValue('coupon');
+    await expect(page.locator('.compare-result-count').first()).toHaveText('1 of 8 requests');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await search.blur();
+    await page.keyboard.press('Control+f');
+    await expect(search).toBeFocused();
+  });
+}
+
+test('search and status survive switching between the single and grid layouts', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openReplay(page, url());
+  await page.getByRole('tab', { name: /^Network/ }).click();
+  await page.getByRole('searchbox', { name: 'Search requests', exact: true }).fill('coupon');
+  await page.getByTestId('network-status-failed').click();
+  await page.getByRole('radio', { name: 'Single', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
+  await expect(page.getByTestId('network-status-failed')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('radio', { name: 'Grid', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
+  await expect(page.locator('.compare-result-count').first()).toHaveText('1 of 8 requests');
+});

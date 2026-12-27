@@ -1,5 +1,6 @@
 import { useViewerPresenceMotion } from '../../hooks/use-viewer-presence-motion.ts';
-import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useContext, useRef } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, use, useContext, useRef } from 'react';
+import { ComparisonColumn } from '../ComparisonControls.tsx';
 
 import type { ReplayStep } from '../../../shared/replay.ts';
 import { useRevealRow } from '../../hooks/use-reveal-row.ts';
@@ -142,6 +143,7 @@ export function MomentList({
 }
 
 function MomentHead({ count, order, onOrder }: { count: number; order: MomentOrder; onOrder: (order: MomentOrder) => void }) {
+  const comparison = use(ComparisonColumn);
   return (
     <div className="pp-row pp-head" role="row" aria-rowindex={1}>
       <span role="columnheader">{STRINGS.moment}</span>
@@ -149,7 +151,7 @@ function MomentHead({ count, order, onOrder }: { count: number; order: MomentOrd
         label={STRINGS.when}
         active={order === 'time'}
         direction="ascending"
-        sortable={count > 1}
+        sortable={!comparison && count > 1}
         onSort={() => onOrder('time')}
       />
       <SortHeader
@@ -157,7 +159,7 @@ function MomentHead({ count, order, onOrder }: { count: number; order: MomentOrd
         className="pp-took"
         active={order === 'worst'}
         direction="descending"
-        sortable={count > 1}
+        sortable={!comparison && count > 1}
         onSort={() => onOrder('worst')}
       />
       <span role="columnheader" className="pp-budget">
@@ -166,7 +168,7 @@ function MomentHead({ count, order, onOrder }: { count: number; order: MomentOrd
       <span role="columnheader" className="pp-why">
         {STRINGS.why}
       </span>
-      {count > 1 ? (
+      {!comparison && count > 1 ? (
         <span role="columnheader" className="pp-sort-phone">
           <button type="button" className="pp-sort" data-active="" onClick={() => onOrder(order === 'worst' ? 'time' : 'worst')}>
             {order === 'worst' ? STRINGS.orderWorst : STRINGS.orderTime}

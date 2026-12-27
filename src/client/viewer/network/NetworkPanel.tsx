@@ -1,5 +1,6 @@
 import { GlobeIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { use, useRef, useState } from 'react';
+import { ComparisonColumn, ResultCount } from '../ComparisonControls.tsx';
 import { Splitter } from '@/components/ui/splitter.tsx';
 import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { cssVars } from '../../lib/css-vars.ts';
@@ -82,6 +83,7 @@ export function NetworkPanel({
   /** A comparison column: Focus shows even at 0, because another compared run has markers. */
   focusChip?: boolean;
 }) {
+  const comparison = use(ComparisonColumn);
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
   const panelWidth = useElementWidth(panel, SIDE_DETAIL_MIN_WIDTH);
@@ -90,7 +92,8 @@ export function NetworkPanel({
   const [hovered, setHovered] = useState<string>();
   const [sort, setSort] = useState<NetworkSort>({ key: 'time', direction: 'ascending' });
   const counts = statusCounts(rows);
-  const filter = usableFilter(chosen, counts, focusChip);
+  const usable = usableFilter(chosen, counts, focusChip);
+  const filter = comparison ? { ...usable, preflight: usable.preflight === true } : usable;
   const unranged = filterRows(rows, { ...filter, range: undefined });
   const shown = filter.range ? filterRows(unranged, { ...NO_FILTER, range: filter.range }) : unranged;
   const words = searchWords(filter.text);
@@ -111,7 +114,12 @@ export function NetworkPanel({
   const litId = hovered ?? linkedId ?? selected;
   const lit = litId ? [litId] : [];
   const open = selected ? rows.find((row) => row.id === selected) : undefined;
-  const empty = <NetworkEmpty total={rows.length} human={human} onClear={() => setFilter(NO_FILTER)} />;
+  const empty =
+    comparison && rows.length ? (
+      <p className="compare-empty">{STRINGS.noMatchTitle}</p>
+    ) : (
+      <NetworkEmpty total={rows.length} human={human} onClear={() => setFilter(NO_FILTER)} />
+    );
   return (
     <div
       ref={panel}
@@ -120,14 +128,21 @@ export function NetworkPanel({
       data-stacked={stacked || undefined}
       data-open={open ? '' : undefined}
     >
-      <NetworkToolbar
-        counts={counts}
-        types={typeCounts(rows)}
-        filter={filter}
+      <ResultCount
         shown={shown.length}
-        onFilter={setFilter}
-        focusChip={focusChip}
+        total={rows.filter((row) => filter.preflight !== false || row.entry.method !== 'OPTIONS').length}
+        unit="requests"
       />
+      {comparison ? null : (
+        <NetworkToolbar
+          counts={counts}
+          types={typeCounts(rows)}
+          filter={filter}
+          shown={shown.length}
+          onFilter={setFilter}
+          focusChip={focusChip}
+        />
+      )}
       {rows.length ? (
         <NetworkTimeline
           rows={unranged}

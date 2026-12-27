@@ -294,7 +294,7 @@ function CompareSessionView({
         }
         inspectorPeers={peers}
         inspectorColumns={
-          split && sideBySide
+          layout !== 'single' && ready.length > 1 && sideBySide
             ? ready.map(({ id, name, colour, label, bundle }) => ({
                 id,
                 name,

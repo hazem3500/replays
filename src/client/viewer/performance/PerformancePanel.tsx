@@ -1,5 +1,7 @@
 import { GaugeIcon } from 'lucide-react';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, use, useRef, useState } from 'react';
+import { ComparisonColumn, ResultCount } from '../ComparisonControls.tsx';
+import { useCarriedFilter } from '../carried-filters.ts';
 
 import { formatClock, type ReplayMeta, type ReplayStep } from '../../../shared/replay.ts';
 import { useMinContentHeight } from '../../hooks/dock-grow.ts';
@@ -10,7 +12,6 @@ import { Empty } from '../Empty.tsx';
 import { NotCaptured } from '../NotCaptured.tsx';
 import type { NetworkRow } from '../network/model.ts';
 import type { PerformanceModel } from '../performance.ts';
-import type { RibbonRange } from '../TimeRibbon.tsx';
 import { MomentDetail } from './MomentDetail.tsx';
 import { MomentList } from './MomentList.tsx';
 import { PerfTimeline } from './PerfTimeline.tsx';
@@ -19,7 +20,7 @@ import { cadenceStats } from './stats.ts';
 import { buildLanes } from './timeline-model.ts';
 import { VerdictLine } from './VerdictLine.tsx';
 import { buildVerdict } from './verdict.ts';
-import { buildMoments, buildVitals, causeOf, causeText, type MomentOrder, orderMoments, type Vital, vitalDeltas } from './model.ts';
+import { buildMoments, buildVitals, causeOf, causeText, orderMoments, type Vital, vitalDeltas } from './model.ts';
 import { type VitalPeer, VitalsBar } from './VitalsBar.tsx';
 // oxlint-disable-next-line import/no-unassigned-import -- why: the panel shares the network panel's frame styles, loaded with the lazy inspector.
 import '../network/network.css';
@@ -85,13 +86,14 @@ export function PerformancePanel({
   extra?: ReactNode;
   onOpenRequest: (id: string) => void;
 }) {
+  const comparison = use(ComparisonColumn);
   const player = usePlayer();
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
   const [selected, setSelected] = useState<string>();
-  const [order, setOrder] = useState<MomentOrder>('worst');
-  const [blocking, setBlocking] = useState(false);
-  const [range, setRange] = useState<RibbonRange>();
+  const [order, setOrder] = useCarriedFilter('performanceOrder', 'worst');
+  const [blocking, setBlocking] = useCarriedFilter('performanceBlocking', false);
+  const [range, setRange] = useCarriedFilter('performanceRange', undefined);
   const [hovered, setHovered] = useState<readonly string[]>([]);
   // why: the verdict's jump lights its marks until the person picks something else.
   const [pinned, setPinned] = useState<readonly string[]>([]);
@@ -154,11 +156,12 @@ export function PerformancePanel({
         setPinned(jump.ids);
       }}
     >
-      {lanes.length || model.frames.length ? <TimelineToggle /> : null}
+      {!comparison && (lanes.length || model.frames.length) ? <TimelineToggle /> : null}
     </VerdictLine>
   );
   return (
     <div ref={panel} className="np pp" data-testid="performance-diagnostics" data-stacked={stacked || undefined}>
+      <ResultCount shown={shown.length} total={moments.length} unit="moments" />
       {verdictLine}
       {lanes.length || model.frames.length ? (
         <PerfTimeline
@@ -182,9 +185,9 @@ export function PerformancePanel({
         ranged={range !== undefined}
         fromLoad={Boolean(meta.captured?.fromLoad)}
         blocking={blocking}
-        onBlocking={() => setBlocking(!blocking)}
+        onBlocking={comparison ? undefined : () => setBlocking(!blocking)}
         scopes={[
-          ...(range
+          ...(!comparison && range
             ? [
                 {
                   text: `in ${formatClock(range.from)} to ${formatClock(range.to)}`,
@@ -193,7 +196,7 @@ export function PerformancePanel({
                 },
               ]
             : []),
-          ...(blocking ? [{ text: 'Blocking tasks', label: 'Show all moments', onClear: () => setBlocking(false) }] : []),
+          ...(!comparison && blocking ? [{ text: 'Blocking tasks', label: 'Show all moments', onClear: () => setBlocking(false) }] : []),
         ]}
         onSeek={(at) => player.seek(at)}
         onPick={(vital) => {

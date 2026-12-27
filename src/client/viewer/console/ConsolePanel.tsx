@@ -1,5 +1,6 @@
 import { TerminalIcon } from 'lucide-react';
-import { useContext, useMemo, useRef, useState } from 'react';
+import { use, useRef, useState } from 'react';
+import { ComparisonColumn, ResultCount } from '../ComparisonControls.tsx';
 
 import type { ReplayConsoleEntry } from '../../../shared/replay.ts';
 import { useNarrowerThan } from '../../hooks/use-narrower-than.ts';
@@ -48,52 +49,59 @@ export function ConsolePanel({
   /** A comparison column: Focus shows even at 0, because another compared run has markers. */
   focusChip?: boolean | undefined;
 }) {
+  const comparison = use(ComparisonColumn);
   const panel = useRef<HTMLDivElement>(null);
   const stacked = useNarrowerThan(panel, SIDE_DETAIL_MIN_WIDTH);
   const [chosen, setLevel] = useCarriedFilter('consoleLevel', 'all');
   const [text, setText] = useCarriedFilter('consoleText', '');
   const [selected, setSelected] = useState<string>();
-  const focus = useContext(ViewerContext)?.focus;
-  const rows = useMemo(() => groupRepeats(entries, focus), [entries, focus]);
+  const focus = use(ViewerContext)?.focus;
+  const rows = groupRepeats(entries, focus);
   const counts = levelCounts(rows);
   // why: Focus carried over from a run that marked messages shows every message on a run that marks none.
   const level = chosen === 'focus' && counts.focus === 0 && !focusChip ? 'all' : chosen;
   const shown = filterRows(rows, level, text);
   const open = selected ? rows.find((row) => row.id === selected) : undefined;
   const copy = emptyCopy(rows.length, human);
-  const empty = (
-    <Empty
-      icon={TerminalIcon}
-      title={copy.title}
-      action={
-        rows.length ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setLevel('all');
-              setText('');
-            }}
-          >
-            {STRINGS.clear}
-          </Button>
-        ) : undefined
-      }
-    >
-      {copy.body}
-    </Empty>
-  );
+  const empty =
+    comparison && rows.length ? (
+      <p className="compare-empty">{STRINGS.noMatchTitle}</p>
+    ) : (
+      <Empty
+        icon={TerminalIcon}
+        title={copy.title}
+        action={
+          rows.length ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLevel('all');
+                setText('');
+              }}
+            >
+              {STRINGS.clear}
+            </Button>
+          ) : undefined
+        }
+      >
+        {copy.body}
+      </Empty>
+    );
   return (
     <div ref={panel} className="np cp" data-stacked={stacked || undefined}>
-      <ConsoleToolbar
-        counts={counts}
-        level={level}
-        text={text}
-        shown={levelCounts(shown).all}
-        onLevel={setLevel}
-        onText={setText}
-        focusChip={focusChip}
-      />
+      <ResultCount shown={levelCounts(shown).all} total={counts.all} unit="messages" />
+      {comparison ? null : (
+        <ConsoleToolbar
+          counts={counts}
+          level={level}
+          text={text}
+          shown={levelCounts(shown).all}
+          onLevel={setLevel}
+          onText={setText}
+          focusChip={focusChip}
+        />
+      )}
       <div className="np-body">
         <div className="np-list" hidden={(stacked && open !== undefined) || undefined}>
           <ConsoleList rows={shown} selected={selected} onSelect={setSelected} empty={empty} />

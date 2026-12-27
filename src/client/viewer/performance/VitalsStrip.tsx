@@ -1,4 +1,5 @@
-import { ChevronDownIcon, XIcon } from 'lucide-react';
+import { XIcon } from 'lucide-react';
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip.tsx';
 
@@ -50,7 +51,7 @@ export function DetailsToggle({ open }: { open: boolean }) {
   return (
     <button type="button" className="pp-details-toggle" aria-expanded={open} onClick={() => setDetailsOpen(!open)}>
       Details
-      <ChevronDownIcon aria-hidden="true" />
+      <AnimatedIcon name="chevron-down" />
     </button>
   );
 }
