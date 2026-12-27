@@ -19,12 +19,13 @@ export function ReplayVisibility({ tiles, hidden, onChange }: ReplayVisibilitySt
   return (
     <div className="ct-visibility" aria-label="Replay visibility">
       <Popover>
-        <PopoverTrigger className="ct-visibility-trigger">
+        <PopoverTrigger className="ct-visibility-trigger" title={alternative && baseline ? `Compared against ${baseline.name}` : undefined}>
           <AnimatedIcon name="sliders-horizontal" size={14} />
           {shown.length} of {tiles.length} shown
         </PopoverTrigger>
         <PopoverContent align="start" className="ct-visibility-picker">
           <PopoverTitle>Choose replays</PopoverTitle>
+          {alternative && baseline ? <p className="ct-visibility-baseline">Compared against {baseline.name}</p> : null}
           {tiles.map((tile) => {
             const checked = !hidden.includes(tile.id);
             return (
@@ -51,7 +52,6 @@ export function ReplayVisibility({ tiles, hidden, onChange }: ReplayVisibilitySt
           })}
         </PopoverContent>
       </Popover>
-      {hidden.length ? <span className="ct-hidden-label">Hidden</span> : null}
       <div className="ct-hidden-replays">
         {tiles
           .filter((tile) => hidden.includes(tile.id))
@@ -75,7 +75,6 @@ export function ReplayVisibility({ tiles, hidden, onChange }: ReplayVisibilitySt
           Show all
         </button>
       ) : null}
-      {alternative && baseline ? <span className="ct-visibility-baseline">Compared against {baseline.name}</span> : null}
     </div>
   );
 }

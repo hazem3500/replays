@@ -198,7 +198,7 @@ function CompareSessionView({
     count: ready.length,
   });
   const [sideBySide, setSideBySide] = useState(readSideBySide);
-  const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: tiles.length });
+  const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: visibility.tiles.length });
   const peers = ready
     .filter((tile) => tile.id !== focused.id)
     .map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle }));

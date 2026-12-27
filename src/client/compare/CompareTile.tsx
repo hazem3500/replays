@@ -217,7 +217,13 @@ function TileActions({
       </Hint>
       {commands.onHide ? (
         <Hint label={`Hide ${tile.name}`} side="bottom">
-          <button type="button" className="ct-action" aria-label={`Hide ${tile.name}`} onClick={() => commands.onHide?.(tile.id)}>
+          <button
+            type="button"
+            className="ct-action"
+            data-hide=""
+            aria-label={`Hide ${tile.name}`}
+            onClick={() => commands.onHide?.(tile.id)}
+          >
             <AnimatedIcon name="eye-off" />
           </button>
         </Hint>

@@ -70,7 +70,9 @@ export function CompareStage({ session, tiles, layout, focus, mobile, commands, 
   return (
     <>
       <ReplayVisibility {...visibility} />
-      {carousel ? <PhoneSwitch ref={switchRow} tiles={tiles} focus={focus} onFocus={commands.onFocus} onHide={commands.onHide} /> : null}
+      {mobile && layout !== 'single' && visibility.tiles.length > 1 ? (
+        <PhoneSwitch ref={switchRow} tiles={tiles} focus={focus} onFocus={commands.onFocus} onHide={commands.onHide} />
+      ) : null}
       <div
         ref={area}
         className="ct-area"
