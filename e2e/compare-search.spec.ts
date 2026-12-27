@@ -27,6 +27,21 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('invalid link filters are ignored and removing the link state restores unfiltered results', async ({ page }) => {
+  const invalid = new URL(url());
+  invalid.searchParams.set('filters', '{broken');
+  await openReplay(page, invalid.href);
+  await page.getByRole('tab', { name: /^Network/ }).click();
+  const search = page.getByRole('searchbox', { name: 'Search requests', exact: true });
+  await expect(search).toHaveValue('');
+  await search.fill('coupon');
+  await expect(page.locator('.compare-result-count').first()).toHaveText('1 of 8 requests');
+  await page.goto(url());
+  await page.getByRole('tab', { name: /^Network/ }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.locator('.compare-result-count').first()).toHaveText('8 of 8 requests');
+});
+
 test('search and status survive switching between the single and grid layouts', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openReplay(page, url());
