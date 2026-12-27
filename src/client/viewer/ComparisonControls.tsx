@@ -41,19 +41,19 @@ export function InspectorSearch({
           if (event.key === 'Escape') onText('');
         }}
       />
-      {text ? (
-        <button
-          type="button"
-          className="np-icon"
-          aria-label="Clear search"
-          onClick={() => {
-            onText('');
-            input.current?.focus();
-          }}
-        >
-          <AnimatedIcon name="x" />
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className="np-icon"
+        aria-label="Clear search"
+        disabled={!text}
+        style={{ visibility: text ? 'visible' : 'hidden' }}
+        onClick={() => {
+          onText('');
+          input.current?.focus();
+        }}
+      >
+        <AnimatedIcon name="x" />
+      </button>
     </label>
   );
 }

@@ -130,7 +130,15 @@ export default defineConfig(({ command }) => ({
       },
       // React in its own long-cached chunk: it changes far less often than the app, and the index chunk stays
       // under the 500 kB warning. Both load in parallel on first paint, so there is no extra round trip.
-      output: { codeSplitting: { groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] } },
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            // why: shared icon gestures need a stable chunk identity rather than moving into an unrelated host surface.
+            { name: 'animated-icons', test: /[\\/]components[\\/]animated-icon(?:-data|-geometry|-motion)?\.tsx?$/ },
+          ],
+        },
+      },
     },
   },
 }));

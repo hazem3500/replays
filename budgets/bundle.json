@@ -32,15 +32,25 @@
       "gzip": 3113,
       "brotli": 2780
     },
+    "dist/client/assets/animated-icons-HASH.css": {
+      "raw": 112,
+      "gzip": 106,
+      "brotli": 87
+    },
+    "dist/client/assets/animated-icons-HASH.js": {
+      "raw": 56062,
+      "gzip": 18337,
+      "brotli": 15928
+    },
     "dist/client/assets/api-HASH.js": {
-      "raw": 1998,
-      "gzip": 965,
-      "brotli": 831
+      "raw": 1883,
+      "gzip": 942,
+      "brotli": 816
     },
     "dist/client/assets/arrow-up-HASH.js": {
-      "raw": 209,
-      "gzip": 191,
-      "brotli": 210
+      "raw": 197,
+      "gzip": 183,
+      "brotli": 169
     },
     "dist/client/assets/Avatar-HASH.js": {
       "raw": 1651,
@@ -114,13 +124,13 @@
     },
     "dist/client/assets/comments-ui-HASH.js": {
       "raw": 33288,
-      "gzip": 11783,
+      "gzip": 11638,
       "brotli": 10036
     },
     "dist/client/assets/ComparePicker-HASH.js": {
-      "raw": 5222,
-      "gzip": 2343,
-      "brotli": 2118
+      "raw": 4793,
+      "gzip": 2120,
+      "brotli": 1874
     },
     "dist/client/assets/CompareViewer-HASH.css": {
       "raw": 12820,
@@ -128,14 +138,9 @@
       "brotli": 2677
     },
     "dist/client/assets/CompareViewer-HASH.js": {
-      "raw": 94197,
-      "gzip": 30268,
-      "brotli": 26985
-    },
-    "dist/client/assets/createLucideIcon-HASH.js": {
-      "raw": 3209,
-      "gzip": 1535,
-      "brotli": 1392
+      "raw": 56951,
+      "gzip": 19687,
+      "brotli": 17376
     },
     "dist/client/assets/dialog-HASH.js": {
       "raw": 13075,
@@ -167,16 +172,6 @@
       "gzip": 49156,
       "brotli": 41134
     },
-    "dist/client/assets/edits-HASH.js": {
-      "raw": 39237,
-      "gzip": 13991,
-      "brotli": 12529
-    },
-    "dist/client/assets/elements-HASH.js": {
-      "raw": 17251,
-      "gzip": 6315,
-      "brotli": 5785
-    },
     "dist/client/assets/enabled-HASH.js": {
       "raw": 98,
       "gzip": 116,
@@ -192,20 +187,10 @@
       "gzip": 3267,
       "brotli": 2859
     },
-    "dist/client/assets/features-animation-HASH.js": {
-      "raw": 15332,
-      "gzip": 6038,
-      "brotli": 5475
-    },
     "dist/client/assets/features-HASH.js": {
       "raw": 726,
       "gzip": 453,
       "brotli": 406
-    },
-    "dist/client/assets/fetch-HASH.js": {
-      "raw": 721,
-      "gzip": 439,
-      "brotli": 380
     },
     "dist/client/assets/Headline-HASH.css": {
       "raw": 1089,
@@ -273,24 +258,14 @@
       "brotli": 22782
     },
     "dist/client/assets/measure-HASH.js": {
-      "raw": 30211,
-      "gzip": 11741,
-      "brotli": 10803
+      "raw": 28252,
+      "gzip": 10991,
+      "brotli": 10122
     },
     "dist/client/assets/microtask-HASH.js": {
       "raw": 5327,
       "gzip": 2474,
       "brotli": 2300
-    },
-    "dist/client/assets/motion-features-HASH.js": {
-      "raw": 68,
-      "gzip": 84,
-      "brotli": 67
-    },
-    "dist/client/assets/navigate-HASH.js": {
-      "raw": 3856,
-      "gzip": 1768,
-      "brotli": 1555
     },
     "dist/client/assets/open-hint-HASH.css": {
       "raw": 31230,
@@ -323,14 +298,14 @@
       "brotli": 77
     },
     "dist/client/assets/plus-HASH.js": {
-      "raw": 422,
-      "gzip": 282,
-      "brotli": 248
+      "raw": 398,
+      "gzip": 265,
+      "brotli": 238
     },
     "dist/client/assets/progress-HASH.js": {
-      "raw": 27680,
-      "gzip": 11217,
-      "brotli": 9989
+      "raw": 23294,
+      "gzip": 9205,
+      "brotli": 8377
     },
     "dist/client/assets/queries-HASH.js": {
       "raw": 16231,
@@ -379,18 +354,8 @@
     },
     "dist/client/assets/sliders-horizontal-HASH.js": {
       "raw": 464,
-      "gzip": 273,
-      "brotli": 244
-    },
-    "dist/client/assets/step-caption-HASH.css": {
-      "raw": 1918,
-      "gzip": 907,
-      "brotli": 742
-    },
-    "dist/client/assets/step-caption-HASH.js": {
-      "raw": 1388,
-      "gzip": 822,
-      "brotli": 740
+      "gzip": 265,
+      "brotli": 235
     },
     "dist/client/assets/storage-HASH.js": {
       "raw": 461,
@@ -438,9 +403,9 @@
       "brotli": 359
     },
     "dist/client/assets/useOpenInteractionType-HASH.js": {
-      "raw": 103432,
-      "gzip": 34156,
-      "brotli": 30315
+      "raw": 76151,
+      "gzip": 25910,
+      "brotli": 23199
     },
     "dist/client/assets/useQuery-HASH.js": {
       "raw": 8582,
@@ -448,9 +413,9 @@
       "brotli": 2904
     },
     "dist/client/assets/Viewer-HASH.css": {
-      "raw": 4651,
-      "gzip": 1411,
-      "brotli": 1201
+      "raw": 3877,
+      "gzip": 1247,
+      "brotli": 1042
     },
     "dist/client/assets/Viewer-HASH.js": {
       "raw": 74027,
@@ -468,14 +433,14 @@
       "brotli": 86514
     },
     "dist/client/index.html": {
-      "raw": 14204,
-      "gzip": 4627,
-      "brotli": 3875
+      "raw": 13081,
+      "gzip": 4267,
+      "brotli": 3553
     },
     "dist/client/render.html": {
-      "raw": 1283,
-      "gzip": 542,
-      "brotli": 401
+      "raw": 1206,
+      "gzip": 535,
+      "brotli": 395
     },
     "dist/lib/capture.mjs": {
       "raw": 1876,
@@ -492,30 +457,10 @@
       "gzip": 9005,
       "brotli": 7848
     },
-    "dist/lib/chunks/bundle-io.ts-bd629dd42de8.mjs": {
-      "raw": 74502,
-      "gzip": 20687,
-      "brotli": 17828
-    },
-    "dist/lib/chunks/caption-placement.ts-e820e720ce40.mjs": {
-      "raw": 70319,
-      "gzip": 20660,
-      "brotli": 18023
-    },
-    "dist/lib/chunks/capture-profile.ts-d4348e7cd2c7.mjs": {
-      "raw": 21097,
-      "gzip": 6098,
-      "brotli": 5350
-    },
     "dist/lib/chunks/compression.ts-47af8e92faec.mjs": {
       "raw": 4312,
       "gzip": 1720,
       "brotli": 1488
-    },
-    "dist/lib/chunks/context.schema.json-b408e55ea692.mjs": {
-      "raw": 315018,
-      "gzip": 83498,
-      "brotli": 68272
     },
     "dist/lib/chunks/credentials.ts-a9744adec9d7.mjs": {
       "raw": 18413,
@@ -526,26 +471,6 @@
       "raw": 6955,
       "gzip": 2377,
       "brotli": 2119
-    },
-    "dist/lib/chunks/define.ts-bc03e786e6ee.mjs": {
-      "raw": 20796,
-      "gzip": 6472,
-      "brotli": 5694
-    },
-    "dist/lib/chunks/edit-list.ts-a6938d76f655.mjs": {
-      "raw": 21103,
-      "gzip": 6065,
-      "brotli": 5384
-    },
-    "dist/lib/chunks/format.ts-3f5b35a2f3fe.mjs": {
-      "raw": 8678,
-      "gzip": 2834,
-      "brotli": 2508
-    },
-    "dist/lib/chunks/har-bodies.ts-1961bd1f7c28.mjs": {
-      "raw": 30828,
-      "gzip": 8752,
-      "brotli": 7771
     },
     "dist/lib/chunks/header.ts-63279855abdb.mjs": {
       "raw": 36193,
@@ -562,11 +487,6 @@
       "gzip": 21,
       "brotli": 2
     },
-    "dist/lib/chunks/index.ts-84184fb3a414.mjs": {
-      "raw": 35290,
-      "gzip": 10044,
-      "brotli": 8738
-    },
     "dist/lib/chunks/malleable-policy.ts-449e608c0a38.mjs": {
       "raw": 18258,
       "gzip": 4951,
@@ -582,20 +502,10 @@
       "gzip": 3357,
       "brotli": 2977
     },
-    "dist/lib/chunks/redaction.ts-15d6d14c7f8f.mjs": {
-      "raw": 7801,
-      "gzip": 2550,
-      "brotli": 2229
-    },
     "dist/lib/chunks/render-variant.ts-7bba1dbd522e.mjs": {
       "raw": 1474,
       "gzip": 704,
       "brotli": 609
-    },
-    "dist/lib/chunks/replay.ts-525b9ad69e40.mjs": {
-      "raw": 11085,
-      "gzip": 3429,
-      "brotli": 3026
     },
     "dist/lib/chunks/summary-fields.ts-a8479d40f474.mjs": {
       "raw": 3950,
@@ -638,9 +548,9 @@
       "brotli": 352
     },
     "dist/lib/plugin.mjs": {
-      "raw": 852,
-      "gzip": 327,
-      "brotli": 276
+      "raw": 813,
+      "gzip": 320,
+      "brotli": 267
     },
     "dist/lib/plugins-gcs.mjs": {
       "raw": 14018,
@@ -651,11 +561,6 @@
       "raw": 4455,
       "gzip": 1704,
       "brotli": 1457
-    },
-    "dist/lib/recorder-chunks/attribute-classes.ts-8c1791dec11f.mjs": {
-      "raw": 79264,
-      "gzip": 21659,
-      "brotli": 18845
     },
     "dist/lib/recorder-chunks/body-capture.ts-21be696bf511.mjs": {
       "raw": 10646,
@@ -691,11 +596,6 @@
       "raw": 1940,
       "gzip": 883,
       "brotli": 721
-    },
-    "dist/lib/recorder-chunks/recorder-choices.ts-2a4486b25e6e.mjs": {
-      "raw": 8470,
-      "gzip": 2628,
-      "brotli": 2309
     },
     "dist/lib/recorder-kit.mjs": {
       "raw": 525,
@@ -786,14 +686,29 @@
       "raw": 575921,
       "gzip": 185326,
       "brotli": 146611
-    },
-    "dist/lib/chunks/agent-bundle.ts-69d72eb8fe85.mjs": {
-      "raw": 116200,
-      "gzip": 32600,
-      "brotli": 27650
     }
   },
   "allowances": [
+    {
+      "file": "dist/client/assets/animated-icons-HASH.js",
+      "cap": {
+        "raw": 56062,
+        "gzip": 18337,
+        "brotli": 15928
+      },
+      "reason": "Shared search, timeline and filter controls use AnimatedIcon. Isolating its existing shared definitions gives them a stable budget instead of relocating 5622 gzip bytes into HostSurface; measured head is 54429 raw, 17802 gzip and 15464 Brotli bytes.",
+      "pr": "https://github.com/hazem3500/replays/pull/490"
+    },
+    {
+      "file": "dist/client/assets/animated-icons-HASH.css",
+      "cap": {
+        "raw": 112,
+        "gzip": 106,
+        "brotli": 87
+      },
+      "reason": "The stable shared AnimatedIcon chunk carries its existing 108-byte transform-origin style; explicitly budget its extracted CSS with standard three-percent headroom.",
+      "pr": "https://github.com/hazem3500/replays/pull/490"
+    },
     {
       "file": "dist/lib/recorder-ui.mjs",
       "cap": {
@@ -1024,16 +939,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/139"
     },
     {
-      "file": "dist/client/assets/createLucideIcon-HASH.js",
-      "cap": {
-        "raw": 3209,
-        "gzip": 1535,
-        "brotli": 1392
-      },
-      "reason": "The shared Lucide icon factory splits into its own small lazy chunk once the comments UI and the viewer pages load it separately.",
-      "pr": "https://github.com/hazem3500/replays/pull/116"
-    },
-    {
       "file": "dist/client/assets/features-HASH.js",
       "cap": {
         "raw": 726,
@@ -1052,16 +957,6 @@
       },
       "reason": "The comments panel and marker styles travel with the lazy comments UI chunk and replace main's feature stylesheet (8661 raw bytes).",
       "pr": "https://github.com/hazem3500/replays/pull/116"
-    },
-    {
-      "file": "dist/client/assets/fetch-HASH.js",
-      "cap": {
-        "raw": 721,
-        "gzip": 439,
-        "brotli": 380
-      },
-      "reason": "api/fetch.ts reads the deployment through page-meta.ts, which a server render answers from the request (gzip 271 to 426). Replaces #113's entry.",
-      "pr": "https://github.com/hazem3500/replays/pull/156"
     },
     {
       "file": "dist/lib/chunks/compression.ts-47af8e92faec.mjs",
@@ -1092,15 +987,6 @@
       },
       "reason": "The body content-type allowlist and 64 KiB default, shared by the recorder core (to validate the capture option) and the lazy body chunk.",
       "pr": "https://github.com/hazem3500/replays/pull/166"
-    },
-    {
-      "file": "dist/client/assets/step-caption-HASH.css",
-      "cap": {
-        "raw": 2923,
-        "brotli": 932
-      },
-      "reason": "Public component token defaults and CSS consumers add styles and update CSS dependency fingerprints.",
-      "pr": "https://github.com/hazem3500/replays/pull/175"
     },
     {
       "file": "dist/client/assets/main-HASH.css",
@@ -1362,16 +1248,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/203"
     },
     {
-      "file": "dist/client/assets/elements-HASH.js",
-      "cap": {
-        "raw": 17492,
-        "gzip": 6464,
-        "brotli": 5919
-      },
-      "reason": "Shared viewer chunk regrouped by the Motion migration: menus, dialogs, sheets and toasts animate through Motion, and route, page and tile transitions share its helpers. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 16982, gzip new to 6275, brotli new to 5746 bytes; caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/203"
-    },
-    {
       "file": "dist/client/assets/enabled-HASH.js",
       "cap": {
         "raw": 98,
@@ -1379,16 +1255,6 @@
         "brotli": 102
       },
       "reason": "Shared viewer chunk regrouped by the Motion migration: menus, dialogs, sheets and toasts animate through Motion, and route, page and tile transitions share its helpers. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 95, gzip new to 112, brotli new to 99 bytes; caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/203"
-    },
-    {
-      "file": "dist/client/assets/features-animation-HASH.js",
-      "cap": {
-        "raw": 15332,
-        "gzip": 6050,
-        "brotli": 5490
-      },
-      "reason": "Shared viewer chunk regrouped by the Motion migration: menus, dialogs, sheets and toasts animate through Motion, and route, page and tile transitions share its helpers. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 14885, gzip new to 5873, brotli new to 5330 bytes; caps keep the budget's 3% headroom.",
       "pr": "https://github.com/hazem3500/replays/pull/203"
     },
     {
@@ -1419,16 +1285,6 @@
         "brotli": 2309
       },
       "reason": "Shared viewer chunk regrouped by the Motion migration: menus, dialogs, sheets and toasts animate through Motion, and route, page and tile transitions share its helpers. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 5171, gzip new to 2405, brotli new to 2241 bytes; caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/203"
-    },
-    {
-      "file": "dist/client/assets/navigate-HASH.js",
-      "cap": {
-        "raw": 3856,
-        "gzip": 1768,
-        "brotli": 1555
-      },
-      "reason": "Shared viewer chunk regrouped by the Motion migration: menus, dialogs, sheets and toasts animate through Motion, and route, page and tile transitions share its helpers. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 3743, gzip new to 1716, brotli new to 1509 bytes; caps keep the budget's 3% headroom.",
       "pr": "https://github.com/hazem3500/replays/pull/203"
     },
     {
@@ -1577,16 +1433,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/203"
     },
     {
-      "file": "dist/lib/chunks/context.schema.json-b408e55ea692.mjs",
-      "cap": {
-        "raw": 315018,
-        "gzip": 83498,
-        "brotli": 68274
-      },
-      "reason": "Library chunk regrouped by the composable viewer split; its content and hash changed with the shared viewer modules. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 305842, gzip new to 81066, brotli new to 66285 bytes; caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/203"
-    },
-    {
       "file": "dist/lib/chunks/cursor.ts-71756c6087e0.mjs",
       "cap": {
         "raw": 6955,
@@ -1597,26 +1443,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/203"
     },
     {
-      "file": "dist/lib/chunks/define.ts-bc03e786e6ee.mjs",
-      "cap": {
-        "raw": 20796,
-        "gzip": 6472,
-        "brotli": 5699
-      },
-      "reason": "Library chunk regrouped by the composable viewer split; its content and hash changed with the shared viewer modules. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 20190, gzip new to 6283, brotli new to 5533 bytes; caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/203"
-    },
-    {
-      "file": "dist/lib/chunks/format.ts-3f5b35a2f3fe.mjs",
-      "cap": {
-        "raw": 8678,
-        "gzip": 2834,
-        "brotli": 2508
-      },
-      "reason": "Library chunk regrouped by the composable viewer split; its content and hash changed with the shared viewer modules. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 8425, gzip new to 2751, brotli new to 2434 bytes; caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/203"
-    },
-    {
       "file": "dist/lib/chunks/network-bodies.ts-6ed8b11df7f0.mjs",
       "cap": {
         "raw": 4720,
@@ -1624,16 +1450,6 @@
         "brotli": 1652
       },
       "reason": "Library chunk regrouped by the composable viewer split; its content and hash changed with the shared viewer modules. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 4582, gzip new to 1805, brotli new to 1603 bytes; caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/203"
-    },
-    {
-      "file": "dist/lib/chunks/redaction.ts-15d6d14c7f8f.mjs",
-      "cap": {
-        "raw": 7801,
-        "gzip": 2550,
-        "brotli": 2229
-      },
-      "reason": "Library chunk regrouped by the composable viewer split; its content and hash changed with the shared viewer modules. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 7573, gzip new to 2475, brotli new to 2164 bytes; caps keep the budget's 3% headroom.",
       "pr": "https://github.com/hazem3500/replays/pull/203"
     },
     {
@@ -1756,25 +1572,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/203"
     },
     {
-      "file": "dist/client/assets/edits-HASH.js",
-      "cap": {
-        "gzip": 13991,
-        "brotli": 12591
-      },
-      "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
-      "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
-      "file": "dist/lib/chunks/edit-list.ts-a6938d76f655.mjs",
-      "cap": {
-        "raw": 21103,
-        "gzip": 6065,
-        "brotli": 5384
-      },
-      "reason": "Library chunk renamed by content hash because the shared taking-turns rule (effect-room) joined the edit list chunk; it replaces edit-list.ts-6c83b0ee7920.mjs. Reviewed and approved by Hazem. CI same-runner main/head: raw new to 20488, gzip new to 5888, brotli new to 5227 bytes (the old chunk was 20479 raw); caps keep the budget's 3% headroom.",
-      "pr": "https://github.com/hazem3500/replays/pull/209"
-    },
-    {
       "file": "dist/client/assets/sliders-horizontal-HASH.js",
       "cap": {
         "brotli": 246
@@ -1889,36 +1686,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/248"
     },
     {
-      "file": "dist/lib/chunks/bundle-io.ts-bd629dd42de8.mjs",
-      "cap": {
-        "raw": 74502,
-        "gzip": 20687,
-        "brotli": 17840
-      },
-      "reason": "Library chunk under a new source membership (adds shared/step-label.ts, imported by the capture step labels), replacing bundle-io.ts-00964f435833. Main 71703/19785/17066 B, head 72332/20084/17320 B raw/gzip/brotli: the capture path caps selector names at a word boundary.",
-      "pr": "https://github.com/hazem3500/replays/pull/243"
-    },
-    {
-      "file": "dist/client/assets/step-caption-HASH.js",
-      "cap": {
-        "raw": 1388,
-        "gzip": 824,
-        "brotli": 754
-      },
-      "reason": "captionDisplayText shortens long and old step labels at a word boundary for the viewer and the exported video, with the shared capAtWord. Main caps 887/541/505 B, head 1347/800/732 B raw/gzip/brotli.",
-      "pr": "https://github.com/hazem3500/replays/pull/243"
-    },
-    {
-      "file": "dist/lib/chunks/caption-placement.ts-e820e720ce40.mjs",
-      "cap": {
-        "raw": 70319,
-        "gzip": 20660,
-        "brotli": 18032
-      },
-      "reason": "The shared cursor chunk gains the recorded path module: the exact path track for a person's recording and the rule that picks it. Its new module set renames the chunk.",
-      "pr": "https://github.com/hazem3500/replays/pull/247"
-    },
-    {
       "file": "dist/lib/viewer-HASH.mjs",
       "cap": {
         "brotli": 148
@@ -1934,36 +1701,6 @@
       },
       "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
       "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
-      "file": "dist/lib/chunks/capture-profile.ts-d4348e7cd2c7.mjs",
-      "cap": {
-        "raw": 21097,
-        "gzip": 6098,
-        "brotli": 5350
-      },
-      "reason": "The shared capture contract gains the customer choice claim (meta.captured.choice with its mode list) and its validator. CI same-runner main/head (raw/gzip/brotli): 19688/5776/5079 to 20482/5920/5194 B; caps are head times 1.03.",
-      "pr": "https://github.com/hazem3500/replays/pull/253"
-    },
-    {
-      "file": "dist/lib/chunks/har-bodies.ts-1961bd1f7c28.mjs",
-      "cap": {
-        "raw": 30828,
-        "gzip": 8752,
-        "brotli": 7771
-      },
-      "reason": "Same server privacy pass chunk as har-bodies.ts-c61c0be17389.mjs (main figures are its caps) under a new hash: it now carries the customer choice rule (src/capture/privacy-claims.ts) that keeps typed values and bodies only with privacy.keepCustomerChoices and a matching claim. CI same-runner main/head (raw/gzip/brotli): 28800/8210/7290 to 29930/8497/7544 B; caps are head times 1.03.",
-      "pr": "https://github.com/hazem3500/replays/pull/253"
-    },
-    {
-      "file": "dist/lib/chunks/index.ts-84184fb3a414.mjs",
-      "cap": {
-        "raw": 35290,
-        "gzip": 10044,
-        "brotli": 8738
-      },
-      "reason": "Bundles the shared capture profile, which gains the customer choice claim, its mode list and validator. CI same-runner main/head (raw/gzip/brotli): 34071/9700/8430 to 34262/9751/8483 B; caps are head times 1.03.",
-      "pr": "https://github.com/hazem3500/replays/pull/253"
     },
     {
       "file": "dist/lib/recorder-chunks/privacy.ts-ad04ad224241.mjs",
@@ -2022,15 +1759,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/252"
     },
     {
-      "file": "dist/client/assets/motion-features-HASH.js",
-      "cap": {
-        "raw": 68,
-        "gzip": 84
-      },
-      "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
-      "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
       "file": "dist/client/assets/open-hint-HASH.css",
       "cap": {
         "raw": 31230,
@@ -2079,14 +1807,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/252"
     },
     {
-      "file": "dist/client/assets/edits-HASH.js",
-      "cap": {
-        "raw": 39237
-      },
-      "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
-      "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
       "file": "dist/client/assets/Inspector-HASH.css",
       "cap": {
         "raw": 54205,
@@ -2107,27 +1827,9 @@
       "pr": "https://github.com/hazem3500/replays/pull/284"
     },
     {
-      "file": "dist/client/assets/motion-features-HASH.js",
-      "cap": {
-        "brotli": 71
-      },
-      "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
-      "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
       "file": "dist/client/assets/plus-HASH.js",
       "cap": {
         "brotli": 266
-      },
-      "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
-      "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
-      "file": "dist/lib/chunks/replay.ts-525b9ad69e40.mjs",
-      "cap": {
-        "raw": 11085,
-        "gzip": 3429,
-        "brotli": 3026
       },
       "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
       "pr": "https://github.com/hazem3500/replays/pull/284"
@@ -2161,16 +1863,6 @@
       "pr": "https://github.com/hazem3500/replays/pull/284"
     },
     {
-      "file": "dist/lib/recorder-chunks/recorder-choices.ts-2a4486b25e6e.mjs",
-      "cap": {
-        "raw": 8470,
-        "gzip": 2628,
-        "brotli": 2309
-      },
-      "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
-      "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
       "file": "dist/lib/recorder-ui.mjs",
       "cap": {
         "brotli": 9531
@@ -2182,16 +1874,6 @@
       "file": "initial/render.html/js",
       "cap": {
         "raw": 575921
-      },
-      "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
-      "pr": "https://github.com/hazem3500/replays/pull/284"
-    },
-    {
-      "file": "dist/lib/recorder-chunks/attribute-classes.ts-8c1791dec11f.mjs",
-      "cap": {
-        "raw": 79264,
-        "gzip": 21659,
-        "brotli": 18862
       },
       "reason": "Baseline refresh: caps carry the standard 3% headroom over the bytes measured on main 330ed76 so small feature growth does not trip them.",
       "pr": "https://github.com/hazem3500/replays/pull/284"
@@ -2245,16 +1927,6 @@
       },
       "reason": "New: installs the viewer dependencies into the user cache on the first serve.",
       "pr": "https://github.com/hazem3500/replays/pull/320"
-    },
-    {
-      "file": "dist/lib/chunks/agent-bundle.ts-69d72eb8fe85.mjs",
-      "cap": {
-        "raw": 116200,
-        "gzip": 32600,
-        "brotli": 27650
-      },
-      "reason": "Renamed, not new: the shared capture chunk (bundle-io, sanitize, upload) was unbudgeted on main at 30904 B gzip; it now also holds buildAgentBundle (+739 B gzip) and takes that file's name.",
-      "pr": "https://github.com/hazem3500/replays/pull/384"
     }
   ]
 }

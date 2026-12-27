@@ -14,6 +14,23 @@ async function checkGesture(control: Locator, name: string) {
   await expect(icon).not.toHaveAttribute('data-playing', '');
 }
 
+test('shared search icons animate on hover and focus without moving under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openReplay(page, `${origin()}/r/demo-shop?with=human-demo&layout=grid`);
+  await page.getByRole('tab', { name: /^Network/ }).click();
+  const controls = page.locator('.comparison-controls');
+  await checkGesture(controls.getByRole('button', { name: 'Hide timeline', exact: true }), 'chart-column');
+  await controls.getByRole('searchbox').fill('coupon');
+  await checkGesture(controls.getByRole('button', { name: 'Clear search', exact: true }), 'x');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const control of await controls.locator('button:has(svg)').all()) {
+    await control.hover();
+    await control.press('Tab');
+    await control.focus();
+    await expect(control.locator('svg')).not.toHaveAttribute('data-playing', '');
+  }
+});
+
 test('comparison controls share pointer and keyboard icon gestures and stay still with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openReplay(page, `${origin()}/r/demo-shop?with=human-demo&layout=grid`);
