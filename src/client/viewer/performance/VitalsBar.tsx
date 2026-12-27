@@ -10,7 +10,7 @@ import { HostSurfaceSlot } from '../../plugins/HostSurface.tsx';
 import { PluginContexts } from '../../plugins/PluginUi.tsx';
 import { useDetailsOpen } from './details-pref.ts';
 import { DetailsToggle, ScopeChips, StripStat } from './VitalsStrip.tsx';
-import { ComparisonColumn } from '../ComparisonControls.tsx';
+import { ComparisonColumn } from '../comparison-column.tsx';
 
 export interface VitalPeer {
   id: string;

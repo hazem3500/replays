@@ -1,6 +1,6 @@
 import { useViewerPresenceMotion } from '../../hooks/use-viewer-presence-motion.ts';
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, use, useContext, useRef } from 'react';
-import { ComparisonColumn } from '../ComparisonControls.tsx';
+import { ComparisonColumn } from '../comparison-column.tsx';
 
 import type { ReplayStep } from '../../../shared/replay.ts';
 import { useRevealRow } from '../../hooks/use-reveal-row.ts';

@@ -1,6 +1,6 @@
 import { type ContextType, Fragment, type ReactNode, use, useRef, useState } from 'react';
 import { useGridWidth } from '../hooks/use-grid-width.ts';
-import { ComparisonColumn } from './ComparisonControls.tsx';
+import { ComparisonColumn } from './comparison-column.tsx';
 import { SplitToolbar } from './SplitToolbar.tsx';
 
 import type { EditTimeline } from '../../shared/edits.ts';

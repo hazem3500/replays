@@ -1,6 +1,6 @@
 import { GaugeIcon } from 'lucide-react';
 import { type ReactNode, use, useRef, useState } from 'react';
-import { ComparisonColumn, ResultCount } from '../ComparisonControls.tsx';
+import { ComparisonColumn, ResultCount } from '../comparison-column.tsx';
 import { useCarriedFilter } from '../carried-filters.ts';
 
 import { formatClock, type ReplayMeta, type ReplayStep } from '../../../shared/replay.ts';

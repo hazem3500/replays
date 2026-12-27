@@ -1,6 +1,6 @@
 import { TerminalIcon } from 'lucide-react';
 import { use, useRef, useState } from 'react';
-import { ComparisonColumn, ResultCount } from '../ComparisonControls.tsx';
+import { ComparisonColumn, ResultCount } from '../comparison-column.tsx';
 
 import type { ReplayConsoleEntry } from '../../../shared/replay.ts';
 import { useNarrowerThan } from '../../hooks/use-narrower-than.ts';

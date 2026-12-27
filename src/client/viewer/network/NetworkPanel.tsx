@@ -1,6 +1,6 @@
 import { GlobeIcon } from 'lucide-react';
 import { use, useRef, useState } from 'react';
-import { ComparisonColumn, ResultCount } from '../ComparisonControls.tsx';
+import { ComparisonColumn, ResultCount } from '../comparison-column.tsx';
 import { Splitter } from '@/components/ui/splitter.tsx';
 import { useElementWidth } from '../../hooks/use-element-width.ts';
 import { cssVars } from '../../lib/css-vars.ts';

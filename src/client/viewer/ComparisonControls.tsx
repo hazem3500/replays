@@ -1,18 +1,7 @@
-import { createContext, type ReactNode, use, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { useWindowKeydown } from '../hooks/use-window-keydown.ts';
-
-export const ComparisonColumn = createContext(false);
-
-export function ResultCount({ shown, total, unit }: { shown: number; total: number; unit: string }) {
-  if (!use(ComparisonColumn)) return null;
-  return (
-    <p className="compare-result-count" aria-live="polite">
-      {shown} of {total} {unit}
-    </p>
-  );
-}
 
 export function InspectorSearch({
   text,
