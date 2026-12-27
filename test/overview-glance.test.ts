@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts';
-import { type MeasuredRows, planFit, tallestRows, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
+import { type MeasuredRows, planFit, rowsKey, tallestRows, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
 import { liveValue } from '../src/client/viewer/overview/glance/metrics.ts';
 import { glanceModel } from '../src/client/viewer/overview/glance/model.ts';
 import { memberFor, stepOwner, stepProgress } from '../src/client/viewer/overview/glance/steps.ts';
@@ -325,5 +325,26 @@ describe('the step being played', () => {
     const names = steps.map((row) => row.title);
     const at = (shared: number) => names[stepProgress(steps, clocks({ main: shared, pr: shared })).current];
     expect([at(3000), at(9000), at(10500)]).toEqual(['Early', 'Late', 'Late']);
+  });
+});
+
+describe('measuring the number rows', () => {
+  it('measures again when a recording is removed, so rows that fit again come back', () => {
+    const short = { width: 1184, height: 240, sides: 3, metrics: 4, live: 3, steps: 3, context: true };
+    const three = [
+      { id: 'a', name: 'main' },
+      { id: 'b', name: 'beta' },
+      { id: 'c', name: 'gamma' },
+    ];
+    const numbers = ['requests', 'failed', 'errors', 'console'].map((id) => ({
+      id,
+      label: id,
+      live: true,
+      cells: three.map((recording) => ({ key: recording.id, side: recording.id, text: '1,147' })),
+    }));
+    const before = tallestRows(undefined, rowsKey(1184, three, numbers), { metric: 41, head: 26 });
+    const after = tallestRows(before, rowsKey(1184, three.slice(0, 2), numbers), { metric: 30, head: 26 });
+    expect(planFit({ ...short, measured: before.rows }).metrics).toBe(3);
+    expect(planFit({ ...short, measured: after.rows }).metrics).toBe(4);
   });
 });

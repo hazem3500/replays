@@ -1,3 +1,5 @@
+import type { MetricRow } from './metrics.ts';
+
 /** Heights the stylesheet (glance.css) gives each part; the plan and the page must agree on them. */
 export const ROW_METRIC = 30;
 export const ROW_STEP = 32;
@@ -62,6 +64,15 @@ const PLANNED: RowHeights = { metric: ROW_METRIC, head: ROW_HEAD };
 export interface MeasuredRows {
   key: string;
   rows: RowHeights;
+}
+
+/**
+ * What the number rows' heights depend on: the panel width, the recordings and their names, and every row's label and
+ * values. A measurement holds only while all of these stay the same.
+ */
+export function rowsKey(width: number, sides: ReadonlyArray<{ id: string; name: string }>, numbers: readonly MetricRow[]) {
+  const values = numbers.map((row) => [row.id, row.label, ...row.cells.map((cell) => `${cell.side}=${cell.text}${cell.change?.text}`)]);
+  return JSON.stringify([width, sides.map((side) => [side.id, side.name]), values]);
 }
 
 /**
