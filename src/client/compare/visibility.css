@@ -1,9 +1,7 @@
 .ct-visibility {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 6px;
-  height: 44px;
   padding: 8px 12px 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -59,7 +57,6 @@
 .ct-tile[data-captioned] .ct-label { padding-right: 112px; }
 
 @media (pointer: coarse), (max-width: 720px) {
-  .ct-visibility { height: 60px; }
   .ct-visibility-trigger,
   .ct-hidden-chip,
   .ct-only,
