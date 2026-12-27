@@ -1,0 +1,69 @@
+.ct-visibility {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.ct-visibility-trigger,
+.ct-hidden-chip,
+.ct-only {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.ct-hidden-replays { display: contents; }
+.ct-hidden-replays:empty { display: none; }
+.ct-hidden-chip { max-width: 220px; }
+.ct-hidden-chip > svg { flex: none; }
+.ct-only { border-color: transparent; background: transparent; }
+.ct-visibility-baseline { margin: 0 0 4px; color: var(--text-tertiary); font-size: var(--text-xs); }
+@media (hover: hover) and (pointer: fine) {
+  .ct-visibility-trigger:hover,
+  .ct-hidden-chip:hover,
+  .ct-only:hover { background: var(--surface-hover); color: var(--text); }
+}
+.ct-visibility-trigger:active,
+.ct-hidden-chip:active,
+.ct-only:active { background: var(--surface-hover); color: var(--text); }
+.ct-visibility-trigger:focus-visible,
+.ct-hidden-chip:focus-visible,
+.ct-only:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.ct-visibility-picker { max-height: min(440px, 70dvh); overflow-y: auto; gap: 4px; }
+.ct-visibility-option { display: flex; align-items: center; gap: 8px; }
+.ct-visibility-option label { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 36px; cursor: pointer; touch-action: manipulation; }
+.ct-visibility-option input { accent-color: var(--accent); }
+.ct-tile[data-captioned] .ct-label { padding-right: 112px; }
+
+@media (pointer: coarse), (max-width: 720px) {
+  .ct-visibility-trigger,
+  .ct-hidden-chip,
+  .ct-only,
+  .ct-visibility-option label { min-width: 44px; min-height: 44px; }
+  .ct-visibility-option input { flex: none; width: 20px; height: 20px; }
+  .ct-action[data-hide] { display: none; }
+  .ct-phone-switch .ct-phone-fullscreen.ct-phone-fullscreen { width: 44px; height: 44px; }
+  .ct-phone-switch .ct-phone-segment { height: 44px; }
+  .ct-phone-switch:not([data-named]) .ct-phone-segments { grid-auto-columns: 44px; }
+}

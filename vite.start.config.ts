@@ -18,6 +18,7 @@ export default defineConfig({
     tanstackStart({
       srcDirectory: 'src/client',
       router: {
+        basepath: '/',
         entry: './start/router.tsx',
         routesDirectory: './routes',
         generatedRouteTree: './route-tree.gen.ts',

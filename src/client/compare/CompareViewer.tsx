@@ -13,6 +13,9 @@ import { Viewer } from '../Viewer.tsx';
 import { FailureShell } from '../routing/states.tsx';
 import { ViewerSkeleton } from '../ViewerSkeleton.tsx';
 import { useCompareSession } from '../hooks/use-compare-session.ts';
+import { useCompareVisibility } from '../hooks/use-compare-visibility.ts';
+import { shownReplays } from './visibility.ts';
+import { ReplayVisibility, type ReplayVisibilityState } from './ReplayVisibility.tsx';
 import { useWindowKeydown } from '../hooks/use-window-keydown.ts';
 import { readSideBySide, writeSideBySide } from '../views/settings.ts';
 import { CompareStage } from './CompareStage.tsx';
@@ -82,23 +85,52 @@ export interface CompareViewerProps {
  * recordings has settled, so the transport starts with the full timeline; later additions load in their tile.
  */
 export function CompareViewer(props: CompareViewerProps) {
-  const results = useQueries({ queries: props.recordings.map((recording) => replayQuery(recording.id)) });
-  const tiles = compareTiles(
+  const visibility = useCompareVisibility(props.recordings);
+  const results = useQueries({
+    queries: props.recordings.map((recording) => ({
+      ...replayQuery(recording.id),
+      enabled: !visibility.hidden.includes(recording.id),
+    })),
+  });
+  const allTiles = compareTiles(
     props.recordings.map((recording, index) => ({
       ...recording,
       bundle: results[index]?.data,
       failure: results[index]?.error?.message,
     })),
   );
+  const visible = shownReplays(allTiles, visibility.hidden);
+  const baseline = visible.find((tile) => tile.baseline) ?? visible[0];
+  const tiles = visible.map((tile) => ({
+    ...tile,
+    baseline: allTiles.some((item) => item.baseline) && tile.id === baseline?.id,
+  }));
   const [opened, setOpened] = useState(false);
-  const settled = results.every((result) => result.data !== undefined || result.isError);
+  const settled = results.every(
+    (result, index) => visibility.hidden.includes(props.recordings[index]?.id ?? '') || result.data !== undefined || result.isError,
+  );
   const first = tiles.find(isLoaded);
   if (!opened && settled && first) setOpened(true);
   const skeleton = <ViewerSkeleton label="Loading recordings" comparing={props.layout === 'grid' ? tiles.length : 0} />;
-  if (!first) return settled ? <CompareFailed tiles={tiles} /> : skeleton;
+  if (!first)
+    return settled ? (
+      <>
+        <ReplayVisibility tiles={allTiles} hidden={visibility.hidden} onChange={visibility.change} />
+        <CompareFailed tiles={tiles} />
+      </>
+    ) : (
+      skeleton
+    );
   if (!opened) return skeleton;
   const focused = tiles.find((tile): tile is LoadedTile => tile.id === props.focus && isLoaded(tile)) ?? first;
-  return <CompareSessionView compare={props} tiles={tiles} focused={focused} />;
+  return (
+    <CompareSessionView
+      compare={props}
+      tiles={tiles}
+      focused={focused}
+      visibility={{ tiles: allTiles, hidden: visibility.hidden, onChange: visibility.change }}
+    />
+  );
 }
 
 function failureOf(tiles: readonly CompareTile[]) {
@@ -144,15 +176,29 @@ function overviewSides(ready: readonly LoadedTile[], focus: string, session: Ret
   }));
 }
 
-function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewerProps; tiles: CompareTile[]; focused: LoadedTile }) {
+function CompareSessionView({
+  compare,
+  tiles,
+  focused,
+  visibility,
+}: {
+  compare: CompareViewerProps;
+  tiles: CompareTile[];
+  focused: LoadedTile;
+  visibility: ReplayVisibilityState;
+}) {
   const { layout, onFocus, onLayout } = compare;
   const [initial] = useState(() => linkedTime(focused, compare.time));
   const session = useCompareSession(tiles, focused.id, initial, layout === 'single');
   const mobile = useMediaQuery(MOBILE_QUERY);
   const ready = tiles.filter(isLoaded);
-  const split = splitsPanels({ wide: useMediaQuery(SPLIT_PANELS_QUERY), layout, count: ready.length });
+  const split = splitsPanels({
+    wide: useMediaQuery(SPLIT_PANELS_QUERY),
+    layout,
+    count: ready.length,
+  });
   const [sideBySide, setSideBySide] = useState(readSideBySide);
-  const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: tiles.length });
+  const summary = !compare.hideCompareSummary && !showsPhoneSwitch({ mobile, layout, count: visibility.tiles.length });
   const peers = ready
     .filter((tile) => tile.id !== focused.id)
     .map(({ id, name, colour, label, bundle }) => ({ id, name, colour, label, bundle }));
@@ -190,6 +236,7 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
     },
     onPlayPause: session.player.playPause,
     onRemove: compare.onRemove,
+    onHide: tiles.length > 1 ? (id) => visibility.onChange([...visibility.hidden, id]) : undefined,
     href: compare.href,
   };
 
@@ -199,7 +246,17 @@ function CompareSessionView({ compare, tiles, focused }: { compare: CompareViewe
         {...compare.page}
         bundle={focused.bundle}
         player={session.player}
-        stage={<CompareStage session={session} tiles={tiles} layout={layout} focus={focused.id} mobile={mobile} commands={commands} />}
+        stage={
+          <CompareStage
+            session={session}
+            tiles={tiles}
+            layout={layout}
+            focus={focused.id}
+            mobile={mobile}
+            commands={commands}
+            visibility={visibility}
+          />
+        }
         headerActions={mobile ? undefined : <LayoutSwitch value={layout} onChange={onLayout} />}
         menu={
           mobile ? (

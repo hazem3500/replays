@@ -1,5 +1,4 @@
 import { useOpacityMotion } from '../hooks/use-opacity-motion.ts';
-import { XIcon } from 'lucide-react';
 import { type CSSProperties, useRef, useState } from 'react';
 
 import type { ReplayBundle } from '../../shared/replay.ts';
@@ -42,6 +41,7 @@ export interface TileCommands {
   onPlayPause: () => void;
   /** Takes a removable tile off the stage. */
   onRemove?: ((id: string) => void) | undefined;
+  onHide?: ((id: string) => void) | undefined;
   /** The recording on its own at `seconds`. */
   href: (id: string, seconds: string) => string;
 }
@@ -215,6 +215,19 @@ function TileActions({
           <AnimatedIcon name="arrow-up-right" />
         </a>
       </Hint>
+      {commands.onHide ? (
+        <Hint label={`Hide ${tile.name}`} side="bottom">
+          <button
+            type="button"
+            className="ct-action"
+            data-hide=""
+            aria-label={`Hide ${tile.name}`}
+            onClick={() => commands.onHide?.(tile.id)}
+          >
+            <AnimatedIcon name="eye-off" />
+          </button>
+        </Hint>
+      ) : null}
       {commands.onRemove && tile.removable ? (
         <Hint label={TILE_STRINGS.remove} side="bottom">
           <button
@@ -224,7 +237,7 @@ function TileActions({
             data-testid="tile-remove"
             onClick={() => commands.onRemove?.(tile.id)}
           >
-            <XIcon aria-hidden="true" />
+            <AnimatedIcon name="x" />
           </button>
         </Hint>
       ) : null}

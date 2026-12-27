@@ -49,17 +49,19 @@ export class CompareSession {
   }
 
   /** The stage gained or lost recordings: the clock follows, and players already on stage carry on. */
-  sync(tiles: readonly CompareTile[]) {
+  sync(tiles: readonly CompareTile[], scope?: string) {
     const ids = new Set(tiles.map((tile) => tile.id));
+    const ready = tiles.filter(isLoaded);
+    for (const tile of ready) this.clock.add(tile.id, this.controller(tile));
+    // why: the new scoped player must exist before the old one leaves, or a zero duration resets the playhead.
+    this.clock.setScope(scope);
+    this.align(ready);
     for (const id of this.controllers.keys()) {
       if (ids.has(id)) continue;
       this.clock.remove(id);
       this.controllers.delete(id);
       this.views.delete(id);
     }
-    const ready = tiles.filter(isLoaded);
-    for (const tile of ready) this.clock.add(tile.id, this.controller(tile));
-    this.align(ready);
   }
 
   /** Lines the recordings up by the steps they share, recomputed only when the set of recordings changes. */

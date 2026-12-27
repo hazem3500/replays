@@ -10,6 +10,7 @@ import type { CompareLayout } from './compare-search.ts';
 import type { CompareSession } from './session.ts';
 import { CompareTileView, type TileCommands } from './CompareTile.tsx';
 import { PhoneSwitch } from './PhoneSwitch.tsx';
+import { ReplayVisibility, type ReplayVisibilityState } from './ReplayVisibility.tsx';
 import { cellAspect, type CompareTile } from './tiles.ts';
 
 /** The recordings' shared shape, so a stacked or phone viewer sizes the stage like its single player. */
@@ -28,26 +29,22 @@ function fidelityFor(placement: Placement | undefined, count: number, focused: b
   return count <= LIVE_BUDGET ? 'live' : 'thumb';
 }
 
-/**
- * The compared recordings in the viewer's stage. Every tile is absolutely placed, so a layout change (Single,
- * Grid, Spotlight, a new focus, a resize) only moves and resizes each one: it glides there and its player never
- * remounts. Phones get a row of full-width tiles to swipe through; the one in view is the focus.
- */
-export function CompareStage({
-  session,
-  tiles,
-  layout,
-  focus,
-  mobile,
-  commands,
-}: {
+interface CompareStageProps {
   session: CompareSession;
   tiles: readonly CompareTile[];
   layout: CompareLayout;
   focus: string;
   mobile: boolean;
   commands: TileCommands;
-}) {
+  visibility: ReplayVisibilityState;
+}
+
+/**
+ * The compared recordings in the viewer's stage. Every tile is absolutely placed, so a layout change (Single,
+ * Grid, Spotlight, a new focus, a resize) only moves and resizes each one: it glides there and its player never
+ * remounts. Phones get a row of full-width tiles to swipe through; the one in view is the focus.
+ */
+export function CompareStage({ session, tiles, layout, focus, mobile, commands, visibility }: CompareStageProps) {
   const area = useRef<HTMLDivElement>(null);
   const switchRow = useRef<HTMLDivElement>(null);
   const box = useStageBox(area);
@@ -58,19 +55,30 @@ export function CompareStage({
     0,
     tiles.findIndex((tile) => tile.id === focus),
   );
-  const placements = carousel ? [] : placementsFor({ layout, count: tiles.length, focus: focusIndex, box, aspect: cellAspect(tiles) });
+  const placements = carousel
+    ? []
+    : placementsFor({
+        layout: tiles.length === 1 ? 'single' : layout,
+        count: tiles.length,
+        focus: focusIndex,
+        box,
+        aspect: cellAspect(tiles),
+      });
   useCarouselFocus(area, carousel, focusIndex);
   const style: StageStyle = { '--stage-aspect': String(cellAspect(tiles)) };
 
   return (
     <>
-      {carousel ? <PhoneSwitch ref={switchRow} tiles={tiles} focus={focus} onFocus={commands.onFocus} /> : null}
+      <ReplayVisibility {...visibility} />
+      {mobile && layout !== 'single' && visibility.tiles.length > 1 ? (
+        <PhoneSwitch ref={switchRow} tiles={tiles} focus={focus} onFocus={commands.onFocus} onHide={commands.onHide} />
+      ) : null}
       <div
         ref={area}
         className="ct-area"
         id="replay-player"
         data-testid="compare-stage"
-        data-layout={carousel ? 'carousel' : layout}
+        data-layout={carousel ? 'carousel' : tiles.length === 1 ? 'single' : layout}
         data-count={tiles.length}
         data-resizing={box.resizing || undefined}
         style={style}
@@ -102,7 +110,7 @@ export function CompareStage({
               fidelity={fidelityFor(placement, tiles.length, focused, carousel)}
               motion={{
                 showIdentity: !carousel,
-                captioned: layout !== 'single' && !carousel,
+                captioned: tiles.length > 1 && layout !== 'single' && !carousel,
                 enabled: layoutReady && !mobile && !box.resizing && !reducedMotion,
               }}
               commands={commands}

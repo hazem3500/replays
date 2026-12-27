@@ -67,6 +67,8 @@ import { compareDefaults, isComparisonView, suiteViewLayout } from '../compare/d
 import { monograms, shortNames } from '../compare/tiles.ts';
 import { usePanelMotion } from '../hooks/use-panel-motion.ts';
 import { usePageView } from '../hooks/use-page-view.ts';
+import { useLocationSearch } from '../hooks/use-location-search.ts';
+import { hiddenReplayIds, shownReplays } from '../compare/visibility.ts';
 import { usePaletteSections } from '../hooks/use-command-palette.ts';
 import { suiteRunsSection } from './palette-runs.ts';
 import { suiteComparePage } from '../routing/pages.ts';
@@ -197,7 +199,20 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     () => (suite && !initialReplayId ? initialRunReplayId(workspaceRuns(suite), Boolean(suite.runDetails)) : undefined),
     [initialReplayId, suite],
   );
-  const selected = chosen ?? landing;
+  const hidden = hiddenReplayIds(useLocationSearch());
+  const runs = useMemo(() => workspaceRuns(suite), [suite]);
+  const detailed = Boolean(suite?.runDetails);
+  const baseline = suite?.baseline;
+  const playable = colouredByTarget(recordedRuns(runs, detailed), runs, baseline);
+  const requested = chosen ?? landing;
+  const candidates = comparisonRuns(playable, runs, requested, baseline, detailed);
+  const visible = shownReplays(
+    candidates.map((run) => ({ ...run, id: run.replayId })),
+    hidden,
+  );
+  const selected = visible.some((run) => run.id === requested)
+    ? requested
+    : (visible[0]?.id ?? (hidden.includes(requested ?? '') ? undefined : requested));
   const { data: bundle, error: bundleFailure } = useQuery({ ...replayQuery(selected ?? ''), enabled: Boolean(selected) });
   const bundleError = bundleFailure ? bundleFailure.message : '';
   // Runs show their saved edits too; a failed load shows the run as recorded.
@@ -225,14 +240,13 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     setSelected(landing);
   }, [chosen, id, landing]);
 
-  const runs = useMemo(() => workspaceRuns(suite), [suite]);
-  const detailed = Boolean(suite?.runDetails);
   // why: retain every playable run for layout switching even when entry shows only the selected run.
-  const baseline = suite?.baseline;
-  const playable = colouredByTarget(recordedRuns(runs, detailed), runs, baseline);
   // why: a run of a comparison group is compared only with its own flow's other targets, never with every run of the suite.
-  const stageRuns = comparisonRuns(playable, runs, selected, baseline, detailed);
-  const stageIds = stageRuns.map((run) => run.replayId).join(',');
+  const stageRuns = candidates;
+  const shownRuns = visible;
+  const hiddenIds = new Set(stageRuns.filter((run) => !shownRuns.some((shown) => shown.id === run.replayId)).map((run) => run.replayId));
+  const visibleRuns = runs.filter((run) => !run.replayId || !hiddenIds.has(run.replayId));
+  const stageIds = shownRuns.map((run) => run.replayId).join(',');
   const view = usePageView({ replay: bundle, suiteProfile: suite?.profile, recordings: 1 });
   const performanceFocused = isPerformanceFocused({
     view: view.view.id,
@@ -291,37 +305,27 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   };
   useLoadingPlayKeys(playIntent, selected, bundleError ? 'failed' : viewerReady || comparing ? 'ready' : 'loading');
 
-  const select = useCallback(
-    (replayId: string | undefined, instant = false) => {
-      if (!replayId || replayId === target) return;
-      if (comparing) {
-        setPageUrl(`${replayInSuiteHref(replayId, id)}${location.search}`, { push: true });
-        setSelected(replayId);
-        return;
-      }
-      setPageUrl(replayInSuiteHref(replayId, id), { push: true });
-      switchTo(replayId, instant);
-    },
-    [comparing, id, switchTo, target],
-  );
+  const select = (replayId: string | undefined, instant = false) => {
+    if (!replayId || replayId === target) return;
+    if (comparing) {
+      setPageUrl(`${replayInSuiteHref(replayId, id)}${location.search}`, { push: true });
+      setSelected(replayId);
+      return;
+    }
+    setPageUrl(replayInSuiteHref(replayId, id), { push: true });
+    switchTo(replayId, instant);
+  };
 
-  // J / Shift+J anywhere in the workspace (K stays play/pause).
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
-      if (action !== 'next-run' && action !== 'previous-run') return;
-      // why: the comparison moves its own focus with these keys.
-      if (comparing || document.querySelector('[role="dialog"]')) return;
-      event.preventDefault();
-      // A held key steps run by run without queueing a transition per step.
-      select(neighbourReplayId(runs, target, action === 'next-run' ? 1 : -1, detailed), event.repeat);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [comparing, detailed, runs, select, target]);
+  useWindowKeydown((event) => {
+    const action = shortcutFor(event, event.target instanceof HTMLElement ? event.target : null);
+    if (action !== 'next-run' && action !== 'previous-run') return;
+    if (comparing || document.querySelector('[role="dialog"]')) return;
+    event.preventDefault();
+    select(neighbourReplayId(visibleRuns, target, action === 'next-run' ? 1 : -1, detailed), event.repeat);
+  });
 
   useRunPrefetch(
-    runs.flatMap((item) => playableReplayId(item, detailed) ?? []),
+    visibleRuns.flatMap((item) => playableReplayId(item, detailed) ?? []),
     selected,
     viewerReady && Boolean(suite),
   );
@@ -344,7 +348,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
 
   // Memoised props for the viewer's (memo) header, so inspector tab switches do not re-render it.
   const backHref = useMemo(() => indexReturnHref(), []);
-  const suiteDetails = useMemo<SuiteDetails | undefined>(() => {
+  const suiteDetails: SuiteDetails | undefined = (() => {
     if (!suite) return undefined;
     const subject = subjectLink(suite);
     const run = runs.find((item) => item.replayId === selected);
@@ -367,28 +371,25 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       ...(compared.length ? { comparedFocus: compared } : {}),
       ...(Object.keys(overviews).length ? { overviews } : {}),
     };
-  }, [id, suite, runs, selected, comparing, stageIds]);
+  })();
   const keep = useKeepSuite(id);
-  usePaletteSections('suite', () => [suiteRunsSection(runs, detailed, selected, (replayId) => select(replayId))]);
+  usePaletteSections('suite', () => [suiteRunsSection(visibleRuns, detailed, selected, (replayId) => select(replayId))]);
   // Phones: no sidebar; the title is the run switcher (tap "Run 1 of 2 · label ⌄").
-  const runMenu = useMemo(
-    () => (suite && narrow ? <RunMenuItems runs={runs} detailed={detailed} selected={target} onSelect={select} /> : undefined),
-    [detailed, narrow, runs, select, target, suite],
-  );
+  const runMenu = suite && narrow ? <RunMenuItems runs={visibleRuns} detailed={detailed} selected={target} onSelect={select} /> : undefined;
 
   const run = runs.find((item) => item.replayId === selected);
   const runTitle = run?.label;
   const headline = useMemo(() => {
-    const line = run ? runHeadline(runs, run, baseline) : undefined;
+    const line = run ? runHeadline(visibleRuns, run, baseline) : undefined;
     return line ? <RunHeadlineLine line={line} /> : undefined;
-  }, [baseline, run, runs]);
+  }, [baseline, run, visibleRuns]);
   // The run title shown before this one: switching runs remounts the viewer, and its title morphs from this.
   const shownTitle = bundle && bundle.meta.id === selected ? runTitle : undefined;
   const [titles, setTitles] = useState<{ current?: string; previous?: string }>({});
   if (shownTitle && shownTitle !== titles.current)
     setTitles({ current: shownTitle, ...(titles.current ? { previous: titles.current } : {}) });
   // Phones hide the runs sidebar, so the run's place in the suite rides along as a muted prefix.
-  const playableRuns = runs.flatMap((item) => playableReplayId(item, detailed) ?? []);
+  const playableRuns = visibleRuns.flatMap((item) => playableReplayId(item, detailed) ?? []);
   const runIndex = playableRuns.indexOf(selected ?? '');
   const runPrefix = narrow && runIndex >= 0 ? `Run ${runIndex + 1} of ${playableRuns.length}` : undefined;
   const tone = run ? statusTone(run, detailed) : undefined;
@@ -419,8 +420,8 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       {!narrow ? (
         <SuiteSidebar
           suite={suite}
-          runs={runs}
-          recorded={playable}
+          runs={visibleRuns}
+          recorded={playable.filter((item) => !hiddenIds.has(item.replayId))}
           detailed={detailed}
           selected={target}
           collapsed={collapsed}

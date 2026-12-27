@@ -19,15 +19,17 @@ export function useCompareSession(
     return created;
   });
   const previousFocus = useRef(focus);
+  const membership = tiles.map((tile) => tile.id).join(',');
+  const previousMembership = useRef(membership);
   // why: before paint, so the transport and inspector never draw a frame for the previous set or focus.
-  useLayoutEffect(() => session.sync(tiles), [session, tiles]);
+  useLayoutEffect(() => session.sync(tiles, single ? focus : undefined), [session, tiles, single, focus]);
   useLayoutEffect(() => {
     const switched = previousFocus.current !== focus;
+    const sameMembers = previousMembership.current === membership;
     previousFocus.current = focus;
-    session.focus(focus, switched && single);
-  }, [session, focus, single]);
-  // why: in Single the shown run's own length is the timeline; the longest run's counts only with several tiles on stage.
-  useLayoutEffect(() => session.clock.setScope(single ? focus : undefined), [session, single, focus]);
+    previousMembership.current = membership;
+    session.focus(focus, switched && single && sameMembers);
+  }, [session, focus, single, membership]);
   useEffect(() => () => session.clock.pause(), [session]);
   return session;
 }
