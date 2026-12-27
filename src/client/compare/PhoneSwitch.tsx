@@ -1,4 +1,4 @@
-import { MaximizeIcon } from 'lucide-react';
+import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import type { CSSProperties, KeyboardEvent, Ref } from 'react';
 
 import { IconButton } from '@/components/icon-button.tsx';
@@ -35,11 +35,13 @@ export function PhoneSwitch({
   tiles,
   focus,
   onFocus,
+  onHide,
 }: {
   ref?: Ref<HTMLDivElement>;
   tiles: readonly CompareTile[];
   focus: string;
   onFocus: (id: string) => void;
+  onHide?: ((id: string) => void) | undefined;
 }) {
   const { switchFullscreen } = useViewer();
   const index = Math.max(
@@ -97,8 +99,13 @@ export function PhoneSwitch({
           <Identity tile={current} />
         </span>
       ) : null}
+      {onHide && current ? (
+        <IconButton label={`Hide ${current.name}`} className="ct-phone-fullscreen" onClick={() => onHide(current.id)}>
+          <AnimatedIcon name="eye-off" />
+        </IconButton>
+      ) : null}
       <IconButton label={PHONE_STRINGS.fullscreen} className="ct-phone-fullscreen" onClick={switchFullscreen}>
-        <MaximizeIcon aria-hidden="true" />
+        <AnimatedIcon name="maximize" />
       </IconButton>
     </div>
   );

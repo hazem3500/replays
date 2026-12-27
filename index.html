@@ -106,7 +106,8 @@
           var replayId = id(suite ? suite[2] || '' : replay[1]);
           var suiteId = suite ? id(suite[1]) : '';
           if (suiteId) preload('suites/' + suiteId + '?expand=runs');
-          if (replayId) preload('replays/' + replayId);
+          var hidden = (new URLSearchParams(location.search).get('hidden') || '').split(',');
+          if (replayId && hidden.indexOf(decodeURIComponent(replayId)) < 0) preload('replays/' + replayId);
         }
       })();
     </script>

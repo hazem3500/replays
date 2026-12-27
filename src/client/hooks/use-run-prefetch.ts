@@ -32,6 +32,9 @@ export function useRunPrefetch(runIds: readonly string[], selected: string | und
     const order = prefetchOrder(key.split('|'), selected, REPLAY_CACHE_LIMITS.maxEntries - 1);
     const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 300));
     const handle = idle(() => prefetcher.current?.schedule(order));
-    return () => (window.cancelIdleCallback ?? window.clearTimeout)(handle);
+    return () => {
+      (window.cancelIdleCallback ?? window.clearTimeout)(handle);
+      prefetcher.current?.schedule([]);
+    };
   }, [key, ready, selected]);
 }

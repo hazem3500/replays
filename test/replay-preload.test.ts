@@ -35,6 +35,12 @@ describe('API preloads in index.html', () => {
     expect(boot('/s/review-1', '/')).toEqual(['/api/suites/review-1?expand=runs']);
   });
 
+  it('does not download the replay in the path when a comparison link hides it', () => {
+    expect(boot('/s/review-1/r/run-1?hidden=run-1,missing', '/')).toEqual(['/api/suites/review-1?expand=runs']);
+    expect(boot('/r/main?with=candidate&hidden=main', '/', true)).toEqual([]);
+    expect(boot('/r/main?with=candidate&hidden=missing', '/')).toEqual(['/api/replays/main']);
+  });
+
   it('leaves library requests to the app on both static and server-rendered pages', () => {
     expect(boot('/', '/')).toEqual([]);
     expect(boot('/?date=week&errors=1', '/')).toEqual([]);

@@ -69,6 +69,7 @@ export interface CompareSearchParams {
   with?: string | undefined;
   layout?: CompareLayout | undefined;
   focus?: string | undefined;
+  hidden?: string | undefined;
 }
 
 /**
@@ -89,5 +90,6 @@ export function compareSearchParams(raw: Readonly<Record<string, unknown>>): Com
     with: parsed.with.join(',') || undefined,
     layout: LAYOUTS.find((candidate) => candidate === layout),
     focus: parsed.focus,
+    ...(text('hidden') ? { hidden: text('hidden') } : {}),
   };
 }
