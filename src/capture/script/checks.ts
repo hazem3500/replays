@@ -1,4 +1,9 @@
-import type { ReplayBundle } from '../../shared/replay.ts';
+/** The parts of a recorded bundle the checks read; a full ReplayBundle fits. */
+export interface CheckedBundle {
+  readonly meta: { readonly duration: number };
+  readonly steps: readonly { readonly label: string; readonly at: number }[];
+  readonly network: readonly { readonly method: string; readonly url: string; readonly at: number }[];
+}
 import { type FocusMarker, networkMatcher } from '../../shared/run-focus.ts';
 import { isRecord } from '../../shared/validate.ts';
 import type {
@@ -86,6 +91,12 @@ function matchesText(actual: string, expected: string | RegExp, exact: boolean):
   return exact ? actual.trim() === expected.trim() : actual.includes(expected);
 }
 
+/** The caller's label when it has text, else the default. */
+function labelOr(label: string | undefined, fallback: () => string): string {
+  const trimmed = label?.trim();
+  return trimmed ? trimmed : fallback();
+}
+
 function defaultRequestLabel(pattern: string, options: RequestCheckOptions): string {
   const from = options.from ? ` from "${options.from}"` : '';
   const to = options.to ? ` to "${options.to}"` : '';
@@ -115,7 +126,7 @@ export function createCaseExpect(): CaseExpectController {
           pending.push({
             kind: 'requests',
             pattern: trimmed,
-            label: options.label?.trim() || defaultRequestLabel(trimmed, options),
+            label: labelOr(options.label, () => defaultRequestLabel(trimmed, options)),
             expected: normalized,
             ...(options.from ? { from: options.from } : {}),
             ...(options.to ? { to: options.to } : {}),
@@ -128,7 +139,7 @@ export function createCaseExpect(): CaseExpectController {
       const exact = options.exact === true;
       const timeout = options.timeout ?? 5000;
       const expectedText = expected instanceof RegExp ? expected.toString() : expected;
-      const label = options.label?.trim() || `text matches ${expectedText}`;
+      const label = labelOr(options.label, () => `text matches ${expectedText}`);
       let lastActual: string | null = null;
       let passed = false;
       const readText = async () => {
@@ -163,7 +174,7 @@ export function createCaseExpect(): CaseExpectController {
         fromStep,
         toStep,
         max: options.max,
-        label: options.label?.trim() || defaultTimingLabel(fromStep, toStep),
+        label: labelOr(options.label, () => defaultTimingLabel(fromStep, toStep)),
         ...(options.min === undefined ? {} : { min: options.min }),
       });
     },
@@ -176,7 +187,7 @@ export function createCaseExpect(): CaseExpectController {
   };
 }
 
-function evaluateRequestCheck(bundle: ReplayBundle, check: PendingRequestCheck): CheckResult {
+function evaluateRequestCheck(bundle: CheckedBundle, check: PendingRequestCheck): CheckResult {
   const steps = bundle.steps.toSorted((a, b) => a.at - b.at);
   const fromStep = check.from ? steps.find((step) => step.label === check.from) : undefined;
   const toStep = check.to ? steps.find((step) => step.label === check.to) : undefined;
@@ -226,7 +237,7 @@ function evaluateRequestCheck(bundle: ReplayBundle, check: PendingRequestCheck):
   };
 }
 
-function evaluateTimingCheck(bundle: ReplayBundle, check: PendingTimingCheck, stepEnds: readonly StepEndMark[]): CheckResult {
+function evaluateTimingCheck(bundle: CheckedBundle, check: PendingTimingCheck, stepEnds: readonly StepEndMark[]): CheckResult {
   const steps = bundle.steps.toSorted((a, b) => a.at - b.at);
   const startIndex = steps.findIndex((step) => step.label === check.fromStep);
   const startStep = startIndex >= 0 ? steps[startIndex] : undefined;
@@ -270,7 +281,7 @@ function evaluateTimingCheck(bundle: ReplayBundle, check: PendingTimingCheck, st
 
 /** Evaluates all post-recording checks (network counts using the viewer's shared matcher, and step timings). */
 export function evaluateBundleChecks(
-  bundle: ReplayBundle,
+  bundle: CheckedBundle,
   pending: readonly PendingBundleCheck[],
   stepEnds: readonly StepEndMark[] = [],
 ): CheckResult[] {

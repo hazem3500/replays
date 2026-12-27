@@ -53,7 +53,13 @@ export interface RunFinishInput {
  * already-passed run unless retrying, and allocates the next attempt id inside the same suite when a prior attempt is
  * already terminal on the server (the server keeps terminal runs immutable).
  */
-export function resolveRunSlot(suite: ReviewSuite, baseRunId: string, options: { readonly retry: boolean }): RunSlot {
+/** The parts of a suite that decide a run's slot. */
+export interface SuiteRuns {
+  readonly id: string;
+  readonly runs: ReadonlyArray<{ readonly id: string; readonly status: ReviewRunStatus; readonly replayId?: string }>;
+}
+
+export function resolveRunSlot(suite: SuiteRuns, baseRunId: string, options: { readonly retry: boolean }): RunSlot {
   const existing = suite.runs.find((run) => run.id === baseRunId);
   if (!existing || !isTerminal(existing.status)) {
     return { runId: baseRunId, replayId: replayIdFor(suite.id, baseRunId), skip: false };
@@ -97,7 +103,7 @@ export class SuiteSync {
   private readonly upload: UploadConfig;
   private readonly now: () => Date;
   private suite: ReviewSuite | undefined;
-  private queue: Promise<void> = Promise.resolve();
+  private queue: Promise<unknown> = Promise.resolve();
   private forceLoginNext: boolean;
 
   constructor(connection: SuiteConnection, meta: SuiteMeta, upload: UploadConfig = {}, now: () => Date = () => new Date()) {
@@ -114,10 +120,7 @@ export class SuiteSync {
 
   private serialized<T>(task: () => Promise<T>): Promise<T> {
     const run = this.queue.then(task, task);
-    this.queue = run.then(
-      () => undefined,
-      () => undefined,
-    );
+    this.queue = run.catch(() => null);
     return run;
   }
 
@@ -156,27 +159,24 @@ export class SuiteSync {
     });
   }
 
+  /** Uploads the run's replay unless the run already has it, and returns its viewer link. */
+  private async uploadReplay(current: ReviewSuite, runId: string, bundle: ReplayBundle, outputDir: string): Promise<string> {
+    if (current.runs.find((run) => run.id === runId)?.replayId === bundle.meta.id) {
+      return replayUrl(this.connection.server, this.meta.id, bundle.meta.id);
+    }
+    const forceLogin = this.forceLoginNext;
+    this.forceLoginNext = false;
+    const { forceLogin: _initial, ...upload } = this.upload;
+    const uploaded = await uploadConfigured(bundle, outputDir, { ...upload, ...(forceLogin ? { forceLogin: true } : {}) });
+    return uploaded.url;
+  }
+
   finishRun(input: RunFinishInput): Promise<{ readonly replayUrl?: string }> {
     return this.serialized(async () => {
       const current = this.suite;
       if (!current) throw new Error(`suite ${this.meta.id} is not registered`);
-      let uploadedUrl: string | undefined;
-      if (input.bundle && input.outputDir) {
-        const alreadyAttached = current.runs.find((run) => run.id === input.runId)?.replayId === input.bundle.meta.id;
-        if (alreadyAttached) {
-          uploadedUrl = replayUrl(this.connection.server, this.meta.id, input.bundle.meta.id);
-        } else {
-          const forceLogin = this.forceLoginNext;
-          this.forceLoginNext = false;
-          const uploaded = await uploadConfigured(input.bundle, input.outputDir, {
-            ...(this.upload.uploadUrl ? { uploadUrl: this.upload.uploadUrl } : {}),
-            ...(this.upload.serverName ? { serverName: this.upload.serverName } : {}),
-            ...(this.upload.headerFile ? { headerFile: this.upload.headerFile } : {}),
-            ...(forceLogin ? { forceLogin: true } : {}),
-          });
-          uploadedUrl = uploaded.url;
-        }
-      }
+      const uploadedUrl =
+        input.bundle && input.outputDir ? await this.uploadReplay(current, input.runId, input.bundle, input.outputDir) : undefined;
       const summary = formatRunSummary(input.checks, input.error);
       const updated = await putRun(
         this.connection.api,

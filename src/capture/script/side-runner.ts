@@ -4,21 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 
-import type { Browser, BrowserContext, Page } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
 
-import type { RedactionRules } from '../../shared/redaction.ts';
-import { assertReplayId } from '../../shared/replay.ts';
+import type { ReplayBundle } from '../../shared/replay.ts';
 import { isRecord } from '../../shared/validate.ts';
 import { replayIdFor } from '../../suite/record.ts';
 import { buildAgentBundle, type EpochStep } from '../agent-bundle.ts';
 import { inputsVisible } from '../capture-privacy.ts';
-import { assertCaptureUrl } from '../capture-steps.ts';
-import { parseViewport } from '../capture.ts';
 import { cdpLike } from '../drivers/playwright.ts';
-import { readStateFile } from '../drivers/storage-state.ts';
 import { sanitizeReplayBundle, sanitizeUrl } from '../sanitize.ts';
-import { RecorderSession } from '../session.ts';
-import type { StepBarrier } from './barrier.ts';
+import { RecorderSession, type RecordedTracks } from '../session.ts';
 import {
   computeVerdict,
   createCaseExpect,
@@ -27,156 +22,44 @@ import {
   measureFromChecks,
   type StepEndMark,
 } from './checks.ts';
-import { redactOutputText } from './redact.ts';
-import type { RunSlot, SuiteSync } from './suite-sync.ts';
-import type {
-  CaseContext,
-  RecordingCase,
-  RecordingSpec,
-  RunScriptOptions,
-  SecondarySession,
-  SetupContext,
-  SideRunResult,
-  SideTarget,
-} from './types.ts';
-import { guardWaitForTimeout, until } from './waits.ts';
+import {
+  buildSetupContext,
+  createCaseContext,
+  firstErrorLine,
+  resolveViewport,
+  runCleanup,
+  stateFor,
+  type SideRunContext,
+} from './side-context.ts';
+import type { RunSlot } from './suite-sync.ts';
+import type { CheckResult, SecondarySession, SetupContext, SideRunResult } from './types.ts';
+import { guardWaitForTimeout } from './waits.ts';
+
+export { slugId, type HelperFactory, type SideRunContext, type StateStore } from './side-context.ts';
 
 const execFileAsync = promisify(execFile);
 
-export type HelperFactory = (page: Page, origin: string) => Record<string, unknown>;
-
-export interface StateStore {
-  readonly defaultState?: string;
-  readonly named: Readonly<Record<string, string>>;
-  readonly secrets: readonly string[];
-}
-
-export interface SideRunContext {
-  readonly browser: Browser;
-  readonly spec: RecordingSpec;
-  readonly item: RecordingCase;
-  readonly target: SideTarget;
-  readonly singleSide: boolean;
-  readonly options: RunScriptOptions;
-  readonly outputRoot: string;
-  readonly suiteId: string;
-  readonly states: StateStore;
-  readonly barrier: StepBarrier;
-  readonly redaction?: RedactionRules;
-  readonly ffmpeg?: string;
-  readonly suiteSync?: SuiteSync;
-  readonly helperFactory?: HelperFactory;
-}
-
-export function slugId(value: string): string {
-  const cleaned = value
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 72);
-  return assertReplayId(cleaned || 'recording');
-}
-
-function stateFor(store: StateStore, side: string, sessionName?: string): string | undefined {
-  if (sessionName) return store.named[`${side}:${sessionName}`] ?? store.named[sessionName] ?? store.defaultState;
-  return store.named[side] ?? store.defaultState;
-}
-
-function resolveViewport(item: RecordingCase, fallback: { readonly width: number; readonly height: number }) {
-  if (!item.viewport) return { width: fallback.width, height: fallback.height };
-  return typeof item.viewport === 'string' ? parseViewport(item.viewport) : { width: item.viewport.width, height: item.viewport.height };
-}
-
-function firstErrorLine(error: unknown, secrets: readonly string[], redaction?: RedactionRules): string {
-  const raw = (error instanceof Error ? error.message : String(error)).split('\n')[0]?.trim() ?? 'unknown error';
-  return redactOutputText(raw.slice(0, 300), secrets, redaction);
-}
-
-async function writeVideoFile(ffmpeg: string, webmPath: string, mp4Path: string): Promise<void> {
-  await execFileAsync(ffmpeg, ['-y', '-loglevel', 'error', '-i', webmPath, '-movflags', '+faststart', '-pix_fmt', 'yuv420p', mp4Path]);
-}
-
-function createSessionFactory(
-  ctx: SideRunContext,
-  viewport: { width: number; height: number },
-  warnings: string[],
-  opened: SecondarySession[],
-) {
-  return async (
-    name: string,
-    opts: { readonly state?: string; readonly viewport?: { readonly width: number; readonly height: number } } = {},
-  ): Promise<SecondarySession> => {
-    const state = opts.state ? await readStateFile(opts.state) : stateFor(ctx.states, ctx.target.name, name);
-    const secondaryContext = await ctx.browser.newContext({
-      viewport: opts.viewport ? { width: opts.viewport.width, height: opts.viewport.height } : viewport,
-      ...(state ? { storageState: state } : {}),
-    });
-    const rawPage = await secondaryContext.newPage();
-    const page = guardWaitForTimeout(rawPage, (warning) => warnings.push(`[session:${name}] ${warning}`));
-    const secondary: SecondarySession = {
-      name,
-      page,
-      context: secondaryContext,
-      open: async (pathOrUrl: string) => {
-        const href = new URL(pathOrUrl, ctx.target.origin).href;
-        assertCaptureUrl(href, `session(${name}).open`);
-        await page.goto(href, { waitUntil: 'load', timeout: 30_000 });
-      },
-      until,
-      close: async () => {
-        await secondaryContext.close().catch(() => undefined);
-      },
-    };
-    opened.push(secondary);
-    return secondary;
-  };
-}
-
-function buildSetupContext(
-  ctx: SideRunContext,
-  page: Page,
-  viewport: { width: number; height: number },
-  state: { readonly warnings: string[]; readonly secondaries: SecondarySession[] },
-): SetupContext {
-  const open = async (pathOrUrl: string) => {
-    const href = new URL(pathOrUrl, ctx.target.origin).href;
-    assertCaptureUrl(href, 'open');
-    await page.goto(href, { waitUntil: 'load', timeout: 30_000 });
-  };
-  return {
-    side: ctx.target.name,
-    origin: ctx.target.origin,
-    page,
-    helpers: ctx.helperFactory ? ctx.helperFactory(page, ctx.target.origin) : {},
-    open,
-    until,
-    session: createSessionFactory(ctx, viewport, state.warnings, state.secondaries),
-  };
-}
-
-async function runCleanup(
-  ctx: SideRunContext,
-  viewport: { width: number; height: number },
-  setupData: unknown,
-  warnings: string[],
-): Promise<void> {
-  if (!ctx.item.cleanup) return;
-  const secondaries: SecondarySession[] = [];
-  const state = stateFor(ctx.states, ctx.target.name);
-  // why: running cleanup in a separate unrecorded context guarantees cleanup traffic never enters the recorded HAR.
-  const cleanupContext = await ctx.browser.newContext({ viewport, ...(state ? { storageState: state } : {}) }).catch(() => undefined);
-  if (!cleanupContext) return;
-  try {
-    const rawPage = await cleanupContext.newPage();
-    const page = guardWaitForTimeout(rawPage, (warning) => warnings.push(`[cleanup] ${warning}`));
-    const base = buildSetupContext(ctx, page, viewport, { warnings, secondaries });
-    await ctx.item.cleanup({ ...base, data: setupData });
-  } catch {
-    // why: cleanup errors must not hide the case's recorded checks and verdict.
-  } finally {
-    for (const secondary of secondaries) await secondary.close();
-    await cleanupContext.close().catch(() => undefined);
-  }
+/** Everything one side of one case collects while it records. */
+interface SideState {
+  readonly ctx: SideRunContext;
+  readonly slot: RunSlot | undefined;
+  readonly runId: string;
+  readonly replayId: string;
+  readonly runTitle: string;
+  readonly viewport: { width: number; height: number };
+  readonly sideOutput: string;
+  readonly scratch: string;
+  readonly harPath: string;
+  readonly warnings: string[];
+  readonly secondaries: SecondarySession[];
+  readonly rawSteps: EpochStep[];
+  readonly stepEndEpochs: Array<{ label: string; epoch: number }>;
+  readonly expectCtrl: ReturnType<typeof createCaseExpect>;
+  browserContext?: BrowserContext;
+  page?: Page;
+  recorder?: RecorderSession;
+  setupData?: unknown;
+  left: boolean;
 }
 
 /** The HAR without the requests made before recording started (the case's setup), so checks and the replay skip them. */
@@ -188,33 +71,24 @@ export function harSince(har: unknown, origin: number): unknown {
   return { ...har, log: { ...har.log, entries } };
 }
 
-async function finalizeSideBundle(params: {
-  readonly ctx: SideRunContext;
-  readonly slot: RunSlot | undefined;
-  readonly baseRunId: string;
-  readonly replayId: string;
-  readonly runTitle: string;
-  readonly viewport: { width: number; height: number };
-  readonly sideOutput: string;
-  readonly harPath: string;
-  readonly tracks: Awaited<ReturnType<RecorderSession['stop']>>;
-  readonly rawSteps: readonly EpochStep[];
-  readonly stepEndEpochs: ReadonlyArray<{ label: string; epoch: number }>;
-  readonly expectCtrl: ReturnType<typeof createCaseExpect>;
-  readonly warnings: readonly string[];
-}): Promise<SideRunResult> {
-  const { ctx, slot, baseRunId, replayId, runTitle, viewport, sideOutput, harPath, tracks, rawSteps, stepEndEpochs, expectCtrl, warnings } =
-    params;
-  const { item, target, options, suiteId, redaction, suiteSync } = ctx;
-  const har = harSince(JSON.parse(await readFile(harPath, 'utf8')), tracks.origin);
+function leave(state: SideState, error?: unknown): void {
+  if (state.left) return;
+  state.left = true;
+  state.ctx.barrier.leave(state.ctx.target.name, error);
+}
+
+async function buildSideBundle(state: SideState, tracks: RecordedTracks): Promise<ReplayBundle> {
+  const { ctx, replayId, runTitle, viewport, harPath, rawSteps, runId } = state;
+  const { options, redaction } = ctx;
   const profile = options.profile ?? ctx.spec.profile;
-  let bundle = buildAgentBundle({
+  const linked = ctx.suiteSync !== undefined || options.suiteId !== undefined;
+  const bundle = buildAgentBundle({
     id: replayId,
     title: runTitle,
-    url: target.origin,
+    url: ctx.target.origin,
     viewport,
     tracks,
-    har,
+    har: harSince(JSON.parse(await readFile(harPath, 'utf8')), tracks.origin),
     steps: rawSteps,
     network: options.network ?? 'headers',
     bodiesRecorded: options.network === 'bodies',
@@ -225,239 +99,220 @@ async function finalizeSideBundle(params: {
     ...(options.people.length ? { people: options.people } : {}),
     ...(options.privacy ? { privacy: options.privacy } : {}),
     ...(redaction ? { redaction } : {}),
-    ...(suiteSync || options.suiteId ? { suiteRun: { suiteId, runId: slot?.runId ?? baseRunId } } : {}),
+    ...(linked ? { suiteRun: { suiteId: ctx.suiteId, runId } } : {}),
   });
-  bundle = sanitizeReplayBundle(bundle, redaction, { keepVisibleInputs: inputsVisible(options.privacy) });
-  const replayPath = join(sideOutput, 'replay.json');
-  await writeFile(replayPath, `${JSON.stringify(bundle)}\n`);
+  return sanitizeReplayBundle(bundle, redaction, { keepVisibleInputs: inputsVisible(options.privacy) });
+}
 
-  const stepEnds: StepEndMark[] = stepEndEpochs.map((mark) => ({ label: mark.label, at: Math.max(0, mark.epoch - tracks.origin) }));
-  const pending = expectCtrl.getPending();
-  const checks = [...expectCtrl.getLiveResults(), ...evaluateBundleChecks(bundle, pending, stepEnds)];
+async function uploadSide(state: SideState, bundle: ReplayBundle, checks: CheckResult[]): Promise<string | undefined> {
+  const { ctx, slot } = state;
+  if (!ctx.suiteSync || !slot) return undefined;
   const computed = computeVerdict(checks);
   const measure = measureFromChecks(checks);
-  const focus = focusMarkersFromChecks(pending);
+  const focus = focusMarkersFromChecks(state.expectCtrl.getPending());
+  const finished = await ctx.suiteSync.finishRun({
+    runId: slot.runId,
+    title: state.runTitle,
+    group: ctx.item.title,
+    target: ctx.target.name,
+    status: computed.verdict,
+    checks,
+    bundle,
+    outputDir: state.sideOutput,
+    ...(focus.length ? { focus } : {}),
+    ...(measure ? { measure: measure.measure, measureMs: measure.measureMs } : {}),
+    ...(computed.reason ? { error: computed.reason } : {}),
+  });
+  return finished.replayUrl;
+}
 
-  let uploadedUrl: string | undefined;
-  if (suiteSync && slot) {
-    const finished = await suiteSync.finishRun({
-      runId: slot.runId,
-      title: runTitle,
-      group: item.title,
-      target: target.name,
-      status: computed.verdict,
-      checks,
-      bundle,
-      outputDir: sideOutput,
-      ...(focus.length ? { focus } : {}),
-      ...(measure ? { measure: measure.measure, measureMs: measure.measureMs } : {}),
-      ...(computed.reason ? { error: computed.reason } : {}),
-    });
-    uploadedUrl = finished.replayUrl;
-  }
-
+async function finishSide(state: SideState, tracks: RecordedTracks): Promise<SideRunResult> {
+  const bundle = await buildSideBundle(state, tracks);
+  const replayPath = join(state.sideOutput, 'replay.json');
+  await writeFile(replayPath, `${JSON.stringify(bundle)}\n`);
+  const stepEnds: StepEndMark[] = state.stepEndEpochs.map((mark) => ({ label: mark.label, at: Math.max(0, mark.epoch - tracks.origin) }));
+  const checks = [...state.expectCtrl.getLiveResults(), ...evaluateBundleChecks(bundle, state.expectCtrl.getPending(), stepEnds)];
+  const computed = computeVerdict(checks);
+  const replayUrl = await uploadSide(state, bundle, checks);
   return {
-    side: target.name,
-    origin: sanitizeUrl(target.origin, redaction),
+    side: state.ctx.target.name,
+    origin: sanitizeUrl(state.ctx.target.origin, state.ctx.redaction),
     verdict: computed.verdict,
-    replayId,
+    replayId: state.replayId,
     replayPath,
-    ...(uploadedUrl ? { replayUrl: uploadedUrl } : {}),
+    ...(replayUrl ? { replayUrl } : {}),
     duration: bundle.meta.duration,
     steps: bundle.steps.length,
     checks,
-    warnings,
+    warnings: state.warnings,
     ...(computed.reason ? { error: computed.reason } : {}),
   };
 }
 
-function createCaseContext(params: {
-  readonly setupCtx: SetupContext;
-  readonly setupData: unknown;
-  readonly expectCtrl: ReturnType<typeof createCaseExpect>;
-  readonly barrier: StepBarrier;
-  readonly side: string;
-  readonly recorder: RecorderSession;
+interface OpenSide {
+  readonly page: Page;
   readonly rawPage: Page;
-  readonly sideOutput: string;
-  readonly rawSteps: EpochStep[];
-  readonly stepEndEpochs: Array<{ label: string; epoch: number }>;
-}): CaseContext {
-  const { setupCtx, setupData, expectCtrl, barrier, side, recorder, rawPage, sideOutput, rawSteps, stepEndEpochs } = params;
-  let stepIndex = 0;
+  readonly browserContext: BrowserContext;
+  readonly setupCtx: SetupContext;
+}
+
+async function openSide(state: SideState, videoDir: string | undefined): Promise<OpenSide> {
+  const { ctx, viewport, harPath, warnings, secondaries } = state;
+  const storageState = stateFor(ctx.states, ctx.target.name);
+  const browserContext = await ctx.browser.newContext({
+    viewport,
+    recordHar: { path: harPath, content: ctx.options.network === 'bodies' ? 'embed' : 'omit', mode: 'full' },
+    ...(videoDir ? { recordVideo: { dir: videoDir, size: viewport } } : {}),
+    ...(storageState ? { storageState } : {}),
+  });
+  state.browserContext = browserContext;
+  const rawPage = await browserContext.newPage();
+  state.page = rawPage;
+  const page = guardWaitForTimeout(rawPage, (warning) => warnings.push(warning));
+  return { page, rawPage, browserContext, setupCtx: buildSetupContext(ctx, page, viewport, { warnings, secondaries }) };
+}
+
+/** Setup, then (in lockstep with the other sides) record the case's run and return the recorded tracks. */
+async function recordSide(state: SideState, videoDir: string | undefined): Promise<RecordedTracks> {
+  const { ctx } = state;
+  const { options, redaction, target, item } = ctx;
+  const { page, rawPage, browserContext, setupCtx } = await openSide(state, videoDir);
+  state.setupData = await item.setup?.(setupCtx);
+  await ctx.barrier.sync('start', target.name);
+  const recorder = await RecorderSession.start(cdpLike(await browserContext.newCDPSession(rawPage)), {
+    ...(redaction ? { redaction } : {}),
+    ...(options.privacy ? { privacy: options.privacy } : {}),
+    ...(options.hide.length ? { hide: options.hide } : {}),
+    ...(page.url() === 'about:blank' ? {} : { joinCurrentPage: true }),
+  });
+  state.recorder = recorder;
+  await item.run(
+    createCaseContext({
+      setupCtx,
+      setupData: state.setupData,
+      expectCtrl: state.expectCtrl,
+      barrier: ctx.barrier,
+      side: target.name,
+      recorder,
+      rawPage,
+      sideOutput: state.sideOutput,
+      rawSteps: state.rawSteps,
+      stepEndEpochs: state.stepEndEpochs,
+    }),
+  );
+  leave(state);
+  await recorder.flush();
+  const tracks = await recorder.stop(Date.now());
+  delete state.recorder;
+  return tracks;
+}
+
+async function closeRecording(state: SideState): Promise<void> {
+  const video = state.page?.video();
+  await state.browserContext?.close();
+  delete state.browserContext;
+  const { ffmpeg, options } = state.ctx;
+  if (!options.video || !video || !ffmpeg) return;
+  const args = ['-y', '-loglevel', 'error', '-i', await video.path(), '-movflags', '+faststart', '-pix_fmt', 'yuv420p'];
+  await execFileAsync(ffmpeg, [...args, join(state.sideOutput, 'session.mp4')]);
+}
+
+async function failSide(state: SideState, error: unknown): Promise<SideRunResult> {
+  const { ctx, slot } = state;
+  leave(state, error);
+  const reason = firstErrorLine(error, ctx.states.secrets, ctx.redaction);
+  // why: a screenshot of where the side stopped is the quickest way to see why a step timed out.
+  await state.page?.screenshot({ path: join(state.sideOutput, 'failure.png'), timeout: 10_000 }).catch(() => null);
+  const checks = state.expectCtrl.getLiveResults();
+  if (ctx.suiteSync && slot) {
+    await ctx.suiteSync
+      .finishRun({
+        runId: slot.runId,
+        title: state.runTitle,
+        group: ctx.item.title,
+        target: ctx.target.name,
+        status: 'failed',
+        checks,
+        error: reason,
+      })
+      .catch(() => null);
+  }
+  const origin = sanitizeUrl(ctx.target.origin, ctx.redaction);
   return {
-    ...setupCtx,
-    data: setupData,
-    expect: expectCtrl.expect,
-    step: async <T>(label: string, fn: () => Promise<T>): Promise<T> => {
-      const index = stepIndex;
-      stepIndex += 1;
-      await barrier.arrive(index, side, label);
-      await recorder.flush();
-      rawSteps.push({ epoch: Date.now(), kind: 'step', label });
-      const result = await fn();
-      stepEndEpochs.push({ label, epoch: Date.now() });
-      await recorder.flush();
-      return result;
-    },
-    shot: async (name: string) => {
-      const safe = slugId(name);
-      const shotsDir = join(sideOutput, 'shots');
-      await mkdir(shotsDir, { recursive: true });
-      await recorder.flush();
-      rawSteps.push({ epoch: Date.now(), kind: 'shot', label: name });
-      await rawPage.screenshot({ path: join(shotsDir, `${safe}.png`), type: 'png' });
-      await recorder.flush();
-    },
+    side: ctx.target.name,
+    origin,
+    verdict: 'failed',
+    steps: state.rawSteps.length,
+    checks,
+    warnings: state.warnings,
+    error: reason,
   };
 }
 
-async function beginSuiteSlot(ctx: SideRunContext, baseRunId: string, runTitle: string): Promise<RunSlot | undefined> {
-  if (!ctx.suiteSync) return undefined;
-  return ctx.suiteSync.beginRun({
-    baseRunId,
-    title: runTitle,
-    group: ctx.item.title,
-    target: ctx.target.name,
-    retry: ctx.options.only.length > 0 || ctx.options.rerecord,
-  });
+async function disposeSide(state: SideState): Promise<void> {
+  state.recorder?.dispose();
+  for (const secondary of state.secondaries) await secondary.close();
+  await state.browserContext?.close().catch(() => null);
+  await runCleanup(state.ctx, state.viewport, state.setupData, state.warnings);
+  await rm(state.scratch, { recursive: true, force: true }).catch(() => null);
+}
+
+async function prepareSide(ctx: SideRunContext, slot: RunSlot | undefined, baseRunId: string, runTitle: string): Promise<SideState> {
+  const sideOutput = join(ctx.outputRoot, ctx.item.id, ctx.target.name);
+  await mkdir(sideOutput, { recursive: true });
+  const scratch = await mkdtemp(join(tmpdir(), 'replays-script-'));
+  return {
+    ctx,
+    slot,
+    runId: slot?.runId ?? baseRunId,
+    replayId: slot?.replayId ?? replayIdFor(ctx.suiteId, baseRunId),
+    runTitle,
+    viewport: resolveViewport(ctx.item, ctx.options.viewport),
+    sideOutput,
+    scratch,
+    harPath: join(scratch, 'session.har'),
+    warnings: [],
+    secondaries: [],
+    rawSteps: [],
+    stepEndEpochs: [],
+    expectCtrl: createCaseExpect(),
+    left: false,
+  };
+}
+
+function skippedSide(ctx: SideRunContext, slot: RunSlot): SideRunResult {
+  return {
+    side: ctx.target.name,
+    origin: ctx.target.origin,
+    verdict: 'passed',
+    skipped: true,
+    replayId: slot.replayId,
+    ...(slot.existingReplayUrl ? { replayUrl: slot.existingReplayUrl } : {}),
+    steps: 0,
+    checks: [],
+    warnings: [],
+  };
 }
 
 /** Records one side of one case, coordinating lockstep barriers, checks, redaction and optional suite upload. */
 export async function runSingleSide(ctx: SideRunContext): Promise<SideRunResult> {
-  const { item, target, options, suiteId, states, barrier, redaction, suiteSync } = ctx;
+  const { item, target } = ctx;
   const baseRunId = ctx.singleSide ? item.id : `${item.id}-${target.name}`;
   const runTitle = ctx.singleSide ? item.title : `${item.title} (${target.name})`;
-  const slot = await beginSuiteSlot(ctx, baseRunId, runTitle);
-  if (slot?.skip) {
-    return {
-      side: target.name,
-      origin: target.origin,
-      verdict: 'passed',
-      skipped: true,
-      replayId: slot.replayId,
-      ...(slot.existingReplayUrl ? { replayUrl: slot.existingReplayUrl } : {}),
-      steps: 0,
-      checks: [],
-      warnings: [],
-    };
-  }
+  const retry = ctx.options.only.length > 0 || ctx.options.rerecord;
+  const slot = await ctx.suiteSync?.beginRun({ baseRunId, title: runTitle, group: item.title, target: target.name, retry });
+  if (slot?.skip) return skippedSide(ctx, slot);
 
-  const replayId = slot?.replayId ?? replayIdFor(suiteId, baseRunId);
-  const sideOutput = join(ctx.outputRoot, item.id, target.name);
-  const scratch = await mkdtemp(join(tmpdir(), 'replays-script-'));
-  const harPath = join(scratch, 'session.har');
-  const videoDir = options.video ? join(scratch, 'video') : undefined;
-  if (videoDir) await mkdir(videoDir, { recursive: true });
-  await mkdir(sideOutput, { recursive: true });
-
-  const viewport = resolveViewport(item, options.viewport);
-  const state = stateFor(states, target.name);
-  const warnings: string[] = [];
-  const secondaries: SecondarySession[] = [];
-  const rawSteps: EpochStep[] = [];
-  const stepEndEpochs: Array<{ label: string; epoch: number }> = [];
-  const expectCtrl = createCaseExpect();
-
-  let browserContext: BrowserContext | undefined;
-  let openPage: Page | undefined;
-  let recorder: RecorderSession | undefined;
-  let setupData: unknown;
-  let leftBarrier = false;
-  const leaveBarrier = (error?: unknown) => {
-    if (leftBarrier) return;
-    leftBarrier = true;
-    barrier.leave(target.name, error);
-  };
-
+  const state = await prepareSide(ctx, slot, baseRunId, runTitle);
   try {
-    browserContext = await ctx.browser.newContext({
-      viewport,
-      recordHar: { path: harPath, content: options.network === 'bodies' ? 'embed' : 'omit', mode: 'full' },
-      ...(videoDir ? { recordVideo: { dir: videoDir, size: viewport } } : {}),
-      ...(state ? { storageState: state } : {}),
-    });
-    const rawPage = await browserContext.newPage();
-    openPage = rawPage;
-    const page = guardWaitForTimeout(rawPage, (warning) => warnings.push(warning));
-    const setupCtx = buildSetupContext(ctx, page, viewport, { warnings, secondaries });
-
-    setupData = await item.setup?.(setupCtx);
-    await barrier.sync('start', target.name);
-
-    recorder = await RecorderSession.start(cdpLike(await browserContext.newCDPSession(rawPage)), {
-      ...(redaction ? { redaction } : {}),
-      ...(options.privacy ? { privacy: options.privacy } : {}),
-      ...(options.hide.length ? { hide: options.hide } : {}),
-      ...(page.url() !== 'about:blank' ? { joinCurrentPage: true } : {}),
-    });
-
-    const caseCtx = createCaseContext({
-      setupCtx,
-      setupData,
-      expectCtrl,
-      barrier,
-      side: target.name,
-      recorder,
-      rawPage,
-      sideOutput,
-      rawSteps,
-      stepEndEpochs,
-    });
-    await item.run(caseCtx);
-    leaveBarrier();
-
-    await recorder.flush();
-    const tracks = await recorder.stop(Date.now());
-    recorder = undefined;
-
-    const video = rawPage.video();
-    await browserContext.close();
-    browserContext = undefined;
-    if (options.video && video && ctx.ffmpeg) {
-      await writeVideoFile(ctx.ffmpeg, await video.path(), join(sideOutput, 'session.mp4'));
-    }
-
-    return await finalizeSideBundle({
-      ctx,
-      slot,
-      baseRunId,
-      replayId,
-      runTitle,
-      viewport,
-      sideOutput,
-      harPath,
-      tracks,
-      rawSteps,
-      stepEndEpochs,
-      expectCtrl,
-      warnings,
-    });
+    const videoDir = ctx.options.video ? join(state.scratch, 'video') : undefined;
+    if (videoDir) await mkdir(videoDir, { recursive: true });
+    const tracks = await recordSide(state, videoDir);
+    await closeRecording(state);
+    return await finishSide(state, tracks);
   } catch (error) {
-    leaveBarrier(error);
-    const reason = firstErrorLine(error, states.secrets, redaction);
-    // why: a screenshot of where the side stopped is the quickest way to see why a step timed out.
-    await openPage?.screenshot({ path: join(sideOutput, 'failure.png'), timeout: 10_000 }).catch(() => undefined);
-    const checks = expectCtrl.getLiveResults();
-    if (suiteSync && slot) {
-      await suiteSync
-        .finishRun({ runId: slot.runId, title: runTitle, group: item.title, target: target.name, status: 'failed', checks, error: reason })
-        .catch(() => undefined);
-    }
-    return {
-      side: target.name,
-      origin: sanitizeUrl(target.origin, redaction),
-      verdict: 'failed',
-      steps: rawSteps.length,
-      checks,
-      warnings,
-      error: reason,
-    };
+    return await failSide(state, error);
   } finally {
-    recorder?.dispose();
-    for (const secondary of secondaries) await secondary.close();
-    await browserContext?.close().catch(() => undefined);
-    await runCleanup(ctx, viewport, setupData, warnings);
-    await rm(scratch, { recursive: true, force: true }).catch(() => undefined);
+    await disposeSide(state);
   }
 }

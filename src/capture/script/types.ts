@@ -53,7 +53,7 @@ export interface SecondarySession {
   readonly page: Page;
   readonly context: BrowserContext;
   open(pathOrUrl: string): Promise<void>;
-  until<T>(fn: () => T | Promise<T>, options?: UntilOptions): Promise<Exclude<T, false | null | undefined | 0 | ''>>;
+  until<T>(fn: () => T | Promise<T>, options?: UntilOptions): Promise<T>;
   close(): Promise<void>;
 }
 
@@ -74,7 +74,7 @@ export interface SetupContext {
   readonly page: Page;
   readonly helpers: Readonly<Record<string, unknown>>;
   open(pathOrUrl: string): Promise<void>;
-  until<T>(fn: () => T | Promise<T>, options?: UntilOptions): Promise<Exclude<T, false | null | undefined | 0 | ''>>;
+  until<T>(fn: () => T | Promise<T>, options?: UntilOptions): Promise<T>;
   session(name: string, options?: SessionOptions): Promise<SecondarySession>;
 }
 

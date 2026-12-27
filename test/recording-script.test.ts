@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { StepBarrier } from '../src/capture/script/barrier.ts';
 import {
+  type CheckedBundle,
   computeVerdict,
   createCaseExpect,
   evaluateBundleChecks,
@@ -21,13 +22,9 @@ import { harSince } from '../src/capture/script/side-runner.ts';
 import { resolveRunSlot } from '../src/capture/script/suite-sync.ts';
 import type { CheckResult, RunScriptResult } from '../src/capture/script/types.ts';
 import { guardWaitForTimeout, until } from '../src/capture/script/waits.ts';
-import type { ReplayBundle } from '../src/shared/replay.ts';
-import type { ReviewSuite } from '../src/shared/review-suite.ts';
+import type { ReviewRunStatus } from '../src/shared/review-suite.ts';
 
 const roots: string[] = [];
-afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
-});
 
 async function scratch() {
   const root = await mkdtemp(join(tmpdir(), 'replays-rec-'));
@@ -35,9 +32,13 @@ async function scratch() {
   return root;
 }
 
-const run = async () => undefined;
+const run = () => Promise.resolve();
 
 describe('recording script loader', () => {
+  afterEach(async () => {
+    await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  });
+
   it('loads a .rec.ts file with types and a default export', async () => {
     const root = await scratch();
     const file = join(root, 'goals.rec.ts');
@@ -145,12 +146,12 @@ describe('case scheduler', () => {
   });
 });
 
-function bundle(steps: Array<[string, number]>, network: Array<[string, string, number]>, duration = 10_000): ReplayBundle {
+function bundle(steps: Array<[string, number]>, network: Array<[string, string, number]>, duration = 10_000): CheckedBundle {
   return {
     meta: { duration },
-    steps: steps.map(([label, at]) => ({ kind: 'step', label, at })),
+    steps: steps.map(([label, at]) => ({ label, at })),
     network: network.map(([method, url, at]) => ({ method, url, at })),
-  } as unknown as ReplayBundle;
+  };
 }
 
 describe('checks', () => {
@@ -211,9 +212,9 @@ describe('checks', () => {
   it('checks text with a condition wait', async () => {
     const ctrl = createCaseExpect();
     let reads = 0;
-    const locator = { textContent: async () => (++reads > 2 ? 'Read 20 books' : 'Read books') };
+    const locator = { textContent: () => Promise.resolve(++reads > 2 ? 'Read 20 books' : 'Read books') };
     await ctrl.expect.text(locator, 'Read 20 books', { timeout: 1000, exact: true });
-    await ctrl.expect.text({ textContent: async () => 'nope' }, /20 books/, { timeout: 60 });
+    await ctrl.expect.text({ textContent: () => Promise.resolve('nope') }, /20 books/, { timeout: 60 });
     const [renamed, missing] = ctrl.getLiveResults();
     expect(renamed).toMatchObject({ kind: 'text', pass: true, actual: 'Read 20 books' });
     expect(missing).toMatchObject({ kind: 'text', pass: false, actual: 'nope' });
@@ -317,7 +318,7 @@ describe('waits', () => {
 
   it('warns on long waitForTimeout calls only', async () => {
     const warnings: string[] = [];
-    const page = guardWaitForTimeout({ waitForTimeout: async (_ms: number) => undefined }, (warning) => warnings.push(warning));
+    const page = guardWaitForTimeout({ waitForTimeout: (_ms: number) => Promise.resolve() }, (warning) => warnings.push(warning));
     await page.waitForTimeout(200);
     await page.waitForTimeout(1500);
     expect(warnings).toHaveLength(1);
@@ -371,7 +372,7 @@ describe('run arguments and sides', () => {
   });
 });
 
-const suite = (runs: Array<{ id: string; status: string; replayId?: string }>) => ({ id: 'goals', runs }) as unknown as ReviewSuite;
+const suite = (runs: Array<{ id: string; status: ReviewRunStatus; replayId?: string }>) => ({ id: 'goals', runs });
 
 describe('suite run slots', () => {
   it('reuses a missing or running run, skips a passed one and retries a failed one in the same suite', () => {
@@ -404,7 +405,8 @@ describe('recorded network', () => {
         ],
       },
     };
-    const kept = harSince(har, Date.parse('2026-12-27T10:00:01.000Z')) as typeof har;
-    expect(kept.log.entries.map((entry) => entry.request.url)).toEqual(['https://x/recorded']);
+    const kept = JSON.stringify(harSince(har, Date.parse('2026-12-27T10:00:01.000Z')));
+    expect(kept).toContain('https://x/recorded');
+    expect(kept).not.toContain('https://x/setup');
   });
 });

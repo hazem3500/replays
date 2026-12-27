@@ -26,7 +26,7 @@ async function openSection(page: Page, origin: string, path: string, navNames: r
           .locator('main, [role="main"]')
           .first()
           .waitFor({ state: 'visible', timeout: 15_000 })
-          .catch(() => undefined);
+          .catch(() => null);
         return;
       }
     }
@@ -36,7 +36,7 @@ async function openSection(page: Page, origin: string, path: string, navNames: r
     .locator('main, [role="main"]')
     .first()
     .waitFor({ state: 'visible', timeout: 15_000 })
-    .catch(() => undefined);
+    .catch(() => null);
 }
 
 /** Opens the Focus Calendar view on `origin` and waits for the main landmark to become visible. */

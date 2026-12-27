@@ -62,6 +62,10 @@ function validateCaseViewport(value: unknown, where: string): { width: number; h
   return { width, height };
 }
 
+function isCallable<T extends (...args: never[]) => unknown>(value: unknown): value is T {
+  return typeof value === 'function';
+}
+
 function validateCase(raw: unknown, index: number): RecordingCase {
   const where = `cases[${index}]`;
   if (!isRecord(raw)) throw new Error(`${where} must be an object`);
@@ -71,9 +75,13 @@ function validateCase(raw: unknown, index: number): RecordingCase {
     throw new Error(`${where}.id must be 1 to 80 letters, digits or hyphens starting with a letter or digit`);
   }
   const validTitle = assertTitle(title, `${where}.title`);
-  if (typeof run !== 'function') throw new Error(`${where}.run must be an async function`);
-  if (setup !== undefined && typeof setup !== 'function') throw new Error(`${where}.setup must be a function`);
-  if (cleanup !== undefined && typeof cleanup !== 'function') throw new Error(`${where}.cleanup must be a function`);
+  if (!isCallable<RecordingCase['run']>(run)) throw new Error(`${where}.run must be an async function`);
+  if (setup !== undefined && !isCallable<NonNullable<RecordingCase['setup']>>(setup)) {
+    throw new Error(`${where}.setup must be a function`);
+  }
+  if (cleanup !== undefined && !isCallable<NonNullable<RecordingCase['cleanup']>>(cleanup)) {
+    throw new Error(`${where}.cleanup must be a function`);
+  }
   if (timing !== undefined && typeof timing !== 'boolean') throw new Error(`${where}.timing must be true or false`);
   const parsedViewport = validateCaseViewport(viewport, `${where}.viewport`);
   return {
@@ -81,10 +89,48 @@ function validateCase(raw: unknown, index: number): RecordingCase {
     title: validTitle,
     ...(timing === undefined ? {} : { timing }),
     ...(parsedViewport ? { viewport: parsedViewport } : {}),
-    ...(typeof setup === 'function' ? { setup: setup as NonNullable<RecordingCase['setup']> } : {}),
-    run: run as RecordingCase['run'],
-    ...(typeof cleanup === 'function' ? { cleanup: cleanup as NonNullable<RecordingCase['cleanup']> } : {}),
+    ...(setup === undefined ? {} : { setup }),
+    run,
+    ...(cleanup === undefined ? {} : { cleanup }),
   };
+}
+
+function optionalText(value: unknown, where: string, max = Number.POSITIVE_INFINITY): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !value.trim() || value.length > max) {
+    throw new Error(`${where} must be a non-empty string${Number.isFinite(max) ? ` of at most ${max} characters` : ''}`);
+  }
+  return value;
+}
+
+/** The script's optional suite fields (id, baseline, profile, source, summary), each checked. */
+function specMeta(value: Record<string, unknown>, sourceLabel: string) {
+  const id = optionalText(value.id, `${sourceLabel}.id`);
+  if (id !== undefined) assertReplayId(id);
+  if (value.profile !== undefined && !isProfileId(value.profile)) throw new Error(`${sourceLabel}.profile must be a valid profile id`);
+  const baseline = optionalText(value.baseline, `${sourceLabel}.baseline`, MAX_TARGET_LENGTH);
+  const source = optionalText(value.source, `${sourceLabel}.source`);
+  if (value.summary !== undefined) assertSummary(value.summary, `${sourceLabel}.summary`);
+  return {
+    ...(id ? { id } : {}),
+    ...(baseline ? { baseline } : {}),
+    ...(typeof value.profile === 'string' ? { profile: value.profile } : {}),
+    ...(source ? { source } : {}),
+    ...(typeof value.summary === 'string' ? { summary: value.summary } : {}),
+  };
+}
+
+function validateCases(value: unknown, sourceLabel: string): RecordingCase[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${sourceLabel}.cases must be a non-empty array of recording cases`);
+  }
+  const cases = value.map((entry, index) => validateCase(entry, index));
+  const seen = new Set<string>();
+  for (const item of cases) {
+    if (seen.has(item.id)) throw new Error(`${sourceLabel}.cases has duplicate case id "${item.id}"`);
+    seen.add(item.id);
+  }
+  return cases;
 }
 
 /** Validates an imported recording script specification before any browser starts. */
@@ -92,43 +138,10 @@ export function validateRecordingSpec(value: unknown, sourceLabel = 'script'): R
   if (!isRecord(value)) throw new Error(`${sourceLabel}: recording script must export an object with title and cases`);
   assertNoManualVerdict(value, sourceLabel);
   const title = assertTitle(value.title, `${sourceLabel}.title`);
-  if (value.id !== undefined) {
-    if (typeof value.id !== 'string') throw new Error(`${sourceLabel}.id must be a string`);
-    assertReplayId(value.id);
-  }
-  if (value.profile !== undefined && (typeof value.profile !== 'string' || !isProfileId(value.profile))) {
-    throw new Error(`${sourceLabel}.profile must be a valid profile id`);
-  }
-  if (
-    value.baseline !== undefined &&
-    (typeof value.baseline !== 'string' || !value.baseline.trim() || value.baseline.length > MAX_TARGET_LENGTH)
-  ) {
-    throw new Error(`${sourceLabel}.baseline must be a non-empty string of at most ${MAX_TARGET_LENGTH} characters`);
-  }
-  if (value.source !== undefined && (typeof value.source !== 'string' || !value.source.trim())) {
-    throw new Error(`${sourceLabel}.source must be a non-empty string`);
-  }
-  if (value.summary !== undefined) assertSummary(value.summary, `${sourceLabel}.summary`);
+  const meta = specMeta(value, sourceLabel);
   const sides = parseSides(value.sides);
-  if (!Array.isArray(value.cases) || value.cases.length === 0) {
-    throw new Error(`${sourceLabel}.cases must be a non-empty array of recording cases`);
-  }
-  const cases = value.cases.map((entry, index) => validateCase(entry, index));
-  const seen = new Set<string>();
-  for (const item of cases) {
-    if (seen.has(item.id)) throw new Error(`${sourceLabel}.cases has duplicate case id "${item.id}"`);
-    seen.add(item.id);
-  }
-  return {
-    title,
-    cases,
-    ...(typeof value.id === 'string' ? { id: value.id } : {}),
-    ...(sides ? { sides } : {}),
-    ...(typeof value.baseline === 'string' ? { baseline: value.baseline } : {}),
-    ...(typeof value.profile === 'string' ? { profile: value.profile } : {}),
-    ...(typeof value.source === 'string' ? { source: value.source } : {}),
-    ...(typeof value.summary === 'string' ? { summary: value.summary } : {}),
-  };
+  const cases = validateCases(value.cases, sourceLabel);
+  return { title, cases, ...meta, ...(sides ? { sides } : {}) };
 }
 
 function extractModuleSpec(mod: unknown): unknown {

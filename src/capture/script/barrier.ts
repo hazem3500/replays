@@ -1,5 +1,10 @@
 const DEFAULT_BARRIER_TIMEOUT_MS = 60_000;
 
+function reasonOf(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return typeof error === 'string' ? error : 'unknown error';
+}
+
 interface Round {
   readonly label: string;
   readonly firstSide: string;
@@ -42,7 +47,7 @@ export class StepBarrier {
     if (this.sides.length <= 1) return;
     this.left.add(side);
     if (error !== undefined) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = reasonOf(error);
       this.abort(new Error(`lockstep aborted because side "${side}" failed: ${reason}`));
       return;
     }
@@ -99,7 +104,7 @@ export class StepBarrier {
       reject = rej;
     });
     // why: prevent an unhandled rejection when a peer aborts before another side awaits this round.
-    promise.catch(() => undefined);
+    promise.catch(() => null);
     const timer = setTimeout(() => {
       const missing = this.sides.filter((candidate) => !round.arrived.has(candidate));
       this.abort(new Error(`lockstep timed out after ${this.timeoutMs} ms waiting for ${missing.join(', ')} at ${description}`));

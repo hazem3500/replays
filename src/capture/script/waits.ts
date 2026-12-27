@@ -14,10 +14,7 @@ function pause(ms: number): Promise<void> {
  * Polls `fn` until it returns a truthy value or `timeout` elapses. Condition-based waiting replaces fixed sleeps so
  * scripts finish as soon as the app reaches the expected state.
  */
-export async function until<T>(
-  fn: () => T | Promise<T>,
-  options: UntilOptions = {},
-): Promise<Exclude<T, false | null | undefined | 0 | ''>> {
+export async function until<T>(fn: () => T | Promise<T>, options: UntilOptions = {}): Promise<T> {
   const timeout = options.timeout ?? DEFAULT_UNTIL_TIMEOUT_MS;
   const interval = options.interval ?? DEFAULT_UNTIL_INTERVAL_MS;
   if (!Number.isFinite(timeout) || timeout <= 0) throw new Error('until timeout must be a positive number of milliseconds');
@@ -27,7 +24,7 @@ export async function until<T>(
   while (true) {
     try {
       const value = await fn();
-      if (value) return value as Exclude<T, false | null | undefined | 0 | ''>;
+      if (value) return value;
       lastError = undefined;
     } catch (error) {
       lastError = error;
@@ -61,7 +58,7 @@ export function guardWaitForTimeout<T extends { waitForTimeout(timeout: number):
         };
       }
       const value: unknown = Reflect.get(target, property, receiver);
-      return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+      return typeof value === 'function' ? value.bind(target) : value;
     },
   });
 }

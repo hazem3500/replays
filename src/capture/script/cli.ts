@@ -124,34 +124,23 @@ function splitScriptArg(argv: string[]): { readonly scriptPath: string; readonly
   return { scriptPath, flags };
 }
 
-/** Parses `replays run <file.rec.ts> [options]` arguments without touching the browser or network. */
-export function parseRunArgs(argv: string[]): RunScriptOptions {
-  const { scriptPath, flags } = splitScriptArg(argv);
-  const { values, lists, booleans } = flagMap(flags, BOOLEAN_FLAGS);
-  const sideConfig = parseSidesFlags(lists.side ?? [], lists.origin ?? []);
-  const stateConfig = parseStateFlags(lists.state ?? []);
-  const concurrency = values.concurrency === undefined ? 3 : Number(values.concurrency);
-  if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('--concurrency must be a positive integer');
+type Flags = ReturnType<typeof flagMap>;
+
+function parsePerformance(booleans: Flags['booleans']): boolean | undefined {
+  if (booleans.has('no-performance')) return false;
+  return booleans.has('performance') ? true : undefined;
+}
+
+/** What to record and how: viewport, privacy, network, video and the replay's metadata. */
+function recordingFlags({ values, lists, booleans }: Flags) {
   const tags = lists.tag ?? [];
   if (tags.length) assertReplayTags(tags, '--tag');
-  const suiteId = values.suite ? assertReplayId(values.suite) : undefined;
   const profile = profileFlag(values);
-  const people = parsePeopleFlags(lists.person ?? []);
   const providers = new SourceProviders();
-  const sources = (lists.source ?? []).map((spec) => providers.parse(spec));
   const privacy = privacyFlag(values.privacy);
-  const network = values.network === undefined ? undefined : networkFlag(values.network);
-  const performance = booleans.has('no-performance') ? false : booleans.has('performance') ? true : undefined;
-  if (booleans.has('login') && !booleans.has('upload') && !values['upload-url']) {
-    throw new Error('--login requires --upload or --upload-url');
-  }
+  const network = networkFlag(values.network);
+  const performance = parsePerformance(booleans);
   return {
-    scriptPath,
-    ...sideConfig,
-    only: lists.only ?? [],
-    ...(suiteId ? { suiteId } : {}),
-    ...stateConfig,
-    ...(values.output ? { output: values.output } : {}),
     viewport: parseViewport(values.viewport),
     ...(privacy ? { privacy } : {}),
     hide: lists.hide ?? [],
@@ -159,17 +148,45 @@ export function parseRunArgs(argv: string[]): RunScriptOptions {
     ...(performance === undefined ? {} : { performance }),
     video: booleans.has('video'),
     headed: booleans.has('headed'),
-    concurrency,
     ...(values.config ? { configFile: values.config } : {}),
     ...(profile ? { profile } : {}),
-    sources,
+    sources: (lists.source ?? []).map((spec) => providers.parse(spec)),
     tags,
-    people,
+    people: parsePeopleFlags(lists.person ?? []),
+  };
+}
+
+/** Where recordings go: the server, its headers and sign-in. */
+function uploadFlags({ values, booleans }: Flags) {
+  const uploadUrl = values['upload-url'];
+  if (booleans.has('login') && !booleans.has('upload') && !uploadUrl) throw new Error('--login requires --upload or --upload-url');
+  return {
     upload: booleans.has('upload'),
-    ...(values['upload-url'] ? { uploadUrl: values['upload-url'] } : {}),
+    ...(uploadUrl ? { uploadUrl } : {}),
     ...(values.server ? { serverName: values.server } : {}),
     ...(values['header-file'] ? { headerFile: values['header-file'] } : {}),
     login: booleans.has('login'),
+  };
+}
+
+/** Parses `replays run <file.rec.ts> [options]` arguments without touching the browser or network. */
+export function parseRunArgs(argv: string[]): RunScriptOptions {
+  const { scriptPath, flags } = splitScriptArg(argv);
+  const parsed = flagMap(flags, BOOLEAN_FLAGS);
+  const { values, lists, booleans } = parsed;
+  const concurrency = values.concurrency === undefined ? 3 : Number(values.concurrency);
+  if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('--concurrency must be a positive integer');
+  const suiteId = values.suite ? assertReplayId(values.suite) : undefined;
+  return {
+    scriptPath,
+    ...parseSidesFlags(lists.side ?? [], lists.origin ?? []),
+    only: lists.only ?? [],
+    ...(suiteId ? { suiteId } : {}),
+    ...parseStateFlags(lists.state ?? []),
+    ...(values.output ? { output: values.output } : {}),
+    ...recordingFlags(parsed),
+    concurrency,
+    ...uploadFlags(parsed),
     rerecord: booleans.has('rerecord'),
     ...(values.helpers ? { helpersName: values.helpers } : {}),
     json: booleans.has('json'),

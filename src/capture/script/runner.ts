@@ -14,7 +14,7 @@ import { StepBarrier } from './barrier.ts';
 import { extractStateSecrets, sanitizeRunResult } from './redact.ts';
 import { scheduleCases } from './scheduler.ts';
 import { runSingleSide, slugId, type HelperFactory, type StateStore } from './side-runner.ts';
-import { SuiteSync } from './suite-sync.ts';
+import { SuiteSync, type UploadConfig } from './suite-sync.ts';
 import type { CaseRunResult, RecordingCase, RecordingSpec, RunScriptOptions, RunScriptResult, SideTarget } from './types.ts';
 
 const execFileAsync = promisify(execFile);
@@ -38,11 +38,9 @@ export function resolveSideTargets(
   for (const [name, origin] of Object.entries(options.origins)) map.set(name, origin);
   for (const side of options.explicitSides) map.set(side.name, side.origin);
 
-  const chosen = options.sideSelection?.length
-    ? options.sideSelection
-    : options.explicitSides.length
-      ? options.explicitSides.map((side) => side.name)
-      : [...map.keys()];
+  const explicit = options.explicitSides.map((side) => side.name);
+  const fallback = explicit.length ? explicit : [...map.keys()];
+  const chosen = options.sideSelection?.length ? options.sideSelection : fallback;
 
   if (chosen.length === 0) {
     throw new Error('no side origins configured; pass --side main=https://... [--side pr=https://...] or declare sides in the script');
@@ -90,16 +88,20 @@ function selectCases(spec: RecordingSpec, only: readonly string[]): RecordingCas
   return spec.cases.filter((item) => wanted.has(item.id));
 }
 
+function isCaseResult(entry: unknown): entry is CaseRunResult {
+  return isRecord(entry) && typeof entry.id === 'string' && Array.isArray(entry.sides);
+}
+
 async function mergePreviousResult(outputRoot: string, updated: readonly CaseRunResult[], spec: RecordingSpec): Promise<CaseRunResult[]> {
   const resultPath = join(outputRoot, 'result.json');
-  const existingText = await readFile(resultPath, 'utf8').catch(() => undefined);
+  const existingText = await readFile(resultPath, 'utf8').catch(() => null);
   if (!existingText) return [...updated];
   try {
     const parsed: unknown = JSON.parse(existingText);
     if (!isRecord(parsed) || !Array.isArray(parsed.cases)) return [...updated];
     const byId = new Map<string, CaseRunResult>();
     for (const entry of parsed.cases) {
-      if (isRecord(entry) && typeof entry.id === 'string') byId.set(entry.id, entry as unknown as CaseRunResult);
+      if (isCaseResult(entry)) byId.set(entry.id, entry);
     }
     for (const item of updated) byId.set(item.id, item);
     return spec.cases.flatMap((definition) => {
@@ -111,6 +113,14 @@ async function mergePreviousResult(outputRoot: string, updated: readonly CaseRun
   }
 }
 
+function uploadConfig(options: RunScriptOptions): UploadConfig {
+  return {
+    ...(options.uploadUrl ? { uploadUrl: options.uploadUrl } : {}),
+    ...(options.serverName ? { serverName: options.serverName } : {}),
+    ...(options.headerFile ? { headerFile: options.headerFile } : {}),
+  };
+}
+
 async function createSuiteSync(
   spec: RecordingSpec,
   options: RunScriptOptions,
@@ -118,10 +128,11 @@ async function createSuiteSync(
   sides: readonly SideTarget[],
 ): Promise<SuiteSync | undefined> {
   if (!options.upload && !options.uploadUrl) return undefined;
+  const upload = uploadConfig(options);
   const connection = await connect({
-    ...(options.uploadUrl ? { 'upload-url': options.uploadUrl } : {}),
-    ...(options.serverName ? { server: options.serverName } : {}),
-    ...(options.headerFile ? { 'header-file': options.headerFile } : {}),
+    ...(upload.uploadUrl ? { 'upload-url': upload.uploadUrl } : {}),
+    ...(upload.serverName ? { server: upload.serverName } : {}),
+    ...(upload.headerFile ? { 'header-file': upload.headerFile } : {}),
   });
   const profile = options.profile ?? spec.profile;
   const baseline = spec.baseline ?? (sides.length > 1 ? sides[0]?.name : undefined);
@@ -136,12 +147,7 @@ async function createSuiteSync(
       ...(spec.summary ? { summary: spec.summary } : {}),
       ...(baseline ? { baseline } : {}),
     },
-    {
-      ...(options.uploadUrl ? { uploadUrl: options.uploadUrl } : {}),
-      ...(options.serverName ? { serverName: options.serverName } : {}),
-      ...(options.headerFile ? { headerFile: options.headerFile } : {}),
-      forceLogin: options.login,
-    },
+    { ...upload, forceLogin: options.login },
   );
   await sync.register();
   return sync;
@@ -211,6 +217,6 @@ export async function runRecordingScript(
     await writeFile(join(outputRoot, 'result.json'), `${JSON.stringify(clean, null, 2)}\n`);
     return clean;
   } finally {
-    await browser.close().catch(() => undefined);
+    await browser.close().catch(() => null);
   }
 }
