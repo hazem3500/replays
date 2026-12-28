@@ -28,9 +28,9 @@
 .app-shell .player-region:fullscreen .fullscreen-exit { display: contents; }
 .app-shell .player-region:fullscreen .fullscreen-exit > button { grid-area: exit; }
 
-.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) { transition: opacity 180ms ease-out; }
+.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) { transition: opacity 180ms var(--ease-out); }
 .app-shell .player-region:fullscreen[data-controls-hidden] :is(.transport, .ct-phone-switch) { opacity: 0; pointer-events: none; }
-.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch):has(:focus-visible) { opacity: 1; pointer-events: auto; }
+.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch):has(:focus-visible) { opacity: 1; pointer-events: auto; transition: none; }
 
 @media (pointer: coarse), (max-width: 560px) {
   .app-shell .player-region:fullscreen .transport { grid-template-areas: "scrub scrub scrub scrub scrub scrub" "play time . captions options exit"; }

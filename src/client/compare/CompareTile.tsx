@@ -89,7 +89,7 @@ export function CompareTileView({
   useTileGlide(frame, placement, motion.enabled);
   const endedHere = ended && !single;
   const onHit = () => {
-    if (single) commands.onPlayPause();
+    if (single || (!placement && focused)) commands.onPlayPause();
     else commands.onFocus(tile.id);
   };
   const onSpotlight = () => {

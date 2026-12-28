@@ -69,12 +69,17 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
         }, 3000);
       }
     };
+    let revealOnly = false;
+    const onPress = () => {
+      revealOnly = active() && element.hasAttribute('data-controls-hidden');
+    };
     const onClick = (event: MouseEvent) => {
       if (!active()) return;
-      if (element.hasAttribute('data-controls-hidden')) {
+      if (revealOnly || element.hasAttribute('data-controls-hidden')) {
         event.preventDefault();
         event.stopPropagation();
       }
+      revealOnly = false;
       reveal();
     };
     const onMove = (event: PointerEvent) => {
@@ -85,6 +90,7 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
     };
     const unsubscribe = player.subscribeState(reveal);
     document.addEventListener('fullscreenchange', reveal);
+    element.addEventListener('pointerdown', onPress, true);
     element.addEventListener('click', onClick, true);
     element.addEventListener('pointermove', onMove);
     element.addEventListener('focusin', onFocus);
@@ -94,6 +100,7 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
       window.clearTimeout(timer);
       unsubscribe();
       document.removeEventListener('fullscreenchange', reveal);
+      element.removeEventListener('pointerdown', onPress, true);
       element.removeEventListener('click', onClick, true);
       element.removeEventListener('pointermove', onMove);
       element.removeEventListener('focusin', onFocus);
