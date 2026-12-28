@@ -94,7 +94,7 @@ export function CompareTileView({
     else commands.onFocus(tile.id);
   };
   const onSpotlight = () => {
-    if (!single) commands.onSpotlight(tile.id);
+    if (!single && placement) commands.onSpotlight(tile.id);
   };
 
   return (
