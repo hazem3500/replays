@@ -84,12 +84,13 @@ export function CompareTileView({
   const ended = useClockState(session.clock, (snapshot) => snapshot.ended.has(tile.id));
   const role = placement?.role ?? 'flow';
   const single = role === 'single';
+  const controlsPlayback = single || (!placement && focused);
   const hidden = role === 'hidden';
   const frame = useRef<HTMLElement>(null);
   useTileGlide(frame, placement, motion.enabled);
   const endedHere = ended && !single;
   const onHit = () => {
-    if (single || (!placement && focused)) commands.onPlayPause();
+    if (controlsPlayback) commands.onPlayPause();
     else commands.onFocus(tile.id);
   };
   const onSpotlight = () => {
@@ -116,8 +117,8 @@ export function CompareTileView({
       <button
         type="button"
         className="ct-hit"
-        aria-label={single ? TILE_STRINGS.playPause : TILE_STRINGS.inspect(tile.name, tile.errors)}
-        aria-pressed={single ? undefined : focused}
+        aria-label={controlsPlayback ? TILE_STRINGS.playPause : TILE_STRINGS.inspect(tile.name, tile.errors)}
+        aria-pressed={controlsPlayback ? undefined : focused}
         onClick={onHit}
         onDoubleClick={onSpotlight}
       />
