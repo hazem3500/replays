@@ -1,0 +1,41 @@
+.fullscreen-exit { display: none; }
+
+.app-shell .player-region:fullscreen {
+  width: 100dvw;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.app-shell .player-region:fullscreen > :is(.view-headline, .headline-compare) { display: none; }
+.app-shell .player-region:fullscreen :is(.stage-wrap, .video-stage) { flex: 1; min-height: 0; }
+.app-shell .player-region:fullscreen :is(.player-stage, .ct-area) {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+}
+
+.app-shell .player-region:fullscreen .stage-wrap > .fullscreen-button { display: none; }
+.app-shell .player-region:fullscreen .ct-visibility { display: none; }
+.app-shell .player-region:fullscreen .ct-phone-switch { flex: none; }
+.app-shell .player-region:fullscreen .ct-phone-switch .ct-phone-fullscreen:last-child { display: none; }
+.app-shell .player-region:fullscreen .transport { flex: none; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; grid-template-areas: "play time scrub captions options exit"; }
+.app-shell .player-region:fullscreen .fullscreen-exit { display: contents; }
+.app-shell .player-region:fullscreen .fullscreen-exit > button { grid-area: exit; }
+
+.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) { transition: opacity 180ms ease-out; }
+.app-shell .player-region:fullscreen[data-controls-hidden] :is(.transport, .ct-phone-switch) { opacity: 0; pointer-events: none; }
+.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch):has(:focus-visible) { opacity: 1; pointer-events: auto; }
+
+@media (pointer: coarse), (max-width: 560px) {
+  .app-shell .player-region:fullscreen .transport { grid-template-areas: "scrub scrub scrub scrub scrub scrub" "play time . captions options exit"; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) { transition: none; }
+}
