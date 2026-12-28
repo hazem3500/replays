@@ -1,0 +1,104 @@
+.fullscreen-exit { display: none; }
+
+.app-shell .player-region:fullscreen {
+  width: 100dvw;
+  height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.app-shell .player-region:fullscreen > :is(.view-headline, .headline-compare) { display: none; }
+.app-shell .player-region:fullscreen :is(.stage-wrap, .video-stage) { flex: 1; min-height: 0; }
+.app-shell .player-region:fullscreen :is(.player-stage, .ct-area) {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+}
+
+.app-shell .player-region:fullscreen .stage-wrap > .fullscreen-button { display: none; }
+.app-shell .player-region:fullscreen .ct-visibility { display: none; }
+.app-shell .player-region:fullscreen .ct-phone-switch { flex: none; }
+.app-shell .player-region:fullscreen .ct-phone-switch .ct-phone-fullscreen:last-child { display: none; }
+.app-shell .player-region:fullscreen .transport { flex: none; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; grid-template-areas: "play time scrub captions options exit"; }
+.app-shell .player-region:fullscreen .fullscreen-exit { display: contents; }
+.app-shell .player-region:fullscreen .fullscreen-exit > button { grid-area: exit; }
+
+.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) { transition: opacity 180ms var(--ease-out); }
+.app-shell .player-region:fullscreen[data-controls-hidden] :is(.transport, .ct-phone-switch) { opacity: 0; pointer-events: none; }
+.app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch):has(:focus-visible) { opacity: 1; pointer-events: auto; transition: none; }
+
+@media (pointer: coarse), (max-width: 560px) {
+  .app-shell .player-region:fullscreen .transport { grid-template-areas: "scrub scrub scrub scrub scrub scrub" "play time . captions options exit"; }
+}
+
+@media (pointer: coarse) and (max-width: 840px), (pointer: coarse) and (max-height: 560px) {
+  .app-shell .player-region:fullscreen {
+    position: relative;
+    background: #000;
+    --fullscreen-overlay: 1;
+    --fullscreen-caption-clearance: calc(var(--fullscreen-controls-height, 112px) + 12px);
+    --fullscreen-caption-top: var(--fullscreen-switch-height, 0px);
+  }
+  .app-shell .player-region:fullscreen[data-controls-hidden]:not(:has(.transport :focus-visible, .ct-phone-switch :focus-visible)) {
+    --fullscreen-caption-clearance: 0px;
+    --fullscreen-caption-top: 0px;
+  }
+  .app-shell .player-region:fullscreen :is(.player-stage, .ct-area, .ct-tile) { background: #000; }
+  .app-shell .player-region:fullscreen .stage-wrap { width: 100%; height: 100%; }
+  .app-shell .player-region:fullscreen .ct-picture { inset: 0; }
+  .app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) {
+    position: absolute;
+    z-index: 5;
+    right: 0;
+    left: 0;
+    --text: #fff;
+    --text-secondary: rgb(255 255 255 / 0.85);
+    --text-tertiary: rgb(255 255 255 / 0.7);
+    --foreground: #fff;
+    color: var(--text);
+  }
+  .app-shell .player-region:fullscreen .transport {
+    bottom: 0;
+    padding: 16px max(12px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+    border: 0;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+  }
+  .app-shell .player-region:fullscreen .ct-phone-switch {
+    top: 0;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 16px max(12px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(rgb(0 0 0 / 0.7), transparent);
+    --surface-hover: rgb(0 0 0 / 0.35);
+    --surface-raised: rgb(255 255 255 / 0.18);
+    --line: rgb(255 255 255 / 0.15);
+  }
+  .app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) button {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    touch-action: manipulation;
+  }
+  .app-shell .player-region:fullscreen .ct-phone-switch:not([data-named]) .ct-phone-segments { grid-auto-columns: 44px; }
+  .app-shell .player-region:fullscreen .scrubber {
+    --scrubber-height: 44px;
+    --center: 22px;
+    --bar-rest: rgb(255 255 255 / 0.4);
+  }
+  .app-shell .player-region:fullscreen .scrubber-highlight-marker { top: 0; }
+  .app-shell .player-region:fullscreen .step-caption:not([data-place="top"]) {
+    bottom: max(calc(var(--frame-bottom, 0px) + max(8px, var(--caption-inset))), var(--fullscreen-caption-clearance));
+    transform: none;
+    padding-inline: 0;
+  }
+  .app-shell .player-region:fullscreen .step-caption[data-place="top"] {
+    top: max(calc(var(--frame-y, 0px) + max(8px, var(--caption-inset))), calc(var(--fullscreen-caption-top) + 12px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .player-region:fullscreen :is(.transport, .ct-phone-switch) { transition: none; }
+}
