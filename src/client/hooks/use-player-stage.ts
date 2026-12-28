@@ -53,7 +53,8 @@ export function useStageViewport(viewport: Viewport) {
     const apply = () => {
       const edgeToEdge = element.clientWidth <= 720;
       element.toggleAttribute('data-edge-to-edge', edgeToEdge);
-      const fit = fitViewport({ width: element.clientWidth, height: element.clientHeight }, viewport, edgeToEdge ? 0 : 12);
+      const overlay = getComputedStyle(element).getPropertyValue('--fullscreen-overlay') !== '';
+      const fit = fitViewport({ width: element.clientWidth, height: element.clientHeight }, viewport, edgeToEdge || overlay ? 0 : 12);
       target.style.transform = `scale(${fit.scale})`;
       target.style.setProperty('--player-scale', String(fit.scale));
       const width = viewport.width * fit.scale;

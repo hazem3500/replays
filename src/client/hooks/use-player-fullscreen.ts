@@ -50,13 +50,26 @@ export function usePlayerFullscreen(region: RefObject<HTMLElement | null>, playe
   };
 }
 
+function observeControlSizes(element: HTMLElement) {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const name = target.classList.contains('transport') ? 'controls' : 'switch';
+      element.style.setProperty(`--fullscreen-${name}-height`, `${target.getBoundingClientRect().height}px`);
+    }
+  });
+  for (const target of element.querySelectorAll('.transport, .ct-phone-switch')) observer.observe(target);
+  return observer;
+}
+
 function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Playback) {
   useEffect(() => {
     const element = region.current;
     if (!element) return;
     let timer = 0;
     const active = () => document.fullscreenElement === element;
+    const observer = observeControlSizes(element);
     const keepVisible = () =>
+      element.hasAttribute('data-controls-focused') ||
       element.querySelector(
         '.transport :focus-visible, .ct-phone-switch :focus-visible, [data-popup-open], [data-scrubbing], [role="dialog"]',
       ) !== null;
@@ -70,10 +83,14 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
       }
     };
     let revealOnly = false;
+    let pointerFocus = false;
     const onPress = () => {
+      pointerFocus = true;
+      element.removeAttribute('data-controls-focused');
       revealOnly = active() && element.hasAttribute('data-controls-hidden');
     };
     const onClick = (event: MouseEvent) => {
+      pointerFocus = false;
       if (!active()) return;
       if (revealOnly || element.hasAttribute('data-controls-hidden')) {
         event.preventDefault();
@@ -85,8 +102,13 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
     const onMove = (event: PointerEvent) => {
       if (active() && event.pointerType === 'mouse') reveal();
     };
-    const onFocus = () => {
-      if (active()) reveal();
+    const onFocus = (event: Event) => {
+      if (!active()) return;
+      if (event.type === 'keydown') pointerFocus = false;
+      const target = event.type === 'focusout' && event instanceof FocusEvent ? event.relatedTarget : event.target;
+      const inControls = target instanceof Element && target.closest('.transport, .ct-phone-switch') !== null;
+      element.toggleAttribute('data-controls-focused', !pointerFocus && inControls);
+      reveal();
     };
     const unsubscribe = player.subscribeState(reveal);
     document.addEventListener('fullscreenchange', reveal);
@@ -98,6 +120,10 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
     element.addEventListener('keydown', onFocus);
     return () => {
       window.clearTimeout(timer);
+      observer.disconnect();
+      element.style.removeProperty('--fullscreen-controls-height');
+      element.style.removeProperty('--fullscreen-switch-height');
+      element.removeAttribute('data-controls-focused');
       unsubscribe();
       document.removeEventListener('fullscreenchange', reveal);
       element.removeEventListener('pointerdown', onPress, true);

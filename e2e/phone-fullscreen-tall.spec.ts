@@ -47,7 +47,9 @@ for (const compare of [false, true]) {
       await page.getByRole('button', { name: 'Fullscreen', exact: true }).filter({ visible: true }).first().tap();
       await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className)).toBe('player-region');
       const stage = await boxOf(page.locator('.player-stage, .ct-area'));
-      expect(stage.height).toBeGreaterThan(viewport.height - 160);
+      expect(stage.height).toBeGreaterThanOrEqual(viewport.height - 1);
+      const controls = await boxOf(page.getByRole('group', { name: 'Playback controls' }));
+      expect(controls.y).toBeLessThan(stage.y + stage.height);
       const frame = await boxOf(page.locator(compare ? '.ct-tile[data-current] .ct-host' : '.player-frame'));
       expect(frame.height).toBeGreaterThan(frame.width);
       expect(frame.x).toBeGreaterThanOrEqual(0);
