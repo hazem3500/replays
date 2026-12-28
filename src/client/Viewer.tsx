@@ -96,7 +96,10 @@ import { ResetViewItem, type ViewChoice, ViewMenuItems } from './views/ViewSwitc
 import './viewer/viewer-layout.css';
 import { VideoStage, VideoTracks } from './viewer/VideoTracks.tsx';
 import { videoTracksLayout } from './video-tracks.ts';
-import { activeStepIndex, FullscreenButton, PlayerStage, Transport } from './viewer/Transport.tsx';
+import { activeStepIndex, Transport } from './viewer/Transport.tsx';
+import { PlayerStage } from './viewer/PlayerStage.tsx';
+import { FullscreenButton } from './viewer/FullscreenButton.tsx';
+import { usePlayerFullscreen } from './hooks/use-player-fullscreen.ts';
 
 import { Topbar, type TopbarMenuItem } from './Topbar.tsx';
 import {
@@ -296,6 +299,7 @@ export function Viewer({
     stepCursor.current = opened.step;
   }, [opened]);
   const playerRegion = useRef<HTMLElement>(null);
+  const switchFullscreen = usePlayerFullscreen(playerRegion, player);
   const shell = useRef<HTMLElement>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -498,10 +502,7 @@ export function Viewer({
         setPageUrl(url);
         void copyText(url).then((copied) => notify(copied ? `Link to ${formatClock(player.getTime())} copied` : 'Could not copy the link'));
       },
-      switchFullscreen: () => {
-        if (document.fullscreenElement) void document.exitFullscreen();
-        else void playerRegion.current?.requestFullscreen?.();
-      },
+      switchFullscreen,
       captions: effects?.captions.length ? !editedCaptionsHidden : captions,
       switchCaptions: effects?.captions.length ? () => setEditedCaptionsHidden((was) => !was) : switchCaptions,
       captionNumbers,
@@ -547,6 +548,7 @@ export function Viewer({
     setCollapsed,
     setTab,
     switchCaptions,
+    switchFullscreen,
   ]);
 
   // Client plugins (src/client/plugins/): one context per plugin for this replay; their actions and panel entries are

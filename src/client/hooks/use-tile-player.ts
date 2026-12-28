@@ -13,7 +13,7 @@ function fitTile(box: HTMLElement, root: HTMLElement, controller: ReplayControll
   if (!(viewport.width > 0 && viewport.height > 0)) return;
   const size = { width: box.clientWidth, height: box.clientHeight };
   // why: the single layout is the plain viewer's stage, which shows the whole page; tiles side by side fill their frames.
-  const rect = box.closest('[data-role="single"]') ? fitViewport(size, viewport) : fillViewport(size, viewport);
+  const rect = box.closest('[data-role="single"], .player-region:fullscreen') ? fitViewport(size, viewport) : fillViewport(size, viewport);
   root.style.width = `${viewport.width}px`;
   root.style.height = `${viewport.height}px`;
   root.style.transform = `translate(${rect.x}px, ${rect.y}px) scale(${rect.scale})`;

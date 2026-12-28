@@ -3,7 +3,7 @@ import type { CSSProperties, KeyboardEvent, Ref } from 'react';
 
 import { IconButton } from '@/components/icon-button.tsx';
 import { plural } from '../plural.ts';
-import { useViewer } from '../viewer/context.ts';
+import { FullscreenButton } from '../viewer/FullscreenButton.tsx';
 import { distinctNames } from './distinct-names.ts';
 import { Identity } from './Identity.tsx';
 import type { CompareTile } from './tiles.ts';
@@ -11,7 +11,6 @@ import type { CompareTile } from './tiles.ts';
 const PHONE_STRINGS = {
   group: 'Recording on show',
   option: (name: string, errors: number) => (errors ? `${name}, ${plural(errors, 'error')}` : name),
-  fullscreen: 'Fullscreen',
 } as const;
 
 /** Beyond this many recordings the segments are colour dots, with the chosen recording's name beside them. */
@@ -43,7 +42,6 @@ export function PhoneSwitch({
   onFocus: (id: string) => void;
   onHide?: ((id: string) => void) | undefined;
 }) {
-  const { switchFullscreen } = useViewer();
   const index = Math.max(
     0,
     tiles.findIndex((tile) => tile.id === focus),
@@ -104,9 +102,7 @@ export function PhoneSwitch({
           <AnimatedIcon name="eye-off" />
         </IconButton>
       ) : null}
-      <IconButton label={PHONE_STRINGS.fullscreen} className="ct-phone-fullscreen" onClick={switchFullscreen}>
-        <AnimatedIcon name="maximize" />
-      </IconButton>
+      <FullscreenButton />
     </div>
   );
 }

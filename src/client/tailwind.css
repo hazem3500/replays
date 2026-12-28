@@ -16,6 +16,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "tw-animate-css";
 @import "./styles.css" layer(app);
+@import "./viewer/fullscreen.css";
 @import "./theme-tokens.css" layer(app);
 @import "./index/feed.css" layer(app);
 @import "./transitions/page-motion.css";
