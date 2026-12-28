@@ -9,17 +9,19 @@ export function useStagePlayback(player: Playback, switchFullscreen: () => void)
   const [flash, setFlash] = useState<{ id: number; kind: 'play' | 'pause' }>();
   const pressAt = useRef<{ x: number; y: number } | undefined>(undefined);
   const clickTimer = useRef(0);
+  const pointerType = useRef('mouse');
   useEffect(() => () => window.clearTimeout(clickTimer.current), []);
   return {
     flash,
     handlers: {
       onPointerDown: (event: PointerEvent) => {
         pressAt.current = { x: event.clientX, y: event.clientY };
+        pointerType.current = event.pointerType;
       },
       onClick: (event: MouseEvent) => {
         const start = pressAt.current;
         pressAt.current = undefined;
-        if (event.button !== 0 || event.detail > 1) return;
+        if (event.button !== 0 || (pointerType.current === 'mouse' && event.detail > 1)) return;
         if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return;
         if (document.getSelection()?.isCollapsed === false) return;
         window.clearTimeout(clickTimer.current);
@@ -30,6 +32,7 @@ export function useStagePlayback(player: Playback, switchFullscreen: () => void)
         }, 220);
       },
       onDoubleClick: () => {
+        if (pointerType.current !== 'mouse') return;
         window.clearTimeout(clickTimer.current);
         switchFullscreen();
       },
