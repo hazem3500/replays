@@ -548,6 +548,7 @@ export function Viewer({
     setCollapsed,
     setTab,
     switchCaptions,
+    switchFullscreen,
   ]);
 
   // Client plugins (src/client/plugins/): one context per plugin for this replay; their actions and panel entries are
