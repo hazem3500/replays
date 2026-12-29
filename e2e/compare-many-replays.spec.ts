@@ -271,25 +271,92 @@ for (const width of WIDTHS) {
   });
 }
 
+/** The answer row's headline cut, how far the row overflows, and every child's box, as the panel lays them out. */
+function answerReport(row: Element) {
+  const title = row.querySelector('.gl-title');
+  const inside = row.getBoundingClientRect();
+  const children = [...row.children].map((child) => {
+    const { left, right, top, bottom } = child.getBoundingClientRect();
+    return { left, right, top, bottom, text: child.textContent?.trim() ?? '' };
+  });
+  return {
+    titleText: title?.textContent ?? '',
+    titleCut: title ? Math.max(title.scrollWidth - title.clientWidth, title.scrollHeight - title.clientHeight) : 1,
+    rowCut: row.scrollWidth - row.clientWidth,
+    past: Math.max(...children.map((child) => child.right - inside.right)),
+    children,
+  };
+}
+
 for (const width of WIDTHS) {
-  test(`the Overview answer row of nine replays at ${width} px stays inside the panel with every name as a title`, async ({ page }) => {
+  test(`the Overview answer row of nine replays at ${width} px keeps its headline whole and says the results in one summary`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(await compareOf(page, NAMES, 'uneven'));
     await page.getByTestId('overview-tab').click();
     const answer = page.getByTestId('overview-verdict');
     await expect(answer).toBeVisible();
-    const reach = await answer.evaluate((element) => {
-      const inside = element.getBoundingClientRect();
-      return [...element.children].map((child) => child.getBoundingClientRect().right - inside.right);
-    });
-    for (const over of reach) expect(over).toBeLessThanOrEqual(0.5);
-    const others = page.getByTestId('glance-other-result');
-    expect(await others.count()).toBeGreaterThan(0);
-    for (const title of await others.evaluateAll((pills) => pills.map((pill) => pill.getAttribute('title') ?? ''))) {
-      expect(NAMES.some((name) => title.startsWith(`${name}: `))).toBe(true);
+    const report = await answer.evaluate(answerReport);
+    expect(report.titleText.length).toBeGreaterThan(0);
+    expect(report.titleCut, 'the headline is not truncated').toBeLessThanOrEqual(0);
+    expect(report.rowCut, 'the row does not overflow').toBeLessThanOrEqual(0);
+    expect(report.past).toBeLessThanOrEqual(0.5);
+    expect(colliding(report.children), 'nothing covers the Details button or each other').toEqual([]);
+    await expect(page.getByTestId('glance-other-result')).toHaveCount(0);
+    const summary = page.getByTestId('glance-summary');
+    await expect(summary).toHaveText(/^\d+ passed, \d+ with failures/);
+    const title = (await summary.getAttribute('title')) ?? '';
+    const lines = title.split('\n');
+    expect(lines).toHaveLength(NAMES.length);
+    for (const name of NAMES) expect(lines.some((line) => line.startsWith(`${name}: `))).toBe(true);
+    for (const line of lines) expect(line).toMatch(/: (Pass|\d+ failed)/);
+    await expect(summary).toContainText(NAMES[1] ?? '');
+  });
+}
+
+for (const width of WIDTHS.filter((each) => each > 600)) {
+  test(`the compare stage tiles at ${width} px show a name of at least six characters or only a swatch with the name as its title`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(await compareOf(page, NAMES, 'uneven'));
+    await page.getByTestId('overview-tab').click();
+    const labels = page.locator('.ct-tile .ct-label .ct-identity');
+    await expect(labels.first()).toBeAttached();
+    const reports = await labels.evaluateAll((identities) =>
+      identities.map((identity) => {
+        const name = identity.querySelector('.ct-name');
+        const text = name?.textContent ?? '';
+        const visible =
+          name && name.scrollWidth > name.clientWidth ? Math.floor((text.length * name.clientWidth) / name.scrollWidth) : text.length;
+        return { swatchOnly: identity.hasAttribute('data-swatch-only'), title: identity.getAttribute('title'), text, visible };
+      }),
+    );
+    for (const report of reports) {
+      if (report.swatchOnly) expect(NAMES).toContain(report.title);
+      else expect(report.visible, `${report.text} shows enough of its name`).toBeGreaterThanOrEqual(Math.min(6, report.text.length));
     }
   });
 }
+
+test('the Overview answer row keeps a result pill for each of three replays at full width', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto(await compareOf(page, NAMES.slice(0, 3), 'uneven'));
+  await page.getByTestId('overview-tab').click();
+  const answer = page.getByTestId('overview-verdict');
+  const report = await answer.evaluate(answerReport);
+  expect(report.titleCut).toBeLessThanOrEqual(0);
+  expect(colliding(report.children)).toEqual([]);
+  const others = page.getByTestId('glance-other-result');
+  expect(await others.count()).toBeGreaterThan(0);
+  for (const title of await others.evaluateAll((pills) => pills.map((pill) => pill.getAttribute('title') ?? ''))) {
+    expect(NAMES.some((name) => title.startsWith(`${name}: `))).toBe(true);
+  }
+  for (const pill of await others.evaluateAll((pills) => pills.map((element) => element.scrollWidth - element.clientWidth))) {
+    expect(pill).toBeLessThanOrEqual(0);
+  }
+});
 
 test('Network of nine replays at 1440 px fades the edge that has more columns and shows both once scrolled in', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

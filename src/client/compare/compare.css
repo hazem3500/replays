@@ -256,6 +256,10 @@
   max-width: 100%;
 }
 
+.ct-identity[data-swatch-only] {
+  pointer-events: auto;
+}
+
 .ct-swatch {
   flex: none;
   width: 8px;

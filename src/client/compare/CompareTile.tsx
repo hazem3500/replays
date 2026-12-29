@@ -61,6 +61,18 @@ function tileName(tile: CompareTile, ended: boolean) {
   return `${tile.label}${errors}${ended ? ', ended' : ''}`;
 }
 
+/** The caption row around a name: left padding, the swatch and its gap, and the space the hover actions reserve on the right. */
+const LABEL_CHROME = 12 + 14 + 112;
+const NAME_CHAR = 6.5;
+/** Fewer visible characters than this say nothing about which recording a tile is ("D.", "W"). */
+const MEANINGFUL_CHARS = 6;
+
+/** The name would be cut to a stub: more than fits, and what fits is too short to tell recordings apart. */
+function nameIsMeaningless(name: string, tileWidth: number) {
+  const room = Math.floor((tileWidth - LABEL_CHROME) / NAME_CHAR);
+  return room < name.length && room < MEANINGFUL_CHARS;
+}
+
 /** One compared recording: its picture on the shared clock, its name and colour, and a few hover actions. */
 export function CompareTileView({
   session,
@@ -122,7 +134,7 @@ export function CompareTileView({
         onClick={onHit}
         onDoubleClick={onSpotlight}
       />
-      {motion.showIdentity ? <TileLabel tile={tile} ended={endedHere} /> : null}
+      {motion.showIdentity ? <TileLabel tile={tile} ended={endedHere} width={placement?.width} /> : null}
       {single ? null : <TileActions session={session} tile={tile} spotlit={role === 'spotlight'} alone={alone} commands={commands} />}
     </section>
   );
@@ -159,10 +171,10 @@ function ringed(focused: boolean, single: boolean, alone: boolean) {
  * tile names its run and nothing sits on the recorded page. The count of issues lives in the tile's accessible names
  * and the runs list.
  */
-function TileLabel({ tile, ended }: { tile: CompareTile; ended: boolean }) {
+function TileLabel({ tile, ended, width }: { tile: CompareTile; ended: boolean; width: number | undefined }) {
   return (
     <footer className="ct-label" aria-hidden="true">
-      <Identity tile={tile} />
+      <Identity tile={tile} swatchOnly={width !== undefined && nameIsMeaningless(tile.name, width)} />
       {ended ? <span className="ct-ended">{TILE_STRINGS.ended}</span> : null}
     </footer>
   );

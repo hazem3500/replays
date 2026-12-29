@@ -1,4 +1,4 @@
-/* invariant: the fixed heights here are the ones fit.ts plans with (answer 40, context 28, heading 26, number 30, step 32, more 24, padding 8 + 12). */
+/* invariant: the fixed heights here are the ones fit.ts plans with (answer 40 or as measured when it wraps, context 28, heading 26, number 30, step 32, more 24, padding 8 + 12). */
 .gl {
   --gl-bg: var(--surface);
   flex: 1;
@@ -30,10 +30,11 @@
 .gl-answer {
   --tone: var(--text-secondary);
   flex: none;
-  height: 40px;
+  min-height: 40px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   min-width: 0;
   padding-bottom: 8px;
 }
@@ -58,26 +59,29 @@
   white-space: nowrap;
 }
 .gl-title {
-  flex: 1;
-  /* why: the pills beside it shrink first, so a long list of them never squeezes the result's sentence to nothing. */
-  min-width: 10ch;
+  /* invariant: the headline is never cut; what does not fit beside it wraps to the next line, and a long headline wraps itself. */
+  flex: 1 1 22ch;
+  min-width: 12ch;
   margin: 0;
-  overflow: hidden;
   color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
+}
+.gl-summary {
+  flex: none;
+  max-width: 100%;
+  color: var(--text-secondary);
+  line-height: 20px;
 }
 .gl-answer .ct-identity {
   flex: 0 1 auto;
 }
 .gl-other {
   --tone: var(--text-secondary);
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
+  flex: none;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -97,20 +101,18 @@
 .gl-other[data-tone="pass"] {
   --tone: var(--success);
 }
-/* invariant: a pill's colour swatch always shows, so a squeezed pill still says whose it is; the full name is its title. */
+/* why: a pill keeps its result at full width; only a long name gives way, and its full text is the pill's title. */
 .gl-other .ct-identity {
-  min-width: 8px;
+  max-width: 16ch;
 }
 .gl-other-result {
-  flex-shrink: 0.1;
-  min-width: 0;
-  overflow: hidden;
+  flex: none;
   color: var(--tone);
   font-weight: 600;
-  text-overflow: ellipsis;
 }
 .gl-button {
   flex: none;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -633,16 +635,8 @@
   white-space: normal;
 }
 
-.gl[data-scrolls] .gl-answer {
-  height: auto;
-  min-height: 40px;
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
 .gl[data-scrolls] .gl-title {
   flex-basis: 60%;
-  white-space: normal;
-  text-wrap: pretty;
 }
 .gl[data-scrolls] .gl-button {
   margin-left: auto;
