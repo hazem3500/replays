@@ -75,6 +75,7 @@ for (const width of [1280, 390]) {
     await expect(page.locator('.compare-result-count').first()).toHaveText('1 of 8 requests');
     await expect(page.locator('[data-testid="split-column"] [data-testid="network-toolbar"]')).toHaveCount(0);
     await expect(page).toHaveURL(/filters=/);
+    await expect(page).not.toHaveURL(/preflight/);
     await page.reload();
     await page.getByRole('tab', { name: /^Network/ }).click();
     await expect(search).toHaveValue('coupon');
@@ -137,11 +138,11 @@ test('search and status survive switching between the single and grid layouts', 
   await page.getByRole('tab', { name: /^Network/ }).click();
   await page.getByRole('searchbox', { name: 'Search requests', exact: true }).fill('coupon');
   await page.getByTestId('network-status-failed').click();
-  await page.getByRole('button', { name: 'Show preflight', exact: true }).click();
+  await page.getByRole('button', { name: 'Hide preflight', exact: true }).click();
   await page.getByRole('radio', { name: 'Single', exact: true }).click();
   await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
   await expect(page.getByTestId('network-status-failed')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Show preflight', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Hide preflight', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('radio', { name: 'Grid', exact: true }).click();
   await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
   await expect(page.locator('.compare-result-count').first()).toHaveText('1 of 8 requests');

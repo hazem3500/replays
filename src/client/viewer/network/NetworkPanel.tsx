@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button.tsx';
 import { Empty } from '../Empty.tsx';
 import {
   filterRows,
+  isHiddenPreflight,
   NO_FILTER,
   type NetworkFilter,
   type NetworkRow,
@@ -92,8 +93,7 @@ export function NetworkPanel({
   const [hovered, setHovered] = useState<string>();
   const [sort, setSort] = useState<NetworkSort>({ key: 'time', direction: 'ascending' });
   const counts = statusCounts(rows);
-  const usable = usableFilter(chosen, counts, focusChip);
-  const filter = comparison ? { ...usable, preflight: usable.preflight === true } : usable;
+  const filter = usableFilter(chosen, counts, focusChip);
   const unranged = filterRows(rows, { ...filter, range: undefined });
   const shown = filter.range ? filterRows(unranged, { ...NO_FILTER, range: filter.range }) : unranged;
   const words = searchWords(filter.text);
@@ -128,11 +128,7 @@ export function NetworkPanel({
       data-stacked={stacked || undefined}
       data-open={open ? '' : undefined}
     >
-      <ResultCount
-        shown={shown.length}
-        total={rows.filter((row) => filter.preflight !== false || row.entry.method !== 'OPTIONS').length}
-        unit="requests"
-      />
+      <ResultCount shown={shown.length} total={rows.filter((row) => !isHiddenPreflight(row, filter)).length} unit="requests" />
       {comparison ? null : (
         <NetworkToolbar
           counts={counts}

@@ -34,6 +34,9 @@ export function createFilterCarry(): FilterCarry {
 
 const same = <T>(value: T): T => value;
 
+/** For a filter that belongs to one recording: the next run starts without it. */
+export const forgotten = (): undefined => undefined;
+
 /** A panel's search field: which panel it belongs to, so split columns open and close one search together. */
 export type SearchKey = 'network' | 'console';
 
@@ -48,6 +51,11 @@ export const SharedFilters = createContext<
       /** Per panel, the column that opened its search, or null once it closes. */
       searches: Partial<Record<SearchKey, string | null>>;
       openSearch: (key: SearchKey, by: string | null) => void;
+      /**
+       * Settles the pending address write and returns the filters (JSON) the next run starts from: the same, less the
+       * time ranges, which belong to the recording they were picked on. Null when none are left.
+       */
+      leaveRun: () => string | null;
     }
   | undefined
 >(undefined);

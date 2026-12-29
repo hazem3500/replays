@@ -1,6 +1,6 @@
 import { type ContextType, Fragment, type ReactNode, use, useRef, useState } from 'react';
 import { useGridWidth } from '../hooks/use-grid-width.ts';
-import { AnnouncedColumn, ComparisonColumn } from './comparison-column.tsx';
+import { ComparisonColumn } from './comparison-column.tsx';
 import { SplitToolbar } from './SplitToolbar.tsx';
 
 import type { EditTimeline } from '../../shared/edits.ts';
@@ -68,7 +68,9 @@ export function SharedFilterScope({ active, children }: { active: boolean; child
   // invariant: the provider stays mounted when `active` flips, so resizing across the breakpoint never remounts the dock.
   return (
     <CarriedFilters value={store}>
-      <SharedFilters value={linked ?? (active ? { values, write, searches, openSearch } : undefined)}>{children}</SharedFilters>
+      <SharedFilters value={linked ?? (active ? { values, write, searches, openSearch, leaveRun: () => null } : undefined)}>
+        {children}
+      </SharedFilters>
     </CarriedFilters>
   );
 }
@@ -142,14 +144,12 @@ export function SplitPanel({
                 <div className="split-column-body">
                   <PlayerContext value={column.player}>
                     <ComparisonColumn value>
-                      <AnnouncedColumn value={index === 0}>
-                        <ColumnBody
-                          panel={panel}
-                          column={column}
-                          others={columns.filter((other) => other.id !== column.id)}
-                          extras={extras}
-                        />
-                      </AnnouncedColumn>
+                      <ColumnBody
+                        panel={panel}
+                        column={column}
+                        others={columns.filter((other) => other.id !== column.id)}
+                        extras={extras}
+                      />
                     </ComparisonColumn>
                   </PlayerContext>
                 </div>
