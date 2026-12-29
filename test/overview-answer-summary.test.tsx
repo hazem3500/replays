@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Answer } from '../src/client/viewer/overview/glance/Answer.tsx';
 import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts';
@@ -25,7 +25,7 @@ function side(index: number, failed: number): GlanceSide {
 function render(failures: readonly number[]) {
   const sides = failures.map((failed, index) => side(index, failed));
   const { verdicts } = glanceModel(sides);
-  return renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={() => undefined} />);
+  return renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={vi.fn<() => void>()} />);
 }
 
 const summaryOf = (html: string) => /data-testid="glance-summary">([^<]*)</.exec(html)?.[1];
