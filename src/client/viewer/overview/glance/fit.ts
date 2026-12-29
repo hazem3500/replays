@@ -26,6 +26,8 @@ export interface FitInput {
   steps: number;
   /** There is a context line to show. */
   context: boolean;
+  /** The answer row as measured; it wraps onto more lines than the planned one where the headline and summary do not fit one. */
+  answer?: number;
   /** The height the hero takes above both lists; 0 without one. */
   hero?: number;
   /** One-line notes under the numbers (failures every recording shares). */
@@ -130,7 +132,7 @@ export function planFit(input: FitInput): Fit {
   const all: Fit = { scrolls: true, columns: 1, metrics, steps, context: input.context };
   if (width < SCROLL_WIDTH) return all;
   const columns = width >= TWO_COLUMN_WIDTH + Math.max(0, sides - 2) * SIDE_WIDTH ? 2 : 1;
-  const room = height - ANSWER - PADDING - (input.hero ?? 0);
+  const room = height - Math.max(ANSWER, input.answer ?? 0) - PADDING - (input.hero ?? 0);
   if (room < 0) return all;
   const bare = rows(columns, room, input);
   const fits = (metrics === 0 || bare.metrics > 0) && (steps === 0 || bare.steps > 0);

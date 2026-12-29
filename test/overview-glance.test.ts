@@ -4,7 +4,7 @@ import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts
 import { type MeasuredRows, planFit, rowsKey, tallestRows, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
 import { liveValue } from '../src/client/viewer/overview/glance/metrics.ts';
 import { glanceModel } from '../src/client/viewer/overview/glance/model.ts';
-import { memberFor, stepOwner, stepProgress } from '../src/client/viewer/overview/glance/steps.ts';
+import { collapsedTime, memberFor, stepOwner, stepProgress } from '../src/client/viewer/overview/glance/steps.ts';
 import type { OverviewBlock, OverviewSpec } from '../src/shared/overview.ts';
 
 const step = (at: number, label: string) => ({ at, kind: 'click' as const, label });
@@ -197,6 +197,22 @@ describe('the one list of places to look', () => {
   it('adds nothing from a recording without a spec once another wrote steps', () => {
     expect(titles([side('main'), side('pr', { spec: guide(look('Coupon request', 4000)) })])).toEqual(['Coupon request']);
   });
+
+  it('shows the focused recording’s time and a count when the recordings reach a row at different moments', () => {
+    const sides = [
+      side('main', { spec: guide(look('Coupon request', 4000)) }),
+      side('pr', { focused: true, spec: guide(look('Coupon request', 3000)) }),
+      side('late', { spec: guide(look('Coupon request', 5000)) }),
+    ];
+    const row = glanceModel(sides).steps[0];
+    expect(row && collapsedTime(row, sides)).toMatchObject({ at: 3000, count: 3, differs: true, side: { id: 'pr' } });
+  });
+
+  it('shows one plain time when every recording reaches a row at the same moment', () => {
+    const sides = [side('main', { spec: guide(look('Coupon request', 4000)) }), side('pr', { spec: guide(look('Coupon request', 4000)) })];
+    const row = glanceModel(sides).steps[0];
+    expect(row && collapsedTime(row, sides)).toMatchObject({ at: 4000, differs: false, side: { id: 'main' } });
+  });
 });
 
 describe('the context of a compared overview', () => {
@@ -346,5 +362,49 @@ describe('measuring the number rows', () => {
     const after = tallestRows(before, rowsKey(1184, three.slice(0, 2), numbers), { metric: 30, head: 26 });
     expect(planFit({ ...short, measured: before.rows }).metrics).toBe(3);
     expect(planFit({ ...short, measured: after.rows }).metrics).toBe(4);
+  });
+});
+
+const clean = (id: string) =>
+  side(id, { data: { steps: [step(1000, 'Open the cart')], requests: [request(500, 'https://shop.test/cart')], console: [] } });
+const labels = (sides: GlanceSide[]) => glanceModel(sides).metrics.map((row) => row.label);
+
+describe('the numbers of a compared overview when no author named one', () => {
+  const favicon = { at: 100, method: 'GET', url: 'https://shop.test/favicon.ico', failed: true, status: 404 };
+
+  it('shows no counter when nothing relevant failed', () => {
+    expect(labels([clean('a'), clean('b'), clean('c')])).toEqual([]);
+  });
+
+  it('shows no counter and no place to look when the only failure is a missing favicon', () => {
+    const withFavicon = side('b', { data: { ...clean('b').data, requests: [favicon, request(500, 'https://shop.test/cart')] } });
+    const model = glanceModel([clean('a'), withFavicon]);
+    expect(model.metrics).toEqual([]);
+    expect(model.steps.map((row) => row.title)).toEqual(['Open the cart']);
+    expect(model.verdicts.lead.result).toBe('pass');
+  });
+
+  it('shows one Failed requests row, not a singular and a plural one, when the recordings fail different numbers of times', () => {
+    const one = side('b', { data: { ...clean('b').data, requests: [request(300, 'https://shop.test/api', true)] } });
+    const two = side('c', {
+      data: { ...clean('c').data, requests: [request(300, 'https://shop.test/api', true), request(400, 'https://shop.test/b', true)] },
+    });
+    const model = glanceModel([clean('a'), one, two]);
+    expect(model.metrics.map((row) => row.label)).toEqual(['Failed requests']);
+    expect(model.metrics[0]?.cells.map((cell) => [cell.side, cell.final])).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ]);
+  });
+
+  it('counts console errors only for a comparison where one recorded an error', () => {
+    const broken = side('b', { data: { ...clean('b').data, console: [{ at: 700, level: 'error', message: 'Boom' }] } });
+    expect(labels([clean('a'), broken])).toEqual(['Console errors']);
+  });
+
+  it('leaves the author’s own counters alone', () => {
+    const spec = v1({ type: 'stat', label: 'Requests', count: 'network:*' });
+    expect(labels([clean('a'), side('b', { spec })])).toEqual(['Requests']);
   });
 });

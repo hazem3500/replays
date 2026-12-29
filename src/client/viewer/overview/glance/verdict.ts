@@ -1,3 +1,4 @@
+import type { OverviewResult } from '../../../../shared/overview.ts';
 import type { GlanceSide, SideContent, SideVerdict } from './content.ts';
 import { summaryVerdict } from '../summary-verdict.ts';
 
@@ -60,4 +61,11 @@ export function glanceVerdicts(
     return verdict.result !== 'pass' || !side?.baseline;
   });
   return { lead, others, all: [...candidates.map(({ verdict }) => verdict), ...unspoken] };
+}
+
+/** How many recordings ended each way, from every recording's own result. */
+export function tallyResults(verdicts: readonly GlanceVerdict[]): Record<OverviewResult, number> {
+  const tally: Record<OverviewResult, number> = { pass: 0, fail: 0, partial: 0 };
+  for (const verdict of verdicts) tally[verdict.result] += 1;
+  return tally;
 }

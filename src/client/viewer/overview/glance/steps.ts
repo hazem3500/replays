@@ -117,6 +117,20 @@ export function glanceSteps(sides: readonly GlanceSide[], contents: readonly Sid
 export const memberFor = (row: StepRow, side: string) => row.members.find((member) => member.side === side);
 
 /**
+ * The one time a row shows when every recording's own time will not fit beside its title: the focused recording's,
+ * else the first that has one. `differs` is set when another recording reaches the row at a different moment, out of `count` that do.
+ */
+export function collapsedTime(row: StepRow, sides: readonly GlanceSide[]) {
+  const timed = row.members.flatMap((member) => {
+    const side = sides.find((candidate) => candidate.id === member.side);
+    return side && member.at !== undefined ? [{ side, at: member.at }] : [];
+  });
+  const lead = timed.find((entry) => entry.side.focused) ?? timed[0];
+  if (!lead) return;
+  return { ...lead, count: timed.length, differs: timed.some((entry) => entry.at !== lead.at) };
+}
+
+/**
  * The one recording that wrote every step of a comparison, so the list can say so once instead of on each row;
  * undefined when several recordings wrote steps, or none did.
  */

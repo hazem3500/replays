@@ -1,4 +1,4 @@
-/* invariant: the fixed heights here are the ones fit.ts plans with (answer 40, context 28, heading 26, number 30, step 32, more 24, padding 8 + 12). */
+/* invariant: the fixed heights here are the ones fit.ts plans with (answer 40 or as measured when it wraps, context 28, heading 26, number 30, step 32, more 24, padding 8 + 12). */
 .gl {
   --gl-bg: var(--surface);
   flex: 1;
@@ -30,10 +30,11 @@
 .gl-answer {
   --tone: var(--text-secondary);
   flex: none;
-  height: 40px;
+  min-height: 40px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   min-width: 0;
   padding-bottom: 8px;
 }
@@ -43,7 +44,7 @@
 .gl-answer[data-tone="fail"] {
   --tone: var(--danger);
 }
-.gl-answer[data-tone="partial"] {
+.gl-answer:is([data-tone="partial"], [data-tone="mixed"]) {
   --tone: var(--warning);
 }
 .gl-pill {
@@ -58,23 +59,23 @@
   white-space: nowrap;
 }
 .gl-title {
-  flex: 1;
-  min-width: 0;
+  /* invariant: the headline is never cut; what does not fit beside it wraps to the next line, and a long headline wraps itself. */
+  flex: 1 1 22ch;
+  min-width: 12ch;
   margin: 0;
-  overflow: hidden;
   color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 .gl-answer .ct-identity {
-  flex: none;
+  flex: 0 1 auto;
 }
 .gl-other {
   --tone: var(--text-secondary);
   flex: none;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -94,12 +95,18 @@
 .gl-other[data-tone="pass"] {
   --tone: var(--success);
 }
+/* why: a pill keeps its result at full width; only a long name gives way, and its full text is the pill's title. */
+.gl-other .ct-identity {
+  max-width: 16ch;
+}
 .gl-other-result {
+  flex: none;
   color: var(--tone);
   font-weight: 600;
 }
 .gl-button {
   flex: none;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -227,18 +234,9 @@
 .gl-numbers .gl-label {
   overflow-wrap: anywhere;
 }
-/* why: inline, a long name wraps under its swatch and keeps the column's whole width for its second line. */
+/* why: a column name stays on one line and ends in an ellipsis; it never wraps into the next row or runs into its neighbour. The full name is its title. */
 .gl-numbers .gl-col .ct-identity {
-  display: inline;
-}
-.gl-numbers .gl-col .ct-swatch {
-  display: inline-block;
-  margin-right: 6px;
-}
-.gl-numbers .ct-name {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  display: flex;
 }
 .gl-numbers .gl-head :is(th, td) {
   height: 26px;
@@ -432,6 +430,7 @@
 
 .gl-steps {
   min-width: 0;
+  container-type: inline-size;
 }
 .gl-steps > .gl-head {
   display: flex;
@@ -502,7 +501,7 @@
 }
 .gl-times {
   flex: none;
-  display: inline-flex;
+  display: var(--strip, inline-flex);
   gap: 6px;
   font-variant-numeric: tabular-nums;
 }
@@ -523,6 +522,64 @@
   height: 1px;
   background: var(--line-strong);
   vertical-align: middle;
+}
+/* invariant: a row shows each recording's own time only where the strip leaves the title room; else one time (and a chip when they differ). */
+.gl-time-one {
+  flex: none;
+  display: var(--one, none);
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.gl-time-one time {
+  padding-left: 6px;
+  border-left: 2px solid var(--tile, var(--line-strong));
+  color: var(--text-secondary);
+  line-height: 14px;
+}
+.gl-chip {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: var(--text-2xs, 11px);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.gl-step-list[data-strip="many"] {
+  --strip: none;
+  --one: inline-flex;
+}
+/* why: the strip costs about 60px a recording and the title, tab name and arrow need about 240px beside it. */
+@container (max-width: 349px) {
+  .gl-step-list:is([data-strip="2"], [data-strip="4"], [data-strip="6"], [data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 479px) {
+  .gl-step-list:is([data-strip="4"], [data-strip="6"], [data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 599px) {
+  .gl-step-list:is([data-strip="6"], [data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 779px) {
+  .gl-step-list:is([data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 959px) {
+  .gl-step-list[data-strip="12"] {
+    --strip: none;
+    --one: inline-flex;
+  }
 }
 .gl-step-body {
   flex: 1;
@@ -572,16 +629,8 @@
   white-space: normal;
 }
 
-.gl[data-scrolls] .gl-answer {
-  height: auto;
-  min-height: 40px;
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
 .gl[data-scrolls] .gl-title {
   flex-basis: 60%;
-  white-space: normal;
-  text-wrap: pretty;
 }
 .gl[data-scrolls] .gl-button {
   margin-left: auto;
@@ -611,8 +660,13 @@
   row-gap: 4px;
   padding-block: 8px;
 }
-.gl[data-scrolls] .gl-times {
+.gl[data-scrolls] :is(.gl-times, .gl-time-one) {
   grid-area: 1 / 1;
+}
+.gl[data-scrolls] .gl-time-one {
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
 }
 .gl[data-scrolls] .gl-step-body {
   grid-area: 1 / 2;

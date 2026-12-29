@@ -38,6 +38,7 @@ function fitOf(
   size: { width: number; height: number },
   context: boolean,
   measured: RowHeights | undefined,
+  answer: number,
 ) {
   const live = model.rows.filter((row) => row.live).length;
   const counted = model.hero?.cells.some((cell) => cell.live?.from !== undefined) ?? false;
@@ -52,6 +53,7 @@ function fitOf(
     hero: model.hero ? heroHeight(sides, counted) : 0,
     quiet: model.quiet.length,
     measured,
+    answer,
   });
   return { fit, live };
 }
@@ -81,6 +83,8 @@ export function OverviewGlance({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const size = useElementSize(box);
+  const answer = useRef<HTMLElement>(null);
+  const answerSize = useElementSize(answer);
   const [details, setDetails] = useState<{ tab: DetailsTab; context: boolean } | undefined>();
   const sides = recordings.map((recording) => recording.side);
   const model = glanceModel(sides, suiteSummary);
@@ -89,7 +93,7 @@ export function OverviewGlance({
   const first = sides[0]?.id ?? '';
   const hasContext = compared || model.context.shared.length > 0;
   const measured = useTallestRows(rowsKey(size.width, sides, model.rows));
-  const { fit, live } = fitOf(model, sides.length, size, hasContext, measured.rows);
+  const { fit, live } = fitOf(model, sides.length, size, hasContext, measured.rows, answerSize.height);
   const owner = stepOwner(model);
   const open = (tab: DetailsTab, context = false) => setDetails({ tab, context });
   const whole = () => open(compared ? 'comparison' : first);
@@ -109,7 +113,7 @@ export function OverviewGlance({
       data-compared={compared || undefined}
       data-testid="overview-panel"
     >
-      <Answer verdicts={model.verdicts} sides={sides} onDetails={whole} />
+      <Answer ref={answer} verdicts={model.verdicts} sides={sides} onDetails={whole} />
       {model.hero ? <Hero row={model.hero} sides={sides} players={players} /> : null}
       {fit.scrolls ? (
         <>

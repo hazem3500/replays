@@ -252,6 +252,12 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  /* why: an inline box sizes to its text, so without this a long name runs past its column instead of ending in an ellipsis. */
+  max-width: 100%;
+}
+
+.ct-identity[data-swatch-only] {
+  pointer-events: auto;
 }
 
 .ct-swatch {

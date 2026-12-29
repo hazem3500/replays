@@ -2,10 +2,12 @@ import { useRef } from 'react';
 
 import { Identity } from '../../../compare/Identity.tsx';
 import { type TableRows, useCellFit } from '../../../hooks/use-cell-fit.ts';
+import { useElementSize } from '../../../hooks/use-element-size.ts';
 import { usePlayheadProgress } from '../../../hooks/use-playhead-progress.ts';
 import { type Playback, PlayerContext, usePlayhead } from '../../../player.ts';
 import { formatValue } from '../compare.ts';
 import { goodTone } from '../layout/series.ts';
+import { charsFor, columnNames } from './column-names.ts';
 import type { GlanceSide } from './content.ts';
 import { type LiveCell, liveValue, type MetricCell, type MetricRow } from './metrics.ts';
 
@@ -163,6 +165,28 @@ function Row({ row, sides, players }: { row: MetricRow; sides: readonly GlanceSi
   );
 }
 
+/** Each recording's name as far as its column holds: the first column takes about a third of the table (glance.css), the rest is shared. */
+function shownNames(width: number, sides: readonly GlanceSide[]) {
+  return width
+    ? columnNames(
+        sides.map((side) => side.name),
+        charsFor((width * 0.66) / sides.length),
+      )
+    : [];
+}
+
+function Columns({ sides, shown }: { sides: readonly GlanceSide[]; shown: readonly string[] }) {
+  return sides.map((side, index) => (
+    <th key={side.id} scope="col" className="gl-col">
+      {sides.length > 1 && side.colour ? (
+        <Identity tile={{ name: side.name, colour: side.colour }} shown={shown[index]} />
+      ) : (
+        <span className="sr-only">{STRINGS.value}</span>
+      )}
+    </th>
+  ));
+}
+
 /**
  * The numbers: what is counted while the recordings play first, each recording in its own column under its name and
  * colour, then the results somebody wrote down. A counted number shows where it stands now and where it ends up.
@@ -194,20 +218,8 @@ export function Numbers({
   );
   const live = rows.filter((row) => row.live);
   const final = rows.filter((row) => !row.live);
-  const compared = sides.length > 1;
-  const columns = (
-    <>
-      {sides.map((side) => (
-        <th key={side.id} scope="col" className="gl-col">
-          {compared && side.colour ? (
-            <Identity tile={{ name: side.name, colour: side.colour }} />
-          ) : (
-            <span className="sr-only">{STRINGS.value}</span>
-          )}
-        </th>
-      ))}
-    </>
-  );
+  const { width } = useElementSize(table);
+  const columns = <Columns sides={sides} shown={shownNames(width, sides)} />;
   if (!rows.length) return null;
   return (
     <table

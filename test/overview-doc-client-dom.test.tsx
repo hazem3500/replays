@@ -282,11 +282,15 @@ describe('the verdict card', () => {
     expect(host.querySelector('.lo-first')).toBeNull();
   });
 
-  it('shows only recording totals before the first failure', () => {
+  it('counts only what failed, and every one of those from the start, before the first failure', () => {
     show(failingBundle());
     const stats = host.querySelectorAll('.lo-top .lo-stats li');
-    expect(stats).toHaveLength(3);
-    expect(stats[1]?.textContent).toBe('2Failed requests');
+    expect([...stats].map((stat) => stat.textContent)).toEqual(['2Failed requests']);
+  });
+
+  it('shows no counters for a recording where nothing failed', () => {
+    show(waterfallFixture());
+    expect(host.querySelector('.lo-top .lo-stats')).toBeNull();
   });
 
   it('previews three moments until See all is pressed', () => {

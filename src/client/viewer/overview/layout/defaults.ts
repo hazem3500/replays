@@ -11,6 +11,7 @@ import type {
 } from '../../../../shared/overview.ts';
 import { formatClock, type ReplayStep } from '../../../../shared/replay.ts';
 import { isStoryStep } from '../resolve.ts';
+import { isTrivialFailure } from './trivial-failure.ts';
 import type { LayoutData } from './series.ts';
 
 export type SlotName = 'verdict' | 'hero' | 'lookHere' | 'changes' | 'timeline' | 'data';
@@ -59,7 +60,6 @@ const STRINGS = {
   firstCard: 'Where it starts',
   lastCard: 'Where it ends',
   slowWhy: (ms: number) => `Took ${Math.round(ms)} ms to respond.`,
-  requests: 'Requests',
   failed: 'Failed requests',
   errors: 'Console errors',
   chart: 'Requests over time',
@@ -80,7 +80,7 @@ export const anchorTime = (anchor: OverviewAnchor, steps: readonly ReplayStep[])
 const isNamedStep = (step: ReplayStep) => isStoryStep(step) && !(step.kind === 'wait' && /^wait for/i.test(step.label));
 
 function facts(data: LayoutData) {
-  const failed = data.requests.filter((row) => row.failed);
+  const failed = data.requests.filter((row) => row.failed && !isTrivialFailure(row));
   const errors = data.console.filter((row) => row.level === 'error');
   const warns = data.console.filter((row) => row.level === 'warn');
   const slow = (data.performance?.entries ?? [])
@@ -88,6 +88,12 @@ function facts(data: LayoutData) {
     .toSorted((a, b) => b.value - a.value || a.at - b.at)[0];
   const named = data.steps.filter(isNamedStep);
   return { failed, errors, warns, slow, named };
+}
+
+/** Which kinds of counted failure a recording has, for words that must name them without their counts. */
+export function failureKinds(data: LayoutData) {
+  const { failed, errors } = facts(data);
+  return { requests: failed.length > 0, errors: errors.length > 0 };
 }
 
 /** A request wins a tie with a console error at the same moment: the error is usually its echo. */
@@ -152,17 +158,27 @@ function defaultCards(data: LayoutData, duration: number): LayoutCard[] {
   return candidates.filter((card): card is LayoutCard => card !== undefined).slice(0, 3);
 }
 
+/**
+ * Counters only for what really went wrong: a recording that failed nothing has nothing to count, and a request total
+ * says nothing about what the author meant to show.
+ * invariant: the labels never change with the count, because the comparison merges one recording's counter with another's by label.
+ */
 function defaultMetrics(data: LayoutData): LayoutMetric[] {
   const { failed, errors } = facts(data);
   return [
-    { id: 'm-requests', label: data.requests.length === 1 ? 'Request' : STRINGS.requests, query: { series: 'network.requests' } },
-    { id: 'm-failed', label: failed.length === 1 ? 'Failed request' : STRINGS.failed, query: { series: 'network.failed' }, good: 'zero' },
-    {
-      id: 'm-errors',
-      label: errors.length === 1 ? 'Console error' : STRINGS.errors,
-      query: { series: 'console.entries', filter: { level: 'error' } },
-      good: 'zero',
-    },
+    ...(failed.length
+      ? [{ id: 'm-failed', label: STRINGS.failed, query: { series: 'network.failed' }, good: 'zero' } satisfies LayoutMetric]
+      : []),
+    ...(errors.length
+      ? [
+          {
+            id: 'm-errors',
+            label: STRINGS.errors,
+            query: { series: 'console.entries', filter: { level: 'error' } },
+            good: 'zero',
+          } satisfies LayoutMetric,
+        ]
+      : []),
   ];
 }
 

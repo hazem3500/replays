@@ -8,7 +8,7 @@ import { isInspectorTab, useViewer } from '../../context.ts';
 import { guideFilters } from '../guide-step.ts';
 import type { GlanceSide } from './content.ts';
 import { windowStart } from './fit.ts';
-import { memberFor, stepProgress, type StepRow } from './steps.ts';
+import { collapsedTime, memberFor, stepProgress, type StepRow } from './steps.ts';
 
 const TAB_NAMES: Readonly<Record<string, string>> = {
   network: 'Network',
@@ -26,6 +26,7 @@ const STRINGS = {
   fromOne: (name: string) => `from ${name}`,
   opens: (tab: string) => `opens ${tab}`,
   at: (name: string, time: string) => `${name} at ${time}`,
+  replays: (count: number) => `${count} replays`,
 };
 
 /** Which recordings a row is missing from, in words; nothing when every recording has it. */
@@ -62,6 +63,29 @@ function progressKey(rows: readonly StepRow[], entries: ReadonlyArray<{ side: Gl
 }
 
 const identity = (time: number) => time;
+
+/** Recordings the row's own-time strip has room for, from the widths glance.css gives each size; more collapses to one time. */
+const STRIP_SIZES = [1, 2, 4, 6, 9, 12];
+const stripSize = (count: number) => STRIP_SIZES.find((size) => count <= size) ?? 'many';
+
+function CollapsedTime({ row, sides }: { row: StepRow; sides: readonly GlanceSide[] }) {
+  const one = collapsedTime(row, sides);
+  if (!one) return <span className="gl-time-one" />;
+  const all = sides.flatMap((side) => {
+    const at = memberFor(row, side.id)?.at;
+    return at === undefined ? [] : [STRINGS.at(side.name, formatClock(at))];
+  });
+  return (
+    <span className="gl-time-one">
+      <time data-tile={one.side.colour}>{formatClock(one.at)}</time>
+      {one.differs ? (
+        <span className="gl-chip" title={all.join('\n')}>
+          {STRINGS.replays(one.count)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 function placeOf(index: number, current: number, marks: string) {
   if (index === current) return 0;
@@ -104,6 +128,7 @@ function StepItem({
             );
           })}
         </span>
+        <CollapsedTime row={row} sides={sides} />
         <span className="gl-step-body">
           <span className="gl-step-title">{row.title}</span>
           {detailed && row.detail ? <span className="gl-step-detail">{row.detail}</span> : null}
@@ -186,7 +211,7 @@ export function Steps({
           </>
         ) : null}
       </h3>
-      <ol className="gl-step-list" data-detailed={detailed ? true : undefined}>
+      <ol className="gl-step-list" data-detailed={detailed ? true : undefined} data-strip={stripSize(sides.length)}>
         {shown.map((row, offset) => (
           <StepItem
             key={row.id}

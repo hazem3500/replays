@@ -45,7 +45,7 @@ describe('overview layout defaults', () => {
     const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, data, 3000);
     expect(resolved.verdict.result).toBe('fail');
     expect(resolved.failure).toMatchObject({ what: 'GET /api/coupons/SPRING10', at: 2100, tab: 'network' });
-    expect(resolved.changes.metrics.map((metric) => metric.label)).toEqual(['Requests', 'Failed request', 'Console error']);
+    expect(resolved.changes.metrics.map((metric) => metric.label)).toEqual(['Failed requests', 'Console errors']);
     expect(resolved.lookHere).toHaveLength(3);
     expect(resolved.lookHere[0]).toMatchObject({ tab: 'network', filter: 'failed', at: 2100 });
     expect(Object.values(resolved.sources).every((source) => source === 'default')).toBe(true);
@@ -90,5 +90,41 @@ describe('overview layout defaults', () => {
   it('accepts the sample review spec', () => {
     const sample: unknown = JSON.parse(readFileSync(new URL('../sample/overview-layout-review.json', import.meta.url), 'utf8'));
     expect(() => assertOverviewLayout(sample)).not.toThrow();
+  });
+});
+
+describe('overview defaults for a recording whose only failure is a missing favicon', () => {
+  const favicon = { at: 100, method: 'GET', url: 'https://shop.test/favicon.ico', failed: true, status: 404 };
+  const cart = { at: 500, method: 'GET', url: 'https://shop.test/api/cart', failed: false, status: 200 };
+  const coupon = { at: 2100, method: 'GET', url: 'https://shop.test/api/coupons/SPRING10', failed: true, status: 404 };
+  const quiet: LayoutData = { ...data, requests: [cart, favicon], console: [] };
+  const resolved = resolveLayout({ version: 2, layout: 'review', slots: {} }, quiet, 3000);
+
+  it('passes, with no failure to link to', () => {
+    expect(resolved.verdict.result).toBe('pass');
+    expect(resolved.failure).toBeUndefined();
+  });
+
+  it('has no failure among the places to look or the moments', () => {
+    expect(resolved.lookHere.map((card) => card.id)).not.toContain('look-failed');
+    expect(resolved.timeline.moments.filter((moment) => moment.tone === 'danger')).toEqual([]);
+  });
+
+  it('counts nothing, because nothing relevant failed', () => {
+    expect(resolved.changes.metrics).toEqual([]);
+    expect(seriesPoints({ series: 'network.failed' }, quiet)).toMatchObject({ times: [] });
+  });
+
+  it('still reports a favicon that failed some other way than not being found', () => {
+    const refused = { ...quiet, requests: [{ ...favicon, status: 500 }] };
+    expect(resolveLayout({ version: 2, layout: 'review', slots: {} }, refused, 3000).verdict.result).toBe('fail');
+  });
+
+  it('keeps a real failure that happened beside the favicon', () => {
+    const both = { ...data, requests: [favicon, coupon], console: [] };
+    const mixed = resolveLayout({ version: 2, layout: 'review', slots: {} }, both, 3000);
+    expect(mixed.failure).toMatchObject({ what: 'GET /api/coupons/SPRING10' });
+    expect(mixed.changes.metrics.map((metric) => metric.label)).toEqual(['Failed requests']);
+    expect(seriesPoints({ series: 'network.failed' }, both)).toMatchObject({ times: [2100] });
   });
 });
