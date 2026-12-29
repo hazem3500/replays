@@ -1,6 +1,7 @@
 import { type ContextType, type ReactNode, use, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 
+import { useLatest } from '../hooks/use-latest.ts';
 import { useLeadingDebounce } from '../hooks/use-leading-debounce.ts';
 import { useLocationSearch } from '../hooks/use-location-search.ts';
 import { setSearch } from '../routing/navigate.ts';
@@ -67,21 +68,23 @@ export function InspectorFilterLink({ children }: { children: ReactNode }) {
   const linked = canonical(readInspectorFilters(search));
   const carry = use(CarriedFilters);
   const [searches, setSearches] = useState<NonNullable<ContextType<typeof SharedFilters>>['searches']>({});
-  const [held, setHeld] = useState(() => ({ seen: linked, values: readInspectorFilters(search), sent: [] as string[] }));
-  const pending = useRef<Values>({});
+  const [held, setHeld] = useState(() => ({ seen: linked, values: readInspectorFilters(search), sent: [] as string[], epoch: 0 }));
+  // why: a write waiting on the debounce belongs to the address it was typed against; another source replacing that address (Back, a run switch) bumps `epoch` and strands the wait.
+  const epoch = useLatest(held.epoch);
+  const pending = useRef<{ epoch: number; changes: Values }>({ epoch: 0, changes: {} });
   const debounce = useLeadingDebounce(LINK_WRITE_MS);
   let { values } = held;
   if (linked !== held.seen) {
     // why: an address this component wrote comes back through the router; only another source (Back, a run switch) replaces what was typed.
     const echo = held.sent.indexOf(linked);
     values = echo >= 0 ? held.values : readInspectorFilters(search);
-    setHeld({ seen: linked, values, sent: echo >= 0 ? held.sent.slice(echo + 1) : [] });
+    setHeld({ seen: linked, values, sent: echo >= 0 ? held.sent.slice(echo + 1) : [], epoch: echo >= 0 ? held.epoch : held.epoch + 1 });
   }
   const remember = (written: string) => setHeld((current) => ({ ...current, sent: [...current.sent, written].slice(-SENT_KEPT) }));
   const flush = () => {
-    const changed = pending.current;
-    pending.current = {};
-    if (!Object.keys(changed).length) return;
+    const { epoch: wrote, changes: changed } = pending.current;
+    pending.current = { epoch: epoch.current, changes: {} };
+    if (wrote !== epoch.current || !Object.keys(changed).length) return;
     const current = clientRouter().latestLocation.searchStr;
     const next = { ...readInspectorFilters(current), ...changed };
     if (canonical(next) !== canonical(readInspectorFilters(current))) remember(canonical(next));
@@ -96,7 +99,10 @@ export function InspectorFilterLink({ children }: { children: ReactNode }) {
         write: (key, value) => {
           carry?.write(key, value);
           setHeld((current) => ({ ...current, values: { ...current.values, [key]: value } }));
-          pending.current = { ...pending.current, [key]: value };
+          pending.current = {
+            epoch: held.epoch,
+            changes: { ...(pending.current.epoch === held.epoch ? pending.current.changes : {}), [key]: value },
+          };
           // why: typing is a stream of changes to a text, so it waits; a chip or toggle is one deliberate act and writes at once.
           const after: Values = { ...values, [key]: value };
           if (after.consoleText !== values.consoleText || after.network?.text !== values.network?.text) debounce.run(flush);

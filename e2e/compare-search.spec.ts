@@ -147,3 +147,46 @@ test('search and status survive switching between the single and grid layouts', 
   await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
   await expect(page.locator('.compare-result-count').first()).toHaveText('1 of 8 requests');
 });
+
+// why: Back during the typing pause was undone when the waiting write fired onto the page Back had just opened.
+test('Back during the typing pause keeps the page it opened, not the abandoned text', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const suite = uniqueId('search-back');
+  await createSuite(
+    page.request,
+    server().origin,
+    suite,
+    ['Main', 'Candidate'].map((label, index) => ({
+      id: String(index),
+      label,
+      target: label,
+      group: 'Checkout',
+      status: 'passed',
+      replayId: `${suite}-${label.toLowerCase()}`,
+    })),
+    undefined,
+    { baseline: 'Main' },
+  );
+  await openReplay(page, `${server().origin}/s/${suite}/r/${suite}-main?view=compare`);
+  await page.getByRole('tab', { name: /^Network/ }).click();
+  const search = page.getByRole('searchbox', { name: 'Search requests', exact: true });
+  await search.fill('first');
+  await expect(page).toHaveURL(/filters=.*first/);
+  await page.getByTestId('compare-stage').getByRole('button', { name: 'Hide Main (baseline)', exact: true }).click();
+  await expect(page).toHaveURL(/hidden=/);
+  await page.waitForTimeout(400);
+  // why: one task, so the typing pause is certain to still be open when Back arrives: the first key writes at once and the second waits.
+  await search.evaluate((input: HTMLInputElement) => {
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    for (const text of ['firstA', 'firstAB']) {
+      set.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    history.back();
+  });
+  await expect(page).not.toHaveURL(/hidden=/);
+  await expect(search).toHaveValue('first');
+  await page.waitForTimeout(600);
+  await expect(page).not.toHaveURL(/firstA/);
+  await expect(search).toHaveValue('first');
+});
