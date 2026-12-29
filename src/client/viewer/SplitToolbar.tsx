@@ -1,9 +1,9 @@
 import { useViewer } from './context.ts';
 import { ComparisonControls } from './ComparisonControls.tsx';
 import { useCarriedFilter } from './carried-filters.ts';
-import { groupRepeats, levelCounts } from './console/model.ts';
+import { filterRows as filterConsoleRows, groupRepeats, levelCounts } from './console/model.ts';
 import { ConsoleToolbar } from './console/ConsoleToolbar.tsx';
-import { buildNetworkRows, filterRows, markFocus, NO_FILTER, statusCounts, typeCounts } from './network/model.ts';
+import { buildNetworkRows, filterRows, isHiddenPreflight, markFocus, NO_FILTER, statusCounts, typeCounts } from './network/model.ts';
 import { NetworkToolbar } from './network/NetworkToolbar.tsx';
 import { PerformanceControls } from './performance/PerformanceControls.tsx';
 import type { FocusedExtras, InspectorColumn, SplitPanelName } from './SplitPanels.tsx';
@@ -18,7 +18,7 @@ export function SplitToolbar({
   extras: FocusedExtras;
 }) {
   const { focus } = useViewer();
-  const [network, setNetwork] = useCarriedFilter('network', { ...NO_FILTER, preflight: false });
+  const [network, setNetwork] = useCarriedFilter('network', NO_FILTER);
   const [level, setLevel] = useCarriedFilter('consoleLevel', 'all');
   const [text, setText] = useCarriedFilter('consoleText', '');
   if (panel === 'performance')
@@ -31,15 +31,17 @@ export function SplitToolbar({
     const rows = columns.flatMap((column) =>
       markFocus(column.focused ? buildNetworkRows(extras.sourceBundle, extras.timeline) : buildNetworkRows(column.bundle), focus),
     );
-    const counted = rows.filter((row) => network.preflight === true || row.entry.method !== 'OPTIONS');
+    const counted = rows.filter((row) => !isHiddenPreflight(row, network));
+    const shown = filterRows(rows, network).length;
     return (
       <ComparisonControls>
         <NetworkToolbar
           comparison
           counts={statusCounts(counted)}
           types={typeCounts(counted)}
-          filter={{ ...network, preflight: network.preflight === true }}
-          shown={filterRows(rows, { ...network, preflight: network.preflight === true }).length}
+          filter={network}
+          shown={shown}
+          announce={{ total: counted.length, replays: columns.length }}
           onFilter={setNetwork}
           focusChip={Boolean(focus?.has.network)}
         />
@@ -48,14 +50,17 @@ export function SplitToolbar({
   }
   if (panel === 'console') {
     const rows = columns.flatMap((column) => groupRepeats(column.bundle.console, focus));
+    const counts = levelCounts(rows);
+    const shown = levelCounts(filterConsoleRows(rows, level, text)).all;
     return (
       <ComparisonControls>
         <ConsoleToolbar
           comparison
-          counts={levelCounts(rows)}
+          counts={counts}
           level={level}
           text={text}
-          shown={levelCounts(rows).all}
+          shown={shown}
+          announce={{ total: counts.all, replays: columns.length }}
           onLevel={setLevel}
           onText={setText}
           focusChip={Boolean(focus?.has.console)}
