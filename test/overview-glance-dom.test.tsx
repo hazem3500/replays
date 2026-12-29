@@ -100,7 +100,7 @@ describe('the overview of compared recordings', () => {
   it('lists a step both recordings wrote once, with each recording’s own time', () => {
     mount([guide(2000), guide(4000)]);
     expect(stepRows()).toHaveLength(1);
-    expect([...(stepRows()[0]?.querySelectorAll('time') ?? [])].map((node) => node.textContent)).toEqual(['0:02.0', '0:04.0']);
+    expect([...(stepRows()[0]?.querySelectorAll('.gl-times time') ?? [])].map((node) => node.textContent)).toEqual(['0:02.0', '0:04.0']);
   });
 
   it('says which recording a one-sided step belongs to', () => {

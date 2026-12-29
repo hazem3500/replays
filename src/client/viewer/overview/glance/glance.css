@@ -59,7 +59,8 @@
 }
 .gl-title {
   flex: 1;
-  min-width: 0;
+  /* why: the pills beside it shrink first, so a long list of them never squeezes the result's sentence to nothing. */
+  min-width: 10ch;
   margin: 0;
   overflow: hidden;
   color: var(--text);
@@ -70,11 +71,13 @@
   white-space: nowrap;
 }
 .gl-answer .ct-identity {
-  flex: none;
+  flex: 0 1 auto;
 }
 .gl-other {
   --tone: var(--text-secondary);
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -94,9 +97,17 @@
 .gl-other[data-tone="pass"] {
   --tone: var(--success);
 }
+/* invariant: a pill's colour swatch always shows, so a squeezed pill still says whose it is; the full name is its title. */
+.gl-other .ct-identity {
+  min-width: 8px;
+}
 .gl-other-result {
+  flex-shrink: 0.1;
+  min-width: 0;
+  overflow: hidden;
   color: var(--tone);
   font-weight: 600;
+  text-overflow: ellipsis;
 }
 .gl-button {
   flex: none;
@@ -423,6 +434,7 @@
 
 .gl-steps {
   min-width: 0;
+  container-type: inline-size;
 }
 .gl-steps > .gl-head {
   display: flex;
@@ -493,7 +505,7 @@
 }
 .gl-times {
   flex: none;
-  display: inline-flex;
+  display: var(--strip, inline-flex);
   gap: 6px;
   font-variant-numeric: tabular-nums;
 }
@@ -514,6 +526,64 @@
   height: 1px;
   background: var(--line-strong);
   vertical-align: middle;
+}
+/* invariant: a row shows each recording's own time only where the strip leaves the title room; else one time (and a chip when they differ). */
+.gl-time-one {
+  flex: none;
+  display: var(--one, none);
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.gl-time-one time {
+  padding-left: 6px;
+  border-left: 2px solid var(--tile, var(--line-strong));
+  color: var(--text-secondary);
+  line-height: 14px;
+}
+.gl-chip {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: var(--text-2xs, 11px);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.gl-step-list[data-strip="many"] {
+  --strip: none;
+  --one: inline-flex;
+}
+/* why: the strip costs about 60px a recording and the title, tab name and arrow need about 240px beside it. */
+@container (max-width: 349px) {
+  .gl-step-list:is([data-strip="2"], [data-strip="4"], [data-strip="6"], [data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 479px) {
+  .gl-step-list:is([data-strip="4"], [data-strip="6"], [data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 599px) {
+  .gl-step-list:is([data-strip="6"], [data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 779px) {
+  .gl-step-list:is([data-strip="9"], [data-strip="12"]) {
+    --strip: none;
+    --one: inline-flex;
+  }
+}
+@container (max-width: 959px) {
+  .gl-step-list[data-strip="12"] {
+    --strip: none;
+    --one: inline-flex;
+  }
 }
 .gl-step-body {
   flex: 1;
@@ -602,8 +672,13 @@
   row-gap: 4px;
   padding-block: 8px;
 }
-.gl[data-scrolls] .gl-times {
+.gl[data-scrolls] :is(.gl-times, .gl-time-one) {
   grid-area: 1 / 1;
+}
+.gl[data-scrolls] .gl-time-one {
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
 }
 .gl[data-scrolls] .gl-step-body {
   grid-area: 1 / 2;

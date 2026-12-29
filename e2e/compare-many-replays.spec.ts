@@ -102,6 +102,27 @@ function pathReports(columns: Element[]) {
   return reports;
 }
 
+/** Per Overview step row: its title's room and whether it is cut, whether it stays in its row, and which kind of time shows. */
+function stepReports(items: Element[]) {
+  const reports = [];
+  for (const item of items) {
+    const button = item.querySelector('button')?.getBoundingClientRect();
+    const title = item.querySelector('.gl-step-title');
+    const box = title?.getBoundingClientRect();
+    const shown = (selector: string) =>
+      [...item.querySelectorAll(selector)].filter((element) => element.getBoundingClientRect().width > 0).length;
+    reports.push({
+      text: title?.textContent ?? '',
+      width: box?.width ?? 0,
+      cut: title ? title.scrollWidth - title.clientWidth : 0,
+      inside: box !== undefined && button !== undefined && box.left >= button.left - 0.5 && box.right <= button.right + 0.5,
+      strips: shown('.gl-times'),
+      singles: shown('.gl-time-one'),
+    });
+  }
+  return reports;
+}
+
 async function openTab(page: Page, name: string) {
   await page.getByRole('tab', { name, exact: false }).first().click();
 }
@@ -217,3 +238,68 @@ for (const width of WIDTHS) {
     expect(labels).toEqual(['Failed requests']);
   });
 }
+
+for (const width of WIDTHS) {
+  test(`the Overview rows of nine replays at ${width} px keep each step title in view and no wider than the panel`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(await compareOf(page, NAMES, 'uneven'));
+    await page.getByTestId('overview-tab').click();
+    const steps = page.getByTestId('glance-steps');
+    await expect(steps).toBeVisible();
+    const rows = await steps.locator('li').evaluateAll(stepReports);
+    const reach = await steps.evaluate((element) => ({
+      right: element.getBoundingClientRect().right,
+      wide: element.scrollWidth - element.clientWidth,
+    }));
+    const widest = await steps
+      .locator('li button')
+      .evaluateAll((buttons) => Math.max(...buttons.map((button) => button.scrollWidth - button.clientWidth)));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.width, `${row.text} has room`).toBeGreaterThanOrEqual(90);
+      expect(row.inside, `${row.text} stays inside its row`).toBe(true);
+      expect(row.strips + row.singles, `${row.text} shows one kind of time`).toBe(1);
+    }
+    if (width < 600)
+      for (const row of rows) {
+        expect(row.strips, `${row.text} has no strip of nine times`).toBe(0);
+        expect(row.cut, `${row.text} is not clipped`).toBeLessThanOrEqual(0);
+      }
+    expect(widest).toBeLessThanOrEqual(0);
+    expect(reach.wide).toBeLessThanOrEqual(0);
+    expect(reach.right).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of WIDTHS) {
+  test(`the Overview answer row of nine replays at ${width} px stays inside the panel with every name as a title`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(await compareOf(page, NAMES, 'uneven'));
+    await page.getByTestId('overview-tab').click();
+    const answer = page.getByTestId('overview-verdict');
+    await expect(answer).toBeVisible();
+    const reach = await answer.evaluate((element) => {
+      const inside = element.getBoundingClientRect();
+      return [...element.children].map((child) => child.getBoundingClientRect().right - inside.right);
+    });
+    for (const over of reach) expect(over).toBeLessThanOrEqual(0.5);
+    const others = page.getByTestId('glance-other-result');
+    expect(await others.count()).toBeGreaterThan(0);
+    for (const title of await others.evaluateAll((pills) => pills.map((pill) => pill.getAttribute('title') ?? ''))) {
+      expect(NAMES.some((name) => title.startsWith(`${name}: `))).toBe(true);
+    }
+  });
+}
+
+test('Network of nine replays at 1440 px fades the edge that has more columns and shows both once scrolled in', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(await compareOf(page, NAMES));
+  await openTab(page, 'Network');
+  const frame = page.getByRole('tabpanel', { name: /^Network/ }).getByTestId('split-scroll-frame');
+  await expect(frame).toHaveAttribute('data-edges', 'end');
+  const scroller = page.getByRole('tabpanel', { name: /^Network/ }).getByTestId('split-scroll');
+  await scroller.evaluate((element) => element.scrollTo({ left: 200 }));
+  await expect(frame).toHaveAttribute('data-edges', 'both');
+  await scroller.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+  await expect(frame).toHaveAttribute('data-edges', 'start');
+});

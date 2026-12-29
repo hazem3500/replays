@@ -4,7 +4,7 @@ import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts
 import { type MeasuredRows, planFit, rowsKey, tallestRows, windowStart } from '../src/client/viewer/overview/glance/fit.ts';
 import { liveValue } from '../src/client/viewer/overview/glance/metrics.ts';
 import { glanceModel } from '../src/client/viewer/overview/glance/model.ts';
-import { memberFor, stepOwner, stepProgress } from '../src/client/viewer/overview/glance/steps.ts';
+import { collapsedTime, memberFor, stepOwner, stepProgress } from '../src/client/viewer/overview/glance/steps.ts';
 import type { OverviewBlock, OverviewSpec } from '../src/shared/overview.ts';
 
 const step = (at: number, label: string) => ({ at, kind: 'click' as const, label });
@@ -196,6 +196,22 @@ describe('the one list of places to look', () => {
 
   it('adds nothing from a recording without a spec once another wrote steps', () => {
     expect(titles([side('main'), side('pr', { spec: guide(look('Coupon request', 4000)) })])).toEqual(['Coupon request']);
+  });
+
+  it('shows the focused recording’s time and a count when the recordings reach a row at different moments', () => {
+    const sides = [
+      side('main', { spec: guide(look('Coupon request', 4000)) }),
+      side('pr', { focused: true, spec: guide(look('Coupon request', 3000)) }),
+      side('late', { spec: guide(look('Coupon request', 5000)) }),
+    ];
+    const row = glanceModel(sides).steps[0];
+    expect(row && collapsedTime(row, sides)).toMatchObject({ at: 3000, count: 3, differs: true, side: { id: 'pr' } });
+  });
+
+  it('shows one plain time when every recording reaches a row at the same moment', () => {
+    const sides = [side('main', { spec: guide(look('Coupon request', 4000)) }), side('pr', { spec: guide(look('Coupon request', 4000)) })];
+    const row = glanceModel(sides).steps[0];
+    expect(row && collapsedTime(row, sides)).toMatchObject({ at: 4000, differs: false, side: { id: 'main' } });
   });
 });
 

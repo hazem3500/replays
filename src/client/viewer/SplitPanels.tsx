@@ -1,5 +1,6 @@
 import { type ContextType, type CSSProperties, Fragment, type ReactNode, use, useRef, useState } from 'react';
 import { useGridWidth } from '../hooks/use-grid-width.ts';
+import { useScrollEdges } from '../hooks/use-scroll-edges.ts';
 import { AnnouncedColumn, ComparisonColumn } from './comparison-column.tsx';
 import { SplitToolbar } from './SplitToolbar.tsx';
 
@@ -134,59 +135,62 @@ export function SplitPanel({
   const least = minColumnsWidth(columns.length);
   // why: the columns share the room the panel has, or `least` when that is too little and the panel scrolls sideways.
   const room = useGridWidth(scroller);
+  const edges = useScrollEdges(scroller);
   const { widths, pixels, resized, commit } = useSplitWidths(columns.length, Math.max(least, room));
   return (
     <div className="split-inspector">
       <SplitToolbar panel={panel} columns={columns} extras={extras} />
-      <div ref={scroller} className="split-scroll" data-testid="split-scroll">
-        <div
-          ref={grid}
-          className="split-panel"
-          style={{ gridTemplateColumns: gridColumns(widths), '--split-least': `${least}px` } as CSSProperties}
-          data-testid={`split-${panel}`}
-        >
-          {columns.map((column, index) => {
-            const next = columns[index + 1];
-            const size = pixels[index] ?? 0;
-            const pair = size + (pixels[index + 1] ?? 0);
-            return (
-              <Fragment key={column.id}>
-                <section className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
-                  <header className="split-column-head">
-                    <Identity tile={column} />
-                  </header>
-                  <div className="split-column-body">
-                    <PlayerContext value={column.player}>
-                      <ComparisonColumn value>
-                        <AnnouncedColumn value={index === 0}>
-                          <ColumnBody
-                            panel={panel}
-                            column={column}
-                            others={columns.filter((other) => other.id !== column.id)}
-                            extras={extras}
-                          />
-                        </AnnouncedColumn>
-                      </ComparisonColumn>
-                    </PlayerContext>
-                  </div>
-                </section>
-                {next ? (
-                  <Splitter
-                    orientation="vertical"
-                    side="start"
-                    value={Math.round(size)}
-                    min={MIN_COLUMN_WIDTH}
-                    max={Math.max(MIN_COLUMN_WIDTH, Math.round(pair - MIN_COLUMN_WIDTH))}
-                    defaultValue={Math.round(pair / 2)}
-                    onChange={(value) => commit(index, value)}
-                    onPreview={(value) => grid.current?.style.setProperty('grid-template-columns', gridColumns(resized(index, value)))}
-                    label={`Width of ${column.name} beside ${next.name}`}
-                    testId="split-seam"
-                  />
-                ) : null}
-              </Fragment>
-            );
-          })}
+      <div className="split-scroll-frame" data-edges={edges} data-testid="split-scroll-frame">
+        <div ref={scroller} className="split-scroll" data-testid="split-scroll">
+          <div
+            ref={grid}
+            className="split-panel"
+            style={{ gridTemplateColumns: gridColumns(widths), '--split-least': `${least}px` } as CSSProperties}
+            data-testid={`split-${panel}`}
+          >
+            {columns.map((column, index) => {
+              const next = columns[index + 1];
+              const size = pixels[index] ?? 0;
+              const pair = size + (pixels[index + 1] ?? 0);
+              return (
+                <Fragment key={column.id}>
+                  <section className="split-column" aria-label={column.label} data-testid="split-column" data-column={column.id}>
+                    <header className="split-column-head">
+                      <Identity tile={column} />
+                    </header>
+                    <div className="split-column-body">
+                      <PlayerContext value={column.player}>
+                        <ComparisonColumn value>
+                          <AnnouncedColumn value={index === 0}>
+                            <ColumnBody
+                              panel={panel}
+                              column={column}
+                              others={columns.filter((other) => other.id !== column.id)}
+                              extras={extras}
+                            />
+                          </AnnouncedColumn>
+                        </ComparisonColumn>
+                      </PlayerContext>
+                    </div>
+                  </section>
+                  {next ? (
+                    <Splitter
+                      orientation="vertical"
+                      side="start"
+                      value={Math.round(size)}
+                      min={MIN_COLUMN_WIDTH}
+                      max={Math.max(MIN_COLUMN_WIDTH, Math.round(pair - MIN_COLUMN_WIDTH))}
+                      defaultValue={Math.round(pair / 2)}
+                      onChange={(value) => commit(index, value)}
+                      onPreview={(value) => grid.current?.style.setProperty('grid-template-columns', gridColumns(resized(index, value)))}
+                      label={`Width of ${column.name} beside ${next.name}`}
+                      testId="split-seam"
+                    />
+                  ) : null}
+                </Fragment>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

@@ -50,7 +50,7 @@ export function Answer({ verdicts, sides, onDetails }: { verdicts: GlanceVerdict
             key={verdict.sides.join(' ')}
             className="gl-other"
             data-tone={verdict.result}
-            title={verdict.title}
+            title={side ? `${side.name}: ${verdict.title}` : verdict.title}
             data-testid="glance-other-result"
           >
             {side?.colour ? <Identity tile={{ name: side.name, colour: side.colour }} /> : null}
