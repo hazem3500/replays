@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { compareSearchParams, writeCompareSearch } from '@/compare/compare-search.ts';
-import { hiddenReplayIds, shownReplays, writeHiddenReplays } from '@/compare/visibility.ts';
+import { hiddenAfter, hiddenReplayIds, playedRun, shownReplays, writeHiddenReplays } from '@/compare/visibility.ts';
 import { CompareSession } from '@/compare/session.ts';
 import { compareTiles } from '@/compare/tiles.ts';
 import { replay } from './fixtures.ts';
@@ -63,5 +63,22 @@ describe('comparison visibility', () => {
     session.focus('candidate');
     expect(session.clock.getTime()).toBe(500);
     expect(session.clock.getSnapshot().duration).toBe(session.controller({ id: 'candidate', bundle: candidate }).duration);
+  });
+
+  it('keeps a requested run whose recording is gone instead of playing another one', () => {
+    expect(playedRun('expired', [], recordings)).toBe('expired');
+    expect(playedRun('expired', ['other'], recordings)).toBe('expired');
+  });
+
+  it('moves a hidden requested run to the first shown one', () => {
+    expect(playedRun('main', ['main'], [{ id: 'candidate' }, { id: 'other' }])).toBe('candidate');
+    expect(playedRun('main', ['main'], [{ id: 'main' }])).toBe('main');
+    expect(playedRun(undefined, ['main'], recordings)).toBeUndefined();
+  });
+
+  it('keeps what another comparison group hides when this one hides or shows its own', () => {
+    const second = [{ id: 'login-main' }, { id: 'login-candidate' }];
+    expect(hiddenAfter(['checkout-candidate'], second, ['login-candidate'])).toEqual(['checkout-candidate', 'login-candidate']);
+    expect(hiddenAfter(['checkout-candidate', 'login-candidate'], second, [])).toEqual(['checkout-candidate']);
   });
 });

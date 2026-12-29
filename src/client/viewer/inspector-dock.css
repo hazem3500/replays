@@ -81,7 +81,8 @@
   .split-scroll { overflow-x: hidden; overflow-y: hidden; }
   .split-panel { display: flex; flex-direction: column; min-width: 0; overflow-y: auto; }
   .split-panel > [role="separator"] { display: none; }
-  .split-column { flex: none; min-height: 180px; }
+  /* why: a stacked column needs a height of its own, or its list grows to every row and stops being the scroller that follow-playback, windowing and the sticky header rely on. */
+  .split-column { flex: none; height: clamp(240px, 55svh, 520px); }
   .split-column-body { min-height: 140px; }
 }
 .split-column-body { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }

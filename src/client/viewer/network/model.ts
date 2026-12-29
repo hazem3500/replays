@@ -162,12 +162,17 @@ function matchesText(row: NetworkRow, words: readonly string[]) {
   return words.every((word) => text.includes(word));
 }
 
+/** A preflight the person opted out of; one that failed still shows, because it is what blocked the real request. */
+export function isHiddenPreflight(row: NetworkRow, filter: NetworkFilter) {
+  return filter.preflight === false && row.entry.method.toUpperCase() === 'OPTIONS' && !row.failed;
+}
+
 export function filterRows(rows: readonly NetworkRow[], filter: NetworkFilter) {
   const words = filter.text.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
   const range = filter.range;
   return rows.filter(
     (row) =>
-      (filter.preflight !== false || row.entry.method.toUpperCase() !== 'OPTIONS') &&
+      !isHiddenPreflight(row, filter) &&
       STATUS_TESTS[filter.status](row) &&
       (filter.type === 'all' || row.type === filter.type) &&
       (!range || (row.end >= range.from && row.at <= range.to)) &&

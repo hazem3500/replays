@@ -21,6 +21,10 @@ const runs = ['main', 'candidate', 'beta'].map((id, index) => {
     ...(index === 1 ? [] : [request({ id: `${id}-project`, url: 'https://example.com/api/projects' })]),
     ...(index === 2 ? [request({ id: `${id}-preflight`, method: 'OPTIONS' })] : []),
   ];
+  bundle.console = [
+    { at: 500, level: 'log', message: 'checkout started' },
+    ...(index === 0 ? [{ at: 900, level: 'error' as const, message: 'checkout failed' }] : []),
+  ];
   return { id, bundle };
 });
 const player = new ReplayController(runs[0]!.bundle);
@@ -33,7 +37,7 @@ const click = (selector: string) => act(() => host.querySelector<HTMLElement>(se
 const listed = () =>
   [...host.querySelectorAll('[data-testid="split-column"]')].map((column) => column.querySelectorAll('[data-request-id]').length);
 const counts = () => [...host.querySelectorAll('.compare-result-count')].map((count) => count.textContent);
-const render = (visible: readonly InspectorColumn[] = columns) =>
+const render = (visible: readonly InspectorColumn[] = columns, panel: 'network' | 'console' = 'network') =>
   act(() =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
@@ -41,7 +45,7 @@ const render = (visible: readonly InspectorColumn[] = columns) =>
           <ViewerContext value={networkViewer}>
             <SharedFilterScope active>
               <SplitPanel
-                panel="network"
+                panel={panel}
                 columns={visible}
                 extras={{ sourceBundle: runs[0]!.bundle, timeline: undefined, expandedRequest: undefined }}
               />
@@ -87,18 +91,19 @@ describe('shared comparison controls', () => {
 
   it('filters every replay and leaves an unmatched replay as a quiet line with its own count', () => {
     search('projects');
-    expect(listed()).toEqual([1, 0, 1]);
-    expect(counts()).toEqual(['1 of 2 requests', '0 of 1 requests', '1 of 2 requests']);
+    expect(listed()).toEqual([1, 0, 2]);
+    expect(counts()).toEqual(['1 of 2 requests', '0 of 1 requests', '2 of 3 requests']);
     const empty = host.querySelector('[data-column="candidate"]')!;
     expect(empty.querySelector('.compare-empty')?.textContent).toBe('No matching requests');
     expect(empty.querySelector('button')).toBeNull();
   });
 
-  it('hides preflight requests until explicitly enabled', () => {
+  it('lists preflight requests until the person hides them', () => {
     search('projects');
-    click('button[aria-pressed][class="np-chip"]:not([data-testid])');
     expect(listed()).toEqual([1, 0, 2]);
-    expect(counts()[2]).toBe('2 of 3 requests');
+    click('button[aria-pressed][class="np-chip"]:not([data-testid])');
+    expect(listed()).toEqual([1, 0, 1]);
+    expect(counts()[2]).toBe('1 of 2 requests');
   });
 
   it('keeps the query and filters when a replay is hidden and shown again', () => {
@@ -108,7 +113,22 @@ describe('shared comparison controls', () => {
     render();
     expect(host.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe('projects');
     expect(host.querySelector('[data-testid="network-status-2xx"]')?.getAttribute('aria-pressed')).toBe('true');
-    expect(listed()).toEqual([1, 0, 1]);
+    expect(listed()).toEqual([1, 0, 2]);
+  });
+
+  it('reads out one total for the shared filters, not a count per replay', () => {
+    search('projects');
+    expect([...host.querySelectorAll('[role="status"], [aria-live]')].map((region) => region.textContent)).toEqual([
+      '3 of 6 requests in 3 replays',
+    ]);
+  });
+
+  it('reads out one total for Console too', () => {
+    render(columns, 'console');
+    search('failed');
+    expect([...host.querySelectorAll('[role="status"], [aria-live]')].map((region) => region.textContent)).toEqual([
+      '1 of 4 messages in 3 replays',
+    ]);
   });
 
   it('counts requests on each recording clock while the faster run holds at a step', () => {

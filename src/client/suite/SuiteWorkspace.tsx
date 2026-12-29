@@ -10,7 +10,7 @@ import { useWindowKeydown } from '../hooks/use-window-keydown.ts';
 import { insideOverlay } from '../hooks/use-viewer-keys.ts';
 import { readStorage, writeStorage } from '../storage.ts';
 import { PinIcon } from 'lucide-react';
-import { Fragment, type KeyboardEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, use, useRef, useState } from 'react';
 
 import { Hint, IconButton } from '@/components/icon-button.tsx';
 import { cssVars } from '../lib/css-vars.ts';
@@ -39,7 +39,7 @@ import { PlayIntent } from './play-intent.ts';
 import { useKeepSuite } from '../viewer/keep.ts';
 import type { SuiteDetails } from '../viewer/ReplayInfo.tsx';
 import type { InspectorTab } from '../viewer/context.ts';
-import { CarriedFilters, createFilterCarry } from '../viewer/carried-filters.ts';
+import { CarriedFilters, createFilterCarry, SharedFilters } from '../viewer/carried-filters.ts';
 import {
   colouredByTarget,
   comparisonRuns,
@@ -68,7 +68,7 @@ import { monograms, shortNames } from '../compare/tiles.ts';
 import { usePanelMotion } from '../hooks/use-panel-motion.ts';
 import { usePageView } from '../hooks/use-page-view.ts';
 import { useLocationSearch } from '../hooks/use-location-search.ts';
-import { hiddenReplayIds, shownReplays } from '../compare/visibility.ts';
+import { hiddenReplayIds, playedRun, shownReplays, writeHiddenReplays } from '../compare/visibility.ts';
 import { usePaletteSections } from '../hooks/use-command-palette.ts';
 import { suiteRunsSection } from './palette-runs.ts';
 import { suiteComparePage } from '../routing/pages.ts';
@@ -210,9 +210,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     candidates.map((run) => ({ ...run, id: run.replayId })),
     hidden,
   );
-  const selected = visible.some((run) => run.id === requested)
-    ? requested
-    : (visible[0]?.id ?? (hidden.includes(requested ?? '') ? undefined : requested));
+  const selected = playedRun(requested, hidden, visible);
   const { data: bundle, error: bundleFailure } = useQuery({ ...replayQuery(selected ?? ''), enabled: Boolean(selected) });
   const bundleError = bundleFailure ? bundleFailure.message : '';
   // Runs show their saved edits too; a failed load shows the run as recorded.
@@ -225,6 +223,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   const [tab, setTab] = useState<InspectorTab>();
   // why: like the tab, the inspector's search and filters stay put while the person moves between runs.
   const [filters] = useState(createFilterCarry);
+  const shared = use(SharedFilters);
   const [collapsed, setRailPreference] = useState(() => readStorage('replays-runs-collapsed') === '1');
   const narrow = useMediaQuery(MOBILE_QUERY);
   const workspace = useRef<HTMLDivElement>(null);
@@ -244,8 +243,6 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   // why: a run of a comparison group is compared only with its own flow's other targets, never with every run of the suite.
   const stageRuns = candidates;
   const shownRuns = visible;
-  const hiddenIds = new Set(stageRuns.filter((run) => !shownRuns.some((shown) => shown.id === run.replayId)).map((run) => run.replayId));
-  const visibleRuns = runs.filter((run) => !run.replayId || !hiddenIds.has(run.replayId));
   const stageIds = shownRuns.map((run) => run.replayId).join(',');
   const view = usePageView({ replay: bundle, suiteProfile: suite?.profile, recordings: 1 });
   const performanceFocused = isPerformanceFocused({
@@ -258,6 +255,11 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     viewLayout: suiteViewLayout(view),
   });
   const comparing = defaults.compare && isComparisonView(view);
+  // why: only the comparison offers a way to bring a hidden run back, so the other views list every run.
+  const hiddenIds = new Set(
+    comparing ? stageRuns.filter((run) => !shownRuns.some((shown) => shown.id === run.replayId)).map((run) => run.replayId) : [],
+  );
+  const visibleRuns = runs.filter((run) => !run.replayId || !hiddenIds.has(run.replayId));
 
   // The run being switched to: the sidebar's selection moves at once, the viewer once its data is in (or after a
   // short wait), as one calm in-place transition (transitions/swap.ts).
@@ -313,10 +315,13 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       return;
     }
     const next = new URL(replayInSuiteHref(replayId, id), location.href);
-    const linkedFilters = new URLSearchParams(location.search).get('filters');
-    const hiddenReplays = new URLSearchParams(location.search).get('hidden');
+    const linkedFilters = shared ? shared.leaveRun() : new URLSearchParams(location.search).get('filters');
     if (linkedFilters) next.searchParams.set('filters', linkedFilters);
-    if (hiddenReplays) next.searchParams.set('hidden', hiddenReplays);
+    // why: outside the comparison every run is listed, so picking one that was hidden there shows it.
+    next.search = writeHiddenReplays(
+      next.search,
+      hiddenReplayIds(location.search).filter((hiddenId) => hiddenId !== replayId),
+    );
     setPageUrl(next, { push: true });
     switchTo(replayId, instant);
   };

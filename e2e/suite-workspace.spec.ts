@@ -59,8 +59,19 @@ test('search stays in the link when switching suite runs and reloading', async (
   await page.getByTestId('network-search-toggle').click();
   await page.getByRole('searchbox', { name: 'Search requests', exact: true }).fill('coupon');
   await page.getByTestId('network-status-failed').click();
+  // why: a time range is one recording's clock, so it must not follow the search onto another run.
+  const ribbon = page.getByTestId('network-ribbon');
+  const ribbonBox = await boxOf(ribbon);
+  await page.mouse.move(ribbonBox.x + ribbonBox.width * 0.3, ribbonBox.y + ribbonBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ribbonBox.x + ribbonBox.width * 0.7, ribbonBox.y + ribbonBox.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: /^Show all times/ })).toBeVisible();
+  await expect(page).toHaveURL(/range/);
   await page.getByRole('complementary', { name: 'Review suite' }).locator(`[data-replay-id="${two}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/r/${two}\\?filters=`));
+  await expect(page).not.toHaveURL(/range/);
+  await expect(page.getByRole('button', { name: /^Show all times/ })).toHaveCount(0);
   await expect(page.getByRole('searchbox', { name: 'Search requests', exact: true })).toHaveValue('coupon');
   await expect(page.getByTestId('network-status-failed')).toHaveAttribute('aria-pressed', 'true');
   await page.reload();

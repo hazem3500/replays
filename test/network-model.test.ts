@@ -115,6 +115,27 @@ describe('network filters', () => {
   });
 });
 
+describe('preflight requests', () => {
+  const bundle = waterfallFixture();
+  bundle.network = [
+    request({ id: 'api', url: 'https://example.com/api/projects' }),
+    request({ id: 'preflight-ok', method: 'OPTIONS', url: 'https://example.com/api/projects', status: 204 }),
+    request({ id: 'preflight-blocked', method: 'OPTIONS', url: 'https://example.com/api/checkout', status: 403 }),
+  ];
+  const rows = buildNetworkRows(bundle);
+  const ids = (preflight: boolean | undefined) => filterRows(rows, { ...NO_FILTER, preflight }).map((row) => row.id);
+
+  it('lists them unless the person opted out', () => {
+    expect(ids(undefined)).toEqual(['api', 'preflight-ok', 'preflight-blocked']);
+    expect(ids(true)).toEqual(['api', 'preflight-ok', 'preflight-blocked']);
+  });
+
+  it('never hides a failed one, because it is what blocked the real request', () => {
+    expect(ids(false)).toEqual(['api', 'preflight-blocked']);
+    expect(filterRows(rows, { ...NO_FILTER, status: 'failed', preflight: false }).map((row) => row.id)).toEqual(['preflight-blocked']);
+  });
+});
+
 describe('network scales', () => {
   it('keeps a 6 ms and a 2.4 s request apart on the log scale, slower always longer', () => {
     const fast = durationShare(6, 2400);

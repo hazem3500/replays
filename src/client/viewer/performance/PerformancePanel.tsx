@@ -1,7 +1,7 @@
 import { GaugeIcon } from 'lucide-react';
 import { type ReactNode, use, useRef, useState } from 'react';
 import { ComparisonColumn, ResultCount } from '../comparison-column.tsx';
-import { useCarriedFilter } from '../carried-filters.ts';
+import { forgotten, useCarriedFilter } from '../carried-filters.ts';
 
 import { formatClock, type ReplayMeta, type ReplayStep } from '../../../shared/replay.ts';
 import { useMinContentHeight } from '../../hooks/dock-grow.ts';
@@ -93,7 +93,7 @@ export function PerformancePanel({
   const [selected, setSelected] = useState<string>();
   const [order, setOrder] = useCarriedFilter('performanceOrder', 'worst');
   const [blocking, setBlocking] = useCarriedFilter('performanceBlocking', false);
-  const [range, setRange] = useCarriedFilter('performanceRange', undefined);
+  const [range, setRange] = useCarriedFilter('performanceRange', undefined, forgotten);
   const [hovered, setHovered] = useState<readonly string[]>([]);
   // why: the verdict's jump lights its marks until the person picks something else.
   const [pinned, setPinned] = useState<readonly string[]>([]);
