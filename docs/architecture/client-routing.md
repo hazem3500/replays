@@ -33,7 +33,8 @@ the browser, and a server render would pass the request's. Loaders, `beforeLoad`
   and type the keys, and `compareSearchParams` (`compare/compare-search.ts`) cleans the compare keys the way the viewer
   reads them; keys a schema does not name pass through. `hidden=a,b` excludes those replay IDs from the comparison;
   unknown IDs are ignored, and at least the first recording stays if every known ID is hidden. Visibility changes push
-  history without changing the layout or shared playhead.
+  history without changing the layout or shared playhead, and keep the IDs hidden in another comparison group. A suite lists every
+  run outside the comparison, since only the comparison can show a hidden run again.
 - **Loaders** start requests and code chunks and never wait, so the first render stays synchronous (`main.tsx`).
   Transport stays in `queries.ts` and the DB collections; pages read it with Query hooks.
 
