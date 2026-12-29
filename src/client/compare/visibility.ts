@@ -14,3 +14,17 @@ export function writeHiddenReplays(search: string, hidden: readonly string[]) {
   const text = params.toString().replaceAll('%2C', ',');
   return text ? `?${text}` : '';
 }
+
+/**
+ * The run a suite page plays: the requested one, so a recording that expired still says so. Only a run the address
+ * hides gives way to one that is shown.
+ */
+export function playedRun(requested: string | undefined, hidden: readonly string[], shown: readonly { id: string }[]) {
+  if (requested === undefined || !hidden.includes(requested)) return requested;
+  return shown.find((run) => run.id === requested)?.id ?? shown[0]?.id;
+}
+
+/** The address's hidden ids once the recordings on this page are hidden as `next`; recordings of other groups stay hidden. */
+export function hiddenAfter(current: readonly string[], recordings: readonly { id: string }[], next: readonly string[]) {
+  return [...current.filter((id) => !recordings.some((recording) => recording.id === id)), ...next];
+}
