@@ -1,10 +1,13 @@
 import { type APIRequestContext, type CDPSession, expect, type Page, test } from '@playwright/test';
 
-import { cloneBundle, openReplay, origin, postBundle, uniqueId } from './support.ts';
+import { cloneBundle, openReplay, postBundle, serveApp, uniqueId } from './support.ts';
+
+// why: the portrait tests upload recordings; on the shared server they changed the sample counts other specs assert.
+const server = serveApp();
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 
-const viewer = (id = 'demo-shop') => `${origin()}/r/${id}`;
+const viewer = (id = 'demo-shop') => `${server().origin}/r/${id}`;
 
 const heights = (page: Page) =>
   page.evaluate(() => {
@@ -83,13 +86,13 @@ test('dragging the handle up raises the panel and dragging down stops at the rec
 
 async function openPortrait(page: Page, request: APIRequestContext) {
   const id = uniqueId('tall');
-  const bundle = await cloneBundle(request, origin(), 'demo-shop', id);
+  const bundle = await cloneBundle(request, server().origin, 'demo-shop', id);
   bundle.meta.viewport = { width: 390, height: 1400 };
   bundle.events = bundle.events.map((event) => {
     if (!isRecord(event) || event.type !== 4) return event;
     return { ...event, data: { ...(isRecord(event.data) ? event.data : {}), width: 390, height: 1400 } };
   });
-  await postBundle(request, origin(), bundle);
+  await postBundle(request, server().origin, bundle);
   await openReplay(page, viewer(id));
 }
 
