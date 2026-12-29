@@ -156,6 +156,7 @@ export function Viewer({
   inspectorColumns,
   inspectorSides,
   comparing,
+  stageSize,
   onCompareWith,
   suiteProfile,
   compareSummary,
@@ -211,6 +212,8 @@ export function Viewer({
   inspectorSides?: readonly OverviewSide[] | undefined;
   /** Recordings already on the stage, left out of "Compare with…". */
   comparing?: readonly string[];
+  /** Every recording of the comparison, hidden ones included; the stage is full at nine whatever is shown. */
+  stageSize?: number;
   /** "Compare with…" picked a recording; by default this replay's URL gains it and shows both in a grid. */
   onCompareWith?: (id: string) => void;
   /** On a suite page, the suite's profile: it can name the view (views/resolve.ts). */
@@ -863,6 +866,7 @@ export function Viewer({
             <ComparePicker
               base={bundle.meta}
               exclude={comparing ?? [bundle.meta.id]}
+              {...(stageSize === undefined ? {} : { stageSize })}
               open
               onOpenChange={setPickerOpen}
               onPick={(id) => {

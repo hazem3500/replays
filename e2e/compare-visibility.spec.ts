@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { boxOf, createSuite, openReplay, serveApp, uniqueId } from './support.ts';
+import { boxOf, createSuite, gotoHydrated, openReplay, serveApp, uniqueId } from './support.ts';
 
 const server = serveApp();
 
@@ -140,4 +140,74 @@ test('a shared subset never downloads the hidden replay, including the run in th
   await expect(page.getByTestId('compare-stage').locator('.ct-tile')).toHaveCount(2);
   await expect(page.getByRole('button', { name: '2 of 3 shown' })).toBeVisible();
   expect(hiddenRequests).toEqual([]);
+});
+
+test('a direct link to a run whose recording is gone says so instead of playing another run', async ({ page }) => {
+  const suite = uniqueId('gone-run');
+  const ids = ['first', 'second'].map((name) => `${suite}-${name}`);
+  await createSuite(
+    page.request,
+    server().origin,
+    suite,
+    ids.map((replayId, index) => ({ id: String(index), label: `Run ${index}`, status: 'passed', replayId })),
+  );
+  expect((await page.request.delete(`${server().origin}/api/replays/${ids[0]}`)).ok()).toBe(true);
+  await gotoHydrated(page, `${server().origin}/s/${suite}/r/${ids[0]}`);
+  await expect(page.getByText('This run’s recording is gone')).toBeVisible();
+});
+
+test('every run stays listed once the view leaves the comparison', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const suite = uniqueId('hidden-standard');
+  const ids = ['main', 'candidate'].map((name) => `${suite}-${name}`);
+  await createSuite(
+    page.request,
+    server().origin,
+    suite,
+    ids.map((replayId, index) => ({ id: String(index), label: `Run ${index}`, status: 'passed', replayId })),
+  );
+  await openReplay(page, `${server().origin}/s/${suite}/r/${ids[1]}?view=standard&hidden=${ids[0]}`);
+  await expect(page.locator(`.suite-sidebar [data-replay-id="${ids[0]}"]`)).toHaveCount(1);
+  await page.locator(`.suite-sidebar [data-replay-id="${ids[0]}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/r/${ids[0]}`));
+  await expect(page).not.toHaveURL(/hidden=/);
+});
+
+test('hiding a run of one comparison group keeps the runs hidden in another', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const suite = uniqueId('group-visibility');
+  const names = ['Checkout', 'Login'].flatMap((group) => ['Main', 'Candidate'].map((target) => ({ group, target })));
+  const ids = names.map(({ group, target }) => `${suite}-${group}-${target}`.toLowerCase());
+  await createSuite(
+    page.request,
+    server().origin,
+    suite,
+    names.map(({ group, target }, index) => ({
+      id: String(index),
+      label: `${group} ${target}`,
+      group,
+      target,
+      status: 'passed',
+      replayId: ids[index] ?? '',
+    })),
+    undefined,
+    { baseline: 'Main' },
+  );
+  await openReplay(page, `${server().origin}/s/${suite}/r/${ids[2]}?view=compare&hidden=${ids[1]}`);
+  await page.getByTestId('compare-stage').getByRole('button', { name: 'Hide Candidate', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`hidden=${ids[1]},${ids[3]}`));
+});
+
+test('picking a hidden recording shows it again', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openReplay(page, `${server().origin}/r/demo-shop?with=human-demo&layout=grid&hidden=human-demo`);
+  const stage = page.getByTestId('compare-stage');
+  await expect(stage.locator('.ct-tile')).toHaveCount(1);
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByTestId('compare-with').click();
+  const picker = page.getByTestId('compare-picker');
+  const body: { meta: { title: string } } = await (await page.request.get(`${server().origin}/api/replays/human-demo`)).json();
+  await picker.getByRole('button', { name: body.meta.title }).click();
+  await expect(stage.locator('.ct-tile')).toHaveCount(2);
+  await expect(page).not.toHaveURL(/hidden=/);
 });
