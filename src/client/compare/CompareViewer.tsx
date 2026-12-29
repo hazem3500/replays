@@ -56,6 +56,7 @@ export type ComparePageProps = Omit<
   | 'inspectorColumns'
   | 'inspectorSides'
   | 'comparing'
+  | 'stageSize'
   | 'onCompareWith'
   | 'compareSummary'
 >;
@@ -308,7 +309,10 @@ function CompareSessionView({
         }
         inspectorSides={overviewSides(ready, focused.id, session, mergesOverview({ split, sideBySide, layout, count: ready.length }))}
         comparing={tiles.map((tile) => tile.id)}
-        onCompareWith={compare.onAdd}
+        stageSize={visibility.tiles.length}
+        onCompareWith={(id) =>
+          visibility.hidden.includes(id) ? visibility.onChange(visibility.hidden.filter((hiddenId) => hiddenId !== id)) : compare.onAdd(id)
+        }
         compareSummary={summary ? <CompareSummary tiles={ready} focus={focused.id} onFocus={onFocus} split={splitLine} /> : undefined}
       />
     </div>

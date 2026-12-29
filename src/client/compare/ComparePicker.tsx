@@ -28,20 +28,23 @@ const PICKER_STRINGS = {
 export function ComparePicker({
   base,
   exclude,
+  stageSize = exclude.length,
   open,
   onOpenChange,
   onPick,
 }: {
   base: Comparable;
-  /** Already on the stage. */
+  /** Already shown on the stage. */
   exclude: readonly string[];
+  /** Recordings in the comparison, hidden ones included; a hidden one stays pickable and is shown again. */
+  stageSize?: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPick: (id: string) => void;
 }) {
   const list = useQuery({ ...indexReplaysQuery(''), enabled: open });
   const [filter, setFilter] = useState('');
-  const full = exclude.length >= MAX_RECORDINGS;
+  const full = stageSize >= MAX_RECORDINGS;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
