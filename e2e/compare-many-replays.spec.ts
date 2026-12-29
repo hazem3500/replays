@@ -289,9 +289,7 @@ function answerReport(row: Element) {
 }
 
 for (const width of WIDTHS) {
-  test(`the Overview answer row of nine replays at ${width} px keeps its headline whole and says the results in one summary`, async ({
-    page,
-  }) => {
+  test(`the Overview answer row of nine replays at ${width} px keeps its headline whole and counts the results in it`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(await compareOf(page, NAMES, 'uneven'));
     await page.getByTestId('overview-tab').click();
@@ -304,14 +302,14 @@ for (const width of WIDTHS) {
     expect(report.past).toBeLessThanOrEqual(0.5);
     expect(colliding(report.children), 'nothing covers the Details button or each other').toEqual([]);
     await expect(page.getByTestId('glance-other-result')).toHaveCount(0);
-    const summary = page.getByTestId('glance-summary');
-    await expect(summary).toHaveText(/^\d+ passed, \d+ with failures/);
-    const title = (await summary.getAttribute('title')) ?? '';
-    const lines = title.split('\n');
+    await expect(page.getByTestId('glance-summary')).toHaveCount(0);
+    await expect(answer.locator('.gl-pill')).toHaveText('Mixed');
+    await expect(answer.locator('.gl-title')).toContainText(/^\d+ of 9 replays have failed requests/);
+    const lines = ((await answer.locator('.gl-title').getAttribute('title')) ?? '').split('\n');
     expect(lines).toHaveLength(NAMES.length);
     for (const name of NAMES) expect(lines.some((line) => line.startsWith(`${name}: `))).toBe(true);
     for (const line of lines) expect(line).toMatch(/: (Pass|\d+ failed)/);
-    await expect(summary).toContainText(NAMES[1] ?? '');
+    await expect(answer.locator('.gl-title')).not.toContainText('No failed requests');
   });
 }
 

@@ -44,7 +44,7 @@
 .gl-answer[data-tone="fail"] {
   --tone: var(--danger);
 }
-.gl-answer[data-tone="partial"] {
+.gl-answer:is([data-tone="partial"], [data-tone="mixed"]) {
   --tone: var(--warning);
 }
 .gl-pill {
@@ -68,12 +68,6 @@
   font-weight: 600;
   line-height: 20px;
   text-wrap: pretty;
-}
-.gl-summary {
-  flex: none;
-  max-width: 100%;
-  color: var(--text-secondary);
-  line-height: 20px;
 }
 .gl-answer .ct-identity {
   flex: 0 1 auto;

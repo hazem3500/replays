@@ -90,6 +90,12 @@ function facts(data: LayoutData) {
   return { failed, errors, warns, slow, named };
 }
 
+/** Which kinds of counted failure a recording has, for words that must name them without their counts. */
+export function failureKinds(data: LayoutData) {
+  const { failed, errors } = facts(data);
+  return { requests: failed.length > 0, errors: errors.length > 0 };
+}
+
 /** A request wins a tie with a console error at the same moment: the error is usually its echo. */
 const earliest = <Row extends { at: number }>(rows: readonly Row[]) =>
   rows.reduce<Row | undefined>((first, row) => (first && first.at <= row.at ? first : row), undefined);

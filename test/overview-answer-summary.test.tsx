@@ -22,23 +22,53 @@ function side(index: number, failed: number): GlanceSide {
   };
 }
 
+function withErrors(index: number, errors: number): GlanceSide {
+  const quiet = side(index, 0);
+  const console = Array.from({ length: errors }, (_, at) => ({ at, level: 'error', message: 'boom' }));
+  return { ...quiet, data: { ...quiet.data, console } };
+}
+
 function render(failures: readonly number[]) {
   const sides = failures.map((failed, index) => side(index, failed));
   const { verdicts } = glanceModel(sides);
   return renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={vi.fn<() => void>()} />);
 }
 
-const summaryOf = (html: string) => /data-testid="glance-summary">([^<]*)</.exec(html)?.[1];
+const headlineOf = (html: string) => /<h2 class="gl-title"[^>]*>([^<]*)</.exec(html)?.[1];
+const pillOf = (html: string) => /<span class="gl-pill">([^<]*)</.exec(html)?.[1];
 
 describe('the answer row of many compared recordings', () => {
-  it('says exact counts in one summary instead of a pill per recording', () => {
+  it('says what passed everywhere in the headline', () => {
+    const html = render([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(pillOf(html)).toBe('Pass');
+    expect(headlineOf(html)).toBe('No failed requests or console errors in 9 replays');
+  });
+
+  it('counts the replays with failures in the headline when the results differ, not the one on show', () => {
     const html = render([0, 0, 0, 1, 2, 1, 2, 1, 2]);
-    expect(summaryOf(html)).toBe('3 passed, 6 with failures');
+    expect(pillOf(html)).toBe('Mixed');
+    expect(html).toContain('data-tone="mixed"');
+    expect(headlineOf(html)).toBe('6 of 9 replays have failed requests');
+    expect(html).not.toContain('No failed requests');
+    expect(html).not.toContain('glance-summary');
     expect(html).not.toContain('glance-other-result');
   });
 
   it('says a single failure in the singular', () => {
-    expect(summaryOf(render([0, 0, 0, 1]))).toBe('3 passed, 1 with a failure');
+    expect(headlineOf(render([0, 0, 0, 1]))).toBe('1 of 4 replays has failed requests');
+  });
+
+  it('says every replay when all of them fail, even by different counts', () => {
+    const html = render([1, 2, 1, 2, 1, 2, 1, 2, 1]);
+    expect(pillOf(html)).toBe('Fail');
+    expect(headlineOf(html)).toBe('All 9 replays have failed requests');
+  });
+
+  it('names console errors when that is what failed', () => {
+    const sides = [0, 0, 0, 1].map((failed, index) => withErrors(index, failed));
+    const { verdicts } = glanceModel(sides);
+    const html = renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={vi.fn<() => void>()} />);
+    expect(headlineOf(html)).toBe('1 of 4 replays has console errors');
   });
 
   it('lists each recording and its result for a hover and for screen readers', () => {
@@ -47,13 +77,10 @@ describe('the answer row of many compared recordings', () => {
     expect(html).toContain('. Run 0: Pass. Run 1: Pass. Run 2: Pass. Run 3: 2 failed requests');
   });
 
-  it('keeps one pill per recording for up to three recordings', () => {
+  it("keeps one pill per recording and the shown recording's headline for up to three recordings", () => {
     const html = render([0, 1, 2]);
     expect(html.match(/data-testid="glance-other-result"/g)).toHaveLength(2);
-    expect(html).not.toContain('glance-summary');
-  });
-
-  it('adds no summary when every recording gave the same answer', () => {
-    expect(render([0, 0, 0, 0, 0])).not.toContain('glance-summary');
+    expect(pillOf(html)).toBe('Pass');
+    expect(headlineOf(html)).toBe('No failed requests or console errors');
   });
 });
