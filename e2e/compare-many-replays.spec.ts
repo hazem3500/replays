@@ -85,6 +85,23 @@ function colliding(all: readonly Box[]) {
   return found;
 }
 
+/** Per column: its longest request path and its box, how far the column reaches, and how many paths collapsed to nothing. */
+function pathReports(columns: Element[]) {
+  const reports = [];
+  for (const column of columns) {
+    const own = column.getBoundingClientRect();
+    const report = { text: '', width: 0, right: 0, columnRight: own.right, column: own.width, collapsed: 0 };
+    for (const path of column.querySelectorAll('.np-row:not(.np-head) .np-path')) {
+      const box = path.getBoundingClientRect();
+      const text = path.textContent?.trim() ?? '';
+      if (box.width === 0) report.collapsed += 1;
+      if (text.length > report.text.length) Object.assign(report, { text, width: box.width, right: box.right });
+    }
+    reports.push(report);
+  }
+  return reports;
+}
+
 async function openTab(page: Page, name: string) {
   await page.getByRole('tab', { name, exact: false }).first().click();
 }
@@ -116,25 +133,11 @@ for (const count of [2, 4, 9]) {
       const rows = page.locator('[data-testid="split-column"] .np-row:not(.np-head)');
       await expect(rows.first()).toBeVisible();
       // why: the sample's first request is the page itself, whose path is only "/"; the longest path shows whether room is left.
-      const paths = await page.getByTestId('split-column').evaluateAll((columns) =>
-        columns.map((column) => {
-          const own = column.getBoundingClientRect();
-          const all = [...column.querySelectorAll('.np-row:not(.np-head) .np-path')];
-          const longest = all.toSorted((a, b) => (b.textContent?.length ?? 0) - (a.textContent?.length ?? 0))[0];
-          const box = longest?.getBoundingClientRect();
-          return {
-            text: longest?.textContent?.trim() ?? '',
-            width: box?.width ?? 0,
-            inside: box !== undefined && box.right <= own.right + 0.5,
-            column: own.width,
-            collapsed: all.filter((path) => path.getBoundingClientRect().width === 0).length,
-          };
-        }),
-      );
+      const paths = await page.getByTestId('split-column').evaluateAll(pathReports);
       for (const path of paths) {
         expect(path.text).toContain('/');
         expect(path.width).toBeGreaterThanOrEqual(60);
-        expect(path.inside).toBe(true);
+        expect(path.right).toBeLessThanOrEqual(path.columnRight + 0.5);
         expect(path.collapsed).toBe(0);
       }
       if (width > 1080) for (const path of paths) expect(path.column).toBeGreaterThanOrEqual(319);
