@@ -64,6 +64,8 @@ import { mergeFocus } from '../../shared/run-focus.ts';
 import { pageProfiles } from '../profiles.ts';
 import { SuiteExpired } from './SuiteExpired.tsx';
 import { compareDefaults, isComparisonView, suiteViewLayout } from '../compare/defaults.ts';
+import { parseCompareSearch } from '../compare/compare-search.ts';
+import { useComparedRunUrl } from '../hooks/use-compared-run-url.ts';
 import { monograms, shortNames } from '../compare/tiles.ts';
 import { usePanelMotion } from '../hooks/use-panel-motion.ts';
 import { usePageView } from '../hooks/use-page-view.ts';
@@ -199,7 +201,8 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
     () => (suite && !initialReplayId ? initialRunReplayId(workspaceRuns(suite), Boolean(suite.runDetails)) : undefined),
     [initialReplayId, suite],
   );
-  const hidden = hiddenReplayIds(useLocationSearch());
+  const search = useLocationSearch();
+  const hidden = hiddenReplayIds(search);
   const runs = useMemo(() => workspaceRuns(suite), [suite]);
   const detailed = Boolean(suite?.runDetails);
   const baseline = suite?.baseline;
@@ -307,10 +310,17 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   };
   useLoadingPlayKeys(playIntent, selected, bundleError ? 'failed' : viewerReady || comparing ? 'ready' : 'loading');
 
+  const comparedAddress = useComparedRunUrl(
+    parseCompareSearch(search, '', defaults.layout).layout,
+    stageRuns.map((run) => run.replayId).join(','),
+    shared?.leaveRun,
+  );
+
   const select = (replayId: string | undefined, instant = false) => {
     if (!replayId || replayId === target) return;
     if (comparing) {
-      setPageUrl(`${replayInSuiteHref(replayId, id)}${location.search}`, { push: true });
+      const comparedUrl = comparedAddress(`${replayInSuiteHref(replayId, id)}${location.search}`, replayId);
+      setPageUrl(comparedUrl, { push: true });
       setSelected(replayId);
       return;
     }
