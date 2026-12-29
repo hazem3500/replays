@@ -227,18 +227,9 @@
 .gl-numbers .gl-label {
   overflow-wrap: anywhere;
 }
-/* why: inline, a long name wraps under its swatch and keeps the column's whole width for its second line. */
+/* why: a column name stays on one line and ends in an ellipsis; it never wraps into the next row or runs into its neighbour. The full name is its title. */
 .gl-numbers .gl-col .ct-identity {
-  display: inline;
-}
-.gl-numbers .gl-col .ct-swatch {
-  display: inline-block;
-  margin-right: 6px;
-}
-.gl-numbers .ct-name {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  display: flex;
 }
 .gl-numbers .gl-head :is(th, td) {
   height: 26px;

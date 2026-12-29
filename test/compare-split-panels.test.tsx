@@ -9,7 +9,7 @@ import { NetworkToolbar } from '@/viewer/network/NetworkToolbar.tsx';
 import { ConsoleToolbar } from '@/viewer/console/ConsoleToolbar.tsx';
 import { focusTests, mergeFocus } from '../src/shared/run-focus.ts';
 import { CarriedFilters, createFilterCarry, useCarriedFilter } from '@/viewer/carried-filters.ts';
-import { SharedFilterScope, columnPixels, gridColumns, resizeColumns } from '@/viewer/SplitPanels.tsx';
+import { MIN_COLUMN_WIDTH, SharedFilterScope, columnPixels, gridColumns, minColumnsWidth, resizeColumns } from '@/viewer/SplitPanels.tsx';
 import { ScopeSwitch } from '@/compare/ScopeSwitch.tsx';
 import { compareTiles } from '@/compare/tiles.ts';
 import { readSideBySide, readSplitWidths, writeSideBySide, writeSplitWidths } from '@/views/settings.ts';
@@ -245,6 +245,14 @@ describe('resizable compare columns', () => {
     const next = resizeColumns([1, 1, 1], 902, 0, 400);
     expect(columnPixels(next, 902).map(Math.round)).toEqual([400, 200, 300]);
     expect(gridColumns(next)).toMatch(/^minmax\(0, [\d.]+fr\) auto minmax\(0, [\d.]+fr\) auto minmax\(0, 1fr\)$/);
+  });
+
+  it('gives nine columns the room to each keep their minimum width, so the panel scrolls sideways instead of squeezing them', () => {
+    const pixels = columnPixels(
+      Array.from({ length: 9 }, () => 1),
+      minColumnsWidth(9),
+    );
+    expect(pixels.every((width) => Math.round(width) === MIN_COLUMN_WIDTH)).toBe(true);
   });
 
   it('remembers widths per column count and ignores a broken value', () => {

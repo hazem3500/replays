@@ -43,7 +43,10 @@ async function clipped(page: Page) {
       let cut = cell.scrollWidth > cell.clientWidth + 0.5;
       for (const text of cell.querySelectorAll<HTMLElement>('.gl-now, .gl-of, .gl-final, .gl-delta, .ct-name, .gl-label > span')) {
         if (getComputedStyle(text).display === 'none') continue;
-        if (text.getBoundingClientRect().right > right + 0.5 || text.scrollWidth > text.clientWidth + 0.5) cut = true;
+        // why: a recording's name ends in an ellipsis when its column is narrow, and its title holds the whole name.
+        const named = text.matches('.ct-name');
+        if (named && !text.title) cut = true;
+        if (text.getBoundingClientRect().right > right + 0.5 || (!named && text.scrollWidth > text.clientWidth + 0.5)) cut = true;
       }
       if (cut) found.push(`${cell.textContent?.trim()} (${Math.round(box.width)} px)`);
     }
@@ -79,7 +82,7 @@ for (const count of [2, 3, 4]) {
     });
     for (const [index, counts] of RECORDINGS.slice(0, count).entries()) {
       const run = `run-${index + 1}`;
-      // why: a name with no place to break must wrap too, not be cut and push every column to its smallest fit.
+      // why: a name with no place to break must end in an ellipsis, not run on and push every column to its smallest fit.
       const label = index === 3 ? 'reload_before_optimization' : index ? `#1078${index}, beta off` : 'main';
       await put(`suites/${suite}/runs/${run}`, {
         id: run,

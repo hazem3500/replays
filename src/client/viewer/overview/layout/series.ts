@@ -2,6 +2,7 @@ import type { OverviewAgg, OverviewSeriesQuery } from '../../../../shared/overvi
 import type { ReplayPerformanceTrack } from '../../../../shared/replay.ts';
 import { countAtOrBefore } from '../../../timeline.ts';
 import { isStoryStep, type OverviewData } from '../resolve.ts';
+import { isTrivialFailure } from './trivial-failure.ts';
 
 /** What the layout's data blocks read: the overview's rows plus the performance track. */
 export interface LayoutData extends OverviewData {
@@ -33,7 +34,7 @@ function networkPoints(query: OverviewSeriesQuery, data: LayoutData): SeriesPoin
   const urlPart = filter.url?.toLowerCase();
   const rows = data.requests.filter(
     (row) =>
-      (query.series === 'network.requests' || row.failed) &&
+      (query.series === 'network.requests' || (row.failed && !isTrivialFailure(row))) &&
       (!filter.method || row.method.toUpperCase() === filter.method) &&
       (!urlPart || row.url.toLowerCase().includes(urlPart)) &&
       (filter.status === undefined || row.status === filter.status),

@@ -159,7 +159,7 @@ describe('failures in a comparison', () => {
 
   it('stay a number when no spec names them and the recordings failed on different requests', () => {
     const model = glanceModel([side('main', MAIN), side('pr', elsewhere)]);
-    expect([model.quiet, model.rows.map((row) => row.label)]).toEqual([[], expect.arrayContaining(['Failed request'])]);
+    expect([model.quiet, model.rows.map((row) => row.label)]).toEqual([[], ['Failed requests']]);
   });
 
   it('stay a number when a layout counts them and the recordings failed on different requests', () => {

@@ -115,6 +115,7 @@ function Counter({ block }: { block: CounterBlock }) {
 
 /** The live numbers of the current moment: the change metrics, then any counters the author added. */
 export function Stats({ id, metrics, counters }: { id: string; metrics: LayoutMetric[]; counters: CounterBlock[] }) {
+  if (!metrics.length && !counters.length) return null;
   return (
     <section className="lo-stats" aria-label={STRINGS.changes}>
       <ul>
