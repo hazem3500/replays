@@ -10,7 +10,7 @@ import { useWindowKeydown } from '../hooks/use-window-keydown.ts';
 import { insideOverlay } from '../hooks/use-viewer-keys.ts';
 import { readStorage, writeStorage } from '../storage.ts';
 import { PinIcon } from 'lucide-react';
-import { Fragment, type KeyboardEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type KeyboardEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, use, useRef, useState } from 'react';
 
 import { Hint, IconButton } from '@/components/icon-button.tsx';
 import { cssVars } from '../lib/css-vars.ts';
@@ -39,7 +39,7 @@ import { PlayIntent } from './play-intent.ts';
 import { useKeepSuite } from '../viewer/keep.ts';
 import type { SuiteDetails } from '../viewer/ReplayInfo.tsx';
 import type { InspectorTab } from '../viewer/context.ts';
-import { CarriedFilters, createFilterCarry } from '../viewer/carried-filters.ts';
+import { CarriedFilters, createFilterCarry, SharedFilters } from '../viewer/carried-filters.ts';
 import {
   colouredByTarget,
   comparisonRuns,
@@ -223,6 +223,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
   const [tab, setTab] = useState<InspectorTab>();
   // why: like the tab, the inspector's search and filters stay put while the person moves between runs.
   const [filters] = useState(createFilterCarry);
+  const shared = use(SharedFilters);
   const [collapsed, setRailPreference] = useState(() => readStorage('replays-runs-collapsed') === '1');
   const narrow = useMediaQuery(MOBILE_QUERY);
   const workspace = useRef<HTMLDivElement>(null);
@@ -314,7 +315,7 @@ export function SuiteWorkspace({ id, replayId: initialReplayId }: { id: string; 
       return;
     }
     const next = new URL(replayInSuiteHref(replayId, id), location.href);
-    const linkedFilters = new URLSearchParams(location.search).get('filters');
+    const linkedFilters = shared ? shared.leaveRun() : new URLSearchParams(location.search).get('filters');
     if (linkedFilters) next.searchParams.set('filters', linkedFilters);
     // why: outside the comparison every run is listed, so picking one that was hidden there shows it.
     next.search = writeHiddenReplays(

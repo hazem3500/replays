@@ -1,5 +1,5 @@
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
-import { useCarriedFilter } from '../carried-filters.ts';
+import { forgotten, useCarriedFilter } from '../carried-filters.ts';
 import { useTimelineCollapse } from '../ribbon-collapse.ts';
 import { DetailsToggle } from './VitalsStrip.tsx';
 import { useDetailsOpen } from './details-pref.ts';
@@ -11,7 +11,7 @@ export function PerformanceControls() {
   const [collapsed, toggle] = useTimelineCollapse();
   const details = useDetailsOpen();
   // oxlint-disable-next-line unicorn/no-useless-undefined -- why: this filter starts without a time range and the hook requires its initial value.
-  const [range, setRange] = useCarriedFilter('performanceRange', undefined);
+  const [range, setRange] = useCarriedFilter('performanceRange', undefined, forgotten);
   return (
     <div className="np-toolbar">
       <button type="button" className="np-chip" aria-pressed={blocking} onClick={() => setBlocking(!blocking)}>

@@ -3,6 +3,7 @@ import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { type KeyboardEvent as ReactKeyboardEvent, useRef } from 'react';
 
 import { usePanelSearch } from '../carried-filters.ts';
+import { ResultAnnouncement } from '../comparison-column.tsx';
 import { InspectorSearch } from '../ComparisonControls.tsx';
 
 import type { LevelFilter } from './model.ts';
@@ -44,6 +45,7 @@ export function ConsoleToolbar({
   onText,
   focusChip = false,
   comparison = false,
+  announce,
 }: {
   counts: Readonly<Record<LevelFilter, number>>;
   level: LevelFilter;
@@ -55,6 +57,8 @@ export function ConsoleToolbar({
   /** Keeps Focus on show at 0: another compared run has markers this one does not match. */
   focusChip?: boolean;
   comparison?: boolean;
+  /** Comparison: the totals the shared toolbar reads out, since the columns do not. */
+  announce?: { total: number; replays: number } | undefined;
 }) {
   const search = usePanelSearch('console', text);
   const searching = search.state !== 'closed';
@@ -93,6 +97,9 @@ export function ConsoleToolbar({
           {STRINGS.shown(shown)}
         </span>
       )}
+      {comparison && announce ? (
+        <ResultAnnouncement shown={shown} total={announce.total} replays={announce.replays} unit="messages" />
+      ) : null}
       {comparison ? (
         <InspectorSearch text={text} onText={onText} label={STRINGS.search} placeholder={STRINGS.everyReplay} />
       ) : searching ? (

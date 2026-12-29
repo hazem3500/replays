@@ -1,6 +1,7 @@
-import { type ContextType, type ReactNode, use, useState } from 'react';
+import { type ContextType, type ReactNode, use, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 
+import { useLeadingDebounce } from '../hooks/use-leading-debounce.ts';
 import { useLocationSearch } from '../hooks/use-location-search.ts';
 import { setSearch } from '../routing/navigate.ts';
 import { clientRouter } from '../routing/client.ts';
@@ -43,11 +44,49 @@ function writeInspectorFilters(search: string, values: { [K in keyof CarriedFilt
   return `?${params}`;
 }
 
+type Values = { [K in keyof CarriedFilterValues]?: CarriedFilterValues[K] | undefined };
+
+/** The address is rewritten at once, then at most this often while typing goes on, so a keystroke is not a navigation. */
+const LINK_WRITE_MS = 250;
+const SENT_KEPT = 8;
+
+const canonical = (values: Values) => JSON.stringify(readInspectorFilters(writeInspectorFilters('', values)));
+
+/** A time range is one recording's clock, so the next run starts without it. */
+function withoutRanges(values: Values): Values {
+  return { ...values, ...(values.network ? { network: { ...values.network, range: undefined } } : {}), performanceRange: undefined };
+}
+
+/**
+ * The inspector's filters. The panels read them from here, updated the moment they change; the address follows a
+ * moment later. invariant: the typed text never waits for the router, because a controlled input given its value late
+ * loses the caret.
+ */
 export function InspectorFilterLink({ children }: { children: ReactNode }) {
   const search = useLocationSearch();
-  const values = readInspectorFilters(search);
+  const linked = canonical(readInspectorFilters(search));
   const carry = use(CarriedFilters);
   const [searches, setSearches] = useState<NonNullable<ContextType<typeof SharedFilters>>['searches']>({});
+  const [held, setHeld] = useState(() => ({ seen: linked, values: readInspectorFilters(search), sent: [] as string[] }));
+  const pending = useRef<Values>({});
+  const debounce = useLeadingDebounce(LINK_WRITE_MS);
+  let { values } = held;
+  if (linked !== held.seen) {
+    // why: an address this component wrote comes back through the router; only another source (Back, a run switch) replaces what was typed.
+    const echo = held.sent.indexOf(linked);
+    values = echo >= 0 ? held.values : readInspectorFilters(search);
+    setHeld({ seen: linked, values, sent: echo >= 0 ? held.sent.slice(echo + 1) : [] });
+  }
+  const remember = (written: string) => setHeld((current) => ({ ...current, sent: [...current.sent, written].slice(-SENT_KEPT) }));
+  const flush = () => {
+    const changed = pending.current;
+    pending.current = {};
+    if (!Object.keys(changed).length) return;
+    const current = clientRouter().latestLocation.searchStr;
+    const next = { ...readInspectorFilters(current), ...changed };
+    if (canonical(next) !== canonical(readInspectorFilters(current))) remember(canonical(next));
+    setSearch(writeInspectorFilters(current, next));
+  };
   return (
     <SharedFilters
       value={{
@@ -56,8 +95,24 @@ export function InspectorFilterLink({ children }: { children: ReactNode }) {
         openSearch: (key, by) => setSearches((current) => ({ ...current, [key]: by })),
         write: (key, value) => {
           carry?.write(key, value);
-          const current = clientRouter().latestLocation.searchStr;
-          setSearch(writeInspectorFilters(current, { ...readInspectorFilters(current), [key]: value }));
+          setHeld((current) => ({ ...current, values: { ...current.values, [key]: value } }));
+          pending.current = { ...pending.current, [key]: value };
+          // why: typing is a stream of changes to a text, so it waits; a chip or toggle is one deliberate act and writes at once.
+          const after: Values = { ...values, [key]: value };
+          if (after.consoleText !== values.consoleText || after.network?.text !== values.network?.text) debounce.run(flush);
+          else {
+            debounce.cancel();
+            flush();
+          }
+        },
+        leaveRun: () => {
+          debounce.cancel();
+          flush();
+          const next = withoutRanges(values);
+          if (canonical(next) !== canonical(values))
+            setHeld((current) => ({ ...current, values: next, sent: [...current.sent, canonical(next)].slice(-SENT_KEPT) }));
+          const text = JSON.stringify(next);
+          return text === '{}' ? null : text;
         },
       }}
     >

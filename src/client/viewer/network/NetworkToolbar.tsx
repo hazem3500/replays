@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu.tsx';
 
 import { usePanelSearch } from '../carried-filters.ts';
+import { ResultAnnouncement } from '../comparison-column.tsx';
 import { useTimelineCollapse } from '../ribbon-collapse.ts';
 import { AnimatedIcon } from '@/components/animated-icon.tsx';
 import { type NetworkFilter, REQUEST_TYPES, type RequestType, STATUS_CLASSES, type StatusFilter } from './model.ts';
@@ -77,6 +78,7 @@ export function NetworkToolbar({
   onFilter,
   focusChip = false,
   comparison = false,
+  announce,
 }: {
   counts: Readonly<Record<StatusFilter, number>>;
   types: ReadonlyArray<{ type: RequestType; count: number }>;
@@ -87,6 +89,8 @@ export function NetworkToolbar({
   /** Keeps Focus on show at 0: another compared run has markers this one does not match. */
   focusChip?: boolean;
   comparison?: boolean;
+  /** Comparison: the totals the shared toolbar reads out, since the columns do not. */
+  announce?: { total: number; replays: number } | undefined;
 }) {
   const search = usePanelSearch('network', filter.text);
   const searching = search.state !== 'closed';
@@ -116,11 +120,14 @@ export function NetworkToolbar({
         <button
           type="button"
           className="np-chip"
-          aria-pressed={filter.preflight === true}
-          onClick={() => onFilter({ ...filter, preflight: !filter.preflight })}
+          aria-pressed={filter.preflight === false}
+          onClick={() => onFilter({ ...filter, preflight: filter.preflight === false ? undefined : false })}
         >
-          Show preflight
+          Hide preflight
         </button>
+      ) : null}
+      {comparison && announce ? (
+        <ResultAnnouncement shown={shown} total={announce.total} replays={announce.replays} unit="requests" />
       ) : null}
       <TimelineButton />
       {comparison ? (
