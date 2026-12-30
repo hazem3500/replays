@@ -115,7 +115,12 @@ describe('the answer row of many compared recordings', () => {
   });
 
   it('does not use a baseline pass title when other written pass titles differ', () => {
-    const html = renderAuthored(['pass', 'pass', undefined, undefined], [], ['Main loads', 'Search works'], true);
+    const html = renderAuthored(['pass', 'pass', 'pass', undefined], [], ['Main loads', 'Search works', 'Login works'], true);
+    expect(headlineOf(html)).toBe('All 4 replays pass');
+  });
+
+  it('does not use a lone baseline pass title for the whole comparison', () => {
+    const html = renderAuthored(['pass', undefined, undefined, undefined], [], ['Main loads'], true);
     expect(headlineOf(html)).toBe('All 4 replays pass');
   });
 
