@@ -97,7 +97,7 @@ test('does not fit the table to text inside a shortened recording name', async (
       sequence: index + 1,
       label,
       group: 'reload',
-      target: index ? `dark-mode-keyboard-focus-with-a-very-long-suffix-${index}` : 'main',
+      target: index ? `keyboard-focus-very-long-target-name-${index}` : 'main',
       status: 'passed',
       startedAt: new Date().toISOString(),
     });
@@ -112,8 +112,8 @@ test('does not fit the table to text inside a shortened recording name', async (
   await gotoHydrated(page, `${base}/s/${suite}`);
   await page.getByTestId('overview-tab').click();
   const table = page.getByTestId('glance-numbers');
-  await expect(table.locator('.ct-name[title^="dark-mode-keyboard-focus-with-a-very-long-suffix-1"]')).toBeVisible();
-  await expect.poll(() => table.locator('.ct-name[title^="dark-mode"]').first().textContent()).toContain('…');
+  await expect(table.locator('.ct-name[title^="keyboard-focus-very-long-target-name-1"]')).toBeVisible();
+  await expect.poll(() => table.locator('.ct-name[title^="keyboard-focus"]').first().textContent()).toContain('…');
   await expect.poll(() => table.getAttribute('data-fit')).toBe('');
 });
 
