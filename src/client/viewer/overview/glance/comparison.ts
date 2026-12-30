@@ -61,7 +61,9 @@ export function comparisonAnswer(verdicts: readonly GlanceVerdict[], sides: read
   const total = sides.length;
   const result = overall(tally);
   if (!tally.fail && !tally.partial) {
-    const written = verdicts.filter((verdict) => verdict.source !== 'facts');
+    // why: a baseline's own title describes the baseline, never the whole comparison.
+    const baselines = new Set(sides.filter((side) => side.baseline).map((side) => side.id));
+    const written = verdicts.filter((verdict) => verdict.source !== 'facts' && !baselines.has(verdict.sides[0] ?? ''));
     const title = written[0]?.title;
     const shared = title && written.every((verdict) => verdict.title === title);
     return { result, title: shared ? title : `All ${total} replays pass` };
