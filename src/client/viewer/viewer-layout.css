@@ -55,7 +55,7 @@
 }
 .show-details:hover { color: var(--text); }
 .show-details:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
-.app-shell[data-inspector-hidden] .transport { padding-right: 120px; }
+.app-shell[data-inspector-hidden] .player-region:not(:fullscreen) .transport { padding-right: 120px; }
 
 /* A quiet view lets the top bar fade while the replay plays; it returns on hover and while it holds focus. */
 .app-shell[data-chrome="quiet"][data-playing] > .app-topbar:not(:hover, :focus-within) { opacity: 0.12; }

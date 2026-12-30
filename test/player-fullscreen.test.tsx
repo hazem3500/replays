@@ -14,14 +14,41 @@ let fullscreen: Element | null;
 const lock = vi.fn<(orientation: string) => Promise<void>>();
 const unlock = vi.fn<() => void>();
 
-function Player({ player }: { player: Playback }) {
+function Player({ player, switchHeight }: { player: Playback; switchHeight?: number }) {
   const region = useRef<HTMLElement>(null);
   usePlayerFullscreen(region, player);
   return (
     <section ref={region}>
       <button type="button">Fullscreen</button>
+      {switchHeight === undefined ? null : <div className="ct-phone-switch" data-height={switchHeight} />}
     </section>
   );
+}
+
+const observed = new Set<Element>();
+let resizeCallback: ResizeObserverCallback | undefined;
+
+class FakeResizeObserver {
+  constructor(callback: ResizeObserverCallback) {
+    resizeCallback = callback;
+  }
+  observe(target: Element) {
+    observed.add(target);
+  }
+  unobserve(target: Element) {
+    observed.delete(target);
+  }
+  disconnect() {
+    observed.clear();
+  }
+}
+
+function reportSizes() {
+  const entries = [...observed].map((target) => {
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ height: Number(target.getAttribute('data-height')) } as DOMRect);
+    return { target } as ResizeObserverEntry;
+  });
+  return settle(() => resizeCallback?.(entries, {} as ResizeObserver));
 }
 
 async function enter(viewport = { width: 1440, height: 900 }) {
@@ -43,6 +70,8 @@ describe('player fullscreen orientation', () => {
     lock.mockResolvedValue();
     Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreen });
     vi.stubGlobal('screen', { orientation: { lock, unlock } });
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    observed.clear();
   });
 
   afterEach(async () => {
@@ -77,5 +106,25 @@ describe('player fullscreen orientation', () => {
     await enter();
     await settle(() => root.render(null));
     expect(unlock).toHaveBeenCalledOnce();
+  });
+
+  it('sizes the top captions to a phone switch that mounts after the player did', async () => {
+    const player = new ReplayController(replay());
+    await settle(() => root.render(createElement(Player, { player })));
+    await settle(() => root.render(createElement(Player, { player, switchHeight: 52 })));
+    await reportSizes();
+    expect(
+      host.firstElementChild instanceof HTMLElement && host.firstElementChild.style.getPropertyValue('--fullscreen-switch-height'),
+    ).toBe('52px');
+  });
+
+  it('drops the switch height when the phone switch unmounts', async () => {
+    const player = new ReplayController(replay());
+    await settle(() => root.render(createElement(Player, { player, switchHeight: 52 })));
+    await reportSizes();
+    await settle(() => root.render(createElement(Player, { player })));
+    expect(
+      host.firstElementChild instanceof HTMLElement && host.firstElementChild.style.getPropertyValue('--fullscreen-switch-height'),
+    ).toBe('');
   });
 });
