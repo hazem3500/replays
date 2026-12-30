@@ -3,16 +3,37 @@ import { createElement, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ViewerContext, type ViewerActions } from '../src/client/viewer/context.ts';
+import { ViewerContext, type InspectorTab, type ViewerActions } from '../src/client/viewer/context.ts';
 import { FullscreenButton } from '../src/client/viewer/FullscreenButton.tsx';
+import type { ReplayError } from '../src/client/issues.ts';
 import { settle } from './settle.ts';
 
 let host: HTMLDivElement;
 let root: Root;
 
+function testViewer(): ViewerActions {
+  return {
+    steps: [],
+    errors: [],
+    setTab: vi.fn<(tab: InspectorTab) => void>(),
+    setExpandedRequest: vi.fn<(id: string | undefined) => void>(),
+    goToStep: vi.fn<(index: number) => void>(),
+    goToNextStep: vi.fn<() => void>(),
+    goToPreviousStep: vi.fn<() => void>(),
+    jumpToError: vi.fn<(error: ReplayError) => void>(),
+    goToNextError: vi.fn<() => void>(),
+    goToPreviousError: vi.fn<() => void>(),
+    copyLink: vi.fn<() => void>(),
+    switchFullscreen: vi.fn<() => void>(),
+    openShortcuts: vi.fn<() => void>(),
+    notify: vi.fn<(message: string) => void>(),
+    captions: false,
+    switchCaptions: vi.fn<() => void>(),
+  };
+}
+
 function mount(button: ReturnType<typeof createElement>) {
-  const viewer = { switchFullscreen: vi.fn() } as unknown as ViewerActions;
-  return settle(() => root.render(createElement(ViewerContext, { value: viewer }, button)));
+  return settle(() => root.render(createElement(ViewerContext, { value: testViewer() }, button)));
 }
 
 describe('fullscreen button presence', () => {
@@ -22,8 +43,8 @@ describe('fullscreen button presence', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
       media: query,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
+      addEventListener() {},
+      removeEventListener() {},
     }));
     host = document.createElement('div');
     host.className = 'stage-wrap';
