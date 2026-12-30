@@ -2,6 +2,7 @@ import { PRODUCT_SLUG } from './shared/brand.ts';
 import { CAPTURE_USAGE } from './capture/capture-usage.ts';
 import type { Terminal } from './capture/terminal.ts';
 import { EDIT_USAGE } from './edit/usage.ts';
+import { BROWSER_USAGE } from './capture/browser-usage.ts';
 import { SUITE_USAGE } from './suite/usage.ts';
 
 const p = PRODUCT_SLUG;
@@ -37,6 +38,12 @@ Capture steps act on the first visible match, marked with * . Use it to test a s
   --viewport <WxH>    window size, default 1280x800
   --wait <ms>         longest wait for a visible match after load, default 3000; 0 reports right after load
   --wait-for <sel>    wait for this selector instead of the probed one`,
+  },
+  {
+    name: 'browser',
+    summary: 'keep one warm headless browser that parallel captures share (browser serve)',
+    captureOnly: true,
+    help: BROWSER_USAGE,
   },
   {
     name: 'import',
