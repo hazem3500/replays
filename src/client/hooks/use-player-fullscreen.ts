@@ -50,15 +50,44 @@ export function usePlayerFullscreen(region: RefObject<HTMLElement | null>, playe
   };
 }
 
+const CONTROL_HEIGHTS = [
+  { selector: '.transport', property: '--fullscreen-controls-height' },
+  { selector: '.ct-phone-switch', property: '--fullscreen-switch-height' },
+] as const;
+
+/** Mirrors the control bars' heights into CSS vars; bars come and go (compare layouts, breakpoints), so the set is re-read on DOM changes. */
 function observeControlSizes(element: HTMLElement) {
-  const observer = new ResizeObserver((entries) => {
+  const observed = new Set<Element>();
+  const sizes = new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      const name = target.classList.contains('transport') ? 'controls' : 'switch';
-      element.style.setProperty(`--fullscreen-${name}-height`, `${target.getBoundingClientRect().height}px`);
+      const entry = CONTROL_HEIGHTS.find(({ selector }) => target.matches(selector));
+      if (entry) element.style.setProperty(entry.property, `${target.getBoundingClientRect().height}px`);
     }
   });
-  for (const target of element.querySelectorAll('.transport, .ct-phone-switch')) observer.observe(target);
-  return observer;
+  const sync = () => {
+    const present = new Set(element.querySelectorAll(CONTROL_HEIGHTS.map(({ selector }) => selector).join(',')));
+    for (const target of observed) {
+      if (present.has(target)) continue;
+      sizes.unobserve(target);
+      observed.delete(target);
+    }
+    for (const target of present) {
+      if (observed.has(target)) continue;
+      sizes.observe(target);
+      observed.add(target);
+    }
+    for (const { selector, property } of CONTROL_HEIGHTS) {
+      if (!element.querySelector(selector)) element.style.removeProperty(property);
+    }
+  };
+  const mutations = new MutationObserver(sync);
+  mutations.observe(element, { childList: true, subtree: true });
+  sync();
+  return () => {
+    mutations.disconnect();
+    sizes.disconnect();
+    for (const { property } of CONTROL_HEIGHTS) element.style.removeProperty(property);
+  };
 }
 
 function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Playback) {
@@ -67,7 +96,7 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
     if (!element) return;
     let timer = 0;
     const active = () => document.fullscreenElement === element;
-    const observer = observeControlSizes(element);
+    const stopObservingSizes = observeControlSizes(element);
     const keepVisible = () =>
       element.hasAttribute('data-controls-focused') ||
       element.querySelector(
@@ -120,9 +149,7 @@ function useFullscreenControls(region: RefObject<HTMLElement | null>, player: Pl
     element.addEventListener('keydown', onFocus);
     return () => {
       window.clearTimeout(timer);
-      observer.disconnect();
-      element.style.removeProperty('--fullscreen-controls-height');
-      element.style.removeProperty('--fullscreen-switch-height');
+      stopObservingSizes();
       element.removeAttribute('data-controls-focused');
       unsubscribe();
       document.removeEventListener('fullscreenchange', reveal);
