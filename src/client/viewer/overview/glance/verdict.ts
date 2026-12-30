@@ -60,7 +60,11 @@ export function glanceVerdicts(
     const side = sides.find((item) => item.id === verdict.sides[0]);
     return verdict.result !== 'pass' || !side?.baseline;
   });
-  return { lead, others, all: [...candidates.map(({ verdict }) => verdict), ...unspoken] };
+  const all = sides.flatMap((side, index): GlanceVerdict[] => {
+    const verdict = own[index] ?? contents[index]?.defaultVerdict;
+    return verdict ? [{ ...verdict, sides: [side.id] }] : [];
+  });
+  return { lead, others, all };
 }
 
 /** How many recordings ended each way, from every recording's own result. */

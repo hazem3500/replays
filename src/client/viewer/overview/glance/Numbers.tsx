@@ -191,13 +191,7 @@ function Columns({ sides, shown }: { sides: readonly GlanceSide[]; shown: readon
  * The numbers: what is counted while the recordings play first, each recording in its own column under its name and
  * colour, then the results somebody wrote down. A counted number shows where it stands now and where it ends up.
  */
-export function Numbers({
-  rows,
-  sides,
-  players,
-  pinned,
-  onRows,
-}: {
+interface NumbersProps {
   rows: readonly MetricRow[];
   sides: readonly GlanceSide[];
   players: ReadonlyMap<string, Playback>;
@@ -205,7 +199,13 @@ export function Numbers({
   pinned?: boolean;
   /** Told how tall the rows are once their numbers fit their columns. */
   onRows?: (rows: TableRows) => void;
-}) {
+}
+
+export function Numbers(props: NumbersProps) {
+  return props.rows.length ? <NumbersTable {...props} /> : null;
+}
+
+function NumbersTable({ rows, sides, players, pinned, onRows }: NumbersProps) {
   const table = useRef<HTMLTableElement>(null);
   useCellFit(
     table,
@@ -220,7 +220,6 @@ export function Numbers({
   const final = rows.filter((row) => !row.live);
   const { width } = useElementSize(table);
   const columns = <Columns sides={sides} shown={shownNames(width, sides)} />;
-  if (!rows.length) return null;
   return (
     <table
       ref={table}

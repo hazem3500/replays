@@ -25,7 +25,7 @@ function whatFailed(verdicts: readonly GlanceVerdict[], sides: readonly GlanceSi
   for (const verdict of verdicts) {
     if (verdict.result !== 'fail') continue;
     const side = sides.find((each) => each.id === verdict.sides[0]);
-    const kinds = side ? failureKinds(side.data) : { requests: false, errors: false };
+    const kinds = verdict.source === 'facts' && side ? failureKinds(side.data) : { requests: false, errors: false };
     if (!kinds.requests && !kinds.errors) return '';
     requests ||= kinds.requests;
     errors ||= kinds.errors;
@@ -60,7 +60,10 @@ export function comparisonAnswer(verdicts: readonly GlanceVerdict[], sides: read
   const tally = tallyResults(verdicts);
   const total = sides.length;
   const result = overall(tally);
-  if (!tally.fail && !tally.partial) return { result, title: `All ${total} replays pass` };
+  if (!tally.fail && !tally.partial) {
+    const authored = verdicts.find((verdict) => verdict.source !== 'facts' && verdict.result === 'pass');
+    return { result, title: authored ? authored.title : `All ${total} replays pass` };
+  }
   const phrases = [
     tally.fail ? failedPhrase(tally.fail, total, whatFailed(verdicts, sides)) : '',
     tally.partial ? partialPhrase(tally.partial, total, tally.fail > 0) : '',
