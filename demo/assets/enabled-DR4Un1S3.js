@@ -1,0 +1,1 @@
+import{dt as e}from"./timeline-DFu0_fNW.js";function t(){return e(`app-comments`)===`on`}export{t};
