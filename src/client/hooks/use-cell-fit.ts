@@ -4,7 +4,7 @@ import { type RefObject, useLayoutEffect } from 'react';
  * What must fit: everything but screen-reader text, marks drawn on a lane (which may sit on its edge by design) and
  * recording names, which end in an ellipsis and carry the whole name as their title.
  */
-const PIECES = '*:not(.sr-only, .ct-name, [aria-hidden="true"] *)';
+const PIECES = '*:not(.sr-only, .ct-name, .ct-name *, [aria-hidden="true"] *)';
 
 /**
  * True when some cell's content runs past its own content box, into its padding or the next column.

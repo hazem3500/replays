@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Answer } from '../src/client/viewer/overview/glance/Answer.tsx';
 import type { GlanceSide } from '../src/client/viewer/overview/glance/content.ts';
 import { glanceModel } from '../src/client/viewer/overview/glance/model.ts';
+import type { OverviewSpec } from '../src/shared/overview.ts';
 
 function side(index: number, failed: number): GlanceSide {
   return {
@@ -30,6 +31,17 @@ function withErrors(index: number, errors: number): GlanceSide {
 
 function render(failures: readonly number[]) {
   const sides = failures.map((failed, index) => side(index, failed));
+  const { verdicts } = glanceModel(sides);
+  return renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={vi.fn<() => void>()} />);
+}
+
+function renderAuthored(results: readonly ('pass' | 'fail' | undefined)[], failures: readonly number[] = []) {
+  const sides = results.map((result, index) => {
+    const spec: OverviewSpec | undefined = result
+      ? { version: 1, blocks: [{ type: 'verdict', result, title: `Written ${result}` }] }
+      : undefined;
+    return { ...side(index, failures[index] ?? 0), spec };
+  });
   const { verdicts } = glanceModel(sides);
   return renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={vi.fn<() => void>()} />);
 }
@@ -75,6 +87,27 @@ describe('the answer row of many compared recordings', () => {
     const html = render([0, 0, 0, 2]);
     expect(html).toContain('title="Run 0: Pass\nRun 1: Pass\nRun 2: Pass\nRun 3: 2 failed requests"');
     expect(html).toContain('. Run 0: Pass. Run 1: Pass. Run 2: Pass. Run 3: 2 failed requests');
+  });
+
+  it('counts clean unannotated recordings beside a written failure and names each result', () => {
+    const html = renderAuthored(['fail', undefined, undefined, undefined]);
+    expect(pillOf(html)).toBe('Mixed');
+    expect(headlineOf(html)).toBe('1 of 4 replays failed');
+    expect(html).toContain('Run 0: Fail\nRun 1: Pass\nRun 2: Pass\nRun 3: Pass');
+    expect(html).toContain('. Run 0: Fail. Run 1: Pass. Run 2: Pass. Run 3: Pass');
+  });
+
+  it('keeps an authored pass title when unannotated recordings are also clean', () => {
+    const html = renderAuthored(['pass', undefined, undefined, undefined]);
+    expect(pillOf(html)).toBe('Pass');
+    expect(headlineOf(html)).toBe('Written pass');
+    expect(html).toContain('Run 3: Pass');
+  });
+
+  it('does not describe authored failures as counted request failures', () => {
+    const html = renderAuthored(['fail', 'pass', 'pass', 'pass'], [1]);
+    expect(headlineOf(html)).toBe('1 of 4 replays failed');
+    expect(html).not.toContain('failed requests');
   });
 
   it("keeps one pill per recording and the shown recording's headline for up to three recordings", () => {
