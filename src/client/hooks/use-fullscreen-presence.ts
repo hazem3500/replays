@@ -3,12 +3,15 @@ import { useLayoutEffect, useRef } from 'react';
 
 import { haltMotion } from '../lib/halt-motion.ts';
 
-/** Keeps the fullscreen action mounted for keyboard access while Motion handles its pointer presence. */
-export function useFullscreenPresence() {
+/**
+ * Keeps the fullscreen action mounted for keyboard access while Motion handles its pointer presence.
+ * Only the floating overlay button fades; an inline control must keep its place in its row.
+ */
+export function useFullscreenPresence(floating: boolean) {
   const ref = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const button = ref.current;
-    const stage = button?.closest('.stage-wrap');
+    const stage = floating ? button?.closest('.stage-wrap') : null;
     if (!button || !stage) return;
     const coarse = matchMedia('(pointer: coarse)');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,6 +60,6 @@ export function useFullscreenPresence() {
       coarse.removeEventListener('change', update);
       reduced.removeEventListener('change', update);
     };
-  }, []);
+  }, [floating]);
   return ref;
 }

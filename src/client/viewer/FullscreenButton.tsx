@@ -8,7 +8,7 @@ import { shortcutLabel } from '../shortcuts.ts';
 import { useViewer } from './context.ts';
 
 export function FullscreenButton({ region }: { region?: RefObject<HTMLElement | null> }) {
-  const presence = useFullscreenPresence();
+  const presence = useFullscreenPresence(region !== undefined);
   const { switchFullscreen } = useViewer();
   const element = useFullscreenElement();
   const fullscreen = element !== null && (!region || element === region.current);
