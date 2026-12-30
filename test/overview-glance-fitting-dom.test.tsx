@@ -32,6 +32,7 @@ function FitTable({ content }: { content: string }) {
       <thead>
         <tr>
           <th>
+            <span className="sr-only">Long recording name</span>
             <span className="ct-name">
               <span aria-hidden="true">Long recording name</span>
             </span>
