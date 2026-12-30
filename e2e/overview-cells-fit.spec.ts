@@ -88,26 +88,32 @@ test('does not fit the table to text inside a shortened recording name', async (
     profile: COMPARE_SUITE_PROFILE,
     baseline: 'main',
   });
-  for (const [index, counts] of RECORDINGS.slice(0, 4).entries()) {
+  for (const index of [0, 1, 2, 3]) {
     const run = `run-${index + 1}`;
-    const label = index ? `Dark mode, keyboard focus with a very long suffix ${index}` : 'main';
+    // why: the column is named after the target, so a long target is what gets shortened.
+    const label = index ? `Dark mode ${index}` : 'main';
     await put(`suites/${suite}/runs/${run}`, {
       id: run,
       sequence: index + 1,
       label,
       group: 'reload',
-      target: index ? `pr-${index}` : 'main',
+      target: index ? `dark-mode-keyboard-focus-with-a-very-long-suffix-${index}` : 'main',
       status: 'passed',
       startedAt: new Date().toISOString(),
     });
     const bundle = await cloneBundle(page.request, base, 'demo-shop', `${suite}-${run}`, label);
-    await postBundle(page.request, base, { ...withCounts(bundle, counts), suiteRun: { suiteId: suite, runId: run } });
+    // why: small counts fit their columns, so any escalation of the fit would come from the shortened name alone.
+    await postBundle(page.request, base, {
+      ...withCounts(bundle, { requests: 8, failed: 1, errors: 0 }),
+      suiteRun: { suiteId: suite, runId: run },
+    });
   }
+  await page.setViewportSize({ width: 1024, height: 900 });
   await gotoHydrated(page, `${base}/s/${suite}`);
   await page.getByTestId('overview-tab').click();
   const table = page.getByTestId('glance-numbers');
-  await expect(table.locator('.ct-name[title="Dark mode, keyboard focus with a very long suffix 1"]')).toBeVisible();
-  await expect.poll(() => table.locator('.ct-name[title^="Dark mode"]').first().textContent()).toContain('…');
+  await expect(table.locator('.ct-name[title^="dark-mode-keyboard-focus-with-a-very-long-suffix-1"]')).toBeVisible();
+  await expect.poll(() => table.locator('.ct-name[title^="dark-mode"]').first().textContent()).toContain('…');
   await expect.poll(() => table.getAttribute('data-fit')).toBe('');
 });
 
