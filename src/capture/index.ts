@@ -14,6 +14,15 @@ export { networkEntries, sanitizeReplayBundle, sanitizeUrl, sanitizeHar, type Sa
 export { assertRedactionRules, type RedactionPattern, type RedactionRules, type RedactionTextRule } from '../shared/redaction.ts';
 export { buildHumanBundle } from './human-bundle.ts';
 export type {
+  CaseContext,
+  CaseExpect,
+  CleanupContext,
+  RecordingCase,
+  RecordingSpec,
+  SecondarySession,
+  SetupContext,
+} from './script/types.ts';
+export type {
   ConsoleLevel,
   ReplayBundle,
   ReplayConsoleEntry,

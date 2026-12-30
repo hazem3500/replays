@@ -262,6 +262,99 @@ const bundle = buildAgentBundle({
 next navigation, which is what `capture()` uses. `buildAgentBundle` takes the same options `capture()` passes it (tags, profile,
 people, `redaction`, `privacy`, `network`, `console`, `context`), so a bundle built here matches an agent capture.
 
+### Program a recording with `replays run`
+
+A recording script is a TypeScript file (`*.rec.ts`) whose default export lists cases. `replays run` loads it on your machine
+(never on the server or in the viewer), records each case, and decides pass or fail from the script's checks alone.
+
+```sh
+replays run goals-live.rec.ts --side both \
+  --origin main=https://main.example.com --origin pr=https://pr-123.example.com \
+  --state signed-in.json --state b=other-session.json --suite goals-live --upload
+```
+
+- **Steps.** `await step('Goals open in this tab', async () => {...})` marks a step; the labels become the replay's steps, the
+  same ones `capture` writes, so the viewer, focus rows and trims work as usual.
+- **Two sides in lockstep.** With `--side both` the main and PR origins run side by side, and each step waits until both sides
+  reach it, so their videos line up. `--side main` or `--side pr` runs one.
+- **Waits are conditions.** Use locator waits, `page.waitForResponse` or `until(() => ...)`; a `waitForTimeout` over 500 ms
+  prints a warning.
+- **Checks decide the verdict.** `expect.requests(pattern, { from: step }).count(n | { min, max })` counts requests with the
+  same pattern the viewer's Network focus uses; `expect.text(locator, text)` and `expect.timing(fromStep, toStep, { max })` cover
+  the rest. A case with no checks fails; there is no way to set a verdict by hand.
+- **More sessions.** `const other = await session('b')` opens a second browser context signed in with `--state b=<file>`, for
+  live-update cases. It is not recorded.
+- **Cases** run in parallel (`--concurrency`, default 3); a case with `timing: true` runs alone. `setup` and `cleanup` run outside
+  the recording. `--only <case>` re-runs one case into the same suite and `result.json`; a run that already finished on the
+  server keeps its status, so a retry records the next attempt beside it in the same group.
+- **Privacy** is the same as `capture`: `--privacy`, `--hide` and the config's redaction rules apply, and cookies, storage state
+  and passwords never appear in logs or `--json` output.
+- `--helpers focus` adds `helpers.openCalendar()` and `helpers.openReports()` for Toggl Focus; the core stays app neutral.
+
+A goal renamed in another session should arrive live, with no refetch on the PR and at most one on main:
+
+```ts
+import type { RecordingSpec } from '@hazem3500/replays/capture';
+
+// Sign-in comes from --state (the main tab) and --state b=... (the other session). Nothing here holds a secret.
+const ACCOUNTS = 'https://accounts.toggl.space';
+
+interface Goal {
+  readonly org: number;
+  readonly ws: number;
+  readonly id: number;
+  readonly name: string;
+}
+
+export default {
+  title: 'Goals update live',
+  cases: [
+    {
+      id: 'goal-rename-live',
+      title: 'A goal renamed in another session arrives live',
+      // Runs before recording starts, so this traffic is not in the replay.
+      async setup({ page, origin, side }) {
+        const [org] = await (await page.request.get(`${ACCOUNTS}/org/api/organizations`)).json();
+        const [ws] = await (await page.request.get(`${ACCOUNTS}/org/api/organizations/${org.id}/workspaces`)).json();
+        const name = `Replays goal ${side} ${Date.now()}`;
+        const created = await page.request.post(`${origin}/api/organizations/${org.id}/workspaces/${ws.id}/goals`, {
+          data: { name, comparison: 'more_than', recurrence: 'weekly', target_seconds: 3600, start_date: new Date().toISOString().slice(0, 10) },
+        });
+        if (!created.ok()) throw new Error(`could not create the goal: ${created.status()}`);
+        return { org: org.id, ws: ws.id, id: (await created.json()).goal_id, name } satisfies Goal;
+      },
+      async run({ page, origin, side, data, step, expect, session }) {
+        const goal = data as Goal;
+        const renamed = `${goal.name} (renamed)`;
+        const other = await session('b');
+
+        await step('Open Goals', async () => {
+          await page.goto(`${origin}/${goal.org}/workspaces/${goal.ws}/goals`);
+          await page.getByText(goal.name).filter({ visible: true }).first().waitFor();
+        });
+        await step('Goals open in this tab', async () => {
+          const response = await other.page.request.patch(
+            `${origin}/api/organizations/${goal.org}/workspaces/${goal.ws}/goals/${goal.id}`,
+            { data: { name: renamed } },
+          );
+          if (!response.ok()) throw new Error(`rename failed: ${response.status()}`);
+          await expect.text(page.getByText(renamed).filter({ visible: true }).first(), renamed, { timeout: 15_000 });
+        });
+
+        // The new name should arrive by push: no refetch on the PR, at most one on main.
+        expect.requests('GET */goals*', { from: 'Goals open in this tab' }).count(side === 'pr' ? 0 : { max: 1 });
+        expect.timing('Goals open in this tab', 'Goals open in this tab', { max: 15_000 });
+      },
+      // Runs after recording in its own unrecorded browser context.
+      async cleanup({ page, origin, data }) {
+        const goal = data as Goal | undefined;
+        if (goal) await page.request.delete(`${origin}/api/organizations/${goal.org}/workspaces/${goal.ws}/goals/${goal.id}`);
+      },
+    },
+  ],
+} satisfies RecordingSpec;
+```
+
 ### Inspect network and performance
 
 **Network** opens on one toolbar row: status chips that are also the summary (All, Failed, Slow at 500 ms or more,
