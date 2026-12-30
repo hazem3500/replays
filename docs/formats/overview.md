@@ -103,8 +103,9 @@ spec. Nothing is authored again, and version 1 and version 2 specs mix.
 
 - **One answer.** With a declared baseline (a suite's `baseline` target) the answer is the other recording's verdict.
   Without one it is the verdict of the recording picked under "Showing". A baseline's own pass is not repeated. A fail
-  or a partial on any other recording stays beside the answer under that recording's name; failures counted from a
-  recording nobody wrote a verdict for are named too ("1 failed request").
+  or a partial on any other recording is listed under that recording's name. With four or more recordings, the headline
+  counts them too ("Mixed · 1 of 4 replays failed"); failures counted from a recording nobody wrote a verdict for are
+  named too ("1 failed request").
 - **Numbers.** One row a label, one column a recording under its name and colour. A `stat` any one recording declares
   is counted on every recording from its own rows, each on its own playhead. A `scorecard` or `scenarios` row is placed
   under the recordings its `baselineLabel` and `candidateLabel` name (or the declared baseline and the other recording
@@ -196,7 +197,7 @@ Example: [`sample/overview-layout-review.json`](../../sample/overview-layout-rev
 | `verdict` | result, title, summary | pass, or the first failed request or console error |
 | `hero` | a still at `at` or `step`, or `"bind": "timeline"` to follow the playhead | where it first went wrong, else how it ended |
 | `lookHere` | exactly three cards, each opening a tab with a filter at a moment | failed request, console error, slowest interaction, then first and last step |
-| `changes` | up to four metrics, a fixed `value` or a live `query` | requests, failed requests, console errors and steps, each the recording's total with the count so far in small print |
+| `changes` | up to four metrics, a fixed `value` or a live `query` | failed requests and console errors, each only when there are any, with the recording's total and count so far in small print |
 | `timeline` | moments at `at` or `step`, with an optional tone | named steps plus every failure; notes people add always stay |
 | `data` | `chart`, `counter` and `tracks` blocks reading a series | requests chart and event tracks |
 

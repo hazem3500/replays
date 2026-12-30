@@ -35,12 +35,17 @@ function render(failures: readonly number[]) {
   return renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={vi.fn<() => void>()} />);
 }
 
-function renderAuthored(results: readonly ('pass' | 'fail' | undefined)[], failures: readonly number[] = []) {
+function renderAuthored(
+  results: readonly ('pass' | 'fail' | undefined)[],
+  failures: readonly number[] = [],
+  titles: readonly string[] = [],
+  baselineFirst = false,
+) {
   const sides = results.map((result, index) => {
     const spec: OverviewSpec | undefined = result
-      ? { version: 1, blocks: [{ type: 'verdict', result, title: `Written ${result}` }] }
+      ? { version: 1, blocks: [{ type: 'verdict', result, title: titles[index] ?? `Written ${result}` }] }
       : undefined;
-    return { ...side(index, failures[index] ?? 0), spec };
+    return { ...side(index, failures[index] ?? 0), baseline: baselineFirst && index === 0, spec };
   });
   const { verdicts } = glanceModel(sides);
   return renderToStaticMarkup(<Answer verdicts={verdicts} sides={sides} onDetails={vi.fn<() => void>()} />);
@@ -97,11 +102,21 @@ describe('the answer row of many compared recordings', () => {
     expect(html).toContain('. Run 0: Fail. Run 1: Pass. Run 2: Pass. Run 3: Pass');
   });
 
-  it('keeps an authored pass title when unannotated recordings are also clean', () => {
-    const html = renderAuthored(['pass', undefined, undefined, undefined]);
+  it('keeps a shared authored pass title when unannotated recordings are also clean', () => {
+    const html = renderAuthored(['pass', undefined, undefined, undefined], [], ['Same result']);
     expect(pillOf(html)).toBe('Pass');
-    expect(headlineOf(html)).toBe('Written pass');
+    expect(headlineOf(html)).toBe('Same result');
     expect(html).toContain('Run 3: Pass');
+  });
+
+  it('counts all recordings when written pass titles differ', () => {
+    const html = renderAuthored(['pass', 'pass', undefined, undefined], [], ['List loads', 'Search works']);
+    expect(headlineOf(html)).toBe('All 4 replays pass');
+  });
+
+  it('does not use a baseline pass title when other written pass titles differ', () => {
+    const html = renderAuthored(['pass', 'pass', undefined, undefined], [], ['Main loads', 'Search works'], true);
+    expect(headlineOf(html)).toBe('All 4 replays pass');
   });
 
   it('does not describe authored failures as counted request failures', () => {

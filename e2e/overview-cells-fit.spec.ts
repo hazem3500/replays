@@ -1,6 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { type Bundle, cloneBundle, COMPARE_SUITE_PROFILE, compareSuiteEnv, postBundle, serveApp, uniqueId } from './support.ts';
+import {
+  type Bundle,
+  cloneBundle,
+  COMPARE_SUITE_PROFILE,
+  compareSuiteEnv,
+  gotoHydrated,
+  postBundle,
+  serveApp,
+  uniqueId,
+} from './support.ts';
 
 const server = serveApp(compareSuiteEnv);
 
@@ -67,6 +76,41 @@ async function belowPanel(page: Page) {
   });
 }
 
+test('does not fit the table to text inside a shortened recording name', async ({ page }) => {
+  const base = server().origin;
+  const suite = uniqueId('name-fit');
+  const put = async (path: string, data: unknown) => expect((await page.request.put(`${base}/api/${path}`, { data })).ok()).toBe(true);
+  await put(`suites/${suite}`, {
+    version: 1,
+    id: suite,
+    title: 'Name fit',
+    createdAt: new Date().toISOString(),
+    profile: COMPARE_SUITE_PROFILE,
+    baseline: 'main',
+  });
+  for (const [index, counts] of RECORDINGS.slice(0, 4).entries()) {
+    const run = `run-${index + 1}`;
+    const label = index ? `Dark mode, keyboard focus with a very long suffix ${index}` : 'main';
+    await put(`suites/${suite}/runs/${run}`, {
+      id: run,
+      sequence: index + 1,
+      label,
+      group: 'reload',
+      target: index ? `pr-${index}` : 'main',
+      status: 'passed',
+      startedAt: new Date().toISOString(),
+    });
+    const bundle = await cloneBundle(page.request, base, 'demo-shop', `${suite}-${run}`, label);
+    await postBundle(page.request, base, { ...withCounts(bundle, counts), suiteRun: { suiteId: suite, runId: run } });
+  }
+  await gotoHydrated(page, `${base}/s/${suite}`);
+  await page.getByTestId('overview-tab').click();
+  const table = page.getByTestId('glance-numbers');
+  await expect(table.locator('.ct-name[title="Dark mode, keyboard focus with a very long suffix 1"]')).toBeVisible();
+  await expect.poll(() => table.locator('.ct-name[title^="Dark mode"]').first().textContent()).toContain('…');
+  await expect.poll(() => table.getAttribute('data-fit')).toBe('');
+});
+
 for (const count of [2, 3, 4]) {
   test(`with ${count} recordings, every Overview number is whole at every width`, async ({ page }) => {
     const base = server().origin;
@@ -96,7 +140,7 @@ for (const count of [2, 3, 4]) {
       const bundle = await cloneBundle(page.request, base, 'demo-shop', `${suite}-${run}`, label);
       await postBundle(page.request, base, { ...withCounts(bundle, counts), suiteRun: { suiteId: suite, runId: run } });
     }
-    await page.goto(`${base}/s/${suite}`);
+    await gotoHydrated(page, `${base}/s/${suite}`);
     await page.getByTestId('overview-tab').click();
     await expect(page.getByTestId('glance-number').first()).toBeVisible();
     for (const width of WIDTHS) {
