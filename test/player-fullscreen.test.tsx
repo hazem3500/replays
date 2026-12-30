@@ -26,7 +26,10 @@ function Player({ player, switchHeight }: { player: Playback; switchHeight?: num
 }
 
 class FakeResizeObserver implements ResizeObserver {
-  constructor(private callback: ResizeObserverCallback) {}
+  callback: ResizeObserverCallback;
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
   observe(target: Element) {
     const height = Number(target.getAttribute('data-height') ?? 0);
     vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 0, height));
