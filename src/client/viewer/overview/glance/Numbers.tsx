@@ -187,10 +187,6 @@ function Columns({ sides, shown }: { sides: readonly GlanceSide[]; shown: readon
   ));
 }
 
-/**
- * The numbers: what is counted while the recordings play first, each recording in its own column under its name and
- * colour, then the results somebody wrote down. A counted number shows where it stands now and where it ends up.
- */
 interface NumbersProps {
   rows: readonly MetricRow[];
   sides: readonly GlanceSide[];
@@ -201,6 +197,10 @@ interface NumbersProps {
   onRows?: (rows: TableRows) => void;
 }
 
+/**
+ * The numbers: what is counted while the recordings play first, each recording in its own column under its name and
+ * colour, then the results somebody wrote down. A counted number shows where it stands now and where it ends up.
+ */
 export function Numbers(props: NumbersProps) {
   return props.rows.length ? <NumbersTable {...props} /> : null;
 }

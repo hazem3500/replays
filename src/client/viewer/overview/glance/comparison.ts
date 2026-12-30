@@ -61,8 +61,10 @@ export function comparisonAnswer(verdicts: readonly GlanceVerdict[], sides: read
   const total = sides.length;
   const result = overall(tally);
   if (!tally.fail && !tally.partial) {
-    const authored = verdicts.find((verdict) => verdict.source !== 'facts' && verdict.result === 'pass');
-    return { result, title: authored ? authored.title : `All ${total} replays pass` };
+    const written = verdicts.filter((verdict) => verdict.source !== 'facts');
+    const title = written[0]?.title;
+    const shared = title && written.every((verdict) => verdict.title === title);
+    return { result, title: shared ? title : `All ${total} replays pass` };
   }
   const phrases = [
     tally.fail ? failedPhrase(tally.fail, total, whatFailed(verdicts, sides)) : '',

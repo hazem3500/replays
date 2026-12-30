@@ -1,6 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { type Bundle, cloneBundle, COMPARE_SUITE_PROFILE, compareSuiteEnv, postBundle, serveApp, uniqueId } from './support.ts';
+import {
+  type Bundle,
+  cloneBundle,
+  COMPARE_SUITE_PROFILE,
+  compareSuiteEnv,
+  gotoHydrated,
+  postBundle,
+  serveApp,
+  uniqueId,
+} from './support.ts';
 
 const server = serveApp(compareSuiteEnv);
 
@@ -67,6 +76,47 @@ async function belowPanel(page: Page) {
   });
 }
 
+test('does not fit the table to text inside a shortened recording name', async ({ page }) => {
+  const base = server().origin;
+  const suite = uniqueId('name-fit');
+  const put = async (path: string, data: unknown) => expect((await page.request.put(`${base}/api/${path}`, { data })).ok()).toBe(true);
+  await put(`suites/${suite}`, {
+    version: 1,
+    id: suite,
+    title: 'Name fit',
+    createdAt: new Date().toISOString(),
+    profile: COMPARE_SUITE_PROFILE,
+    baseline: 'main',
+  });
+  for (const index of [0, 1, 2, 3]) {
+    const run = `run-${index + 1}`;
+    // why: the column is named after the target, so a long target is what gets shortened.
+    const label = index ? `Dark mode ${index}` : 'main';
+    await put(`suites/${suite}/runs/${run}`, {
+      id: run,
+      sequence: index + 1,
+      label,
+      group: 'reload',
+      target: index ? `keyboard-focus-very-long-target-name-${index}` : 'main',
+      status: 'passed',
+      startedAt: new Date().toISOString(),
+    });
+    const bundle = await cloneBundle(page.request, base, 'demo-shop', `${suite}-${run}`, label);
+    // why: small counts fit their columns, so any escalation of the fit would come from the shortened name alone.
+    await postBundle(page.request, base, {
+      ...withCounts(bundle, { requests: 8, failed: 1, errors: 0 }),
+      suiteRun: { suiteId: suite, runId: run },
+    });
+  }
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await gotoHydrated(page, `${base}/s/${suite}`);
+  await page.getByTestId('overview-tab').click();
+  const table = page.getByTestId('glance-numbers');
+  await expect(table.locator('.ct-name[title^="keyboard-focus-very-long-target-name-1"]')).toBeVisible();
+  await expect.poll(() => table.locator('.ct-name[title^="keyboard-focus"]').first().textContent()).toContain('…');
+  await expect.poll(() => table.getAttribute('data-fit')).toBe('');
+});
+
 for (const count of [2, 3, 4]) {
   test(`with ${count} recordings, every Overview number is whole at every width`, async ({ page }) => {
     const base = server().origin;
@@ -96,7 +146,7 @@ for (const count of [2, 3, 4]) {
       const bundle = await cloneBundle(page.request, base, 'demo-shop', `${suite}-${run}`, label);
       await postBundle(page.request, base, { ...withCounts(bundle, counts), suiteRun: { suiteId: suite, runId: run } });
     }
-    await page.goto(`${base}/s/${suite}`);
+    await gotoHydrated(page, `${base}/s/${suite}`);
     await page.getByTestId('overview-tab').click();
     await expect(page.getByTestId('glance-number').first()).toBeVisible();
     for (const width of WIDTHS) {
